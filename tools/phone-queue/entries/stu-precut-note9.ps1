@@ -12,7 +12,7 @@ param([string]$Out)
 # One thing it cannot help: Android closes the app when a test of it begins. So it does not start while the app is in front or at work.
 #
 # Before queueing, from a worktree with surface/stu-precut-phone checked out:
-#   .\tools\cloud-build.ps1 run surface/stu-precut-phone defaultDebugTest
+#   .\tools\cloud-build.ps1 fetch 53158159288      (built and waiting; signed with the project's key on the PC that fetches it)
 #   set $tree and $apkDir below
 #   .\tools\phone-queue-add.ps1 -Script tools\phone-queue\entries\stu-precut-note9.ps1 -Name NN-stu-precut -Device note9
 # Read result.txt: eight lines "clip ... missing at the clip's end". The clips at 5 s miss nothing. On a PC those at 11 s miss a second.
@@ -38,6 +38,15 @@ function Remove-OwnFilms {
 & $ph holds | Out-Null
 if ($LASTEXITCODE -ne 0) { Add-Result "FAIL setup: not holding the phone"; exit 0 }
 if (-not (Test-Path -LiteralPath $tapk)) { Add-Result "FAIL setup: no test part at $tapk"; exit 0 }
+# The package's name as it stands in the file, read before anything goes on the phone.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::OpenRead($tapk)
+try {
+    $in = $zip.GetEntry("AndroidManifest.xml").Open(); $mem = New-Object IO.MemoryStream; $in.CopyTo($mem); $in.Dispose()
+    $names = [Text.Encoding]::Unicode.GetString($mem.ToArray()) + [Text.Encoding]::UTF8.GetString($mem.ToArray())
+    if ($mem.Length % 2 -eq 0) { $names += [Text.Encoding]::Unicode.GetString($mem.ToArray(), 1, $mem.Length - 2) }
+} finally { $zip.Dispose() }
+if ($names -cnotmatch "(?<![\w.])$([regex]::Escape($pkg))\.test(?![\w.])") { Add-Result "FAIL setup: the test part does not name $pkg.test; nothing done"; exit 0 }
 $before = Get-AppSum
 if (-not $before) { Add-Result "FAIL setup: the app is not on this phone; nothing done"; exit 0 }
 $focus = (Invoke-Sh "dumpsys window | grep mCurrentFocus") -join " "

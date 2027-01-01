@@ -3567,6 +3567,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Override
     protected void onResume() {
         super.onResume();
+        androidx.core.content.ContextCompat.registerReceiver(this, unplugged, new android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         // A chat inside this editor (TAB-1 K7b) stays where it is; one on its own screen has gone.
         if (chatPane == null) leaveChatPanel(); else chatPane.onResume();
         runEditorTitle();
@@ -4007,6 +4009,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         stopPictureTimer();   // it runs on the wall's clock: coming back later it would play on by itself
         smallFilmsPlay = false;   // they are parked below: a wish to play that is still set does not start them again
         filmSound().giveNow();
+        unregisterReceiver(unplugged);
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
@@ -14426,6 +14429,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return audioTailActive || imagePlaybackActive || playIntent.isArming(android.os.SystemClock.uptimeMillis())
                 || (playerManager != null && playerManager.getPlayWhenReady() && (transitionPlaybackActive || !playerManager.isEnded()));
     }
+
+    /** The headphones are pulled out: the film does not go on aloud. */
+    private final android.content.BroadcastReceiver unplugged = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { pauseForOthers(); }
+    };
 
     /** As the play button pauses; a voice being recorded goes on. */
     private void pauseForOthers() {

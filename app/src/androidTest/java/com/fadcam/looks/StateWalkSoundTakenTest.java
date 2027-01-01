@@ -1,7 +1,9 @@
 package com.fadcam.looks;
 
 import android.Manifest;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -108,6 +110,12 @@ public final class StateWalkSoundTakenTest {
         return s[0];
     }
 
+    /** Android lets no test send this word itself: the editor's own ear for it is told. That it listens is seen only with real headphones. */
+    private static void unplug(StateWalkMaskHand h) {
+        BroadcastReceiver ear = (BroadcastReceiver) Look.get(h.a, "unplugged");
+        Look.main(() -> ear.onReceive(h.a, new Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY)));
+    }
+
     private static long moved(StateWalkMaskHand h, long in) {
         long from = at(h);
         Look.sleep(in);
@@ -169,6 +177,11 @@ public final class StateWalkSoundTakenTest {
             }
             Look.sleep(500);
             stands(h, kind + "-after-the-other-app", 1500);
+
+            playing(h, kind, clock);
+            unplug(h);
+            Look.sleep(700);
+            stands(h, kind + "-headphones-out", 1200);
 
             playing(h, kind, clock);
             StateWalkPipWaitsTest.press(h);
@@ -251,6 +264,9 @@ public final class StateWalkSoundTakenTest {
                     Look.sleep(1200);
                     records(h, "voice-" + from + "-a-call");
                 }
+                unplug(h);
+                Look.sleep(700);
+                records(h, "voice-" + from + "-headphones-out");
                 if (Look.get(h.a, "voiceTake") != null) Look.main(mic::performClick);
                 Look.sleep(2000);
                 h.look.step("voice-" + from + "-is-there", () -> {

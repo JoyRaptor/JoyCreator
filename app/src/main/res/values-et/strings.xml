@@ -2904,6 +2904,9 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="button_state_tint_title">Ujuva nupu salvestustoon</string>
     <string name="record_no_room_to_start">Salvestamiseks pole selles telefonis piisavalt ruumi. Vabasta veidi ruumi ja proovi uuesti.</string>
     <string name="record_stopped_low_space">Telefon on peaaegu täis, seega salvestus peatus. Kõik seni salvestatu on salvestatud.</string>
+    <string name="record_saving">Sinu salvestist salvestatakse</string>
+    <string name="record_next_waits">Järgmine salvestis algab, kui see on salvestatud.</string>
+    <string name="record_next_dark">Ei salvestata. Ekraan kustus, kui sinu viimast salvestist salvestati.</string>
     <string name="record_stopped_write_problem">Salvestust ei saanud enam salvestada, seega see peatus. Kõik seni salvestatu on alles.</string>
     <string name="faditor_m12_select_clip_first">Vali esmalt klipp põhirajal</string>
     <string name="faditor_m12_select_object_first">Vali esmalt kihil olev objekt</string>

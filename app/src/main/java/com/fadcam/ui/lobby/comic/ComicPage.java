@@ -68,7 +68,8 @@ public final class ComicPage extends FrameLayout {
     private static final float GO_S = .30f, BACK_S = .36f;
 
     private final Host host;
-    private final float d;
+    /** Pixels in one unit of the page: a dp, or more where the screen has room for more of them. */
+    private float d;
     private final List<ComicRoom> rooms = new ArrayList<>();
     private ComicLayout.Panel[] at = new ComicLayout.Panel[0];
     private float[] names = new float[0], lit = new float[0], speed = new float[0];
@@ -208,7 +209,13 @@ public final class ComicPage extends FrameLayout {
 
     private float h() { return getHeight() / d; }
 
+    private void size() {
+        float one = getResources().getDisplayMetrics().density;
+        d = getWidth() == 0 ? one : one * ComicLayout.unit(getWidth() / one, (getHeight() - top) / one);
+    }
+
     private void place() {
+        size();
         if (getWidth() == 0 || rooms.isEmpty()) { at = new ComicLayout.Panel[0]; return; }
         float y = top / d + 2;
         at = ComicLayout.place(w(), h() - y - 12, names, lit, leftHand);
@@ -224,6 +231,7 @@ public final class ComicPage extends FrameLayout {
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
+        size();
         float gw = w / d, gh = h / d;
         hazeTop = new RadialGradient(gw * .78f, 0, Math.max(1, gw * 1.1f), 0xFF1B0F33, 0x001B0F33, Shader.TileMode.CLAMP);
         hazeFoot = new RadialGradient(0, gh, Math.max(1, gw), 0xFF0A1C33, 0x000A1C33, Shader.TileMode.CLAMP);
@@ -595,7 +603,7 @@ public final class ComicPage extends FrameLayout {
             for (int k = 0; k < poly.length; k++) poly[k] += (full[k] - poly[k]) * eq;
         }
         float[] b = ComicLayout.box(poly);
-        rounded(path, poly, 5 * (1 - eq));
+        rounded(path, poly, 6.5f * (1 - eq));
         float mx = spare(ComicDepth.PICTURE);
         if (a.shader != null) {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
@@ -619,7 +627,7 @@ public final class ComicPage extends FrameLayout {
         c.drawPath(path, shade);
 
         if (eq < 1) {
-            rounded(path, p.corner, 4);
+            rounded(path, p.corner, 5.5f);
             float[] q = ComicLayout.box(p.corner);
             gradient(a, q);
             fill.setAlpha(Math.round(255 * (1 - eq)));

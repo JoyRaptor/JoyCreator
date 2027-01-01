@@ -2893,7 +2893,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         Room r = null;
         for (Room x : rooms) if (key.equals(roomKey(x.id))) r = x;
         boolean library = key.equals(PANEL_LIBRARY), portal = key.equals(PANEL_PORTAL);
-        if (r == null && !library && !(portal && portalDoor() != null)) return null;
+        if (r == null && !library && !portal) return null;
         com.fadcam.ui.lobby.comic.ComicRoom p = comicRooms.get(key);
         if (p == null) {
             p = library ? new com.fadcam.ui.lobby.comic.ComicRoom(key, getString(R.string.lobby_library), G_LIBRARY_A, G_LIBRARY_B)
@@ -2916,10 +2916,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         }
         if (portal) {
             p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.ARROW;
-            p.own = false;
-            p.last = getString(R.string.lobby_comic_for_portal);
+            String computer = com.fadcam.ui.lobby.comic.ComicPortal.name(requireContext());
+            p.own = !computer.isEmpty();
+            p.last = p.own ? computer : getString(R.string.lobby_comic_for_portal);
+            p.when = "";
             p.fresh = getString(R.string.lobby_comic_new_portal);
             p.standIn = R.drawable.lobby_room_portal;
+            portalPicture(p);
             return p;
         }
         switch (r.id) {
@@ -3005,6 +3008,23 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         });
     }
 
+    /** Portal's panel: the wallpaper of the computer it was last connected to. */
+    private void portalPicture(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p) {
+        final java.io.File wall = com.fadcam.ui.lobby.comic.ComicPortal.wall(requireContext());
+        final String source = wall.isFile() ? "portal " + wall.lastModified() : null;
+        if (source == null) { p.picture = null; p.source = null; return; }
+        if (source.equals(p.source)) return;
+        p.source = source;
+        THUMB_IO.execute(() -> {
+            Bitmap b = android.graphics.BitmapFactory.decodeFile(wall.getPath());
+            ui.post(() -> {
+                if (comic == null || b == null || !source.equals(p.source)) return;
+                p.picture = b;
+                comic.invalidate();
+            });
+        });
+    }
+
     /** The Library's panel: the newest things in it, side by side. */
     private void collage(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p) {
         final List<String> uris = new ArrayList<>();
@@ -3035,6 +3055,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (key.equals(PANEL_PORTAL)) {
             Intent door = portalDoor();
             if (door != null) startActivity(door);
+            else com.fadcam.ui.dialogkit.JoyToast.makeText(requireContext(), R.string.lobby_comic_no_portal,
+                    com.fadcam.ui.dialogkit.JoyToast.LENGTH_SHORT).show();   // later: what it can do, and where to get it
             return;
         }
         for (int i = 0; i < rooms.size(); i++) {

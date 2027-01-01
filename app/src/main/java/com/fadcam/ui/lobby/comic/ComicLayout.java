@@ -2,11 +2,13 @@ package com.fadcam.ui.lobby.comic;
 
 /**
  * Where the panels of the lobby's page stand: rows of slanted panels, each with a corner cut off it for "something new".
- * Everything in dp, from the page's own top left. Plain Java, so it is tested off the phone.
+ * Everything in the page's own unit (see {@link #unit}), from its top left. Plain Java, so it is tested off the phone.
  */
 public final class ComicLayout {
 
-    public static final float SIDE = 9f, GAP = 7f;
+    public static final float SIDE = 9f, GAP = 8f;
+    /** The slit beside the cut corner, measured along the panel's sides: as wide as the gaps when looked at straight. */
+    private static final float SLIT = 11f;
     /** How long the cut corner's two sides are; a small panel gets a smaller one. */
     private static final float CORNER = 54f, CORNER_BIG = 66f;
     /** A cell under the finger takes this much more of its row, and its row of the page. */
@@ -51,6 +53,15 @@ public final class ComicLayout {
             case 3: return new int[]{1, 2};
             default: return new int[]{Math.max(1, n)};
         }
+    }
+
+    /**
+     * How many dp one unit of the page is. The page is drawn for a phone 402 wide; on a screen with more on it everything
+     * grows along, gaps and rounding too, or the page would look finer and tighter there than it was made to look.
+     */
+    public static float unit(float w, float h) {
+        float u = wide(w, h) ? Math.min(w / 700, h / 400) : w / 402;
+        return Math.max(.9f, Math.min(1.5f, u));
     }
 
     /** A page wider than it is tall, or nearly, stands its panels side by side. */
@@ -122,8 +133,8 @@ public final class ComicLayout {
         p.row = row;
         p.whole = w;
         int c = left ? 6 : 4, up = left ? 0 : 2, side = left ? 4 : 6;
-        float s = Math.min(big ? CORNER_BIG : CORNER, Math.min(w[7] - w[1], w[2] - w[0]) * .56f);
-        float[] a = to(w, c, up, s), b = to(w, c, side, s), a2 = to(w, c, up, s + 8), b2 = to(w, c, side, s + 8);
+        float s = Math.min(big ? CORNER_BIG : CORNER, Math.min(w[7] - w[1], w[2] - w[0]) * (left ? .46f : .56f));   // on the left it lies under the name
+        float[] a = to(w, c, up, s), b = to(w, c, side, s), a2 = to(w, c, up, s + SLIT), b2 = to(w, c, side, s + SLIT);
         p.corner = left ? new float[]{a[0], a[1], b[0], b[1], w[c], w[c + 1]} : new float[]{a[0], a[1], w[c], w[c + 1], b[0], b[1]};
         p.poly = left ? new float[]{w[0], w[1], w[2], w[3], w[4], w[5], b2[0], b2[1], a2[0], a2[1]}
                 : new float[]{w[0], w[1], w[2], w[3], a2[0], a2[1], b2[0], b2[1], w[6], w[7]};

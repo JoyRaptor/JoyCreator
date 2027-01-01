@@ -29,6 +29,12 @@ for room in "Studio: Cut" "Capture: Film" "JoyBrush: Paint" "Avatar: Bring" "Tit
 done
 shot after_rooms
 
+# Portal: no such room in this version, and then with a computer it once knew
+P=$(middle "Portal: "); [ -n "$P" ] && { adb shell input tap $P; sleep 1; shot portal_not_here; settle 3; back_home; }
+make_test_png /tmp/wall.png
+adb push /tmp/wall.png /data/local/tmp/wall.png >/dev/null; adb shell chmod 644 /data/local/tmp/wall.png
+adb shell "run-as $PKG sh -c 'mkdir -p no_backup/lobby_portal; cat /data/local/tmp/wall.png > no_backup/lobby_portal/wall.jpg; printf \"Claude test PC\" > no_backup/lobby_portal/name; ls -l no_backup/lobby_portal'"
+
 # a painting, made from the corner; the page flies, filmed in and out
 P=$(middle "JoyBrush: New"); film fly_new 9
 adb shell input tap $P; sleep 4

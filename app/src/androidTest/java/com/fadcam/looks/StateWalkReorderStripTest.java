@@ -167,6 +167,95 @@ public final class StateWalkReorderStripTest {
         }
     }
 
+    /** The playhead dragged to and fro over a cut, one finger: the open drawer is not written again with every step of it, only as clips change. */
+    @Test public void aDragCostsNothing() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-drag")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkFilmHand.project("reorder strip drag"));
+            long cut = f.timeline().getClipStartMs(1);
+            f.tapClip(0, 700);
+            h.look.step("closed", () -> { int[] n = drag(h, f, cut); h.look.info("drag, drawer closed: " + told(n) + "; " + cost(h)); });
+            h.look.step("open", () -> {
+                h.press(h.a.findViewById(R.id.tool_move));
+                Look.sleep(900);
+                drawerStays(h);
+                int[] n = drag(h, f, cut);
+                h.look.shot("dragged");
+                drawerStays(h);
+                h.look.info("drag, drawer open: " + told(n) + "; " + cost(h));
+                if (n[1] > n[4] + 1) throw new AssertionError("the drawer was written " + n[1] + " times while the finger was down, over " + n[4] + " changes of clip");
+            });
+            h.end();
+        }
+    }
+
+    /** {places the playhead was seen at, drawer written and tool tiles written while the finger was down, both after the lift} and the changes of clip. */
+    private static int[] drag(StateWalkMaskHand h, StateWalkFilmHand f, long cut) {
+        h.playhead(cut);
+        android.widget.TextView drawer = h.a.findViewById(R.id.move_position_timestamp), tile = h.a.findViewById(R.id.tool_speed_label);
+        int[] now = {0, 0};
+        android.text.TextWatcher[] w = {counts(now, 0), counts(now, 1)};
+        Look.main(() -> { drawer.addTextChangedListener(w[0]); tile.addTextChangedListener(w[1]); });
+        Rect on = Look.placeNow(f.strip());
+        float y = on.top + ((Float) Look.get(f.strip(), "minimapHeightPx") + (Float) Look.get(f.strip(), "rulerHeightPx")) / 2f;
+        java.util.Set<Long> places = new java.util.HashSet<>();
+        int[] clip = {-1}, changes = {0}, held = {0, 0};
+        long t = android.os.SystemClock.uptimeMillis();
+        float x = on.exactCenterX();
+        Look.touch(t, android.view.MotionEvent.ACTION_DOWN, x, y);
+        try {
+            for (int i = 1; i <= 120; i++) {
+                x = on.exactCenterX() + on.width() * 0.3f * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, one time and a half
+                Look.touch(t, android.view.MotionEvent.ACTION_MOVE, x, y);
+                Look.main(() -> {
+                    places.add(f.strip().getPlayheadPositionMs());
+                    int is = f.strip().getSegmentAtPlayhead();
+                    if (clip[0] >= 0 && is != clip[0]) changes[0]++;
+                    clip[0] = is;
+                });
+            }
+            Look.sleep(400);   // so the lift throws nothing on
+            Look.main(() -> { held[0] = now[0]; held[1] = now[1]; });
+        } finally { Look.touch(t, android.view.MotionEvent.ACTION_UP, x, y); }
+        Look.sleep(1500);
+        Look.main(() -> { drawer.removeTextChangedListener(w[0]); tile.removeTextChangedListener(w[1]); });
+        if (places.size() < 20 || changes[0] == 0)
+            throw new AssertionError("NOTHING PROVEN: the drag showed " + places.size() + " places and " + changes[0] + " changes of clip");
+        return new int[] {places.size(), held[0], held[1], now[0] - held[0], changes[0], now[1] - held[1]};
+    }
+
+    private static String told(int[] n) {
+        return n[0] + " places, " + n[4] + " changes of clip; finger down: drawer written " + n[1] + " times, tool tiles " + n[2]
+                + "; after the lift: drawer " + n[3] + ", tool tiles " + n[5];
+    }
+
+    private static android.text.TextWatcher counts(int[] n, int which) {
+        return new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { n[which]++; }
+            @Override public void afterTextChanged(android.text.Editable s) { }
+        };
+    }
+
+    /** What one call takes on the main thread, of 200; the drawing after it is not in it. */
+    private static String cost(StateWalkMaskHand h) throws Exception {
+        StringBuilder s = new StringBuilder("one call takes");
+        for (String name : new String[] {"refreshMoveDrawer", "refreshToolRow"}) {
+            java.lang.reflect.Method m = com.fadcam.ui.faditor.FaditorEditorActivity.class.getDeclaredMethod(name);
+            m.setAccessible(true);
+            long[] ns = {0};
+            Throwable[] bad = {null};
+            Look.main(() -> {
+                long t0 = System.nanoTime();
+                try { for (int i = 0; i < 200; i++) m.invoke(h.a); } catch (Exception e) { bad[0] = e; }
+                ns[0] = System.nanoTime() - t0;
+            });
+            if (bad[0] != null) throw new AssertionError(name + " failed", bad[0]);
+            s.append(' ').append(name).append(' ').append(ns[0] / 200_000).append(" us");
+        }
+        return s.toString();
+    }
+
     /** The phone turned while the window is open, and the window opened on a turned phone. */
     @Test public void turned() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-turned")) {

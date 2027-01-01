@@ -35,6 +35,11 @@ public class ShortTakeTest {
     private static final String TAG = "ShortTakeTest";
     /** The film against the time it filmed: this near, in seconds. */
     private static final double NEAR = 1;
+    /**
+     * Between two pictures where they wait for longer than a second. An encoder nobody empties is full after four, and then
+     * the old recorder's drawing thread stands still, and the sound with it; the app itself empties it after every picture.
+     */
+    private static final long FEW = 800;
     private TakeTrouble t;
 
     @Before public void ready() {
@@ -113,7 +118,7 @@ public class ShortTakeTest {
 
     private void firstPictureLate(boolean old) throws Exception {
         t.rig.recorder.want(old);
-        EngineWait.slowForTestMs = 500;
+        EngineWait.slowForTestMs = FEW;
         begin();
         long from = drawn();
         SystemClock.sleep(2500);
@@ -143,6 +148,7 @@ public class ShortTakeTest {
 
     private void carriedOn(boolean old) throws Exception {
         t.rig.recorder.want(old);
+        EngineWait.slowForTestMs = FEW;
         begin();
         tell(Constants.INTENT_ACTION_PAUSE_RECORDING);
         SystemClock.sleep(3000);

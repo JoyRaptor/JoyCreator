@@ -26,7 +26,7 @@ public class EmptyTakeTest {
     private static final int NOBODY = 999_999;      // no such process
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
     private final File f = new File(app.getCacheDir(), "TEST_take.mp4");
-    private final byte[] opening = both(box("ftyp", new byte[20]), box("moov", both(box("mvhd", new byte[100]), box("mvex", new byte[32]))));
+    private final byte[] opening = both(box("ftyp", new byte[20]), box("moov", both(box("mvhd", new byte[100]), box("mvex", box("trex", new byte[24])))));
 
     @After public void away() {
         f.delete();

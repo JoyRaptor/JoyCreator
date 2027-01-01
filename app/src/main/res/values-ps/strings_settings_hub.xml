@@ -80,8 +80,8 @@
     <string name="settingshub_location_embed_names">ځای, gps, ځای پر ځای کول, جیوټګ, میټاډیټا, ځای, محرمیت</string>
     <string name="settingshub_watermark_names">واټرمارک, وخت ټاپه, نېټه, وخت, پوښ, ځای, gps, سرعت, لوړوالی, هوا, نښه, لوګو, ټاپه</string>
     <string name="settingshub_appearance">تم او ژبه</string>
-    <string name="settingshub_appearance_desc">تم، ژبه، د سر لوګو او د سترګو رنګ</string>
-    <string name="settingshub_appearance_names">بڼه, تم, تیاره, رنګ, رنګ, ژبه, ژباړه, لوګو, سترګه, ښکارېدنه</string>
+    <string name="settingshub_appearance_desc">د اپ رنګونه او ژبه</string>
+    <string name="settingshub_appearance_names">بڼه, تم, تیاره, رنګ, رنګ, ژبه, ژباړه, ښکارېدنه</string>
     <string name="settingshub_notifications">د ریکارډ خبرتیا</string>
     <string name="settingshub_notifications_desc">د ریکارډ پر مهال څنګه ښکاري، او د دې د بندولو تڼۍ</string>
     <string name="settingshub_notifications_names">خبرتیاوې, خبرتیا, خبرداري, د بندولو تڼۍ, سټایل, پریسیټ</string>

@@ -594,6 +594,10 @@ sprite_other_project	Sprites	app/src/main/res/values/strings.xml	<string name="f
 pack_manage	Joy packs	app/src/main/res/values/strings_library.xml	<string name="library_packs_row">Joy packs<
 pack_manage	Update from a file	app/src/main/res/values/strings_library.xml	<string name="packs_file_row">Update from a file<
 pack_manage	Put back	app/src/main/res/values/strings_library.xml	<string name="packs_put_back">Put back<
+shortcut_picture	Shortcuts and widgets	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_shortcuts">Shortcuts and widgets<
+shortcut_picture	Picture	app/src/main/res/values/strings_livepage_more.xml	<string name="home_page_picture">Picture<
+shortcut_picture	Its own	app/src/main/res/values/strings_livepage_more.xml	<string name="home_page_picture_usual">Its own<
+shortcut_picture	A picture of yours…	app/src/main/res/values/strings_livepage_more.xml	<string name="home_page_picture_pick">A picture of yours…<
 live_pill	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
 live_pill	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
 sprite_bg_key	Bg key	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("drop", "Bg key"

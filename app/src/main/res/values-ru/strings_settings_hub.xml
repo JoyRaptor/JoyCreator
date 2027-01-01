@@ -82,8 +82,8 @@
     <string name="settingshub_location_embed_names">местоположение, gps, встроить, геометка, метаданные, место, конфиденциальность</string>
     <string name="settingshub_watermark_names">водяной знак, метка времени, дата, время, наложение, местоположение, gps, скорость, высота, погода, брендинг, логотип, штамп</string>
     <string name="settingshub_appearance">Тема и язык</string>
-    <string name="settingshub_appearance_desc">Тема, язык, логотип в шапке и цвет глаз</string>
-    <string name="settingshub_appearance_names">оформление, тема, тёмная, цвет, язык, перевод, логотип, глаз, вид</string>
+    <string name="settingshub_appearance_desc">Цвета и язык приложения</string>
+    <string name="settingshub_appearance_names">оформление, тема, тёмная, цвет, язык, перевод, вид</string>
     <string name="settingshub_notifications">Уведомление о записи</string>
     <string name="settingshub_notifications_desc">Как оно выглядит во время записи и его кнопка «Стоп»</string>
     <string name="settingshub_notifications_names">уведомления, уведомление, оповещения, кнопка стоп, стиль, пресет</string>

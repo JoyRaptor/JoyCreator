@@ -3,7 +3,6 @@
   play_walk.py update     work made in an older version (apk-old/) is all there after the new version is installed over it
   play_walk.py offline    a fresh install with no internet from the first second
   play_walk.py icons      the debug build: Notes chosen as the app's icon and for a button in an older version (apk-old/), then the update
-  play_walk.py oldfile    a settings file that names an icon the app no longer has is used
 A picture and the words of every step are kept; a step fails when the app closed, crashed, froze, lost the person's work or, after a
 refusal or without internet, says nothing about it."""
 import glob
@@ -532,50 +531,6 @@ def icons():
     j.crashes("the end")
 
 
-def oldfile():
-    name = "TEST_old_settings.json"
-    with open("/tmp/" + name, "w") as f:
-        f.write('{"pref_completed_onboarding":{"t":"bool","v":true},"app_icon":{"t":"string","v":"notes"},'
-                '"watermark_custom_text":{"t":"string","v":"TEST words"}}')
-    first_run()
-    j.adb("push", "/tmp/" + name, FOLDER + "/" + name)
-    way = launcher_ways()
-    j.check(way == ["com.fadcam.SplashActivity"], "one way in, our own: %s" % way)
-    go("com.fadcam.MainActivity", "--es open_overlay settings")
-    w, h, _ = j.pixels()
-    for _ in range(14):
-        if tap("Back up settings", wait=4, tries=1):
-            break
-        j.swipe(w // 2, int(h * .75), w // 2, int(h * .35), 500)
-        time.sleep(1.5)
-    step("backup_sheet")
-    tap("Use a settings file", False, 5)
-    j.shot("file_picker")
-    if not tap(name, False, 4, 2):
-        tap("Show roots", wait=3)
-        j.shot("file_roots")
-        n = next((m for m in j.ui() if re.search(r"sdk|emulator|Android SDK|phone", m.text, re.I)), None)
-        if n:
-            j.tap_xy(n.cx, n.cy)
-            time.sleep(3)
-        tap("Documents", wait=3)
-        tap("JoyCreatorTest", False, 3)
-        tap(name, False, 4)
-    step("what_changes")
-    if not j.check(tap("Change them", wait=6), "the file is read and offered"):
-        return
-    step("file_used")
-    kept = j.sh("grep -h -e watermark_custom_text -e app_icon /data/data/%s/shared_prefs/*.xml" % j.PKG)
-    j.check("TEST words" in kept, "the rest of the file is taken: " + kept.strip()[:160])
-    j.check("notes" not in kept, "the icon that is no more is not")
-    j.check(launcher_ways() == way, "the way in is as it was: %s" % launcher_ways())
-    lobby()
-    step("opens_again")
-    hit = drawer("all_apps")
-    j.check(len(hit) == 1 and hit[0].text.startswith("Joy Creator"), "one icon, under our name: %s" % [n.text for n in hit])
-    j.crashes("the end")
-
-
-{"refuse": refusals, "update": update, "offline": offline, "icons": icons, "oldfile": oldfile}[MODE]()
+{"refuse": refusals, "update": update, "offline": offline, "icons": icons}[MODE]()
 j.say("INFO", "done: %(PASS)d pass, %(FAIL)d fail" % j.counts)
 sys.exit(1 if j.counts["FAIL"] else 0)

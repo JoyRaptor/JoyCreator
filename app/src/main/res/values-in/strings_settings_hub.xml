@@ -79,8 +79,8 @@
     <string name="settingshub_location_embed_names">lokasi, gps, sematkan, geotag, metadata, tempat, privasi</string>
     <string name="settingshub_watermark_names">tanda air, watermark, stempel waktu, tanggal, waktu, lapisan, lokasi, gps, kecepatan, ketinggian, cuaca, merek, logo, cap</string>
     <string name="settingshub_appearance">Tema dan bahasa</string>
-    <string name="settingshub_appearance_desc">Tema, bahasa, logo header, dan warna mata</string>
-    <string name="settingshub_appearance_names">tampilan, tema, gelap, warna, bahasa, terjemahan, logo, mata, gaya</string>
+    <string name="settingshub_appearance_desc">Warna dan bahasa aplikasi</string>
+    <string name="settingshub_appearance_names">tampilan, tema, gelap, warna, bahasa, terjemahan, gaya</string>
     <string name="settingshub_notifications">Notifikasi rekaman</string>
     <string name="settingshub_notifications_desc">Tampilannya saat merekam, dan tombol Berhenti</string>
     <string name="settingshub_notifications_names">notifikasi, pemberitahuan, peringatan, tombol berhenti, gaya, preset</string>

@@ -1930,6 +1930,12 @@ public final class HelpBook {
                             + "file, pick the newer .joypack and tap Update; the same button adds a new pack too. With no "
                             + "packs yet, the page says how to get one.",
                     "library", null),
+            new Topic("shortcut_picture", "shortcut+picture|shortcut+icon|picture of a shortcut|home screen icon|home screen button|launcher icon"
+                    + "|app icon|change the icon",
+                    "Settings › Tools › Shortcuts and widgets: tap a button, then Picture. Take Its own, Joy Creator's, or A "
+                            + "picture of yours…. A button already on your home screen changes too. The app itself keeps its "
+                            + "own icon.",
+                    "setup", null),
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
                     "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "

@@ -84,8 +84,8 @@
     <string name="settingshub_location_embed_names">موقع, gps, تضمين, وسم جغرافي, بيانات وصفية, مكان, خصوصية</string>
     <string name="settingshub_watermark_names">علامة مائية, ختم زمني, تاريخ, وقت, تراكب, موقع, gps, سرعة, ارتفاع, طقس, شعار, ختم</string>
     <string name="settingshub_appearance">السمة واللغة</string>
-    <string name="settingshub_appearance_desc">السمة واللغة وشعار الشريط العلوي ولون العين</string>
-    <string name="settingshub_appearance_names">مظهر, سمة, داكن, لون, لغة, ترجمة, شعار, عين, شكل</string>
+    <string name="settingshub_appearance_desc">ألوان التطبيق ولغته</string>
+    <string name="settingshub_appearance_names">مظهر, سمة, داكن, لون, لغة, ترجمة, شكل</string>
     <string name="settingshub_notifications">إشعار التسجيل</string>
     <string name="settingshub_notifications_desc">شكله أثناء التسجيل وزر الإيقاف فيه</string>
     <string name="settingshub_notifications_names">إشعارات, إشعار, تنبيهات, زر الإيقاف, نمط, إعداد مسبق</string>

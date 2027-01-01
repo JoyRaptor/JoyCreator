@@ -45,6 +45,12 @@ public class JoyBrushWalkFilmTest extends JoyBrushWalkHand {
 
     private int frames() throws Exception { return ((java.util.List<?>) call(board(), "getFrames")).size(); }
 
+    private boolean shown(int at) throws Exception {
+        int i = 0;
+        for (Object l : (Iterable<?>) call(call(get(jb, "canvas"), "getLayers"), "getLayers")) if (i++ == at) return (Boolean) call(l, "getVisible");
+        throw new AssertionError("no layer " + at + ": " + names());
+    }
+
     private void frame(int n) { press("Frame " + n + "."); Emu.sleep(2500); still(); }
 
     /** Each frame's own colours: its band, and those of the frames it was made from. */
@@ -103,8 +109,45 @@ public class JoyBrushWalkFilmTest extends JoyBrushWalkHand {
             undo();
             same(page[1], page("9-undo"), 6, "undone once more after looking at another frame");
         });
+        step("a hidden layer with paint in the second frame, deleted and undone", () -> {
+            frame(2);
+            addLayer();
+            int top = names().size() - 1;
+            onLayer(top);
+            brush();
+            colour(SUN);
+            band(.4, .36, .4, .64);
+            int[] with = page("9a-above");
+            frame(3);
+            same(page[2], page("9b-third"), 6, "the third frame has none of it");
+            frame(2);
+            option("=Hide");
+            layers(false);
+            same(page[1], page("9c-hidden"), 6, "hidden, the second frame is as it was");
+            option("=Delete layer");
+            layers(false);
+            check(names().size() == top, "the layer is gone: " + names());
+            undo();
+            check(names().size() == top + 1, "Undo brings the layer back: " + names());
+            check(!shown(top), "and it is hidden, as it was");
+            for (int i = 0; i < 3; i++) {
+                frame(i + 1);
+                same(page[i], page("9d-back" + (i + 1)), 6, "the hidden layer back, frame " + (i + 1) + " is as it was");
+            }
+            frame(2);
+            onLayer(top);
+            option("=Show");
+            layers(false);
+            same(with, page("9e-shown"), 6, "shown, its paint is in the second frame");
+            frame(3);
+            same(page[2], page("9f-third"), 6, "and not in the third");
+            onLayer(top);
+            option("=Hide");
+            layers(false);
+        });
         step("left and opened again", () -> {
             leaveAndReopen();
+            check(!shown(names().size() - 1), "the hidden layer is hidden still");
             check(frames() == 3, "the board has its three frames: " + frames());
             shot("10-reopened");
             List<String> says = new ArrayList<>();

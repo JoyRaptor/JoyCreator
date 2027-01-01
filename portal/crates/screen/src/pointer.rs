@@ -7,7 +7,7 @@ const SIDE_MAX: u32 = 128;
 
 /// `kind` 1 is two one-bit masks (`height` counts both), 2 is BGRA, 4 is BGRA whose fourth byte says "copy" (0) or
 /// "invert what is under" (255). Inverting cannot be said in RGBA: it becomes black with a white edge left to luck,
-/// that is, solid black. `None` when the bytes do not fit the size.
+/// that is, solid black, and the device that watches gives a dark pointer its light. `None` when the bytes do not fit the size.
 pub fn to_rgba(
     kind: u32,
     width: u32,

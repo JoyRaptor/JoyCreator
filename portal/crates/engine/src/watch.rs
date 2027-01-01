@@ -795,13 +795,57 @@ fn look_word(look: PointerLook) -> &'static str {
     }
 }
 
+/// A pointer that is dark all over would be lost on a dark screen: it comes back white with a dark edge, one pixel
+/// larger on each side. That is a black one, and one that turns what is under it around, which arrives as black.
+/// `None` when it has something light of its own, or nothing solid.
+fn lit(w: usize, h: usize, rgba: &[u8]) -> Option<Vec<u8>> {
+    if w == 0 || h == 0 || rgba.len() != w * h * 4 {
+        return None;
+    }
+    let solid = |p: &[u8]| p[3] >= 128;
+    let mut any = false;
+    for p in rgba.chunks_exact(4).filter(|p| solid(p)) {
+        if p[..3].iter().any(|c| *c > 90) {
+            return None;
+        }
+        any = true;
+    }
+    if !any {
+        return None;
+    }
+    let at = |x: usize, y: usize| (x < w && y < h).then(|| &rgba[(y * w + x) * 4..][..4]);
+    let mut out = Vec::with_capacity((w + 2) * (h + 2) * 4);
+    for y in 0..h + 2 {
+        for x in 0..w + 2 {
+            // One less than nought is far outside, so `at` finds nothing there.
+            let own = at(x.wrapping_sub(1), y.wrapping_sub(1));
+            if let Some(p) = own.filter(|p| solid(p)) {
+                out.extend_from_slice(&[255, 255, 255, p[3]]);
+                continue;
+            }
+            let mut dark = own.map_or(0, |p| p[3]);
+            for near in 0..9 {
+                let (nx, ny) = ((x + near % 3).wrapping_sub(2), (y + near / 3).wrapping_sub(2));
+                if let Some(p) = at(nx, ny).filter(|p| solid(p)) {
+                    dark = dark.max(p[3]);
+                }
+            }
+            out.extend_from_slice(&[0, 0, 0, dark]);
+        }
+    }
+    Some(out)
+}
+
 pub(crate) fn pointer_shape(inner: &Inner, m: &PointerShape) {
     let look = lock(&inner.watch).views.get_mut(&m.req.0).map(|v| v.look.take());
     if let Some(look) = look {
+        let bright = lit(m.width as usize, m.height as usize, m.rgba.as_slice());
+        let more = u32::from(bright.is_some());
         inner.emit(
             "cursor_shape",
-            json!({"watch": hex(&m.req.0), "width": m.width, "height": m.height,
-                   "hot_x": m.hot_x, "hot_y": m.hot_y, "rgba": base64(m.rgba.as_slice()),
+            json!({"watch": hex(&m.req.0), "width": m.width as u32 + 2 * more, "height": m.height as u32 + 2 * more,
+                   "hot_x": m.hot_x as u32 + more, "hot_y": m.hot_y as u32 + more,
+                   "rgba": base64(bright.as_deref().unwrap_or(m.rgba.as_slice())),
                    "kind": look.map_or("", look_word)}),
         );
     }
@@ -857,6 +901,23 @@ pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_dark_pointer_is_seen_on_a_dark_screen() {
+        // One black pixel: white now, with a dark edge all round.
+        let got = super::lit(1, 1, &[0, 0, 0, 255]).unwrap();
+        assert_eq!(got.len(), 9 * 4);
+        for (i, p) in got.chunks_exact(4).enumerate() {
+            assert_eq!(p, if i == 4 { [255; 4] } else { [0, 0, 0, 255] }, "pixel {i}");
+        }
+        // Black with something white of its own, and nothing at all, stay as they are.
+        assert_eq!(super::lit(2, 1, &[0, 0, 0, 255, 255, 255, 255, 255]), None);
+        assert_eq!(super::lit(1, 1, &[0, 0, 0, 40]), None);
+        assert_eq!(super::lit(1, 1, &[0; 3]), None);
+        // A faint shadow beside it stays dark; a far corner stays clear.
+        let got = super::lit(3, 1, &[0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 60]).unwrap();
+        assert_eq!((got.len(), got[(5 + 3) * 4 + 3], got[(5 + 4) * 4 + 3]), (5 * 3 * 4, 60, 0));
+    }
+
     #[test]
     fn base64_as_everyone_writes_it() {
         for (bytes, text) in [

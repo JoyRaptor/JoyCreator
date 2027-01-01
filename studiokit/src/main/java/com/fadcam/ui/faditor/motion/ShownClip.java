@@ -1,6 +1,5 @@
 package com.fadcam.ui.faditor.motion;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,10 +34,11 @@ public final class ShownClip {
     /** Frames handed over and never shown. */
     static final long GIVE_UP_PENDING_MS = 5_000;
 
-    private record Pending(long releaseNs, int piece) {}
-
     private List<Piece> pieces = new ArrayList<>();
-    private final ArrayDeque<Pending> pending = new ArrayDeque<>();
+    /** The frames handed over last, in a ring: the time each will carry, and its piece. */
+    private final long[] pendingNs = new long[MAX_PENDING];
+    private final int[] pendingPiece = new int[MAX_PENDING];
+    private int first, count;
     private int at = -1, player = -1;
     private long playerSinceMs, soughtMs, lastUs = NONE, shiftUs, lastFrameMs;
     private int sinceSeek;
@@ -53,7 +53,7 @@ public final class ShownClip {
 
     /** The player was sent to this piece: what was decoded before says nothing any more. */
     public synchronized void seek(int piece, long nowMs) {
-        pending.clear();
+        count = 0;
         at = player = piece >= 0 && piece < pieces.size() ? piece : -1;
         playerSinceMs = soughtMs = nowMs;
         sinceSeek = 0;
@@ -88,8 +88,13 @@ public final class ShownClip {
             shiftUs = 0;
         }
         if (!stale) lastUs = timeUs;
-        if (pending.size() == MAX_PENDING) pending.removeFirst();
-        pending.addLast(new Pending(releaseNs, at));
+        if (count == MAX_PENDING) {
+            first = (first + 1) % MAX_PENDING;
+            count--;
+        }
+        int slot = (first + count++) % MAX_PENDING;
+        pendingNs[slot] = releaseNs;
+        pendingPiece[slot] = at;
     }
 
     /** The first piece after this one that the frame can be the beginning of; one that lost all its frames is passed over. */
@@ -109,10 +114,11 @@ public final class ShownClip {
     /** The clip whose picture carries this time, or null when it is not known. */
     public synchronized String of(long textureNs) {
         if (textureNs == askedNs) return asked;
-        for (Pending p : pending) {
-            if (p.releaseNs != textureNs) continue;
+        for (int i = 0; i < count; i++) {
+            int slot = (first + i) % MAX_PENDING;
+            if (pendingNs[slot] != textureNs) continue;
             askedNs = textureNs;
-            return asked = pieces.get(p.piece).clipId;
+            return asked = pieces.get(pendingPiece[slot]).clipId;
         }
         return null;
     }
@@ -121,7 +127,7 @@ public final class ShownClip {
     public synchronized String look(String editorsClip, long textureNs, long nowMs) {
         String shown = of(textureNs);
         if (shown == null || shown.equals(editorsClip)) return editorsClip;
-        boolean newest = pending.getLast().releaseNs == textureNs;
+        boolean newest = pendingNs[(first + count - 1) % MAX_PENDING] == textureNs;
         return nowMs - lastFrameMs > (newest ? GIVE_UP_MS : GIVE_UP_PENDING_MS) ? editorsClip : shown;
     }
 }

@@ -1,6 +1,7 @@
 package com.fadcam.looks;
 
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.ImageFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -88,7 +89,9 @@ public final class StateWalkLookLagTest {
             for (Clip c : p.getTimeline().getClips()) StateWalkLookHand.look(c, LutManager.BUILTIN_WARM, 1);   // one look for all: the picture goes the same way
             w.open(p);
             Bitmap[] seen = w.sees("1-shape", 2000, 6000, 10_000);
-            w.step("2-held-picture", () -> heldPicture(w.h, w.e, seen, new String[]{"whole", "cropped", "small"}, SHAPE));
+            // Nothing held, as a person plays it: what the cropped and the small picture leave free is black (15 in 255: the screen's own grain).
+            w.step("2-plain-play", () -> barsInPlay(w.h, w.e, seen));
+            w.step("3-held-picture", () -> heldPicture(w.h, w.e, seen, new String[]{"whole", "cropped", "small"}, SHAPE));
             w.h.end();
         }
     }
@@ -132,6 +135,43 @@ public final class StateWalkLookLagTest {
         for (long until = SystemClock.uptimeMillis() + 60_000; StateWalkLookPlayTest.player(h, e).at < ms; Look.sleep(15)) {
             if (SystemClock.uptimeMillis() > until) throw new AssertionError("the film did not come to " + ms + " ms");
         }
+    }
+
+    private static void barsInPlay(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen) throws Exception {
+        View play = h.a.findViewById(R.id.btn_play_pause);
+        h.letGo();
+        h.playhead(0);
+        Look.sleep(3000);
+        Rect on = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
+        RectF canvas = (RectF) Look.call(h.a, "computeCanvasRect");
+        FaditorPlayerManager m = (FaditorPlayerManager) Look.get(h.a, "playerManager");
+        List<Taken> taken = new ArrayList<>();
+        try {
+            Look.main(play::performClick);
+            for (int cut = 1; cut < seen.length; cut++) {
+                for (int after : new int[]{1500, 2200, 2900}) {
+                    waitFor(h, e, e.s.timeline().getClipStartMs(cut) + after);
+                    taken.add(take(h, e, on, canvas, cut, false));
+                }
+            }
+        } finally {
+            Look.main(() -> { if (m.isPlaying()) play.performClick(); });
+        }
+        List<String> wrong = new ArrayList<>();
+        for (int i = 0; i < taken.size(); i++) {
+            Taken t = taken.get(i);
+            h.save(t.picture, "2-plain-play-" + i);
+            // the left edge, top to bottom: free in both, and far from where the picture begins
+            int brightest = 0;
+            for (int y = 4; y < t.picture.getHeight() - 4; y += 4) for (int x = 4; x < t.picture.getWidth() / 8; x += 4) {
+                int c = t.picture.getPixel(x, y);
+                brightest = Math.max(brightest, Math.max(Color.red(c), Math.max(Color.green(c), Color.blue(c))));
+            }
+            String line = String.format(Locale.ROOT, "played, clip %d: beside the picture the brightest point is %d of 255; %s", t.cut + 1, brightest, t.told);
+            h.look.info(line);
+            if (brightest > 15) wrong.add("THE FILM SHOWS IN THE BARS: " + line);
+        }
+        if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
     }
 
     private static void heldPicture(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, String[] has, Way way) throws Exception {

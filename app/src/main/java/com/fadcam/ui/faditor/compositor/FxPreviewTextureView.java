@@ -1387,6 +1387,9 @@ public class FxPreviewTextureView extends TextureView
     /** GL thread: the shape this frame is drawn with, and whether it is that of a clip before. */
     @NonNull private Shape drawn = new Shape(null, 1f, null, null, null, 0, false, false, 0, 0);
     private boolean drawnOld;
+    @NonNull private Shape shapeKept = drawn;
+    @Nullable private Scene wornOf, wornAs;
+    @Nullable private Worn wornBy;
     private final Runnable lookAgain = this::requestFrame;
 
     public void setShownClip(@Nullable com.fadcam.ui.faditor.motion.ShownClip shown) { shownClip = shown; }
@@ -1396,13 +1399,33 @@ public class FxPreviewTextureView extends TextureView
         return new Shape(clipCrop, pictureAlpha, spinePose, spineMask, spineBend, rotation, mirrorX, mirrorY, sourceW, sourceH);
     }
 
+    /** GL thread: {@link #shapeNow}, and the same one again while nothing changed: a frame makes nothing anew. */
+    @NonNull
+    private Shape shapeOfFrame() {
+        Shape s = shapeKept;
+        if (s.crop != clipCrop || s.alpha != pictureAlpha || s.pose != spinePose || s.mask != spineMask || s.bend != spineBend || s.rotation != rotation
+                || s.mirrorX != mirrorX || s.mirrorY != mirrorY || s.sourceW != sourceW || s.sourceH != sourceH) shapeKept = s = shapeNow();
+        return s;
+    }
+
+    /** GL thread: the scene as an earlier clip wears it, made once for as long as both stay. */
+    @NonNull
+    private Scene wornScene(@NonNull Scene told, @NonNull Worn old) {
+        if (wornOf != told || wornBy != old) {
+            wornAs = told.wearing(old);
+            wornOf = told;
+            wornBy = old;
+        }
+        return wornAs;
+    }
+
     /** What the clip on the screen wore, when it is one before the playhead's; null when the playhead's own goes on. */
     @Nullable
     private Worn wornBefore(@NonNull Scene s, long textureNs) {
         com.fadcam.ui.faditor.motion.ShownClip shown = shownClip;
         if (shown == null || s.look == null || s.before.isEmpty() || baseStill != null) return null;
         String clip = shown.look(s.look.clipId(), textureNs, android.os.SystemClock.elapsedRealtime());
-        for (Worn w : s.before) if (w.look.clipId().equals(clip)) return w;
+        for (int i = 0; i < s.before.size(); i++) if (s.before.get(i).look.clipId().equals(clip)) return s.before.get(i);
         return null;
     }
 
@@ -2608,8 +2631,8 @@ public class FxPreviewTextureView extends TextureView
             if (vw <= 0 || vh <= 0) return;
             final Scene told = scene;   // once for the whole frame: its plan and its look are of one moment
             final Worn old = wornBefore(told, inputTexture.getTimestamp());
-            final Scene now = old == null ? told : told.wearing(old);
-            drawn = old == null ? shapeNow() : old.shape;
+            final Scene now = old == null ? told : wornScene(told, old);
+            drawn = old == null ? shapeOfFrame() : old.shape;
             drawnOld = old != null;
             if (drawnOld && !previewPlaying) {   // nothing else draws again once the next clip's picture is given up
                 main.removeCallbacks(lookAgain);

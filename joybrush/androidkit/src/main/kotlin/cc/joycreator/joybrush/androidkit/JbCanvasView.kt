@@ -6266,6 +6266,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         paintLiftRefusal()?.let { done(null, it); return }
         if (!docX.isFinite() || !docY.isFinite()) { done(null, null); return }
         val layer = activeLayer
+        // a tap just beside a line means the line: on a large page it is thinner on the screen than the pen's own aim
+        val beside = (5 * resources.displayMetrics.density / view.zoom).toInt().coerceIn(0, 24)
         onGl {
             var why: String? = null
             val loop = try {
@@ -6274,7 +6276,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 if (keys.isEmpty()) null else {
                     val x0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }; val x1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }
                     val y0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }; val y1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }
-                    cc.joycreator.joybrush.core.select.ColourPick.loop(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach) {
+                    cc.joycreator.joybrush.core.select.ColourPick.near(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach, beside) {
                         engine.readPaintTile(layer, it)
                     }
                 }

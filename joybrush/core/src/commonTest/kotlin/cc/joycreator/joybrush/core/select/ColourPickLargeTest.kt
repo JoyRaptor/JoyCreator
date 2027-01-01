@@ -1,11 +1,15 @@
 package cc.joycreator.joybrush.core.select
 
 import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.fill.FillOptions
+import cc.joycreator.joybrush.core.fill.FloodFill
 import cc.joycreator.joybrush.core.paint.Tiles
 import cc.joycreator.joybrush.core.shape.Pt
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.measureTimedValue
 
@@ -51,6 +55,39 @@ class ColourPickLargeTest {
         for (y in 510..3490 step 20) assertTrue(m.coverage(1003, y) < 128, "the line at $y is left out")
     }
 
+    @Test fun aTapJustBesideALineMeansTheLine() {
+        val line = layer { x, y -> if (x in 1001..1002 && y in 101..3000) ink else if (x == 1003 && y in 101..3000) 0x10020202 else 0 }
+        assertNull(ColourPick.near(page, 1008f, 2000f, ColourPick.REACH, 3, read = line), "too far from it")
+        assertNull(ColourPick.loop(page, 1008f, 2000f, ColourPick.REACH, read = line))
+        val loop = assertNotNull(ColourPick.near(page, 1008f, 2000f, ColourPick.REACH, 8, read = line))
+        assertTrue(SelectionMask.polygon(loop).coverage(1001, 500) > 127, "the line itself, not its soft rim")
+    }
+
+    /** The piece is the very one a fill would take, pixel for pixel: across tile edges, round blots, over bare places. */
+    @Test fun itTakesWhatAFillTakes() {
+        val area = RectPx(-300, -270, 700, 600)
+        val blots = { x: Int, y: Int ->
+            val n = (x * 31 + y * 17 + x * y / 9) and 63
+            if (n < 9) ink else if (n < 14) 0 else if (((x + 400) / 40 + (y + 400) / 50) % 3 == 0) 0xFF70A8F0.toInt() else sky
+        }
+        val rgba = ByteArray(area.w * area.h * 4)
+        for (y in 0 until area.h) for (x in 0 until area.w) {
+            val c = blots(area.x + x, area.y + y); val i = (y * area.w + x) * 4
+            rgba[i] = (c shr 16).toByte(); rgba[i + 1] = (c shr 8).toByte(); rgba[i + 2] = c.toByte(); rgba[i + 3] = (c ushr 24).toByte()
+        }
+        var picked = 0
+        for (reach in listOf(.02f, .1f, .5f)) for ((x, y) in listOf(-300 to -270, -1 to -1, 255 to 3, 120 to 200, 399 to 329, 7 to 90)) {
+            if (rgba[((y - area.y) * area.w + x - area.x) * 4 + 3].toInt() == 0) continue
+            val fill = SelectionMask.fromMask(area.w, area.h, FloodFill.fill(area.w, area.h, rgba, x - area.x, y - area.y, FillOptions(reach, 0, 1)), 0, 0)
+            var near = LoopShapes.NEAR
+            var want = LoopShapes.trace(fill, near, 24.0)
+            while (want.size > ColourPick.MOST_POINTS && near < 6.0) { near *= 2; want = LoopShapes.trace(fill, near, 24.0 * near * near) }
+            val got = ColourPick.loop(area, x + .5f, y + .5f, reach, read = layer(blots)).orEmpty()
+            assertEquals(want.map { Pt(it.x + area.x, it.y + area.y) }.toSet(), got.toSet(), "at $x, $y within $reach")
+            if (got.isNotEmpty()) picked++
+        }
+        assertTrue(picked > 6, "$picked pieces compared")
+    }
     @Test fun aWholePageIsLookedAtInTime() {
         val smooth = layer { x, y -> 0xFF000000.toInt() or (90 + x / 400 shl 16) or (150 + y / 400 shl 8) or 240 }
         val grain = layer { x, y -> if ((x * 7 + y * 3) % 5 == 0 && (x / 9 + y / 7) % 3 != 0) ink else sky }

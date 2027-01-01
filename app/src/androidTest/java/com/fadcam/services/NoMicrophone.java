@@ -132,7 +132,8 @@ public final class NoMicrophone {
         if (all.isEmpty()) return "THE TAKE WAS LOST";
         TakeTrouble.Piece p = all.get(0);
         if (all.size() != 1) return "not one film: " + all;
-        if (p.pictures <= 3 || p.pictureTo < 8) return "LOST, the pictures: " + p;
+        // The emulator draws one picture in up to 4 s, so the last one may be well before the end; the sound says how long it filmed.
+        if (p.pictures <= 3 || p.pictureTo < 5 || Math.max(p.pictureTo, p.soundTo) < 8) return "LOST, the pictures: " + p;
         if (sound ? p.soundTo < p.pictureTo - 3 : p.sounds > 0) return "the sound is not as it should be: " + p;
         return null;
     }

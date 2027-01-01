@@ -21,9 +21,9 @@ public class HoverNoMicTest extends HoverCase {
 
     @After public void settingsBack() { if (m != null) m.back(); }
 
-    @Test @Covers("R10") public void old() throws Exception { film(true); }
+    @Test @Covers("R1") public void old() throws Exception { film(true); }
 
-    @Test @Covers("R10") public void ours() throws Exception { film(false); }
+    @Test @Covers("R1") public void ours() throws Exception { film(false); }
 
     private void film(boolean old) throws Exception {
         m = new NoMicrophone(old);

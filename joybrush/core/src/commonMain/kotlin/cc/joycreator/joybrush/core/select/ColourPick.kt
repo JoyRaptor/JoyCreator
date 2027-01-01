@@ -42,8 +42,8 @@ object ColourPick {
      * The outline (document px), or null where nothing is painted. [area] holds the layer's paint; [read] gives a tile's
      * premultiplied RGBA8, or null.
      */
-    fun loop(area: RectPx, docX: Float, docY: Float, reach: Float, most: Long = MOST_PIXELS, read: (Long) -> ByteArray?): List<Pt>? =
-        near(area, docX, docY, reach, 0, most, read = read)
+    fun loop(area: RectPx, docX: Float, docY: Float, reach: Float, most: Long = MOST_PIXELS, whole: Long = WHOLE, read: (Long) -> ByteArray?): List<Pt>? =
+        near(area, docX, docY, reach, 0, most, whole, read)
 
     /** The same, where a tap on a bare pixel means the paint within [slack] px: on a large page a line is thinner on the screen than a pen's aim. */
     fun near(area: RectPx, docX: Float, docY: Float, reach: Float, slack: Int, most: Long = MOST_PIXELS,

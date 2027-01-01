@@ -13,6 +13,7 @@ import androidx.media3.common.Player;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.BlendSound;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.PreviewClock;
 import com.fadcam.ui.faditor.model.VolumeKeyframe;
 
 import java.io.File;
@@ -26,8 +27,8 @@ import java.util.function.Supplier;
  * <p>Costs one sound decoder and one audio output from a few seconds before a transition to its end. Main thread only.</p>
  */
 public final class BlendHeadSound {
-    /** Further off than this from where the film is, it is put right before it starts; and further than that, while it plays. */
-    private static final long OFF_MS = 80, LATE_MS = 250;
+    /** Further off than this from where the film is, it is put right. Less is not worth the silence a jump costs. */
+    private static final long OFF_MS = 250;
     /** A jump costs a moment of silence: not more often than this. */
     private static final long BETWEEN_JUMPS_MS = 700;
     /** A jump takes its time, and the film goes on meanwhile: it goes this far ahead and waits there for the film. */
@@ -43,7 +44,7 @@ public final class BlendHeadSound {
     private Supplier<Float> level = () -> 1f;
     private boolean playing;
     private long jumpedAt;
-    /** Where in the file it waits for the film, or -1. */
+    /** Where it waits for the film, in ms from the clip's start, or -1. */
     private long waitsAt = -1;
     /** Grows by what it was late: some phones are slower. */
     private long leadMs = LEAD_MS;
@@ -85,40 +86,38 @@ public final class BlendHeadSound {
             return;
         }
         player.refresh();   // a mute or a group's volume moved meanwhile
-        long at = sound.getInPointMs() + Math.round(inMs * (double) sound.getSpeed());
-        if (at >= sound.getOutPointMs()) return;   // it ends there by itself
+        // All in the timeline's ms, from the incoming clip's start.
+        float speed = sound.getSpeed();
+        long lengthMs = PreviewClock.editorSpan(speed, sound.getOutPointMs() - sound.getInPointMs());
+        if (inMs >= lengthMs) return;   // it ends there by itself
         if (playing && !player.isPlaying()) return;   // it is filling up, or through
-        float speed = Math.max(1f, sound.getSpeed());
         long now = SystemClock.uptimeMillis();
         if (waitsAt >= 0) {
             boolean ready = player.getPlaybackState() == Player.STATE_READY;
             main.removeCallbacks(begin);
-            if (at < waitsAt && waitsAt - at <= MOST_LEAD_MS * speed) {   // the film is not there yet
-                if (ready) main.postDelayed(begin, Math.round((waitsAt - at) / (double) sound.getSpeed()));
+            if (inMs < waitsAt && waitsAt - inMs <= MOST_LEAD_MS) {   // the film is not there yet
+                if (ready) main.postDelayed(begin, waitsAt - inMs);
                 return;
             }
             if (!ready) return;
             // The film was there first. Late is better than not at all; the next jump goes further ahead.
-            leadMs = Math.min(MOST_LEAD_MS, leadMs + Math.round((at - waitsAt) / (double) sound.getSpeed()));
+            leadMs = Math.min(MOST_LEAD_MS, leadMs + Math.max(0, inMs - waitsAt));
             jumpedAt = now;
             begin();
             return;
         }
-        long off = Math.abs(player.getCurrentPosition() - at);
-        boolean jump = playing
-                ? off > LATE_MS * speed && now - jumpedAt > BETWEEN_JUMPS_MS && sound.getOutPointMs() - at > 2 * leadMs * speed   // worth the gap
-                : off > OFF_MS * speed;
-        if (jump) {
+        boolean off = Math.abs(PreviewClock.editorSpan(speed, player.getCurrentPosition() - sound.getInPointMs()) - inMs) > OFF_MS;
+        // while it plays, only when what is left is worth the gap
+        if (off && (!playing || now - jumpedAt > BETWEEN_JUMPS_MS && lengthMs - inMs > 2 * leadMs)) {
             stop();
-            long ahead = Math.min(at + Math.round(leadMs * (double) sound.getSpeed()), sound.getOutPointMs() - 1);
-            player.seekTo(ahead);
+            long ahead = Math.min(inMs + leadMs, lengthMs - 1);
+            player.seekTo(sound.getInPointMs() + PreviewClock.mediaSpan(speed, ahead));
             jumpedAt = now;
             waitsAt = ahead;
         } else if (!playing) {
             begin();
         }
     }
-
     private void begin() {
         waitsAt = -1;
         if (player == null) return;

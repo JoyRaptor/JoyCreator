@@ -228,6 +228,31 @@ public final class PressWaitsTest extends LeftAndBackCase {
         });
     }
 
+    /** The same, and Stop right after the press went on to the next service. */
+    @Test public void t_stopRightAfterCaptureWasOpened() throws Exception {
+        waits("Capture opened, then Stop", false, null, () -> { }, () -> {
+            boolean waited = com.fadcam.services.RecordingService.takeWaits();
+            icon();
+            until("the press went on", 15_000, () -> !com.fadcam.services.RecordingService.takeWaits());
+            rig.app.startService(new android.content.Intent(rig.app, com.fadcam.services.RecordingService.class).setAction(com.fadcam.Constants.INTENT_ACTION_STOP_RECORDING));
+            return waited ? null : "no press waited";
+        });
+        assertEquals("it films later", 0, fresh().size());
+    }
+
+    /** Pressed twice before Capture is opened: one take. */
+    @Test public void u_pressedTwiceThenCaptureOpened() throws Exception {
+        waits("pressed twice, Capture opened", true, null, () -> { }, () -> {
+            ask(false);
+            sleep(500);
+            boolean waited = com.fadcam.services.RecordingService.takeWaits();
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+            return waited ? null : "no press waited";
+        });
+        assertEquals("takes made by two presses", 1, fresh().size());
+    }
+
     private static java.util.List<android.net.Uri> films(androidx.documentfile.provider.DocumentFile in) {
         java.util.List<android.net.Uri> out = new java.util.ArrayList<>();
         for (androidx.documentfile.provider.DocumentFile f : in.listFiles()) {

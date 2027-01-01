@@ -65,9 +65,15 @@ public final class StateWalkPipStaysTest {
 
     /**
      * The project opened anew, this done, and the preview once all has come to rest, 10 s after the small film's player had its first
-     * picture. That one must come when the small film is over, or nothing was tried.
+     * picture. That one must come when the small film is over, or nothing was tried. A slow machine can play right over so short a film without
+     * asking for its player at all (run 53115751245): then it is done again.
      */
     private static void isGone(StateWalkMaskHand h, String name, long ms, Bitmap bare, Does does) throws Exception {
+        for (int go = 1; go <= 3; go++) if (wasTried(h, name, ms, bare, does)) return;
+        throw new AssertionError("NOT TRIED: the small film's player never had a picture");
+    }
+
+    private static boolean wasTried(StateWalkMaskHand h, String name, long ms, Bitmap bare, Does does) throws Exception {
         h.open(project("pip stays " + name, ms, true));
         h.letGo();
         h.playhead(0);
@@ -92,6 +98,7 @@ public final class StateWalkPipStaysTest {
         Look.sleep(10_000);
         long now = (Long) Look.get(layer, "currentTimeMs");
         h.look.info(name + ": the player's first picture came with the playhead at " + came.get() + " ms, it rests at " + now);
+        if (came.get() < 0) return false;
         if (now <= TO || came.get() != now) throw new AssertionError("NOT TRIED: the picture came before the playhead rested");
         Bitmap is = h.glance();
         h.save(is, name);
@@ -100,6 +107,7 @@ public final class StateWalkPipStaysTest {
         h.save(touched, name + "-playhead-moved");
         h.look.info(name + ": once the playhead is moved it differs on " + StateWalkMaskHand.off(touched, bare));
         h.same(name, is, bare);
+        return true;
     }
 
     /**

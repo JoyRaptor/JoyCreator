@@ -84,10 +84,11 @@ public final class SoundWalkEarlyCleanTest {
 
     /** How many of the three play this file. */
     private static int play(SoundWalkRig w, File f) throws Exception {
+        AudioClip a = w.sound("lane");
+        com.fadcam.ui.faditor.model.Timeline t = w.timeline();
         return SoundWalkRig.ui(() -> {
             int n = 0;
-            for (int i = 0; i < 2; i++) if (f.getAbsolutePath().equals(w.timeline().getClip(i).getCleanSoundFile())) n++;
-            AudioClip a = w.sound("lane");
+            for (int i = 0; i < 2; i++) if (f.getAbsolutePath().equals(t.getClip(i).getCleanSoundFile())) n++;
             return n + (f.getAbsolutePath().equals(a.getBakedFromFile()) && Uri.fromFile(f).equals(a.getSourceUri()) && a.isBakedSource() ? 1 : 0);
         });
     }
@@ -210,7 +211,8 @@ public final class SoundWalkEarlyCleanTest {
             String film = two.getBakedFromUri();
             two.setSourceUri(Uri.fromFile(other));
             two.setBakedFrom(film, other.getAbsolutePath());
-            SoundWalkRig.ui(() -> { w.timeline().addAudioClip(two, false); return null; });
+            com.fadcam.ui.faditor.model.Timeline t = w.timeline();
+            SoundWalkRig.ui(() -> { t.addAudioClip(two, false); return null; });
             AtomicInteger added = asked(w);
             w.check(up(w, "The cleaned sound of 4 clips runs early", 8000) != null && added.get() == 0, "a clip added since is found too");
             w.tap("Export anyway");

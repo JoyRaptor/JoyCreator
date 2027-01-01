@@ -61,7 +61,7 @@
     return `${j.state === 'stopped' ? 'Stopped. ' : ''}${what} ${j.what === 'copy' ? 'also ' : ''}in ${to}${j.on ? ` on ${j.on}` : ''} now.${both ? both > 1 ? ` ${both} names were taken, so both are kept.` : ' That name was taken, so both are kept.' : ''}${bad ? ` ${bad > 1 ? `${bad} did` : 'One did'} not go: ${why}` : ''}`;
   }
   // May these go into a folder of the device whose `can` is `there`? `here` is what this device can.
-  const may = (l, there, here, way) => l.length > 0 && l.every(f => !f.dev) && (there || []).includes('copy') && (way !== 'move' || (here || []).includes('move'));
+  const may = (l, there, here, way) => l.length > 0 && l.every(f => !f.dev) && (there || []).includes('copy') && (way !== 'move' || ['move', 'bin'].every(w => (here || []).includes(w)));
   // A full path there, as the names its shared folders go by: what it could be, longest first.
   const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
@@ -352,7 +352,8 @@
     // ---------- picked up: it comes along to other folders until he puts it down
     pick(f) { const k = key(f); this.picked.has(k) ? this.picked.delete(k) : this.picked.set(k, f); this.only.delete(k); for (const t of [this.tiles.get(f.path), ...this.$piles.children]) if (t?.f) this.ring(t); this.bar(); }
     act() { const l = [...this.picked.values()]; return this.only.size ? l.filter(f => this.only.has(key(f))) : l; }
-    // From here to another device it is copied where that one can take it; a move also needs that this one can. From another device
+    // From here to another device it is copied where that one can take it; a move also needs that this one can move and bin, for
+    // the original goes into the bin here. From another device
     // it comes here by `get`, never into a chosen folder.
     cross(l, at = this.at) { return l.some(f => (f.dev || 'here') !== at); }
     across(l, way) { return may(l, this.can, this.cans.here, way); }

@@ -10,6 +10,7 @@ import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.fadrec.services.ScreenRecordingService;
 import com.fadcam.media.FileLine;
@@ -65,15 +66,32 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
 
     @Test public void i_theLastPiecesOfTheScreenDoNotFit() throws Exception {
         screen();
-        FileLine line = line(work(ScreenRecordingService.class), 6);
-        assertNotNull("the film's own file line", line);
-        line.then(() -> FragmentFileWriter.fullAfterForTest = 1);
-        RecorderSays.saidForTest.clear();
+        somethingWritten();
+        fullOnceStopped(line(work(ScreenRecordingService.class), 6));
         stopped = SystemClock.elapsedRealtime();
         hit(R.id.capture_record);
+        sleep(1500);
+        fullNow();
         until("the take is over", 40_000, () -> !prefs.isScreenRecordingInProgress());
         written(40_000);
         shortened();
         mineToo();
+    }
+
+    @Test public void k_nothingOfTheScreenFits() throws Exception {
+        prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+        prefs.setScreenRecordingMuted(false);
+        toScreen();
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isScreenRecordingInProgress() && line(work(ScreenRecordingService.class), 6) != null);
+        fullOnceStopped(line(work(ScreenRecordingService.class), 6));
+        until("filming", 30_000, () -> clock() >= 4);
+        stopped = SystemClock.elapsedRealtime();
+        hit(R.id.capture_record);
+        sleep(1500);
+        fullNow();
+        until("the take is over", 40_000, () -> !prefs.isScreenRecordingInProgress());
+        written(40_000);
+        nothingKept();
     }
 }

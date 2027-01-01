@@ -2013,7 +2013,10 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     // Clear any pending recording start flag
                     pendingStartRecording = false;
                     host.closed();
-                    if (film != null) film.closed(kept, null);
+                    if (film != null) {
+                        if (kept) film.closed(true, null);
+                        else film.nothing();
+                    }
 
                     // Send broadcast to notify that recording is complete so RecordsFragment can
                     // refresh

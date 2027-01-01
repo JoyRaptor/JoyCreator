@@ -53,6 +53,56 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         FragmentFileWriter.fullAfterForTest = -1;
     }
 
+    private volatile boolean over;
+
+    /** The storage stands still, and once the take is over (say {@link #fullNow}) it takes nothing more. */
+    void fullOnceStopped(FileLine line) {
+        org.junit.Assert.assertNotNull("the film's own file line", line);
+        over = false;
+        line.then(() -> {
+            long end = SystemClock.elapsedRealtime() + 60_000;
+            while (!over && SystemClock.elapsedRealtime() < end) SystemClock.sleep(20);
+            FragmentFileWriter.fullAfterForTest = 1;
+        });
+        RecorderSays.saidForTest.clear();
+    }
+
+    void fullNow() { over = true; }
+
+    /** Some of the film is on the card, so that it is kept. */
+    void somethingWritten() { until("a piece of the film is on the card", 60_000, () -> !fresh().isEmpty() && only().length() > 5000); }
+
+    /** Nothing of the film got in: that is said, once, and no file and no "saved" is left. */
+    void nothingKept() {
+        sleep(4000);
+        int none = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_nothing_kept);
+        int shorter = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_write_problem);
+        boolean card = says(word(R.string.library_recording_saved)) != null;
+        Log.i(TAG, "NOTHING KEPT | told that nothing is kept " + none + ", that it is shorter " + shorter + " | saved " + said + " | the card " + card + " | files " + fresh());
+        rig.shot(shot("nothing_kept"));
+        mine.addAll(fresh());
+        assertEquals("called saved", "[]", said.toString());
+        assertTrue("the card says it is saved", !card);
+        assertEquals("told that nothing is kept, told that it is shorter, files", "1 0 0", none + " " + shorter + " " + fresh().size());
+        assertEquals("and told again at the next start", "", nextStart());
+    }
+
+    /** The app is started again, by all it can know (the notes of a take are its process's, and that one is made to be gone): what does it say then? */
+    String nextStart() {
+        for (String note : new String[]{"open_take", "late_take"}) {
+            android.content.SharedPreferences n = rig.app.getSharedPreferences(note, 0);
+            Log.i(TAG, "NEXT START | " + note + " " + n.getAll());
+            if (n.contains("pid")) n.edit().putInt("pid", 999_999).commit();
+        }
+        RecorderSays.saidForTest.clear();
+        com.fadcam.services.EmptyTake.onAppStart(rig.app);
+        sleep(3000);
+        StringBuilder out = new StringBuilder();
+        for (int id : RecorderSays.saidForTest) out.append(out.length() == 0 ? "" : " ").append(rig.app.getResources().getResourceEntryName(id));
+        Log.i(TAG, "NEXT START | says [" + out + "]");
+        return out.toString();
+    }
+
     void shortened() {
         sleep(4000);
         int told = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_write_problem);
@@ -62,6 +112,7 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         assertEquals("called saved", "[]", said.toString());
         assertTrue("the card says it is saved", !card);
         assertEquals("told that it is shorter", 1, told);
+        assertEquals("and told again at the next start", "", nextStart());
     }
 
     int stop(int slow) throws Exception {

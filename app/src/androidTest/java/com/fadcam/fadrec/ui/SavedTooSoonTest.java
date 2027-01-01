@@ -2,7 +2,6 @@ package com.fadcam.fadrec.ui;
 
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.os.SystemClock;
@@ -103,13 +102,44 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
     /** The last pieces do not fit any more: the film is kept and shorter, and that is said, once, and not that it is saved. */
     @Test public void h_theLastPiecesDoNotFit() throws Exception {
         begin();
-        FileLine line = line(work(), 6);
-        assertNotNull("the film's own file line", line);
-        line.then(() -> FragmentFileWriter.fullAfterForTest = 1);
-        RecorderSays.saidForTest.clear();
+        somethingWritten();
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
         stop(0);
+        fullNow();
         written(40_000);
         shortened();
         mineToo();
+    }
+
+    /** The storage is full before the first piece of a short film is on it, and nobody knows before Stop: the film is lost, and that is said. */
+    @Test public void j_nothingOfItFits() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        fullNow();
+        written(40_000);
+        nothingKept();
+    }
+
+    /** The same with a storage so slow that the recorder no longer waits for it: one sentence, a true one, and none more at the next start. */
+    @Test public void l_veryslowAndNothingOfItFits() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        sleep(42_000);
+        fullNow();
+        written(40_000);
+        for (File f : fresh()) Log.i(TAG, "VERY SLOW AND FULL | " + f.getName() + " " + f.length() + " bytes");
+        nothingKept();
     }
 }

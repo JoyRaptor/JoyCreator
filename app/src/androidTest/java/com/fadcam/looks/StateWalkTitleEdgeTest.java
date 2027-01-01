@@ -136,7 +136,7 @@ public final class StateWalkTitleEdgeTest {
         return size[0] - 2 * TextBoxRenderer.padEm() * px;
     }
 
-    private static String caretOff(StateWalkMaskHand h, TextOverlayItem o) {
+    static String caretOff(StateWalkMaskHand h, TextOverlayItem o) {
         String[] wrong = {null};
         Look.main(() -> {
             EditText e = (EditText) Look.get(Look.get(h.a, "overlayLayer"), "textEditor");
@@ -157,7 +157,7 @@ public final class StateWalkTitleEdgeTest {
     }
 
     /** The editor that lies over a title, by itself: as it was before it measured the drawn letters ({@code drawn} false), or as it is. */
-    private static final class Typing {
+    static final class Typing {
         final EditText e = new EditText(Look.app());
         final TextOverlayItem o;
         final Object letters;
@@ -187,7 +187,7 @@ public final class StateWalkTitleEdgeTest {
             stand();
         }
 
-        private void stand() throws Exception {
+        void stand() throws Exception {
             if (letters != null) follow.invoke(letters, e, o);
             e.measure(android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(1200, android.view.View.MeasureSpec.EXACTLY));
             e.layout(0, 0, 900, 1200);
@@ -207,7 +207,7 @@ public final class StateWalkTitleEdgeTest {
     }
 
     /** One font for all, or five beside each other. */
-    private static TextOverlayItem styled(String words, String how, boolean five) {
+    static TextOverlayItem styled(String words, String how, boolean five) {
         TextOverlayItem o = title(words, "default", how);
         if (!five) return o;
         String[] fonts = {"serif", "mono_bold", null, null, "serif"};
@@ -231,9 +231,9 @@ public final class StateWalkTitleEdgeTest {
         return b.substring(0, n);
     }
 
-    private interface Hand { void run() throws Exception; }
+    interface Hand { void run() throws Exception; }
 
-    private static void onMain(Hand h) {
+    static void onMain(Hand h) {
         Throwable[] wrong = {null};
         Look.main(() -> { try { h.run(); } catch (Throwable t) { wrong[0] = t; } });
         if (wrong[0] != null) throw new AssertionError(wrong[0]);

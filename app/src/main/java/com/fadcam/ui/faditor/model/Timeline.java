@@ -2555,15 +2555,6 @@ public class Timeline {
         return before;
     }
 
-    /**
-     * Close a structural bracket, applying {@link #applyAnchorShift} only for the outermost one.
-     *
-     * <p>A nested level returns an EMPTY result rather than null: the caller's contract is "here is
-     * what moved", and nothing moved at this level because the outer bracket has not run yet.</p>
-     *
-     * <p>A map that never came from {@link #beginStructural()} (no bracket is open) is applied
-     * directly — that is the standalone contract the harness and the AI paths rely on.</p>
-     */
     /** Within an open bracket: film was taken out of this clip, be it at its start or its end. That is a cut, not a trim ({@link CutPieces}). */
     public void filmTakenOut(@NonNull String clipId) { takenFrom.add(clipId); }
 
@@ -2579,6 +2570,15 @@ public class Timeline {
         return structuralOwner == null || structuralOwner == beforeStarts;
     }
 
+    /**
+     * Close a structural bracket, applying {@link #applyAnchorShift} only for the outermost one.
+     *
+     * <p>A nested level returns an EMPTY result rather than null: the caller's contract is "here is
+     * what moved", and nothing moved at this level because the outer bracket has not run yet.</p>
+     *
+     * <p>A map that never came from {@link #beginStructural()} (no bracket is open) is applied
+     * directly — that is the standalone contract the harness and the AI paths rely on.</p>
+     */
     @NonNull
     public AnchorShiftResult endStructural(@NonNull Map<String, Long> beforeStarts) {
         if (structuralOwner != null && structuralOwner != beforeStarts) {

@@ -76,6 +76,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private final int videoFramerate;
     private final int videoBitrate;
     private final boolean enableAudio;
+    @Nullable private final Runnable beforeMic;
     private final String audioSource;
     private boolean isBtSco = false;
 
@@ -276,6 +277,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
         videoFramerate = plan.fps;
         videoBitrate = plan.bits;
         enableAudio = plan.sound != null;
+        beforeMic = plan.beforeMic;
         audioSource = plan.sound;
         mediaProjection = plan.screen;
         maxFileSizeBytes = plan.files == null ? Long.MAX_VALUE : plan.most;
@@ -628,6 +630,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
      */
     private void initializeAudioEncoder() throws IOException {
         try {
+            if (beforeMic != null) beforeMic.run();
             // Audio format configuration
             int sampleRate = Constants.DEFAULT_AUDIO_SAMPLING_RATE;
             int channelConfig = AudioFormat.CHANNEL_IN_MONO;
@@ -669,10 +672,14 @@ class ScreenRecordingPipeline implements ScreenFilm {
                     am.setBluetoothScoOn(true);
                     FLog.i(TAG, "FadRec: BT SCO started for external mic");
                 }
-                audioRecord = openMic(false);
+                try {
+                    audioRecord = openMic(false);
+                } catch (RuntimeException refused) {        // the screen is filmed all the same; MicReader asks again, and tells
+                    FLog.w(TAG, "The microphone would not open", refused);
+                }
             }
             
-            if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+            if (audioRecord != null && audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
                 throw new IOException("AudioRecord not initialized - source: " + audioSource);
             }
             
@@ -726,6 +733,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
         AudioRecord old = audioRecord;
         audioRecord = null;
         if (old != null) old.release();
+        if (beforeMic != null) beforeMic.run();
         AudioRecord fresh = openMic(any);
         audioRecord = fresh;
         fresh.startRecording();
@@ -760,7 +768,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
         videoEncoder.start();
         if (enableAudio && audioEncoder != null) {
             audioEncoder.start();
-            audioRecord.startRecording();
+            if (audioRecord != null) audioRecord.startRecording();
         }
         
         // Create VirtualDisplay

@@ -30,7 +30,7 @@ final class Mp4AudioTimes {
                 long[] box = header(f, pos, moov[1]);
                 if (box == null) return null;
                 if ("trak".equals(type(f, pos))) {
-                    long[] times = soundTrack(f, box[0], box[1]);
+                    long[] times = soundTrack(f, box[0], box[1], movieScale(f, moov));
                     if (times != null) return times;
                 }
                 pos = box[1];
@@ -40,8 +40,18 @@ final class Mp4AudioTimes {
         return null;
     }
 
+    /** What the lengths in an edit list are counted in, a second; 0 when the film does not say. */
+    private static long movieScale(RandomAccessFile f, long[] moov) throws IOException {
+        long[] mvhd = find(f, moov[0], moov[1], "mvhd");
+        if (mvhd == null) return 0;
+        f.seek(mvhd[0]);
+        int version = f.readUnsignedByte();
+        f.seek(mvhd[0] + (version == 1 ? 20 : 12));
+        return f.readInt() & 0xFFFFFFFFL;
+    }
+
     @Nullable
-    private static long[] soundTrack(RandomAccessFile f, long start, long end) throws IOException {
+    private static long[] soundTrack(RandomAccessFile f, long start, long end, long movieScale) throws IOException {
         long[] mdia = find(f, start, end, "mdia");
         if (mdia == null) return null;
         long[] hdlr = find(f, mdia[0], mdia[1], "hdlr");
@@ -59,8 +69,9 @@ final class Mp4AudioTimes {
         long timescale = f.readInt() & 0xFFFFFFFFL;
         if (timescale <= 0) return null;
 
-        // Edit list: the media time presentation starts at (AAC priming, typically).
-        long mediaStart = 0;
+        // Edit list: the media time presentation starts at (AAC priming, typically), and before it, as "empty" entries, how much
+        // later than the film the sound begins. Left out until 2027-01-01: every such film's times were that much too early.
+        long mediaStart = 0, empty = 0;
         long[] edts = find(f, start, end, "edts");
         long[] elst = edts == null ? null : find(f, edts[0], edts[1], "elst");
         if (elst != null) {
@@ -69,14 +80,15 @@ final class Mp4AudioTimes {
             f.seek(elst[0] + 4);
             long entries = f.readInt() & 0xFFFFFFFFL;
             for (long i = 0; i < entries; i++) {
-                long mediaTime;
+                long mediaTime, length;
                 if (ev == 1) {
-                    f.readLong();                 // segment duration
+                    length = f.readLong();
                     mediaTime = f.readLong();
                 } else {
-                    f.readInt();
+                    length = f.readInt() & 0xFFFFFFFFL;
                     mediaTime = f.readInt();      // signed: -1 = empty edit
                 }
+                if (mediaTime == -1) empty += length;
                 f.readInt();                      // media rate
                 if (mediaTime >= 0) {
                     mediaStart = mediaTime;
@@ -100,6 +112,7 @@ final class Mp4AudioTimes {
             total += b.getInt(8 * (int) i) & 0xFFFFFFFFL;
         }
         if (total <= 0 || total > 50_000_000L) return null;
+        long late = empty <= 0 || movieScale <= 0 ? 0 : empty * 1_000_000L / movieScale;
         long[] out = new long[(int) total];
         long t = 0;
         int n = 0;
@@ -107,7 +120,7 @@ final class Mp4AudioTimes {
             long count = b.getInt(8 * i) & 0xFFFFFFFFL;
             long delta = b.getInt(8 * i + 4) & 0xFFFFFFFFL;
             for (long k = 0; k < count; k++) {
-                out[n++] = (t - mediaStart) * 1_000_000L / timescale;
+                out[n++] = late + (t - mediaStart) * 1_000_000L / timescale;
                 t += delta;
             }
         }

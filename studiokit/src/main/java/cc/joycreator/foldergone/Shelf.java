@@ -67,6 +67,16 @@ public interface Shelf {
         return -1;
     }
 
+    /** The same for the copy in this very folder; -1 also when none was ever seen in it. */
+    default long copiedAt(JoyFolder jf, Thing t) {
+        return copiedAt(t);
+    }
+
+    /** Was the item certainly worked on since its copy in this very folder was last written or read? That work is not in what was deleted. */
+    default boolean changedSinceCopy(JoyFolder jf, Thing t) {
+        return false;
+    }
+
     /** What the app's own copy says now; null when it can't be read. */
     String says(Thing t);
 

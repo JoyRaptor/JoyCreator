@@ -60,7 +60,7 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         org.junit.Assert.assertNotNull("the film's own file line", line);
         over = false;
         line.then(() -> {
-            long end = SystemClock.elapsedRealtime() + 60_000;
+            long end = SystemClock.elapsedRealtime() + 150_000;
             while (!over && SystemClock.elapsedRealtime() < end) SystemClock.sleep(20);
             FragmentFileWriter.fullAfterForTest = 1;
         });
@@ -73,7 +73,10 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
     void somethingWritten() { until("a piece of the film is on the card", 60_000, () -> !fresh().isEmpty() && only().length() > 5000); }
 
     /** Nothing of the film got in: that is said, once, and no file and no "saved" is left. */
-    void nothingKept() {
+    void nothingKept() { nothingKept(1); }
+
+    /** @param films so many were lost, and each of them is told */
+    void nothingKept(int films) {
         sleep(4000);
         int none = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_nothing_kept);
         int shorter = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_write_problem);
@@ -83,7 +86,7 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         mine.addAll(fresh());
         assertEquals("called saved", "[]", said.toString());
         assertTrue("the card says it is saved", !card);
-        assertEquals("told that nothing is kept, told that it is shorter, files", "1 0 0", none + " " + shorter + " " + fresh().size());
+        assertEquals("told that nothing is kept, told that it is shorter, files", films + " 0 0", none + " " + shorter + " " + fresh().size());
         assertEquals("and told again at the next start", "", nextStart());
     }
 

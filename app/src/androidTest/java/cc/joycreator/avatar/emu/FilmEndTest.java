@@ -362,7 +362,7 @@ public class FilmEndTest extends EdgeChecks {
     /** A project with both faults: one question; closed unanswered it comes again; the ends come back, what follows moves along, one Undo. */
     @Test public void eTheEndComesBack() {
         step("put back", () -> {
-            File take = film(true, 50, 0, 5.1, 0), other = asset("player/half_silent_4min_in_pieces.mp4");
+            File take = film(true, 50, 0, 5.2, 3.5), other = asset("player/half_silent_4min_in_pieces.mp4");
             long wrong = wrong(take), wrong2 = wrong(other), real = really(take), real2 = really(other);
             check(wrong > 0 && real - wrong > 500 && wrong2 > 0 && real2 - wrong2 > 500, "both were read short before: " + wrong + " of " + real + " ms, " + wrong2 + " of " + real2);
             String id = keep(cut(take, wrong, other, wrong2));
@@ -404,7 +404,7 @@ public class FilmEndTest extends EdgeChecks {
     /** "Leave it" is kept in the project's own file: read anew, it does not ask again. */
     @Test public void fLeftIsLeft() {
         step("left", () -> {
-            File take = film(false, 50, 0, 5.1, 0), other = asset("player/half_silent_4min_in_pieces.mp4");
+            File take = film(false, 50, 0, 5.2, 3.5), other = asset("player/half_silent_4min_in_pieces.mp4");
             long wrong = wrong(take), wrong2 = wrong(other);
             String id = keep(cut(take, wrong, other, wrong2));
             FaditorEditorActivity a = editor(id);
@@ -417,6 +417,37 @@ public class FilmEndTest extends EdgeChecks {
             shot("left");
             check(timeline(a).getClip(0).getOutPointMs() == wrong, "and the end is where it was left: " + timeline(a).getClip(0).getOutPointMs());
             close(a);
+        });
+    }
+
+    /** A clip that ran past its film's end: cut, put back by Undo, cut again at the next opening. Nothing of the film is missing, so nobody offers to put an end back. */
+    @Test public void iNoEndToPutBack() {
+        step("no end to put back", () -> {
+            File take = film(true, 50, 0, 5.2, 3.5);        // one that was read short before, so the question knows the film
+            check(wrong(take) > 0, "it was read short before: " + wrong(take));
+            FaditorProject p = new FaditorProject("TEST film end none to put back");
+            p.getTimeline().addClip(new Clip(Uri.fromFile(take), 8200));
+            second(u -> 5200);
+            String id = keep(p);
+            for (int visit = 1; visit <= 2; visit++) {
+                FaditorEditorActivity a = editor(id);
+                check(until(60_000, () -> {
+                    try { return ui(() -> timeline(a).getClip(0).getOutPointMs() == 5200); } catch (Exception e) { return false; }
+                }), "visit " + visit + ": it is cut to its film");
+                check(Emu.find(ASKS, 20_000) == null, "visit " + visit + ": nobody offers to put an end back");
+                ui(() -> call(a, "performUndo"));
+                Emu.sleep(2000);
+                close(a);
+                check(end(id, 0) == 8200, "visit " + visit + ": Undo is what was saved: " + end(id, 0));
+            }
+            FaditorEditorActivity a = editor(id);
+            check(Emu.find(ASKS, 20_000) == null, "left cut: nobody offers to put an end back");
+            close(a);
+            FaditorEditorActivity b = editor(id);
+            check(Emu.find(ASKS, 20_000) == null, "opened with the cut saved: nobody offers it either");
+            check(timeline(b).getClip(0).getOutPointMs() == 5200, "and it ends where its film does: " + timeline(b).getClip(0).getOutPointMs());
+            close(b);
+            second(null);
         });
     }
 

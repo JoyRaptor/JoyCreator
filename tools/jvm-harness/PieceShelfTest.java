@@ -152,6 +152,8 @@ public class PieceShelfTest {
         OldFilmLength back = OldFilmLength.from(took);
         check("a clip cut by the short reading is known", back != null && back.cut(4106) && back.trueMs == took.durationUs / 1000);
         check("one trimmed by hand, and one at its film's end, are not", back != null && !back.cut(4000) && !back.cut(back.trueMs));
+        check("nor one that runs past its film's end, or was brought there by a true cut: there is no end to put back", back != null
+                && !back.cut(back.trueMs + 2000) && !back.cut(TwoReadings.agreed(back.trueMs, back.trueMs + 80, true, 300)));
         OldFilmLength listed = OldFilmLength.from(new PieceShelf(kept).of(rec));
         listed = OldFilmLength.from(new PieceShelf(kept).of(rec));         // the second from the kept list
         check("it is kept with the list", listed != null && listed.cut(4106) && listed.trueMs == back.trueMs);

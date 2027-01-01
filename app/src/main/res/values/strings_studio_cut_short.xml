@@ -2,7 +2,7 @@
 <!-- STU-1tl: a film an older version cut short as it opened it. -->
 <resources>
     <string name="studio_cut_short_title">The end of a film was cut off</string>
-    <string name="studio_cut_short_message">An older version of Joy Creator did this when it opened the project. %1$s can come back.</string>
+    <string name="studio_cut_short_message">The end of a film in this project was cut off by a mistake of the app. %1$s can come back.</string>
     <string name="studio_cut_short_leave">Leave it</string>
     <string name="studio_cut_short_put_back">Put it back</string>
     <string name="studio_cut_short_seconds">%1$d s</string>

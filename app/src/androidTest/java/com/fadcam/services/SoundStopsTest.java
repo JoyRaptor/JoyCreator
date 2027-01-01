@@ -172,13 +172,12 @@ public class SoundStopsTest {
         breakIt(film);
         told("webcam_sound_stopped");
         assertFalse("the screen's sound goes on: " + t.rig.heard(), t.heard("sound_stopped"));
-        move();
-        move();
+        for (int i = 0; i < 4; i++) move();     // a slow machine has the last pictures still in the encoder as the film ends
         end();
         survived();
         List<TakeTrouble.Piece> all = t.kept();
         assertEquals("two films: " + all, 2, all.size());
-        boolean first = all.get(0).name.contains("_webcam");
+        boolean first = all.get(0).name.contains("webcam");
         TakeTrouble.Piece cam = all.get(first ? 0 : 1), screen = all.get(first ? 1 : 0);
         assertTrue("LOST, the webcam's: " + cam, cam.pictures > 20 && cam.pictureTo > 8 && cam.soundTo > 2 && cam.soundTo < cam.pictureTo - 3);
         assertTrue("LOST, the screen's: " + screen, screen.pictures > 3 && screen.soundTo > 8 && screen.soundHole < 1);

@@ -79,10 +79,22 @@ public final class TemplateMaker {
                     if (last && song != null && plan.template.music.stretch) {
                         ms = Math.max(ms, Math.min(STRETCH_MAX_MS, songMs - startOfLast(plan, i)));
                     }
-                    clip = new Clip(u, Math.max(100L, ms));
-                    clip.setSourceDurationMs(Math.max(STILL_MAX_MS, ms));
-                    clip.setImageClip(true);
-                    clip.setAudioMuted(true);
+                    ms = Math.max(100L, ms);
+                    com.fadcam.ui.faditor.util.GifFilm.Made gif = com.fadcam.ui.faditor.util.GifFilm.of(app, u, assets, ms, null, null);
+                    if (gif != null && gif.moves()) {   // as long as the template gives it: cut there, or held on its last picture
+                        clip = gif.clip(u);
+                        if (gif.ms > ms) {
+                            clip.setOutPointMs(ms);
+                        } else if (gif.ms < ms) {
+                            clip.setLoopMode(Clip.LOOP_MODE_STILL);
+                            clip.setLoopAfterMs(ms - gif.ms);
+                        }
+                    } else {
+                        clip = new Clip(gif != null ? Uri.fromFile(gif.file) : u, ms);
+                        clip.setSourceDurationMs(Math.max(STILL_MAX_MS, ms));
+                        clip.setImageClip(true);
+                        clip.setAudioMuted(true);
+                    }
                 } else {
                     long ms = lengthOf(app, u);
                     if (ms <= 0) throw new IllegalStateException("video unreadable: " + c.slot);

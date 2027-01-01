@@ -16,6 +16,7 @@ import com.fadcam.media.FileLine;
 import com.fadcam.media.FilmFile;
 import com.fadcam.media.OldRecorder;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.markers.MarkerWorkspace;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -324,6 +325,34 @@ public class FilmEndTest extends EdgeChecks {
         }
     }
 
+    /** A bookmark over the first clip and one over the third; a region over the first cut, one in the second clip, one in the last. */
+    private static Object lay(FaditorEditorActivity a, long cut) throws Exception {
+        MarkerWorkspace.State s = ((MarkerWorkspace.State) get(a, "markerState")).copy();
+        s.points.add(new MarkerWorkspace.Point("first", 1000, 0xFFE0A030));
+        s.points.add(new MarkerWorkspace.Point("third", cut + 4500, 0xFFE0A030));
+        s.regions.add(new MarkerWorkspace.Region("over the cut", cut - 500, cut + 500, 0xFF30A0E0));
+        s.regions.add(new MarkerWorkspace.Region("second", cut + 1000, cut + 2000, 0xFF30A0E0));
+        s.regions.add(new MarkerWorkspace.Region("last", cut + 6500, cut + 7500, 0xFF30A0E0));
+        java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("applyMarkerState", MarkerWorkspace.State.class);
+        m.setAccessible(true);
+        return m.invoke(a, s);
+    }
+
+    private static String marks(FaditorEditorActivity a) throws Exception {
+        MarkerWorkspace.State s = (MarkerWorkspace.State) get(a, "markerState");
+        StringBuilder b = new StringBuilder();
+        for (MarkerWorkspace.Point p : s.sortedPoints()) b.append(p.name).append(' ').append(p.timeMs).append("; ");
+        for (MarkerWorkspace.Region r : s.sortedRegions()) b.append(r.name).append(' ').append(r.inMs).append('-').append(r.outMs).append("; ");
+        return b.toString();
+    }
+
+    /** What {@link #marks} says when the first clip has {@code one} ms more than it was cut to, and the second {@code two}. */
+    private static String at(long one, long two, long cut) {
+        long all = one + two;
+        return "first 1000; third " + (cut + 4500 + all) + "; over the cut " + (cut - 500) + "-" + (cut + 500 + one) + "; second " + (cut + 1000 + one) + "-" + (cut + 2000 + one)
+                + "; last " + (cut + 6500 + all) + "-" + (cut + 7500 + all) + "; ";
+    }
+
     private static long starts(Timeline t) { return t.getTextOverlays().get(0).getStartMs(); }
 
     /** A film that is really shorter, but the second reader is wrong, silent or late, or the film is being written, or gone; and with no stand-in's word. */
@@ -383,12 +412,19 @@ public class FilmEndTest extends EdgeChecks {
             a = editor(id);
             Timeline t = timeline(a);
             long title = starts(t), one = t.getAudioClips().get(0).getOffsetMs(), two = t.getAudioClips().get(1).getOffsetMs();
+            check(Emu.find(ASKS, 60_000) != null, "it asks again");
+            FaditorEditorActivity marked = a;
+            ui(() -> lay(marked, wrong));
+            String laid = ui(() -> marks(marked));
+            check(laid.equals(at(0, 0, wrong)), "the marks lie where they were put: " + laid);
             Emu.tapText(BACK, 60_000);
             Emu.sleep(5000);
             shot("back-put");
             long more = real - wrong + real2 - wrong2;
             check(t.getClip(0).getOutPointMs() == real && t.getClip(1).getOutPointMs() == real2, "both end where their films do: " + t.getClip(0).getOutPointMs() + ", " + t.getClip(1).getOutPointMs());
             check(t.getClip(2).getOutPointMs() == 2000, "one trimmed by hand keeps its end: " + t.getClip(2).getOutPointMs());
+            String went = ui(() -> marks(marked));
+            check(went.equals(at(real - wrong, real2 - wrong2, wrong)), "bookmarks and regions went along with their film: " + laid + " to " + went);
             check(starts(t) == title + more, "the title after them went along by " + more + ": " + title + " to " + starts(t));
             check(t.getAudioClips().size() == 2 && t.getAudioClips().get(0).getOffsetMs() == one + real - wrong && t.getAudioClips().get(1).getOffsetMs() == two + more
                     && t.getAudioClips().get(0).getOffsetMs() + 1500 <= t.getAudioClips().get(1).getOffsetMs(), "the sound laid right after the cut, and the last one, went with their clips: "
@@ -400,6 +436,8 @@ public class FilmEndTest extends EdgeChecks {
             Emu.sleep(3000);
             check(t.getClip(0).getOutPointMs() == wrong && t.getClip(1).getOutPointMs() == wrong2 && starts(t) == title
                     && t.getAudioClips().get(0).getOffsetMs() == one && t.getAudioClips().get(1).getOffsetMs() == two, "one Undo takes it back");
+            String again = ui(() -> marks(marked));
+            check(again.equals(laid), "and the marks with it: " + again);
             close(a);
         });
     }

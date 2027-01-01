@@ -14233,6 +14233,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return;
                 }
 
+                // The Reorder window lies over the timeline: Back is its Cancel.
+                if (editorTimeline != null && editorTimeline.cancelReorder()) return;
+
                 // An open top drawer closes on back before the editor does.
                 if (volumeDrawerOpen) {
                     hideVolumeDrawer();

@@ -34,7 +34,7 @@
   let full = 0, f = 0;                             // the whole screen, and how far it is on its way there
   let run = null, r = 0, rT = 0, opened = 0, tapped = null;       // 'auto' or a pad's key; how far it has come out of its cell; when it was tapped
   let ed = null;                                   // while a pad is changed where it stands: how it was before, to come back to
-  let menu = null, drag = null, held = null, scr = 0, vel = 0, land = false, box = [14, 134, 384, 196], sign = null, plans = '', order = '', PS = small(2, 196), PF = whole(2, 412, false);
+  let menu = null, drag = null, held = null, scr = 0, vel = 0, come = '', land = false, box = [14, 134, 384, 196], sign = null, plans = '', order = '', PS = small(2, 196), PF = whole(2, 412, false);
   const pos = new Map(), keyOf = p => p.add || p.auto ? p.id : room.keyOf(p), cells = () => [ADD, AUTO, ...room.list()];
   const ease = (a, b, dt, t) => still || Math.abs(a - b) < .0015 ? b : mix(a, b, 1 - Math.exp(-dt / t));
   const byKey = k => cells().find(p => keyOf(p) === k), lead = () => byKey(run) || (run === 'new' ? ADD : AUTO);
@@ -332,6 +332,12 @@
       for (const [a, b] of [[o.s, o.ts], [o.f, o.tf]]) for (const i of [0, 1]) if (a[i] !== b[i]) { a[i] = Math.abs(a[i] - b[i]) > .2 ? mix(a[i], b[i], 1 - Math.exp(-dt / 75)) : b[i]; go = 1; }
       if (o.pop < 1) { o.pop = mv(o.pop, 1, 70); go = 1; }
     }
+    const new_ = come && pos.get(come);                            // a pad he just made: the home goes to where it is, unless his finger is on it
+    if (new_) {
+      const z = clamp(full ? new_.tf[1] - H / 2 : new_.ts[0] - box[2] / 2, 0, most());
+      if (q) come = ''; else if (still || Math.abs(z - scr) < .5) { scr = z; come = ''; } else scr = mix(scr, z, 1 - Math.exp(-dt / 110));
+      vel = 0; go = 1;
+    }
     if (!q || q.k !== 'cell') {
       if (Math.abs(vel) > .02) { scr += vel * dt; vel *= Math.exp(-dt / 260); go = 1; }
       const z = clamp(scr, 0, most());
@@ -362,6 +368,7 @@
     }
     touch();
   };
+  room.came = k => { come = k; touch(); };
   // A ready pad got its own id at the first press: it is still the same one.
   room.became = (was, now) => { if (pos.has(was)) { pos.set(now, pos.get(was)); pos.delete(was); order = ''; } if (run === was) run = now; };
   root.PortalControls = api;

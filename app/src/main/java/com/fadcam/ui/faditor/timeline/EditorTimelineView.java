@@ -9170,7 +9170,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             carryOverLayerBand = false;
             carryDropSeam = getInsertIndexAtX(x);
             carryTargetH = trackHeightPx;            // becoming a master clip: full height
-        } else if (y < bandTop - touchSlopPx && y > rulerHeightPx) {
+        } else if (y < bandTop - touchSlopPx && (y > rulerHeightPx || layerTracks.isEmpty())) {   // no layer yet: the ruler lies right on the track
             resolveLaneDrop(x, y);
             float want = layerRowRenderer != null
                     ? layerRowRenderer.expandedRowHeightPx() : trackHeightPx;
@@ -9250,7 +9250,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         // Destination projection.
         if (carryOverLayerBand) {
-            canvas.drawRect(0, rulerHeightPx, getWidth(), masterContentTopPx() - touchSlopPx,
+            canvas.drawRect(0, layerTracks.isEmpty() ? minimapHeightPx : rulerHeightPx, getWidth(), masterContentTopPx() - touchSlopPx,
                     carryLayerBandPaint);
         } else if (carryDropSeam >= 0) {
             drawCarrySeamLine(canvas, carryDropSeam);

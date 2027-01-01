@@ -148,8 +148,10 @@ public final class SoundWalkHolesTest {
             n++;
         }
         x.release();
-        w.check(n == m.us.size() && off < 1000, String.format(Locale.US, "%s: the file holds %d pieces, %.1f s missing, the longest step from one to the next %d ms; times as given to %d us",
-                name, n, m.missing, most / 1000, off));
+        String s = String.format(Locale.US, "%s: the file holds %d pieces, %.1f s missing, the longest step from one to the next %d ms; times as given to %d us",
+                name, n, m.missing, most / 1000, off);
+        if (lost.at(0)) w.say("MEASURED  " + s);      // a late start: what Android's reader makes of it is the question (STU-latesound)
+        else w.check(n == m.us.size() && off < 1000, s);
         return m;
     }
 
@@ -164,6 +166,19 @@ public final class SoundWalkHolesTest {
         l.add(film(w, "many small holes", silent, f, pieces, false, t -> t % 2 >= 0.3 && t % 2 < 0.47));
         l.add(film(w, "one large hole", silent, f, pieces, false, t -> t >= 7.2 && t < 7.65));
         l.add(film(w, "stamped in eights", silent, f, pieces, true, t -> t % 2 >= 0.3 && t % 2 < 0.47));
+        return l;
+    }
+
+    /** STU-latesound: written by Android's own muxer: a whole sound, one that begins 0.34 s late, and the same with holes. */
+    static List<Made> late(SoundWalkRig w) throws Exception {
+        File silent = new File(w.app.getFilesDir(), "TEST_holes_silent.mp4");
+        StateWalkFilmMaker.make(silent, FPS, SECONDS * FPS, false, i -> i >= FPS && i % FPS < FPS / 5 ? 220 : 0);
+        List<byte[]> pieces = new ArrayList<>();
+        MediaFormat f = sound(pieces);
+        List<Made> l = new ArrayList<>();
+        l.add(film(w, "in time", silent, f, pieces, false, t -> false));
+        l.add(film(w, "0.34 s late", silent, f, pieces, false, t -> t < 0.34));
+        l.add(film(w, "0.34 s late with holes", silent, f, pieces, false, t -> t < 0.34 || t > 2 && t % 2 >= 0.3 && t % 2 < 0.47));
         return l;
     }
 
@@ -304,7 +319,7 @@ public final class SoundWalkHolesTest {
     }
 
     /** When the block jumps to the right near this moment of a film (s), ms; NaN when it is not seen. */
-    private static double jumps(File f, double second) throws Exception {
+    static double jumps(File f, double second) throws Exception {
         List<Long> times = new ArrayList<>();
         MediaExtractor x = new MediaExtractor();
         x.setDataSource(f.getPath());

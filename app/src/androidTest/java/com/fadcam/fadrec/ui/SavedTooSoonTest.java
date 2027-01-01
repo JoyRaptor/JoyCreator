@@ -168,4 +168,45 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         nothingKept(2);
         assertTrue("the older film's empty file is still there", !one.exists());
     }
+
+    /** A take in two files, and nothing of the second fits: the first is kept and plays, and nobody is told that nothing is kept. */
+    @Test public void n_ofTwoFilesTheLastGetsNothing() throws Exception {
+        begin();
+        somethingWritten();
+        File first = only();
+        Object film = field(work(), "glRecordingPipeline");
+        int clock = clock();        // the first file goes on at least to here
+        most(film, 1000);
+        until("the second file", 40_000, () -> fresh().size() == 2);
+        most(film, 1L << 30);
+        fullOnceStopped(line(film, 4));
+        sleep(3000);
+        for (File f : fresh()) Log.i(TAG, "TWO FILES | before Stop | " + f.getName() + " " + f.length() + " bytes");
+        stop(0);
+        fullNow();
+        written(40_000);
+        sleep(4000);
+        int none = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_nothing_kept);
+        int shorter = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_write_problem);
+        Log.i(TAG, "TWO FILES | told that nothing is kept " + none + ", that it is shorter " + shorter + " | saved " + said + " | files " + fresh());
+        mine.addAll(fresh());
+        assertEquals("the first file alone is left", java.util.Collections.singletonList(first.getName()), names());
+        whole("the first file", first, clock);
+        assertEquals("called saved", "[]", said.toString());
+        assertEquals("told that nothing is kept, told that it is shorter", "0 1", none + " " + shorter);
+        assertEquals("and told again at the next start", "", nextStart());
+    }
+
+    private java.util.List<String> names() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (File f : fresh()) out.add(f.getName());
+        return out;
+    }
+
+    /** So many bytes a file may have. The old recorder's own number. */
+    private static void most(Object film, long bytes) throws Exception {
+        java.lang.reflect.Field f = film.getClass().getDeclaredField("maxFileSizeBytes");
+        f.setAccessible(true);
+        f.setLong(film, bytes);
+    }
 }

@@ -31,6 +31,10 @@ import java.util.List;
  * took a quarter of a second a letter in 500 small capitals (STU-longtitle). The layout is told them as it asks.</p>
  */
 final class DrawnLetters implements TransformationMethod {
+    /** MEASURE, not to land: the way of before, for the title hosted next; and how often each was asked. */
+    static boolean today;
+    static int askedToday, askedNew;
+    @Nullable private final DrawnLettersToday old = today ? new DrawnLettersToday() : null;
     @Nullable private TextOverlayItem item;
     /** What the layout was told last: the words, how they are drawn, and the parts with a font of their own, from first to last letter. */
     @Nullable private String lastTyped;
@@ -42,6 +46,8 @@ final class DrawnLetters implements TransformationMethod {
      * its words change. Another font, case or style, or words changed in another way, and that part is laid out again.
      */
     void follow(@NonNull EditText editor, @NonNull TextOverlayItem now) {
+        if (old != null) { askedToday++; old.follow(editor, now); return; }
+        askedNew++;
         item = now;
         Editable words = editor.getText();
         String typed = words.toString(), had = lastDrawn;
@@ -81,7 +87,7 @@ final class DrawnLetters implements TransformationMethod {
         return d.length() == typed.length() ? d : typed;
     }
 
-    @Override public CharSequence getTransformation(CharSequence source, View view) { return new Letters(source); }
+    @Override public CharSequence getTransformation(CharSequence source, View view) { return old != null ? old.getTransformation(source, view) : new Letters(source); }
 
     @Override public void onFocusChanged(View view, CharSequence source, boolean focused, int direction, Rect before) { }
 

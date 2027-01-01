@@ -272,7 +272,7 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
     /** Stop; the storage stands still for so long from that moment on. What the clock said. */
     int end(int slow) throws Exception {
         if (slow > 0) {
-            FileLine line = (FileLine) field(field(field(work(), "glRecordingPipeline"), "mediaMuxer"), "line");
+            FileLine line = SavedTooSoonCase.line(field(work(), "glRecordingPipeline"), 4);
             line.then(() -> SystemClock.sleep(slow));
         }
         int at = clock();

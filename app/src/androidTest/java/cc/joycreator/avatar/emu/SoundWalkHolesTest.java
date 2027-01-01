@@ -58,7 +58,7 @@ public final class SoundWalkHolesTest {
         Made(String name) { this.name = name; }
     }
 
-    private interface Lost { boolean at(double second); }
+    interface Lost { boolean at(double second); }
 
     static double pitch(int second) { return 1000 + 150 * second; }
 
@@ -108,7 +108,7 @@ public final class SoundWalkHolesTest {
     }
 
     /** The silent film's pictures, and this of the sound: pieces are lost eight at a time, as one of the encoder's buffers held; {@code bunch} are stamped at once. */
-    private static Made film(SoundWalkRig w, String name, File silent, MediaFormat f, List<byte[]> pieces, int bunch, Lost lost) throws Exception {
+    static Made film(SoundWalkRig w, String name, File silent, MediaFormat f, List<byte[]> pieces, int bunch, Lost lost) throws Exception {
         Made m = new Made(name);
         m.file = new File(w.app.getFilesDir(), "TEST_holes_" + name.replace(' ', '_') + ".mp4");
         MediaMuxer mux = new MediaMuxer(m.file.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);

@@ -13,10 +13,11 @@ use joyportal_explore::{
     Explore,
     disk::RealDisk,
     hands::RealHands,
-    places::Place,
+    places::{Around, Place},
     preview::{Made, Maker, Want},
 };
 use joyportal_link::lock;
+use joyportal_sync::hub::Mode;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -84,13 +85,13 @@ pub fn preview(data_dir: &Path, name: &str) -> Option<(Vec<u8>, &'static str)> {
 
 /// The explorer, and the folders it was told.
 #[derive(Default)]
-pub(crate) struct Explorer(Option<(Vec<(String, PathBuf)>, Arc<Explore>)>);
+pub(crate) struct Explorer(Option<(Vec<(String, PathBuf)>, Around, Arc<Explore>)>);
 
 /// The folders of now: the receive folder first, none twice.
 fn folders(inner: &Inner) -> Vec<(String, PathBuf)> {
     let receive = lock(&inner.receive_dir).clone();
     let name = receive.file_name().map_or_else(|| "Joy Portal".into(), |n| n.to_string_lossy().into_owned());
-    let mut all = vec![(name, receive)];
+    let mut all = if inner.host.shows_received() { vec![(name, receive)] } else { Vec::new() };
     for (name, path) in inner.host.folders() {
         if !all.iter().any(|(_, p)| *p == path) {
             all.push((name, path));
@@ -105,10 +106,24 @@ fn place((name, path): &(String, PathBuf)) -> Place {
     Place { id, name: name.clone(), path: path.clone() }
 }
 
+/// The drives of now. The engine's own folder is never one to look into, wherever it lies.
+fn around(inner: &Inner) -> Around {
+    let mut around = inner.host.around();
+    for drive in &mut around.drives {
+        drive.id = place(&(String::new(), drive.path.clone())).id;
+    }
+    around.shut.push(inner.data_dir.clone());
+    around
+}
+
 fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
-    let now = folders(inner);
+    let (now, about) = (folders(inner), around(inner));
     let mut slot = lock(&inner.explorer);
-    if let Some((told, explore)) = &mut slot.0 {
+    if let Some((told, was, explore)) = &mut slot.0 {
+        if *was != about {
+            explore.set_around(about.clone());
+            *was = about;
+        }
         if *told != now {
             explore.set_places(now.iter().map(place).collect());
             settle(&inner.data_dir, &now);
@@ -120,6 +135,7 @@ fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
     // Weak: a walk that outlives the engine tells nobody.
     let me = Arc::downgrade(inner);
     let explore = Explore::new(Arc::new(RealDisk), hex(&inner.me.0), now.iter().map(place).collect())
+        .around(about.clone())
         .remember(inner.data_dir.join("files-index"))
         .listen(Arc::new(move |name, data| {
             if let Some(inner) = me.upgrade().filter(|i| !i.stopping()) {
@@ -133,12 +149,12 @@ fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
         Some(shell) => explore.writes(inner.data_dir.join(JOBS), Arc::new(RealHands), Some(shell)),
         None => explore,
     });
-    slot.0 = Some((now, explore.clone()));
+    slot.0 = Some((now, about, explore.clone()));
     explore
 }
 
 pub(crate) fn ticket(inner: &Inner, paths: Vec<PathBuf>) -> Option<String> {
-    lock(&inner.explorer).0.as_ref().map(|(_, explore)| explore.ticket(paths))
+    lock(&inner.explorer).0.as_ref().map(|(_, _, explore)| explore.ticket(paths))
 }
 
 /// He chose or took away a folder.
@@ -146,12 +162,59 @@ pub(crate) fn changed(inner: &Arc<Inner>) {
     explorer(inner);
 }
 
+/// Nobody looks at the pages, or somebody does again.
+pub(crate) fn rest(inner: &Inner, on: bool) {
+    if let Some((_, _, explore)) = &lock(&inner.explorer).0 {
+        explore.rest(on);
+    }
+}
+
+/// Which of his other devices these things would leave as well: `files_bin_ask` only knows that they lie in a folder
+/// that is kept the same, the folder service knows with whom.
+fn reaches(inner: &Inner, args: &Value, answer: &mut Value) {
+    if answer["in_kept"] != true {
+        return;
+    }
+    let Ok(hub) = crate::folders::hub_of(inner) else { return };
+    let real = |p: &Path| std::fs::canonicalize(p).ok();
+    let items: Vec<PathBuf> = args["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|i| real(Path::new(i.as_str().or_else(|| i["path"].as_str())?)))
+        .collect();
+    let (mut found, mut with) = (false, std::collections::BTreeSet::new());
+    for folder in hub.folders() {
+        if real(&folder.path).is_some_and(|top| items.iter().any(|i| i.starts_with(&top))) {
+            found = true;
+            // What is done in a folder that only receives, or is a safe copy of another's, goes to nobody.
+            if !folder.receives && folder.mode != Mode::Keep {
+                with.extend(folder.with);
+            }
+        }
+    }
+    if !found {
+        return;
+    }
+    let (mut ids, mut names) = (vec![hex(&inner.me.0)], Vec::new());
+    for (id, p) in lock(&inner.door).peers().filter(|(id, _)| with.contains(&crate::folders::number(id))) {
+        ids.push(hex(&id.0));
+        names.push(p.name.as_str().to_owned());
+    }
+    answer["in_kept"] = (!with.is_empty()).into();
+    answer["reaches"] = ids.into();
+    answer["others"] = names.into();
+}
+
 /// `None`: not a command of the explorer's.
 pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Result<Value, String>> {
     if !cmd.starts_with("files_") {
         return None;
     }
-    let answer = explorer(inner).command(cmd, args)?;
+    let mut answer = explorer(inner).command(cmd, args)?;
+    if let (true, Ok(answer)) = (cmd.starts_with("files_bin"), &mut answer) {
+        reaches(inner, args, answer);
+    }
     // A call of a newer page: the same words as for every other command that is not here.
     Some(answer.map_err(|e| if e == format!("no {cmd}") { "This version of Joy Portal cannot do that.".into() } else { e }))
 }

@@ -688,6 +688,16 @@ fn pixels_are_counted_as_the_contract_says() {
 }
 
 #[test]
+fn a_list_of_brushes_is_not_the_end_and_what_is_in_use_is() {
+    use joyportal_contract::{Rights, messages::{BrushAct, BrushAsk, BrushSaid}, wire::Private};
+    assert!(Kind::BrushAsk.allowed_by(Rights::MINE) && !Kind::BrushAsk.allowed_by(Rights::CAREFUL));
+    let said = |act| Message::from(BrushSaid { req: samples::REQ, act, said: Private::new("{}").unwrap() }).is_last();
+    assert!(!said(BrushAct::All) && said(BrushAct::Now) && said(BrushAct::Pictures));
+    let ask = Message::from(BrushAsk { req: samples::REQ, act: BrushAct::Now, which: Private::new("[]").unwrap() });
+    assert!(ask.encode().is_err(), "only an answer says that");
+}
+
+#[test]
 fn the_key_bar_is_new_and_needs_the_right_to_control() {
     use joyportal_contract::{Lane, Right, Rights};
     let without = Rights::MINE.with(Right::Control, false);

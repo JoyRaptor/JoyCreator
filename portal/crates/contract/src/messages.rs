@@ -166,6 +166,20 @@ choice! {
 }
 
 choice! {
+    /// What a pad asks about the brushes of the program that runs there. Since 1.25.
+    BrushAct {
+        /// Which there are, and then which is in use.
+        All = 1,
+        /// The pictures of these.
+        Pictures = 2,
+        /// Take this one.
+        Pick = 3,
+        /// Which is in use. Only in answers.
+        Now = 4,
+    }
+}
+
+choice! {
     /// What a press at a place of the screen would take hold of. Since 1.20.
     Hold {
         /// Nothing that moves or changes a window's size.
@@ -1084,6 +1098,37 @@ messages! {
         /// Why not, in plain words.
         error: Line<256>,
     };
+
+    /// A pad's row of brushes (ZBrush). Only an own device may. Since 1.25.
+    0x0222 BrushAsk (Talk, Does(Right::Control), 8_300) {
+        /// Names the request.
+        req: Id,
+        /// What is asked.
+        act: BrushAct,
+        /// A JSON list of brushes, as they were named in the answer to `All`.
+        which: Private<8192>,
+    } where |m| m.act != BrushAct::Now;
+
+    /// The answer, as JSON; CONTRACT.md, "Brushes". Private: a brush may be named after anything.
+    0x0223 BrushSaid (Talk, Answer, 64_100) {
+        /// The request.
+        req: Id,
+        /// `All`: the list, and more comes. `Pictures`: all were sent. `Now`: the one in use.
+        act: BrushAct,
+        /// What there is to say.
+        said: Private<64_000>,
+    };
+
+    /// The picture of one.
+    0x0224 BrushPicture (Talk, Answer, 33_300) {
+        /// The request.
+        req: Id,
+        /// The brush.
+        which: Private<256>,
+        /// A PNG; empty when it has none.
+        png: Bytes<32768>,
+    };
+
     /// Which app on which machine I am, for the device that hears it alone: the same again after a reinstall, when my
     /// key is a new one. CONTRACT.md, "Installed again". Since 1.22.
     0x021C MachineMark (Talk, Own, 32) {
@@ -1752,7 +1797,7 @@ impl Kind {
             Kind::FoldersHere | Kind::FolderWish => 24,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
-            Kind::PadWhole => 25,
+            Kind::PadWhole | Kind::BrushAsk | Kind::BrushSaid | Kind::BrushPicture => 25,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
             Kind::SoundAsk | Kind::SoundStop | Kind::SoundState | Kind::SoundPiece => 14,
@@ -1788,6 +1833,7 @@ impl Kind {
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
             Kind::KeyListen => &[Kind::KeyHeard, Kind::Failed],
+            Kind::BrushAsk => &[Kind::BrushSaid, Kind::BrushPicture, Kind::Failed],
             Kind::BarWatch => &[Kind::BarNow, Kind::BarIcon, Kind::BarSaid, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
             Kind::WatchAsk => &[
@@ -1862,6 +1908,9 @@ impl Message {
             Message::BarNow(m) => m.req,
             Message::BarIcon(m) => m.req,
             Message::BarSaid(m) => m.req,
+            Message::BrushAsk(m) => m.req,
+            Message::BrushSaid(m) => m.req,
+            Message::BrushPicture(m) => m.req,
             Message::FreshList(m) => m.req,
             Message::SmallPicture(m) => m.req,
             Message::ReadFile(m) => m.req,
@@ -1902,6 +1951,7 @@ impl Message {
             | Message::BarNow(_)
             | Message::BarIcon(_)
             | Message::BarSaid(_)
+            | Message::BrushPicture(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)
             | Message::Watching(_)
@@ -1910,6 +1960,7 @@ impl Message {
             | Message::PointerShape(_)
             | Message::PointerIs(_) => false,
             Message::Piece(p) => p.last,
+            Message::BrushSaid(m) => m.act != BrushAct::All,
             m => m.kind().class() == Class::Answer,
         }
     }

@@ -165,6 +165,26 @@
     return steps.length > 0 && steps.every(o => 'media' in o);
   }
 
+  // What a computer said of a pad's programs: the first one that is there, '' when none is, null when it did not say (yet).
+  // `told`: [{app, name}], name '' for one that is not installed.
+  function installed(d, told) {
+    const of = d.programs.map(p => (told || []).find(t => program(t.app) === program(p))), there = of.find(t => t && t.name);
+    return there ? program(there.app) : of.length && of.every(Boolean) ? '' : null;
+  }
+  // Puts a program's picture on the shelf of its computer. The shelf holds 40 for each of 4 computers, and little enough for the phone's
+  // store; the oldest go first. False: nothing is new.
+  function shelve(shelf, from, k, png) {
+    if (!k || !png || png.length > 60000 || (shelf[from] || {})[k] === png) return false;
+    const mine = { ...shelf[from] };
+    delete mine[k]; mine[k] = png;
+    delete shelf[from]; shelf[from] = mine;
+    for (const l = Object.keys(mine); l.length > 40;) delete mine[l.shift()];
+    for (const l = Object.keys(shelf); l.length > 4;) delete shelf[l.shift()];
+    const size = () => JSON.stringify(shelf).length;
+    while (size() > 1500000) { const c = Object.keys(shelf)[0], p = Object.keys(shelf[c])[0]; delete shelf[c][p]; if (!Object.keys(shelf[c]).length) delete shelf[c]; }
+    return true;
+  }
+
   // ---------- the order in which he sees them, kept on this phone as a list of names. A pad that is new goes to the end. A ready
   // one that became his own (it gets an id at the first press) stays where it was. One that is gone keeps its place, for Undo.
   const keyOf = d => d.id || 'ready:' + d.ready;
@@ -387,6 +407,23 @@
     for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
     return h.toString(36);
   }
+  // The id a ready pad gets when it becomes his: always the same one, on every device, so that saving it twice makes no second pad.
+  // `n`: he deleted the ones before.
+  function readyId(key, n = 0) {
+    let out = '';
+    for (let k = 0; k < 4; k++) { let h = 0x811c9dc5 ^ k; for (const c of `joyportal ready pad ${key} ${n} ${k}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; out += (h >>> 0).toString(16).padStart(8, '0'); }
+    return out;
+  }
+  // The pads in `list` that stand for this ready one: with any of them it is not shown any more.
+  const isPlain = d => !d.programs.length && !d.sites.length && !d.controller && d.parts.some(p => p.t === 'touch');
+  const standsFor = (list, r) => list.filter(d => r.programs.length || r.sites.length ? d.programs.slice(0, 1).some(p => r.programs.some(q => program(q) === program(p))) || d.sites.some(s => r.sites.includes(s)) : isPlain(d));
+  // Saves a ready pad under its own id. A deleted one keeps its id for Undo, so the next number is taken.
+  async function saveReady(d, save) {
+    for (let n = 0; n < 30; n++) {
+      try { return await save({ ...toPad(d), id: readyId(d.ready, n) }); } catch (x) { if (x.pad || !/^This pad was changed on /.test(x.message)) throw x; }
+    }
+    return save(toPad(d));
+  }
   // The same pad with the newest layout, marked as not saved yet; or null when it is his own or up to date.
   function renew(d, key) {
     if (!d.id || !MADE[key]) return null;
@@ -426,6 +463,8 @@
   const MODS = ['ctrl', 'shift', 'alt', 'win', 'rctrl', 'rshift', 'ralt', 'rwin'];
 
   const known = (book, s) => (BOOK[book] || {})[s] || ALL[s] || null;
+  // What a button can be given in a program, and what every one of them knows: [step, name, icon]. `all`: those without a picture too.
+  const jobsOf = (book, all) => { const own = Object.entries(BOOK[book] || {}), seen = new Set(own.map(e => e[1][0])); return own.concat(Object.entries(ALL).filter(([s, n]) => !seen.has(n[0]) && !(BOOK[book] || {})[s])).filter(e => all || e[1][1]).map(([s, [n, i]]) => [s, n, i || '']); };
   const chord = s => s.split('+').map(k => SIGN[k] || k.toUpperCase()).join(' ');
   function keysOf(s) {
     const [, kind, rest] = /^(text|wheel|pause|hold):([^]*)$/.exec(s) || [];
@@ -436,7 +475,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, jobsOf, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

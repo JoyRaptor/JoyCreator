@@ -59,27 +59,30 @@
 .grp .kn{grid-template-columns:1fr 1fr;gap:10px}.grp .kn-b{padding:8px 8px 12px;border-radius:20px;font-size:12.500px}.grp .kn-b b{font-size:14px}.grp .kn-d{stroke-width:3}.grp .kn-l{stroke-width:2.400}
 .kn-p{width:100%;max-width:300px;overflow:visible;transition:opacity .2s}.kn-b[aria-checked=false] .kn-p{opacity:.8}.kn-l{fill:none;stroke-width:1.600}.kn-l.g,.kn-d.g{stroke-dasharray:3 4;opacity:.6}.kn-d{fill:#0b0912;stroke:var(--c);stroke-width:2}.kn-b[aria-checked=true] .kn-d{filter:drop-shadow(0 0 4px var(--c))}
 .kn-c{margin:4px 0 14px}.kn-c p{margin:0 0 2px;color:#f3f0ff;font-size:14px}.kn-c button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;color:#f3f0ff;font:500 15px/1.250 Archivo,system-ui,sans-serif;text-align:left}.kn-c i{flex:none;box-sizing:border-box;width:22px;height:22px;border-radius:7px;border:2px solid var(--c);display:grid;place-items:center}.kn-c i::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid #0b0912;border-width:0 2.500px 2.500px 0;transform:rotate(45deg);opacity:0}.kn-c [aria-checked=true] i{background:var(--c)}.kn-c [aria-checked=true] i::after{opacity:1}.kn-c [aria-checked=false]{color:#a49ec2}.kn-c [aria-checked=false] i{opacity:.7}.kn-c button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.kn-n{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,0);display:flex;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(460px,calc(100vw - 24px));min-height:52px;padding:4px 8px 4px 16px;border-radius:26px;background:#171322;color:#f3f0ff;font:500 14px/1.300 Archivo,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #ffffff1f,0 10px 30px #000a;animation:kn-in .22s cubic-bezier(.2,.8,.2,1)}.kn-n i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}.kn-n span{flex:1 1 auto;min-width:0;padding:6px 0}.kn-n>svg,.kn-n>img{flex:none;width:20px;height:20px;margin:-3px 0}.kn-n em{flex:none;display:flex;font-style:normal}.kn-n button{flex:none;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#ff78b8;font:600 14px Archivo,system-ui,sans-serif}.kn-n button.x{color:#a49ec2;font-size:20px;padding:0}.kn-n.go{opacity:0;transition:opacity .3s}@keyframes kn-in{from{opacity:0;transform:translate(-50%,-12px)}}body:has(.grp) .kn-n{left:12px;transform:none;max-width:44vw;animation-name:kn-up}/* On a phone it stays within the height of the title: the tabs below it are never covered. */@media(max-width:699px){.kn-n{top:calc(env(safe-area-inset-top,0px) + 8px);min-height:44px;gap:8px;padding:2px 4px 2px 14px;font-size:13px;line-height:1.200;left:12px;transform:none;max-width:calc(100vw - 82px);animation-name:kn-up}.kn-n:has(em) .x{display:none}.kn-n:has(.do+.do){flex-wrap:wrap;gap:0 8px;padding:8px 8px 0 14px}.kn-n:has(.do+.do) span{padding:0}.kn-n:has(.do+.do) button{min-height:34px}.kn-n:has(.do+.do) em{flex-basis:100%;margin-left:8px}}@keyframes kn-up{from{opacity:0;transform:translateY(-12px)}}@media(prefers-reduced-motion:reduce){.kn-n{animation:none}}`;
+.kn-n{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,0);display:flex;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(460px,calc(100vw - 24px));min-height:52px;padding:4px 8px 4px 16px;border-radius:26px;background:#171322;color:#f3f0ff;font:500 14px/1.300 Archivo,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #ffffff1f,0 10px 30px #000a;animation:kn-in .22s cubic-bezier(.2,.8,.2,1)}.kn-n i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}.kn-n span{flex:1 1 auto;min-width:0;padding:6px 0}.kn-n>svg,.kn-n>img{flex:none;width:20px;height:20px;margin:-3px 0}.kn-n em{flex:none;display:flex;font-style:normal}.kn-n button{flex:none;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#ff78b8;font:600 14px Archivo,system-ui,sans-serif}.kn-n button.x{color:#a49ec2;font-size:20px;padding:0}.kn-n.go{opacity:0;transition:opacity .3s}@keyframes kn-in{from{opacity:0;transform:translate(-50%,-12px)}}body:has(.grp) .kn-n{left:12px;transform:none;max-width:44vw;animation-name:kn-up}/* On a phone it stays within the height of the title: the tabs below it are never covered. */@media(max-width:699px){.kn-n{top:calc(env(safe-area-inset-top,0px) + 8px);min-height:44px;gap:8px;padding:2px 4px 2px 14px;font-size:13px;line-height:1.200;left:12px;transform:none;max-width:calc(100vw - 82px);animation-name:kn-up}.kn-n:has(em):not(.stay) .x{display:none}.kn-n.stay:has(em){padding-right:52px}.kn-n.stay:has(em) button.x{position:absolute;right:4px;top:4px;width:44px;height:44px}.kn-n:has(.do+.do){flex-wrap:wrap;gap:0 8px;padding:8px 8px 0 14px}.kn-n:has(.do+.do) span{padding:0}.kn-n:has(.do+.do) button{min-height:34px}.kn-n:has(.do+.do) em{flex-basis:100%;margin-left:8px}}@keyframes kn-up{from{opacity:0;transform:translateY(-12px)}}@media(prefers-reduced-motion:reduce){.kn-n{animation:none}}`;
   const dress = () => { if (!document.getElementById('kn-style')) document.head.append(Object.assign(document.createElement('style'), { id: 'kn-style', textContent: STYLE })); };
 
   // The note: it asks nothing and leaves by itself. More of the same join it instead of piling up.
-  let news = null, box = null, going = 0;
+  let news = null, box = null, going = 0, now = '';
   const tell = () => window.dispatchEvent(new Event('kn-note'));       // the page under it shows the name it covers somewhere else
-  const away = () => { clearTimeout(going); if (box) box.remove(); box = news = null; tell(); };
-  // press: what can be done about it, [[words, do], …], two at most.
-  function put(says, color, press, folder) {
+  const away = () => { clearTimeout(going); if (box) box.remove(); box = news = null; now = ''; tell(); };
+  // press: what can be done about it, [[words, do], …], two at most. `seen`: this one stays until he has touched it, and then that is called.
+  function put(says, color, press, folder, seen) {
     const P = press || [];
     dress();
     if (!box) { box = document.createElement('div'); box.className = 'kn-n'; box.setAttribute('role', 'status'); }
     const on = document.querySelector('dialog[open]') || document.body;                 // an open window covers everything that is not in it
     if (box.parentNode !== on) { on.append(box); if (on !== document.body) { const b = box; on.addEventListener('close', () => { if (box === b) document.body.append(b); }, { once: true }); } }
+    now = says;
+    box.classList.remove('go');
+    box.classList.toggle('stay', !!seen);      // it does not leave by itself, so its way out is always seen
     box.style.setProperty('--c', mid(color));
     box.innerHTML = `${folder ? paint.fileIcon('folder', color, 20) : '<i></i>'}<span>${esc(says)}</span>${P.length ? `<em>${P.map(p => `<button type="button" class="do">${esc(p[0])}</button>`).join('')}</em>` : ''}<button type="button" class="x" aria-label="Close">×</button>`;
-    box.querySelectorAll('.do').forEach((b, i) => { b.onclick = () => { away(); P[i][1](); }; });
-    box.querySelector('.x').onclick = box.querySelector('span').onclick = away;
+    box.querySelectorAll('.do').forEach((b, i) => { b.onclick = () => { if (seen) seen(); away(); P[i][1](); }; });
+    box.querySelector('.x').onclick = box.querySelector('span').onclick = () => { if (seen) seen(); away(); };
     tell();
     clearTimeout(going);
-    going = setTimeout(() => { if (box) box.classList.add('go'); going = setTimeout(away, 320); }, 12000);
+    if (!seen) going = setTimeout(() => { if (box) box.classList.add('go'); going = setTimeout(away, 320); }, 12000);
   }
   // Its buttons say what they do and to what, so that none is taken for the way to be rid of the note; for that there is OK.
   // kind: 'added' | 'again' | 'friend' | 'mine'; d: {id, name, by, color}; press: [words, do] for one that stands alone, or nothing.
@@ -88,6 +91,6 @@
     put(words(kind, news.L), d.color, news.L.length < 2 && press ? [press, ['OK', () => {}]] : []);
   }
 
-  const api = { CAME, brought, kept, came, heard, html, list, picture, pairs, round, words, note, put, dress, FRIEND };
+  const api = { CAME, brought, kept, came, heard, html, list, picture, pairs, round, words, note, put, shown: () => now, away, dress, FRIEND };
   if (typeof module !== 'undefined') module.exports = api; else root.PortalKnow = api;
 })(typeof window !== 'undefined' ? window : globalThis);

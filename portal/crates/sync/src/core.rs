@@ -478,6 +478,8 @@ pub struct Core {
     /// What this program itself took away, replaced or renamed on this disk since that was last written down: where it lay, which contents,
     /// and the time that it had there.
     pub ours: BTreeMap<(String, Hash), i64>,
+    /// The disk did not take the time of these. It is not tried again before the next start.
+    pub undated: BTreeSet<String>,
     /// What this device wrote down in each of these runs after that number, nobody else has heard of.
     pub alone: BTreeMap<u64, u64>,
     /// Of those that are asked about, the ones that did not vanish: what lies in their place was damaged. With what lies there.
@@ -1464,7 +1466,9 @@ impl Core {
                 if same(&e.path, &i.path) || (k == key(&i.path) && leaf(&e.path) == leaf(&i.path)) {
                     if e.hash != i.hash { ops.push(Op::Swap { key: k, item: i.clone() }); continue; }
                     if (&e.dots, &e.place, e.main) != (&i.dots, &i.place, i.main) { ops.push(Op::Known { key: k.clone(), item: i.clone() }); }
-                    if e.mtime != i.mtime { ops.push(Op::Time { key: k, mtime: i.mtime }); }
+                    // or an earlier version put it in place with the time of another file: nobody touched it since, so that is set right
+                    let wrong = e.stat.mtime.abs_diff(i.mtime) >= 2_000_000_000 && !self.undated.contains(&k) && !self.flaw.is(112);
+                    if e.mtime != i.mtime || wrong { ops.push(Op::Time { key: k, mtime: i.mtime }); }
                 } else { ops.push(Op::Rename { from: k, to: i.path.clone(), place: i.place.clone() }); }
             }
             for i in want { later.push(Op::Create { item: i.clone() }); }
@@ -1495,7 +1499,7 @@ impl Core {
     /// What lies there goes, or gets another name, by the engine's own doing.
     fn by_us(&mut self, k: &str) { if let Some(e) = self.index.get(k) { self.ours.insert((k.into(), e.hash), e.stat.mtime); } }
     /// The time was set.
-    pub fn did_time(&mut self, k: &str, mtime: i64, stat: Stat) { if let Some(e) = self.index.get_mut(k) { (e.mtime, e.stat) = (mtime, stat); self.new_index.insert(k.into()); } }
+    pub fn did_time(&mut self, k: &str, mtime: i64, stat: Stat) { if let Some(e) = self.index.get_mut(k) { (e.mtime, e.stat) = (mtime, stat); self.new_index.insert(k.into()); if stat.mtime.abs_diff(mtime) >= 2_000_000_000 { self.undated.insert(k.into()); } } }
     /// A folder is there.
     pub fn did_mkdir(&mut self, p: &str) { self.dirs.insert(key(p), (p.into(), true)); }
     /// A folder is away, or could not be taken away because something unknown is in it.

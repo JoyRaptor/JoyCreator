@@ -208,6 +208,7 @@ android {
 val portalUiAssets = layout.buildDirectory.dir("generated/portalAssets")
 val copyPortalUi = tasks.register<Sync>("copyPortalUi") {
     from(rootProject.file("portal/ui"))
+    from(rootProject.file("portal/windows/ui")) { include("explorer.js", "explorer.css") }
     into(portalUiAssets.map { it.dir("portalui") })
 }
 android.sourceSets.getByName("main").assets.srcDir(portalUiAssets.get().asFile)

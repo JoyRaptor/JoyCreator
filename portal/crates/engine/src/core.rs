@@ -123,6 +123,7 @@ pub(crate) struct Inner {
     pub pads: Mutex<crate::pads::Pads>,
     pub hub: Mutex<crate::hub::Hub>,
     pub bars: Mutex<crate::bar::Bars>,
+    pub brushes: Mutex<crate::brushes::Brushes>,
     pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
     /// Signs what this device says of another, so that others can pass it on.
@@ -312,6 +313,7 @@ pub(crate) fn start(
         pads: Mutex::new(pads),
         hub: Mutex::default(),
         bars: Mutex::new(bars),
+        brushes: Mutex::default(),
         bar_bell: Default::default(),
         intro: Mutex::new(intro),
         plays: Mutex::new(plays),
@@ -638,6 +640,7 @@ impl Inner {
     /// `background {on}`.
     pub(crate) fn rest(&self, on: bool) {
         if self.resting.swap(on, Ordering::SeqCst) != on {
+            crate::explore::rest(self, on);
             let talks = self.state().talks.clone();
             for talk in talks {
                 talk.rest(on);

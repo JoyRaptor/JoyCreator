@@ -76,3 +76,23 @@ test('files that hardly ever have a picture are known, so that their rows stay l
   assert.ok(!R_.plain({ kind: 'other', ratio: 1.5 }));
   assert.ok(R_.shape({ kind: 'text' }) < R_.shape({ kind: 'picture' }));
 });
+
+test('on the phone: its storage and a card are two disks, and names get the slash of their device', () => {
+  const P = '/storage/emulated/0';
+  assert.strictEqual(R.how([`${P}/DCIM/a.jpg`], `${P}/Joy`), 'move');
+  assert.strictEqual(R.how([`${P}/DCIM/a.jpg`], '/storage/1A2B-3C4D/Joy'), 'copy');
+  assert.strictEqual(R.join(`${P}/Joy`, 'Sea'), `${P}/Joy/Sea`);
+  assert.strictEqual(R.join('D:\\Art\\', 'Sea'), 'D:\\Art\\Sea');
+  assert.ok(!R.sense([`${P}/Joy`], `${P}/Joy/Sea`, 'move'));
+});
+
+test('the same path on two devices is two things', () => {
+  const a = { path: 'D:\\Art\\a.png' }, b = { ...a, dev: 'pc' };
+  assert.notStrictEqual(R.key(a), R.key(b));
+  assert.deepStrictEqual([R.loc(a), R.loc(b)], [a.path, { device: 'pc', path: a.path }]);
+  assert.deepStrictEqual([R.bare(R.loc(a)), R.bare(R.loc(b))], [a.path, a.path]);
+});
+
+test('a job to a folder on another device names the folder', () => {
+  assert.strictEqual(R.ended({ what: 'copy', to: { device: 'pc', path: 'D:\\Art\\Sea' }, state: 'done', count: 1, first: 'Tide' }).includes('Sea'), true);
+});

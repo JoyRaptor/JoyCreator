@@ -44,3 +44,88 @@ test('nothing is asked where nothing is at stake', async () => {
   assert.deepEqual(sets(p), [{ id: 'f1', device: 'here', want: 'on' }]);
   assert.ok(!p.maps[0].s.sure);
 });
+
+// The note itself, as know.js has it: what is shown, and what closing it does.
+function notes() {
+  const K = { ...require('../ui/know.js'), up: null, all: [], shown: () => K.up ? K.up.says : '', away() { K.up = null; }, put(says, color, press, folder, seen) { K.up = { says, press, seen }; K.all.push(says); } };
+  global.PortalKnow = K;
+  return K;
+}
+const later = () => new Promise(r => setTimeout(r, 700));
+test('a folder that landed while the page was closed is told until he has seen it, and then no more', async () => {
+  const K = notes(), p = page({ folders: [kept({ landed: { from: 'a', at_ms: 5 } })], map: map([]) });
+  await p.keep.load(); await later();
+  assert.equal(K.shown(), 'Art is now here too');
+  assert.deepEqual(K.up.press.map(x => x[0]), ['Move it', 'Not on this one']);
+  assert.match(p.keep.html(), /New here\. 9 files/);
+  assert.ok(!p.said.some(s => s[0] === 'folder_seen'), 'showing it is not seeing it');
+  K.up.seen(); K.away();
+  assert.deepEqual(p.said.filter(s => s[0] === 'folder_seen').map(s => s[1]), [{ id: 'f1' }]);
+  // An answer that was on its way already says it once more.
+  await p.keep.load(); await later();
+  assert.deepEqual(K.all, ['Art is now here too']);
+  delete global.PortalKnow;
+});
+test('another note is not covered, and several folders are one note', async () => {
+  const K = notes(), p = page({ folders: [kept({ landed: { from: 'a', at_ms: 5 } }), kept({ id: 'f2', name: 'Songs', landed: { from: 'a', at_ms: 6 } })], map: map([]) });
+  K.up = { says: 'Desk was added' };
+  await p.keep.load(); await later();
+  assert.equal(K.shown(), 'Desk was added');
+  K.away();
+  await p.keep.load(); await later();
+  assert.equal(K.shown(), 'Art and Songs are now here too');
+  delete global.PortalKnow;
+});
+test('the dot counts what waits for his tap, also folders that ask before they come', async () => {
+  const p = page({ folders: [kept(), kept({ id: 'f2', receives: true, asked: true })], offers: [{ id: 'o1', name: 'Big', why: 'files_there', files: 1, bytes: 1 }], map: map([]) });
+  await p.keep.load();
+  assert.equal(p.keep.count(), 2);
+});
+test('taken off here and back by Undo it is as it was: one that only received only receives', async () => {
+  for (const [receives, back] of [[true, 'receive'], [false, 'on']]) {
+    const K = notes(), p = page({ folders: [kept({ receives, landed: { from: 'a', at_ms: 5 } })], map: map([]) });
+    await p.keep.load(); await later();
+    K.up.press[1][1]();
+    await p.rest();
+    p.tap('undo');
+    await p.rest();
+    assert.deepEqual(sets(p).map(s => s.want), ['off', back]);
+    delete global.PortalKnow;
+  }
+});
+test('switched on again, here or from another device, where it only received: it asks, with both answers', async () => {
+  const p = page({ folders: [kept({ receives: true, asked: true, extra: 2 })], map: map([]) });
+  await p.keep.load();
+  assert.match(p.keep.html(), /Shall it take part again\?/);
+  p.tap('open', 'f1');
+  assert.match(p.box.innerHTML, /2 files are only here/);
+  assert.match(p.box.innerHTML, /deleted elsewhere is deleted here too/);
+  p.tap('careful'); await p.rest();
+  assert.deepEqual(sets(p), [{ id: 'f1', device: 'here', want: 'receive' }]);
+  p.tap('receive', 'go'); await p.rest();
+  assert.deepEqual(p.said.filter(s => s[0] === 'folder_receive').map(s => s[1]), [{ id: 'f1', on: false }]);
+});
+test('the map leads to what waits on this device, and to a folder that only asks', async () => {
+  const on = [{ device: 'here', how: '', now: 'asks', want: 'on', waits: true, files: 0, behind: 0 }];
+  const p = page({ folders: [], offers: [{ id: 'f1', name: 'Art', why: 'files_there', files: 1, bytes: 1 }], map: map(on) });
+  await p.keep.load(); await p.rest();
+  p.tap('map');
+  const M = global.PortalMap, s = { ...p.maps[0].s, pick: { folder: 'f1' } };
+  assert.match(M.foot(s), /asks you something on this phone\..*data-pm="go" data-a="f1">Show me</);
+  p.maps[0].ask('go', { folder: 'f1' });
+  assert.equal(p.box.dataset.k, 'offer');
+});
+test('a folder that is being moved says so, and offers nothing that cannot be done meanwhile', async () => {
+  const p = page({ folders: [kept({ path: '/x/Art', paused: true, moves: true, now: { is: 'paused' } })], map: map([{ device: 'here', how: 'same', now: 'paused', want: 'on', files: 9, behind: 0 }]) });
+  await p.keep.load(); await p.rest();
+  assert.match(p.keep.html(), /Being moved/);
+  p.tap('open', 'f1');
+  assert.ok(!/data-fo="(pause|shift)"/.test(p.box.innerHTML));
+  p.tap('close'); p.tap('map');
+  assert.match(global.PortalMap.foot({ ...p.maps[0].s, pick: { folder: 'f1' } }), /is being moved on this phone/);
+  // At rest the sheet has the button for it.
+  p.state.folders = [kept({ path: '/x/Art' })];
+  await p.keep.load();
+  p.tap('close'); p.tap('open', 'f1');
+  assert.match(p.box.innerHTML, /data-fo="shift"/);
+});

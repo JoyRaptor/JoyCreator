@@ -109,6 +109,8 @@ pub(crate) fn go(inner: &Arc<Inner>, hub: &Hub, id: Fid, picked: &Path, apart: b
         folder_map::moving(inner, id, Some(m.clone()), true).map_err(|e| format!("This could not be saved: {e}"))?;
         (f.path, to, m)
     };
+    // The page says so from now on, also after a start in between.
+    inner.emit("folder", json!({"id": hex(&id)}));
     let done = carry(inner, hub, id, &m, apart);
     let late = matches!(done, Ok(Some(false)));
     if inner.stopping() {

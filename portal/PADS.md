@@ -77,10 +77,23 @@ brought forward or opened from here.
   last. Of a website only a window's title tells, so where none is known the icon claims nothing.
 - A tap on a pad whose program can do nothing behind another brings it forward at once. Players (`PLAYERS` in `padbook.js`) and pads with
   only the keyboard's sound keys stay behind; a second quick tap brings them forward.
-- Not open: the pad says so and offers Open. The computer starts only what was pinned there, so the page pins a pad's program when it sees
-  it open; one it never saw must be opened once by hand.
+- Not open: the pad says so and offers Open, also for a program never seen open. Not installed: it says that instead.
 - AutoX brings nothing forward.
 - "Comes up with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
+
+**ZBrush's brushes** (contract 1.25, CONTRACT.md "Brushes"). `brushes {to}` gives the event `brushes {to, all:[{id, name}], now:null, error?}`
+and then `brush_now {to, now, error?}`. `brush_pics {to, ids}` (at most 40) gives `brush_pic {to, id, png}` for each, `png` null without one;
+the phone's engine keeps them in `brush-pictures/`, so they cross once. `brush_pick {to, id}` gives `brush_now`. In the computer
+(`win-host/src/zbrush.rs`) ZBrush is spoken to by a small script handed to the running program, which takes one to two seconds each: one to
+take a brush, one to ask which is in use. A script's file is never removed: ZBrush may open it late and would show an error. Nothing is
+handed to a ZBrush that is starting, busy or showing a question, and nothing here starts one.
+
+On the pad (`portal/ui/padbrush.js`): on the whole screen a row of five pictures and "All", small and sideways the Draw key shows the brush he
+has and holding it brings the same six. Tapping a brush is drawing. Lit: he has it and draws; a thin outline: he has it, and Move, Scale or
+Rotate is on. Without a list from the computer the pad keeps its Draw and Brushes keys (parts marked `brush:'old'` and `brush:'new'` in
+`padbook.js`). In the editor the row is "Last five" (one taken from All comes first, one tapped in the row stays) or "My five" (`job:'My five'`:
+nothing moves, holding one puts another in its place). The five are kept on the phone, for each computer. The PC's own page does not load this
+file yet and shows the old keys.
 
 ## In the real app (2026-12-26)
 
@@ -264,6 +277,21 @@ amount is typed or the mouse moved, and "Try it": a small change on the computer
 happened" (and "Too little", "Too far" with the mouse), and is then given up again. What he taught comes before a plug that came with
 Portal and has `taught: 1`. It is kept in the phone's page (`portalTaught`), so **the other devices do not have it yet**: that needs a
 place in the engine, a file for each program beside the pads. Programs where the pointer must drag a handle of their own cannot be taught.
+
+## Changing a pad where it stands, on the phone (2026-12-31, `padbuild.js`)
+
+- Holding the pad's name or icon for 420 ms, or Customize in the home, opens it. It always goes to the whole screen; the green check goes back
+  to exactly where he was: small stays small, from the home it returns into its cell. Add opens an empty pad, for the program in front when that has
+  none yet. An empty one is not saved.
+- The pad has the size it is used in. The drawer lies over its lower part (on its side: its right part), drops away while something is moved or
+  sized, and the pad is pushed up when what is chosen would lie under it. An empty spot pushes the pad by hand.
+- Whole screen and Small are changed separately. One part keeps one job and one look in both; taken away in one it stays in the other. A small layout
+  that was only worked out is written down at the first change in it. A bar turned over in one layout becomes a part of its own there.
+- Every part is free: place and size are its own, nothing jumps into a ring. Held for 380 ms a ring, or anything in it, is taken with all around it.
+- The magnet (kept on the phone as `portalMagnet`): tap on or off, hold for Fine 4 pt and 5°, Medium 8 and 15°, Coarse 16 and 45°.
+- A part of a kind this editor does not know is a box: it is moved, sized and deleted, and its data is left alone.
+- While a finger moves something only the moved parts are shifted (CSS `translate`); they are drawn again when it lifts.
+- "More" opens the older sheet with everything else a part can do: hold, double tap, conditions, letters. The PC's page keeps the older editor.
 
 ## The editor, as the owner described it (2026-12-26)
 

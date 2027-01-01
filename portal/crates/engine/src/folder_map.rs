@@ -207,6 +207,8 @@ struct Word {
     /// When it was known to be so, ms since 1970. It is so now as long as that device is connected.
     at: u64,
     all: Vec<Here>,
+    /// What it does not keep yet, because its person is asked first. Not on the disk: it says so again when it is here.
+    asks: Vec<(Fid, String)>,
 }
 
 /// What a device has been told on this conversation, or told us.
@@ -216,7 +218,7 @@ struct Told {
     talk: Arc<Talk>,
     wishes: HashMap<(Fid, DeviceId), (u64, Want)>,
     /// All wishes went out once, and only then our folders: whoever hears of those knows what he wants of them.
-    here: Option<(Vec<Here>, Instant)>,
+    here: Option<(Vec<Here>, Vec<(Fid, String)>, Instant)>,
 }
 
 /// A folder that is no longer kept here, and lies there still.
@@ -260,6 +262,8 @@ struct Inside {
     gone: BTreeMap<DeviceId, u64>,
     /// Who gave a folder that landed here, and when.
     landed: Vec<(DeviceId, u64)>,
+    /// Those that landed and that he has not seen here yet: from whom, and when.
+    fresh: BTreeMap<Fid, (Option<DeviceId>, u64)>,
     left: BTreeMap<Fid, Left>,
     /// Old places of folders that were moved to another drive, which was away before it could be told that it is no
     /// longer the shared one.
@@ -355,11 +359,14 @@ impl Inside {
         };
         let word = |w: &Value| -> Option<(DeviceId, Word)> {
             let all = w[2].as_array()?.iter().filter_map(here).collect();
-            Some((device_in(&w[0])?, Word { at: w[1].as_u64()?, all }))
+            Some((device_in(&w[0])?, Word { at: w[1].as_u64()?, all, asks: Vec::new() }))
         };
         Inside {
             wishes: each(&v, "wishes").filter_map(wish).collect(),
             landed: each(&v, "landed").filter_map(|l| Some((device_in(&l[0])?, l[1].as_u64()?))).collect(),
+            fresh: each(&v, "fresh")
+                .filter_map(|l| Some((unhex(l[0].as_str()?)?, (device_in(&l[1]), l[2].as_u64()?))))
+                .collect(),
             gone: each(&v, "gone").filter_map(|g| Some((device_in(&g[0])?, g[1].as_u64()?))).collect(),
             left: each(&v, "left")
                 .filter_map(|p| {
@@ -383,6 +390,7 @@ impl Inside {
         let v = json!({
             "wishes": wishes.collect::<Vec<_>>(),
             "landed": self.landed.iter().map(|(d, at)| json!([hex(&d.0), at])).collect::<Vec<_>>(),
+            "fresh": self.fresh.iter().map(|(f, (d, at))| json!([hex(f), d.map(|d| hex(&d.0)), at])).collect::<Vec<_>>(),
             "gone": self.gone.iter().map(|(d, n)| json!([hex(&d.0), n])).collect::<Vec<_>>(),
             "left": self.left.iter().map(|(f, l)| json!([hex(f), l.path, l.name, l.how as u8, l.seal])).collect::<Vec<_>>(),
             "old": self.old.iter().map(|(f, p)| json!([hex(f), p])).collect::<Vec<_>>(),
@@ -642,6 +650,7 @@ pub(crate) fn settle(inner: &Arc<Inner>, hub: &Hub) {
             Some(w) if w.want == Want::Off => {
                 let left = |seal| {
                     let mut s = lock(&inner.folder_map.inside);
+                    s.fresh.remove(&f.id);
                     s.left.insert(f.id, Left { path: f.path.clone(), name: f.name.clone(), how: How::of(&f), seal });
                     s.unsaved = true;
                 };
@@ -922,9 +931,10 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
     if let Some(why) = much(wish.here, phone, size, many) {
         return Fate::Ask(Some(why), Some(path));
     }
-    // What was only received here, or was a safe copy, takes part again only by a tap here.
+    // What was only received here, or was a safe copy, takes part again only by a tap here, and one that comes after it is
+    // seen what is only here: to switch it on again is not yet that.
     // Where that could not be written down there, because the drive was away or full, it is known here.
-    let careful = how.is_some() && !wish.here
+    let careful = how.is_some()
         && how.as_ref().map(|h| h.0).into_iter().chain(before.map(|l| l.how)).any(How::careful);
     let mode = if o.mode == Mode::Same && (wish.want == Want::Receive || careful) { Mode::Keep } else { o.mode };
     Fate::Land(path, mode, how.map(|h| h.1).unwrap_or_default())
@@ -969,6 +979,20 @@ fn look_at_offers(inner: &Arc<Inner>, hub: &Hub) -> bool {
 }
 
 fn land(inner: &Arc<Inner>, hub: &Hub, o: &Offer, path: &Path, mode: Mode, leave_out: Vec<String>) {
+    if o.mode == Mode::Same && mode == Mode::Keep {
+        // It only receives, whatever is wished: that stays a question until the next tap here. Known before it is done.
+        let mut s = lock(&inner.folder_map.inside);
+        if let Some(w) = s.wishes.get_mut(&(o.id, inner.me)).filter(|w| w.want == Want::On && w.here) {
+            w.here = false;
+            if s.save(&inner.data_dir).is_err() {
+                if let Some(w) = s.wishes.get_mut(&(o.id, inner.me)) {
+                    w.here = true;
+                }
+                s.failed.insert(o.id, "not_allowed");
+                return;
+            }
+        }
+    }
     let new = !path.exists();
     if hub.accept_as(o, path, mode, leave_out).is_err() {
         // Only the empty one that was made for it.
@@ -985,6 +1009,7 @@ fn land(inner: &Arc<Inner>, hub: &Hub, o: &Offer, path: &Path, mode: Mode, leave
         s.landed.retain(|(_, at)| *at > since);
         s.landed.extend(from.map(|d| (d, now_ms())));
         s.left.remove(&o.id);
+        s.fresh.insert(o.id, (from, now_ms()));
         s.unsaved = true;
     }
     taken_from(inner, o.id, o.from);
@@ -1037,6 +1062,34 @@ fn is(s: &State, how: How, me: u64, tap: bool) -> (Is, u64) {
     }
 }
 
+/// What only the page needs to know of a folder that is kept here.
+pub(crate) fn about(inner: &Inner, f: &Setup, out: &mut Value) {
+    let s = lock(&inner.folder_map.inside);
+    let wish = s.wishes.get(&(f.id, inner.me));
+    out["asked"] = (How::of(f) == How::Receives && wish.is_some_and(|w| w.want == Want::On)).into();
+    out["moves"] = s.moving.contains_key(&f.id).into();
+    out["landed"] = json!(s.fresh.get(&f.id).map(|(d, at)| json!({"from": d.map(|d| hex(&d.0)), "at_ms": at})));
+}
+
+/// He has seen that this one landed here. `folder_seen`.
+pub(crate) fn seen(inner: &Inner, id: Fid) {
+    let mut s = lock(&inner.folder_map.inside);
+    if s.fresh.remove(&id).is_some() {
+        // If it cannot be saved now, it is at the next look; at worst he is told once more.
+        s.unsaved = true;
+        let _ = s.save(&inner.data_dir);
+    }
+}
+
+/// Those that wait for his answer here and came from a device of his. What a friend offers is nobody else's business.
+fn asked_here(inner: &Inner, hub: &Hub) -> Vec<(Fid, String)> {
+    let own: HashSet<u64> = own(inner).into_iter().map(|d| d.1).collect();
+    let still: HashSet<Fid> = hub.offers().into_iter().map(|o| o.id).collect();
+    let s = lock(&inner.folder_map.inside);
+    let all = s.asks.values().filter(|a| own.contains(&a.offer.from) && still.contains(&a.offer.id));
+    all.map(|a| (a.offer.id, a.offer.name.clone())).collect()
+}
+
 /// The folders of this device, as the others hear of them.
 fn mine(inner: &Inner, hub: &Hub) -> Vec<Here> {
     let all = hub.folders();
@@ -1068,7 +1121,7 @@ fn tell_others(inner: &Arc<Inner>, hub: &Hub) -> Option<Duration> {
     let me_rests = inner.resting.load(std::sync::atomic::Ordering::SeqCst);
     let mut next: Option<Duration> = None;
     let mut later = |d: Duration| next = Some(next.map_or(d, |n| n.min(d)));
-    let mut here: Option<Vec<Here>> = None;
+    let mut here: Option<(Vec<Here>, Vec<(Fid, String)>)> = None;
     for (peer, _) in own(inner) {
         let Some(talk) = talk_with(inner, peer) else { continue };
         let new: Vec<((Fid, DeviceId), Wish)> = {
@@ -1103,20 +1156,21 @@ fn tell_others(inner: &Arc<Inner>, hub: &Hub) -> Option<Duration> {
         if !all {
             continue;
         }
-        let here = here.get_or_insert_with(|| {
-            let mut all = mine(inner, hub);
+        let (here, asks) = here.get_or_insert_with(|| {
+            let (mut all, mut asks) = (mine(inner, hub), asked_here(inner, hub));
             all.truncate(NAMED);
-            all
+            asks.truncate(NAMED - all.len());
+            (all, asks)
         });
         let quiet = talk.is_quiet();
         let due = {
             let mut s = lock(&inner.folder_map.inside);
             match &s.told(&talk).here {
                 None => Duration::ZERO,
-                Some((said, _)) if said == here => continue,
-                Some((said, at)) => {
+                Some((said, asked, _)) if said == here && asked == asks => continue,
+                Some((said, asked, at)) => {
                     let kind = |v: &[Here]| v.iter().map(|f| (f.id, f.how, f.now)).collect::<Vec<_>>();
-                    let other = kind(said) != kind(here);
+                    let other = kind(said) != kind(here) || asked != asks;
                     // Whoever rests is told nothing before it wakes, and says only what is another thing now.
                     if !me_rests && quiet || me_rests && !other {
                         later(if me_rests { Duration::from_secs(900) } else { SOON });
@@ -1135,9 +1189,13 @@ fn tell_others(inner: &Arc<Inner>, hub: &Hub) -> Option<Duration> {
             let (name, how, now) = (Line::tidy(&f.name), f.how as u8, f.now as u8);
             FolderHere { id: Id(f.id), name, how, now, files: f.files, bytes: f.bytes, behind: f.behind }
         };
-        let Ok(list) = List::new(here.iter().map(one).collect()) else { continue };
+        // `how` 0: not kept, it only asks. Whoever does not know that passes over it.
+        let asking = |(id, name): &(Fid, String)| {
+            FolderHere { id: Id(*id), name: Line::tidy(name), how: 0, now: Is::Asks as u8, files: 0, bytes: 0, behind: 0 }
+        };
+        let Ok(list) = List::new(here.iter().map(one).chain(asks.iter().map(asking)).collect()) else { continue };
         if talk.send(&FoldersHere { all: list }.into()).is_ok() {
-            lock(&inner.folder_map.inside).told(&talk).here = Some((here.clone(), Instant::now()));
+            lock(&inner.folder_map.inside).told(&talk).here = Some((here.clone(), asks.clone(), Instant::now()));
         } else {
             later(Duration::from_millis(300));
         }
@@ -1161,10 +1219,12 @@ pub(crate) fn here_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &FoldersHere) {
     };
     let mut seen = HashSet::new();
     let all: Vec<Here> = m.all.as_slice().iter().filter_map(one).filter(|f| seen.insert(f.id)).collect();
+    let asks = m.all.as_slice().iter().filter(|f| f.how == 0 && f.now == Is::Asks as u8 && seen.insert(f.id.0));
+    let asks: Vec<(Fid, String)> = asks.map(|f| (f.id.0, f.name.as_str().to_owned())).collect();
     let news = {
         let mut s = lock(&inner.folder_map.inside);
-        let news = s.said.get(&talk.peer()).is_none_or(|w| w.all != all);
-        s.said.insert(talk.peer(), Word { at: now_ms(), all });
+        let news = s.said.get(&talk.peer()).is_none_or(|w| w.all != all || w.asks != asks);
+        s.said.insert(talk.peer(), Word { at: now_ms(), all, asks });
         s.told(talk).said = true;
         s.heard.get_or_insert_with(Instant::now);
         news
@@ -1218,6 +1278,7 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
     let held: BTreeMap<Fid, (Setup, State)> =
         hub.folders().into_iter().map(|f| (f.id, (f.clone(), hub.state(&f.id).unwrap_or_default()))).collect();
     let mine = mine(inner, hub);
+    let asked: HashSet<Fid> = asked_here(inner, hub).into_iter().map(|a| a.0).collect();
     let mut names: BTreeMap<Fid, String> = mine.iter().map(|f| (f.id, f.name.clone())).collect();
     for o in hub.offers() {
         names.entry(o.id).or_insert(o.name);
@@ -1228,6 +1289,9 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
     };
     for f in own.iter().filter_map(|(d, _)| said.get(d)).flat_map(|w| &w.all) {
         names.entry(f.id).or_insert_with(|| f.name.clone());
+    }
+    for (id, name) in own.iter().filter_map(|(d, _)| said.get(d)).flat_map(|w| &w.asks) {
+        names.entry(*id).or_insert_with(|| name.clone());
     }
     let now = now_ms();
     let entry = |id: &Fid, d: &DeviceId, device: Option<u64>| -> Option<Value> {
@@ -1241,6 +1305,9 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
             held.zip(device).and_then(|((f, s), n)| guessed(f, s, n))
         };
         let wish = wishes.get(&(*id, *d)).filter(|w| !w.void);
+        // Not kept there yet: its person is asked first.
+        let asks = word.is_none()
+            && if here { asked.contains(id) } else { said.get(d).is_some_and(|w| w.asks.iter().any(|a| a.0 == *id)) };
         let shared = !here && held.zip(device).is_some_and(|((f, _), n)| f.with.contains(&n));
         // It was removed here once and still has it: the two do not share it, until he switches it on.
         let apart = !here && held.zip(device).is_some_and(|((f, _), n)| f.without.contains(&n));
@@ -1248,7 +1315,7 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
             (_, Some(w)) => w.want,
             _ if apart => Want::Off,
             (Some(f), None) => f.how.wanted(),
-            (None, None) if shared => Want::On,
+            (None, None) if shared || asks => Want::On,
             (None, None) => return None,
         };
         if word.is_none() && wanted == Want::Off {
@@ -1261,7 +1328,7 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
         };
         Some(json!({
             "device": if here { "here".to_owned() } else { hex(&d.0) },
-            "how": word.as_ref().map_or("", |f| f.how.word()), "now": word.as_ref().map_or("", |f| f.now.word()),
+            "how": word.as_ref().map_or("", |f| f.how.word()), "now": word.as_ref().map_or(if asks { "asks" } else { "" }, |f| f.now.word()),
             "files": word.as_ref().map_or(0, |f| f.files), "bytes": word.as_ref().map_or(0, |f| f.bytes),
             "behind": word.as_ref().map_or(0, |f| f.behind), "age_ms": age, "want": wanted.word(),
             "by": wish.and_then(|w| known_as(inner, &w.by)),

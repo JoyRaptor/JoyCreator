@@ -483,7 +483,7 @@ fn state_json(s: &State, who: &HashMap<u64, String>) -> Value {
     })
 }
 
-fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
+fn folder_json(inner: &Inner, hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
     let mut out = state_json(&hub.state(&f.id).unwrap_or_default(), who);
     out["id"] = hex(&f.id).into();
     out["name"] = f.name.as_str().into();
@@ -491,6 +491,7 @@ fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
     out["mode"] = mode_word(f.mode).into();
     out["paused"] = f.paused.into();
     out["leave_out"] = json!(f.skip);
+    folder_map::about(inner, f, &mut out);
     out
 }
 
@@ -529,6 +530,15 @@ fn flag(args: &Value, key: &str) -> Result<bool, String> {
 
 fn words(args: &Value, key: &str) -> Vec<String> {
     args[key].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_owned)).collect()
+}
+
+/// The same, where one that is no text must not be passed over: he would think that it was heard.
+fn all_words(args: &Value, key: &str) -> Result<Vec<String>, String> {
+    match &args[key] {
+        Value::Null => Ok(vec![]),
+        Value::Array(all) if all.iter().all(Value::is_string) => Ok(words(args, key)),
+        _ => Err(format!("\"{key}\" is not a list of texts.")),
+    }
 }
 
 fn whole_path(args: &Value) -> Result<PathBuf, String> {
@@ -731,14 +741,14 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     Ok(match cmd {
         "folders" => {
             let who = who(inner);
-            let all: Vec<Value> = hub.folders().iter().map(|f| folder_json(&hub, f, &who)).collect();
+            let all: Vec<Value> = hub.folders().iter().map(|f| folder_json(inner, &hub, f, &who)).collect();
             let offers = folder_map::asks(inner, &hub);
             let versions = lock(&inner.folders).versions.clone();
             let versions: Vec<Value> =
                 versions.iter().map(|(d, newer)| json!({"id": who.get(d), "newer": newer})).collect();
             json!({"folders": all, "offers": offers, "versions": versions})
         }
-        "folder_state" => folder_json(&hub, &folder(&hub, args)?, &who(inner)),
+        "folder_state" => folder_json(inner, &hub, &folder(&hub, args)?, &who(inner)),
         "folder_ready" => json!(hub::READY.iter().map(|(name, what)| json!({"name": name, "what": what})).collect::<Vec<_>>()),
         "folder_look_at" => {
             let (path, leave) = (whole_path(args)?, words(args, "leave_out"));
@@ -756,10 +766,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
                 "keep" => Mode::Keep,
                 _ => return Err("That purpose is not known.".into()),
             };
-            let with = words(args, "with").iter().map(|d| device(inner, d)).collect::<Result<Vec<_>, _>>()?;
+            let with = all_words(args, "with")?.iter().map(|d| device(inner, d)).collect::<Result<Vec<_>, _>>()?;
             let name = args["name"].as_str().filter(|n| !n.trim().is_empty()).map(str::to_owned);
             let name = name.or_else(|| path.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
-            let leave = words(args, "leave_out");
+            let leave = all_words(args, "leave_out")?;
             later(inner, move |inner| {
                 let _alone = inner.folder_map.alone();
                 // What is left out, and who shall have it, must be known before anybody hears of a file.
@@ -847,6 +857,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             // For tests: copy it, as to another drive.
             let apart = args["apart"].as_bool() == Some(true);
             later(inner, move |inner| folder_move::go(inner, &hub, id, &path, apart))
+        }
+        // He was told that it landed here.
+        "folder_seen" => {
+            folder_map::seen(inner, folder(&hub, args)?.id);
+            json!({})
         }
         // Everything that is shared, and where it is.
         "folder_map" => folder_map::map(inner, &hub),

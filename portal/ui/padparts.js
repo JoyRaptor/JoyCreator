@@ -224,7 +224,8 @@ function tip(c,i,x,y,w,h,ink){const N=46,at=t=>[x+w*(.12+.76*t),y+h/2+Math.sin(t
  if(i===4){if(k%2)continue;const u=(rnd(k)-.5)*2;c.globalAlpha=.4+.6*rnd(k+5);c.beginPath();c.arc(a,b+u*R*1.8,.7+rnd(k*3)*R*.55,0,TAU);c.fill();continue}
  c.beginPath();c.arc(a,b,r,0,TAU);c.fill()}c.restore()}
 // a word one scrubs through, its neighbours fading at both sides
-function ribbon(c,o,x,y,w,h,C,k){const L=o.list,cy=y+h*.4,at=o.v,W0=[];c.font='expanded 800 19px Archivo';for(const t of L)W0.push(c.measureText(t).width+26);const pos=i=>{let s=0;for(let j=0;j<i;j++)s+=(W0[j]+W0[j+1])/2;return s},f0=Math.floor(at),off=mix(pos(f0),pos(Math.min(L.length-1,f0+1)),at-f0);
+// Which mode a layer has only the program knows: until he chose one here it says what it is for.
+function ribbon(c,o,x,y,w,h,C,k){const L=o.unset?['Mode']:o.list,cy=y+h*.4,at=o.v,W0=[];c.font='expanded 800 19px Archivo';for(const t of L)W0.push(c.measureText(t).width+26);const pos=i=>{let s=0;for(let j=0;j<i;j++)s+=(W0[j]+W0[j+1])/2;return s},f0=Math.floor(at),off=mix(pos(f0),pos(Math.min(L.length-1,f0+1)),at-f0);
  L.forEach((t,i)=>{const X=x+w/2+pos(i)-off,d=Math.abs(X-(x+w/2))/(w/2);if(d>1.05)return;const n=clamp(1-Math.abs(i-at));c.save();c.globalAlpha*=clamp(1.02-d)*mix(.55,1,n);c.fillStyle='#fff';c.font=`expanded 800 ${mix(14,19,n)}px Archivo`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,X,cy);c.restore()});
  const g=gr(c,x+w/2-26,y,x+w/2+26,y,C),P=SH.pill(x+w/2-24,cy+15,48,3);if(k)halo(c,P,g,k);c.fillStyle=g(1);c.fill(P)}
 // the pile of layers: it runs along under the finger, the one in the middle is the one he is on
@@ -294,7 +295,7 @@ function part(c, E, o, x, y, w, h) {
     }
     c.restore(); icon(c, o.off ? 'mute' : 'speaker', x + w / 2, y + h - 12, 21, o.off ? FAINT_ : '#fff');
   }
-  if (o.t === 'word') { const s = Math.min(h * .6, (w - 8) / 2.7, 46); softWord(c, name || '', x + w / 2, y + h * .42, s, o.v); scrubMark(c, x + w / 2, y + h - 7, Math.min(64, w * .6), o.a || 0, gr(c, x, y, x + w, y, C), k); }
+  if (o.t === 'word') { c.font = 'expanded 800 46px Archivo'; const s = Math.min(h * .6, (w - 8) / 2.7, 46, 46 * (w - 8) / Math.max(1, c.measureText(name || '').width)); softWord(c, name || '', x + w / 2, y + h * .42, s, o.v); scrubMark(c, x + w / 2, y + h - 7, Math.min(64, w * .6), o.a || 0, gr(c, x, y, x + w, y, C), k); }
   if (o.t === 'mod') {
     const i = 3, X = x + w / 2, Y = y + h / 2, l = name || '', sub = E.sub, ic = E.subic, row = w / h > 1.9, cz = l.length > 4 && w < 64 ? 12.5 : 14, ik = ink();
     btn(c, E.shape, fin, x + i, y + i, w - 2 * i, h - 2 * i, { hot: k, on: lit, p: C });
@@ -360,6 +361,6 @@ function apart(d, ring_) {
   return { ...d, parts: parts.concat(more), stale: 1 };
 }
 
-const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR };
+const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, halfM, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.PadParts = api;
 })(typeof window === 'undefined' ? globalThis : window);

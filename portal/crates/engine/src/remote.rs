@@ -533,6 +533,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::BarNow(m) => crate::bar::now_came(inner, peer, &m),
         Message::BarIcon(m) => crate::bar::icon_came(inner, peer, &m),
         Message::BarSaid(m) => crate::bar::said_came(inner, peer, &m),
+        Message::BrushAsk(m) => crate::brushes::asked(inner, talk, m),
+        Message::BrushSaid(m) => crate::brushes::said_came(inner, peer, &m),
+        Message::BrushPicture(m) => crate::brushes::picture_came(inner, peer, &m),
         Message::Media(m) => {
             let action = match m.key {
                 MediaKey::PlayPause => MediaAction::Play,
@@ -676,6 +679,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::think::ended(inner, m.req)
                 && !crate::texts::ended(inner, m.req)
                 && !crate::bar::ended(inner, m.req, Some(m.why))
+                && !crate::brushes::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
                 && !crate::feel::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
@@ -700,6 +704,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::think::ended(inner, req)
                 && !crate::texts::ended(inner, req)
                 && !crate::bar::ended(inner, req, None)
+                && !crate::brushes::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
                 && !crate::feel::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
@@ -731,7 +736,7 @@ fn refuse(talk: &Arc<Talk>, req: Id, why: Fail) {
 }
 
 /// Send, waiting while the lane is full. False when it can never go.
-fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
+pub(crate) fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
     loop {
         match talk.send(m) {
             Ok(()) => return true,
@@ -744,7 +749,7 @@ fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
 }
 
 /// Run work that reads the disk away from the conversation's thread.
-fn serve_long(
+pub(crate) fn serve_long(
     inner: &Arc<Inner>,
     talk: &Arc<Talk>,
     req: Id,

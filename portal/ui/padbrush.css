@@ -1,7 +1,7 @@
 /* ZBrush's brushes (padbrush.js): the five of a held key, and the page with all of them. The ground and the edge are those of every fan. */
 #brushes{position:absolute;inset:0;z-index:9;pointer-events:none}#brushes>*{pointer-events:auto}#brushes button{cursor:pointer}
 #brushes img,#brushes i{display:block;width:48px;height:48px;object-fit:contain;flex:none}#brushes i{border-radius:14px;background:#ffffff12}#brushes i.bare{visibility:hidden}
-.fan.br button{top:6px;height:76px;gap:3px;white-space:normal;justify-content:flex-start;padding-top:3px}.fan.br .ic{margin:6px 0}.fan.br img,.fan.br i{width:42px!important;height:42px!important}.fan.br span,.all span{display:block;max-width:100%;overflow:hidden;max-height:2.45em;overflow-wrap:anywhere}.fan.br span{font-size:11.500px}
+.fan.br button{top:6px;height:76px;gap:3px;white-space:normal;justify-content:flex-start;padding-top:3px}.fan.br .ic{margin:6px 0}.fan.br img,.fan.br i{width:42px!important;height:42px!important;max-width:96%}.fan.br span,.all span{display:block;max-width:100%;overflow:hidden;max-height:2.45em;overflow-wrap:anywhere}.fan.br span{font-size:11.500px}
 .all{position:absolute;z-index:8;display:grid;grid-template:48px 1fr/1fr 48px;border-radius:24px;background:#17122a;box-shadow:0 0 24px #000c,inset 0 0 0 1.2px #ffffff30;overflow:hidden;color:#fff;font-family:Archivo,sans-serif}
 .all label{display:flex;align-items:center;gap:9px;padding:0 4px 0 16px;color:#b3adca}.all input{flex:1;min-width:0;height:44px;border:0;outline:0;background:none;color:#fff;font:650 16px Archivo,sans-serif}.all input::placeholder{color:#b3adca}.all input::-webkit-search-cancel-button{display:none}
 .all .shut{display:grid;place-items:center;border:0;background:none;color:#fff}

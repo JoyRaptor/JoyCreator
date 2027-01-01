@@ -142,7 +142,7 @@ fn link(at: &Path, to: &Path) {
     std::os::unix::fs::symlink(to, at).unwrap();
 }
 
-const RUNS: &str = "That is a program or a script. The explorer does not run things; open it from Windows if you mean to";
+const RUNS: &str = "That is a program or a script. The explorer does not run things";
 
 #[test]
 fn a_file_of_his_is_opened_by_the_system_and_nothing_about_it_changes() {

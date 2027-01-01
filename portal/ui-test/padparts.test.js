@@ -174,3 +174,8 @@ test('a finger near a letter pulls it, anywhere else the ball turns; on a small 
   assert.equal(P.pick(undefined, 50, 60, 100), null);
   assert.equal(P.pick([[0, 30, 30, 1, 0]], 30, 45, 30), null);
 });
+test('the ribbon of modes says Mode until he chose one', () => {
+  const read = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '../ui', f), 'utf8');
+  assert.match(read('padparts.js'), /o\.unset\?\['Mode'\]:o\.list/);
+  assert.match(read('padroom.js'), /now\.unset = o\.v == null/);
+});

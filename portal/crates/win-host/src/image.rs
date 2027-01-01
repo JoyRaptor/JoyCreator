@@ -126,6 +126,16 @@ pub(crate) fn hbitmap_encode(bitmap: HBITMAP, jpeg: bool) -> Result<Vec<u8>> {
     encode(&f, &source.into(), &container)
 }
 
+/// A PNG of rows of blue, green, red and what is seen through, from the top.
+pub(crate) fn bgra_png(width: u32, height: u32, pixels: &[u8]) -> Result<Vec<u8>> {
+    if pixels.len() as u64 != u64::from(width) * u64::from(height) * 4 {
+        return Err(Error::Invalid("not a picture of that size".into()));
+    }
+    let f = factory()?;
+    let source = unsafe { f.CreateBitmapFromMemory(width, height, &GUID_WICPixelFormat32bppBGRA, width * 4, pixels)? };
+    encode(&f, &source.into(), &GUID_ContainerFormatPng)
+}
+
 /// A PNG of an icon, with what is see-through in it. The caller still owns and frees the icon.
 pub(crate) fn icon_png(icon: HICON) -> Result<Vec<u8>> {
     let f = factory()?;

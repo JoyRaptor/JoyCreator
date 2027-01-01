@@ -253,6 +253,7 @@ Folders the owner keeps the same on his own devices. `crates/sync` decides every
 | `folder_map` | | since 1.24. Everything that is shared, and where: see "Folders that land by themselves" |
 | `folder_set` * | `{id, device, want:"off|on|receive"}` | since 1.24. `{waits, path?}`. `device`: an id, or `here`. `path` with `here` and `off`: where the files stay |
 | `folder_move` * | `{id, path}` | since 1.24. `{path, old?}`: Joy Portal moves it. The chosen place itself if there is nothing in it, else a folder of its name inside. `old`: another drive, so the old folder still lies there. The answer comes when all is copied and compared, which can take long; meanwhile the folder is paused |
+| `folder_seen` | `{id}` | since 1.24. He has seen that this folder landed here: `landed` is null from then on |
 | `folder_look`, `folder_changed` | `{id?}`, `{id, paths[]}` | look for changes now |
 | `folder_keep` * | `{id, other, shown, which:"main|other|both"}` | `{undo}` (both: `{}` at once) |
 | `folder_undo` | `{undo}` | |
@@ -285,10 +286,12 @@ CONTRACT.md, "What is where". `crates/engine/src/folder_map.rs`, `folder_move.rs
 
 - **A folder he puts on a device lands there by itself:** on the PC in `C:\Users\<name>\Joy Portal\<folder>`, on a phone in `Joy Portal` in the shared storage. The host says where (`Host::landing`); without that nothing lands and everything is asked. Event `folder_landed {id,name,from,path,files,bytes}`.
 - **It is asked instead** (`folder_offer`, and `offers` in `folders`) with `why` and, where there is one, the `path` it would take: `files_there` (something is in its place; also when it was kept there before, it was switched on from another device, and what lies there is not as it was when it was let go), `no_room` (less than 10 GB or a tenth of the drive would stay free), `big` (more than 2 GB, phones), `many` (more than 20 in a day from one device), `not_allowed` (the app may not write there), `gives` (this device would be the one it comes from), or null (nobody wished it here since 1.24, or that Joy Portal is older). What is about to land is not in the list.
+- **Three things a folder in `folders` says since 1.24:** `landed` (`{from, at_ms}` until `folder_seen`, else null; kept on the disk, so he is told also when the page was closed), `asked` (it only received, and was chosen to take part again on another device, or was switched off and on again here. What is only here goes to nobody yet: it waits for `folder_receive {on:false}`, or `folder_set` with `here` and `receive` for no), `moves` (a `folder_move` is not done yet, also after a start in between).
 - On a phone nothing begins to land before `folder_pace` said something else than `small`.
 - **`folder_map`** answers `{room, folders:[{id,name,on:[{device,how,now,want,by,files,bytes,behind,waits,age_ms}]}]}`. `room`: free bytes where folders land, or null. `on`: each device that has it or is to have it.
   `how`: `same`, `receives`, `gives`, `copy`, or `""` as long as it is not there. `now`: `same`, `working`, `waits`, `asks`, `room`, `paused`, `missing`, `stuck`, or `""`. `want`: `off`, `on`, `receive`. `by`: a device id, `here`, or null. `waits`: he chose it, but that device has not done it yet. `age_ms`: how old its last word is, 0 while it is connected.
 - `asks` with `how` = `receives` and `want` = `on`: it waits for a tap on that device (`folder_receive {on:false}` there). Taking part in deletions again is never switched on from afar.
+- `asks` with `how` = `""`: it is not there yet, and its person is asked first (one of the device's `offers`). Said only of folders that a device of his offered.
 - A device that was removed or made a guest, and is his again, still has its files: `want` is `off` with a `how` until he switches it on.
 - **When a drive goes away in the middle of a `folder_move`,** the folder stays paused and goes on by itself once the drive is back. If it never comes back, `folder_forget` and `folder_moved` still work; `folder_pause` says so.
 - Events: `folder_map {}` (ask again); `folder_set_by {id,device,want,by}`: another device changed something about a folder of this one.

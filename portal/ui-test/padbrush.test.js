@@ -56,11 +56,31 @@ test('an error puts the old brush and the old row back, and says why', () => {
 
 test('an answer from before the tap does not take the tapped one away', () => {
   const s = ready();
+  s.owed = true;          // it was asked which one is there just before
   R.pick(s, id('Clay'));
   assert.deepStrictEqual(R.heard(s, id('hPolish')), {});
   assert.strictEqual(R.shown(s), id('Clay'));
   R.heard(s, null, 'no');
   assert.strictEqual(R.shown(s), id('hPolish'), 'what ZBrush said last is what is put back');
+});
+
+test('a brush ZBrush took under another id, or cannot name, is taken all the same', () => {
+  const s = ready();
+  R.pick(s, id('Clay'));
+  assert.deepStrictEqual(R.heard(s, 'other\\Clay.ZBP'), {});
+  assert.deepStrictEqual([s.now, s.going], ['other\\Clay.ZBP', null]);
+  R.pick(s, id('Move'));
+  assert.deepStrictEqual(R.heard(s, null), {});
+  assert.strictEqual(R.shown(s), id('Move'));
+});
+
+test('his own five stay as they are until he puts another in one place', () => {
+  const s = ready(), five = names(R.pinned(s));
+  R.pick(s, id('Clay')); R.heard(s, id('Clay'));
+  assert.deepStrictEqual(names(R.pinned(s)), five);
+  assert.deepStrictEqual(names(R.pinned(s, 1, all[0])), ['Standard', 'Anchors', 'Move', 'Dam_Standard', 'hPolish']);
+  assert.deepStrictEqual(names(R.pinned(s, 0, all[5])), ['Move', 'Anchors', 'Standard', 'Dam_Standard', 'hPolish'], 'one that is there changes places');
+  assert.strictEqual(R.pinned(R.fresh()).length, 0);
 });
 
 test('a brush he took in ZBrush itself comes into the row', () => {

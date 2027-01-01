@@ -12,6 +12,7 @@
 //! index, where the program is told to keep it, and the previews, in a
 //! folder of the program's own under a limit.
 
+pub mod bin;
 pub mod disk;
 pub mod hands;
 pub mod index;
@@ -21,12 +22,13 @@ pub mod places;
 pub mod preview;
 pub mod put;
 pub mod shape;
+mod watch;
 
 use disk::{Disk, RealDisk};
 use hands::{Hands, Shell};
 use index::Index;
 use list::{Ask, Item, Page};
-use places::{Fault, Place, Places};
+use places::{Around, Fault, Place, Places};
 use preview::{Cache, Maker, Want};
 use put::{How, Report, Run, Work};
 use serde_json::{Value, json};
@@ -72,7 +74,14 @@ struct Inner {
     running: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Things from outside his folders that he dropped in: each list is good for one use, until a time.
     tickets: Mutex<HashMap<String, (Vec<PathBuf>, i64)>>,
+    /// The folders a page shows now, looked at again and again.
+    watch: Mutex<watch::Watch>,
 }
+
+/// Why a folder of the system, or one around it, stays where it is.
+const NEEDED: &str = "That folder is needed where it is";
+/// Why a folder with something of the system in it is not copied.
+const SYSTEM: &str = "There is something of the system in that folder";
 
 /// How long a drop from outside may wait to be put somewhere.
 const TICKET_MS: i64 = 120_000;
@@ -145,8 +154,27 @@ impl Explore {
                 work: RwLock::new(None),
                 running: Mutex::default(),
                 tickets: Mutex::default(),
+                watch: Mutex::default(),
             }),
         }
+    }
+
+    /// Whole drives, and what in them is not for the explorer. Before the
+    /// other parts: a folder of the program's own may lie on one of them.
+    pub fn around(self, around: Around) -> Self {
+        self.set_around(around);
+        self
+    }
+
+    /// As [`Explore::around`], later: a stick came or went.
+    pub fn set_around(&self, around: Around) {
+        let now = read(&self.inner.places).with(&*self.inner.disk, around);
+        write(&self.inner.places, now);
+    }
+
+    /// Whether nobody looks at the pages: then no folder is looked at either.
+    pub fn rest(&self, on: bool) {
+        self.inner.rest(&self.inner, on);
     }
 
     /// Keeps the index in this file between starts, and reads it now if it
@@ -248,7 +276,8 @@ impl Explore {
 
     /// Replaces the folders the explorer may show. What was remembered of the old ones is dropped.
     pub fn set_places(&self, places: Vec<Place>) {
-        write(&self.inner.places, Places::new(&*self.inner.disk, places));
+        let now = read(&self.inner.places).instead(&*self.inner.disk, places);
+        write(&self.inner.places, now);
         write(&self.inner.index, None);
         // A folder he took away leaves nothing behind: not in the saved index, not among the previews.
         if let Some(file) = read(&self.inner.store) {
@@ -351,10 +380,8 @@ impl Inner {
             at = up;
         };
         let full = rest.iter().rev().fold(real, |p, name| p.join(name));
-        read(&self.places)
-            .all()
-            .iter()
-            .any(|place| full.starts_with(&place.path) || path.starts_with(&place.path))
+        let places = read(&self.places);
+        places.holding(&full).is_some() || places.holding(path).is_some()
     }
 
     /// Writes the index beside its old file and puts it in its place, so a
@@ -418,6 +445,7 @@ impl Inner {
             "files_home" => {
                 let ask = ask(args)?;
                 let index = self.index(me);
+                self.newest_listed(me);
                 let (shelves, page) = index.home(&places, &ask)?;
                 let folders: Vec<Value> = shelves
                     .iter()
@@ -436,6 +464,9 @@ impl Inner {
             "files_put" => self.put(args, &places, me),
             "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
             "files_bin_ask" | "files_bin" => self.bin(cmd, args, &places),
+            "files_deleted" => self.deleted(),
+            "files_restore" => self.restore(args, &places),
+            "files_watch" => self.watch(args, me),
             "files_open" => self.open(args, &places),
             "files_drag" => self.drag(args, &places),
             "files_undo" => {
@@ -458,10 +489,13 @@ impl Inner {
                 let ask = ask(args)?;
                 match args["path"].as_str() {
                     Some(path) if !path.is_empty() => {
-                        Ok(self.page(&list::folder(disk, &places, path, &ask)?))
+                        let page = list::folder(disk, &places, path, &ask)?;
+                        self.listed(me, places.resolve(disk, path)?.0, page.print);
+                        Ok(self.page(&page))
                     }
                     _ => {
                         let index = self.index(me);
+                        self.newest_listed(me);
                         let mut page = self.page(&index.newest(&ask)?);
                         page["as_of"] = index.as_of.into();
                         Ok(page)
@@ -608,7 +642,13 @@ impl Inner {
         };
         let mut can = vec!["move", "copy", "rename", "new_folder", "undo"];
         if let Some(shell) = &work.shell {
-            can.extend(["link", "bin", "drag"]);
+            can.push("bin");
+            if shell.windows() {
+                can.extend(["link", "drag"]);
+            }
+            if shell.deleted().is_some() {
+                can.push("deleted");
+            }
             if shell.opens() {
                 can.push("open");
             }
@@ -638,11 +678,11 @@ impl Inner {
         }
         // Both are asked: our list of endings, and the system about this very file.
         if put::runs(&seen.name) || shell.runs(&real) {
-            return Err("That is a program or a script. The explorer does not run things; open it from Windows if you mean to".into());
+            return Err("That is a program or a script. The explorer does not run things".into());
         }
         shell.open(&real).map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => "No program is set up to open that".to_string(),
-            _ => "Windows could not open that".to_string(),
+            _ => "That could not be opened".to_string(),
         })?;
         Ok(json!({"ok": true}))
     }
@@ -670,6 +710,9 @@ impl Inner {
             let (real, place) = self.changeable(places, path)?;
             if real == place.path {
                 return Err("A whole place cannot be dragged out".into());
+            }
+            if places.has_shut(&real) {
+                return Err(SYSTEM.into());
             }
             let seen = disk.seen(&real).map_err(|_| "That is no longer there")?;
             if seen.link {
@@ -722,6 +765,9 @@ impl Inner {
             let (real, place) = self.changeable(places, path)?;
             if real == place.path {
                 return Err("A whole place cannot be put in the bin".into());
+            }
+            if places.stays(&real) {
+                return Err(NEEDED.into());
             }
             let mut up = real.parent();
             while let Some(dir) = up.filter(|dir| dir.starts_with(&place.path)) {
@@ -790,6 +836,119 @@ impl Inner {
         Ok(answer)
     }
 
+    /// `files_deleted`: what he can bring back from here, the last one first.
+    fn deleted(&self) -> Result<Value, Fault> {
+        let all = self
+            .work()?
+            .shell
+            .as_ref()
+            .and_then(|s| s.deleted())
+            .ok_or("What was deleted is in the system's own bin")?;
+        let bytes: u64 = all.iter().map(|d| d.size).sum();
+        let items: Vec<Value> = all
+            .iter()
+            .take(list::PAGE)
+            .map(|d| {
+                let name = d.was.file_name().unwrap_or_default().to_string_lossy();
+                let kind = if d.dir {
+                    kinds::FOLDER
+                } else {
+                    kinds::of(&name, None)
+                };
+                json!({"id": d.id, "name": name, "was": d.was.to_string_lossy(), "dir": d.dir, "size": d.size,
+                       "at": d.at, "kind": kind})
+            })
+            .collect();
+        Ok(json!({"items": items, "count": all.len(), "bytes": bytes}))
+    }
+
+    /// `files_restore {items: [id]}`: back to where each lay. A folder that
+    /// is gone since is made again; a name that is taken gets a number.
+    fn restore(&self, args: &Value, places: &Places) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let no = "What was deleted is in the system's own bin";
+        let shell = work.shell.clone().ok_or(no)?;
+        let all = shell.deleted().ok_or(no)?;
+        let Some(ids) = args["items"].as_array().filter(|i| !i.is_empty()) else {
+            return Err("Nothing was given to bring back".into());
+        };
+        let (mut back, mut failed, mut told) = (Vec::new(), Vec::new(), Vec::new());
+        for id in ids.iter().take(list::PAGE) {
+            let id = id.as_str().unwrap_or_default();
+            let Some(one) = all.iter().find(|d| d.id == id) else {
+                failed.push(json!({"id": id, "why": "That is no longer in the bin"}));
+                continue;
+            };
+            match self.bring_back(&work, &*shell, one, places) {
+                Ok(to) => {
+                    if let Some(up) = to.parent().filter(|up| !told.contains(&up.to_path_buf())) {
+                        told.push(up.to_path_buf());
+                    }
+                    shell.changed(std::slice::from_ref(&to));
+                    back.push(to.to_string_lossy().into_owned());
+                }
+                Err(why) => failed.push(json!({"id": id, "why": why})),
+            }
+        }
+        for dir in &told {
+            self.changed(dir);
+        }
+        Ok(json!({"count": back.len(), "back": back, "failed": failed}))
+    }
+
+    fn bring_back(
+        &self,
+        work: &Work,
+        shell: &dyn Shell,
+        one: &bin::Deleted,
+        places: &Places,
+    ) -> Result<PathBuf, Fault> {
+        let no = "It cannot go back to where it lay";
+        let (up, name) = one
+            .was
+            .parent()
+            .zip(one.was.file_name().and_then(|n| n.to_str()))
+            .ok_or(no)?;
+        // The deepest folder of the old path that is still there must be one the explorer may show.
+        let mut gone = Vec::new();
+        let mut at = up;
+        let mut dir = loop {
+            match at
+                .to_str()
+                .ok_or(no)
+                .map(|p| places.resolve(&*self.disk, p))
+            {
+                Ok(Ok((real, _))) => break real,
+                _ if self.disk.seen(at).is_ok() => return Err(no.into()),
+                _ => {
+                    let (above, name) = at.parent().zip(at.file_name()).ok_or(no)?;
+                    if places::unseen(&name.to_string_lossy()) {
+                        return Err(no.into());
+                    }
+                    gone.push(name);
+                    at = above;
+                }
+            }
+        };
+        for name in gone.into_iter().rev() {
+            dir = dir.join(name);
+            work.hands.new_dir(&dir).map_err(|e| put::why(&e))?;
+        }
+        for n in 1..=put::NUMBERS {
+            let to = dir.join(if n == 1 {
+                name.to_string()
+            } else {
+                put::numbered(name, n, one.dir)
+            });
+            match shell.unbin(&one.id, &to) {
+                Ok(()) => return Ok(to),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(put::why(&e)),
+            }
+        }
+        Err("Too many things of that name are there".into())
+    }
+
     /// As [`Places::resolve`], for a thing that is to be moved, renamed or
     /// binned: the asked path itself may not be a link or junction. Resolving
     /// follows one to where it leads, and what would then be changed is the
@@ -827,6 +986,15 @@ impl Inner {
                 .unwrap_or_default()
                 .to_string()
         };
+        // A path of another device must never be taken for one of this device.
+        let far = |v: &Value| {
+            v["device"]
+                .as_str()
+                .is_some_and(|d| d != "here" && d != self.here)
+        };
+        if far(&args["to"]) || args["from"].as_array().is_some_and(|f| f.iter().any(far)) {
+            return Err("That device is not this one".into());
+        }
         let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
         if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
             return Err("That is not a folder".into());
@@ -876,7 +1044,13 @@ impl Inner {
             None if sources.iter().all(|s| work.hands.one_volume(s, &dest)) => How::Move,
             None => How::Copy,
         };
-        if how == How::Link && work.shell.is_none() {
+        if how == How::Move && sources.iter().any(|s| places.stays(s)) {
+            return Err(NEEDED.into());
+        }
+        if sources.iter().any(|s| places.has_shut(s)) {
+            return Err(SYSTEM.into());
+        }
+        if how == How::Link && !work.shell.as_ref().is_some_and(|s| s.windows()) {
             return Err("Shortcuts cannot be made here yet".into());
         }
         let id = put::fresh_id();
@@ -998,6 +1172,10 @@ impl Inner {
                 run.end();
                 return Err("A whole place cannot be renamed here".into());
             };
+            if places.stays(&real) {
+                run.end();
+                return Err(NEEDED.into());
+            }
             run.one(&real, up, How::Move, Some(name), false);
             up.to_path_buf()
         };
@@ -1036,29 +1214,36 @@ impl Inner {
         let shown = |seen: &disk::Seen| {
             seen.dir && !seen.link && !seen.hidden && !places::unseen(&seen.name)
         };
+        let told =
+            |dir: &Path, seen: &disk::Seen| shown(seen) && !places.shut(&dir.join(&seen.name));
         // Whether a folder has folders of its own. One too big to tell quickly is said to have.
         let inside = |dir: &Path| {
             let (mut looked, mut found) = (0, false);
             let _ = disk.each(dir, &mut |seen| {
                 looked += 1;
-                found = shown(&seen);
+                found = told(dir, &seen);
                 !found && looked < PEEK
             });
             found || looked >= PEEK
         };
         let entry = |path: &Path, name: &str| json!({"path": path.to_string_lossy(), "name": name, "inside": inside(path), "on": [self.here]});
         let Some(path) = args["path"].as_str().filter(|p| !p.is_empty()) else {
-            let folders: Vec<Value> = places
+            let mut folders: Vec<Value> = places
                 .all()
                 .iter()
                 .map(|p| entry(&p.path, &p.name))
                 .collect();
+            folders.extend(places.drives().iter().map(|p| {
+                let mut drive = entry(&p.path, &p.name);
+                drive["drive"] = true.into();
+                drive
+            }));
             return Ok(json!({"folders": folders, "levels": [], "hidden": 0}));
         };
         let (real, place) = places.resolve(disk, path)?;
         let (mut names, mut hidden) = (Vec::new(), 0u64);
         disk.each(&real, &mut |seen| {
-            if shown(&seen) {
+            if told(&real, &seen) {
                 names.push(seen.name);
             } else if seen.dir {
                 hidden += 1;

@@ -254,6 +254,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Hold | 0 None, 1 Move, 2 Left, 3 Right, 4 Top, 5 Bottom, 6 TopLeft, 7 TopRight, 8 BottomLeft, 9 BottomRight |
 | PointerLook | 0 Own, 1 Arrow, 2 Text, 3 Link, 4 Busy, 5 Move, 6 EastWest, 7 NorthSouth, 8 Falling, 9 Rising, 10 Cross, 11 No |
 | BarAct | 1 Mask, 2 Chars, 3 Switch, 4 Pin, 5 Launch, 6 Lock, 7 Obs |
+| BrushAct | 1 All, 2 Pictures, 3 Pick, 4 Now |
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
 | Shelf | 1 Screenshots, 2 Downloads |
@@ -415,6 +416,9 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x021F | Gone | Talk | own device | 49 | who key · age_ms 8 · seen_ms 8 · again yes/no. Since 1.22. See "Introducing own devices" |
 | 0x0220 | Parted | Talk | own device | 9500 | by key · who key · at_ms 8 · guest yes/no · again yes/no · stays up to 32 Stays · signature 64 bytes · seen_ms 8 · age_ms 8 · told_ms 8. Since 1.23. `by` is not `who`; with an all-zero signature `stays` is empty. See "What stays when one goes" |
 | 0x0221 | PadWhole | Talk | Screen | 64100 | pad id · record private text ≤ 64_000. Since 1.25. A pad too large for `PadIs`; own devices only; see "Pads" |
+| 0x0222 | BrushAsk | Talk | Control | 8300 | req id · act BrushAct · which private text ≤ 8192. Since 1.25. Own devices only. `act` is not Now; see "Brushes" |
+| 0x0223 | BrushSaid | Talk | answer | 64100 | req id · act BrushAct · said private text ≤ 64_000. Since 1.25. All does not end the request, the others do |
+| 0x0224 | BrushPicture | Talk | answer | 33300 | req id · which private text ≤ 256 · png bytes ≤ 32768. Since 1.25. Does not end the request |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -521,7 +525,8 @@ then after twice as long each time, at most 5 minutes.
 of them, or taken off, from any other.
 
 *What a device has* it says itself, with `FoldersHere`: at each connection, after a change, at most every 3 s and every
-10 s when only numbers changed, and not while it rests. `how`: 1 the same, 2 only receives, 3 gives, 4 a safe copy.
+10 s when only numbers changed, and not while it rests. `how`: 1 the same, 2 only receives, 3 gives, 4 a safe copy; 0 with `now` 4: it does not
+keep it yet and asks its person first (only what an own device offered it), and any other 0 is passed over.
 `now`: 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is stuck,
 9 still counting, so that nobody knows yet how much it is. `behind`: files still to come. There is no place in it and no
 name of a file. A device speaks only for itself; of one that is away the last word counts, with its age.
@@ -1101,7 +1106,23 @@ to that device can be switched to. `title` is empty unless a program has more th
 when nobody watches; `Cancel`, a lost right and the end of the connection end it. What cannot be done is answered with
 `BarSaid`, over the watch; without one nobody is told.
 
-A program is started only from the list on that computer, which `Pin` adds to: no message names a path.
+A program is started only from the list on that computer, which `Pin` adds to, or when a pad is for it: no message names a
+path.
+
+**The programs of pads (since 1.25).** `now` also has `"programs": [{app, name}]` once the computer has looked: the
+programs the ready pads and its own pads are for, and no others. `app` is the file's name in lower case without `.exe`; a
+number at the end of the real one is its version and does not matter (`media center` is `Media Center 32`). `name` is
+empty when it is not installed. They are looked up in App Paths, the Start menu's shortcuts and the packages of the
+Store. Their pictures are `BarIcon`s too, each sent once for a connection: the device keeps them.
+
+### Brushes (since 1.25)
+
+A pad can show the brushes of the ZBrush that runs on the computer. Only an own device with the right to control may ask.
+`All` is answered by `BrushSaid` All, `{"all": [{id, name}], "error"?}`, and then by `BrushSaid` Now, `{"now": id or null,
+"error"?}`, because the program takes a moment to say which one is in use. `Pictures` names at most 40 and is answered by
+a `BrushPicture` for each (an empty one where there is none), then `BrushSaid` Pictures. `Pick` names one and is answered
+by Now. An id is the brush file's place inside the program's own folder; the computer takes only files with that ending
+in its two folders of brushes. Nothing is watched: it is asked only when a pad asks.
 
 ## Joybot's AI (since 1.19)
 

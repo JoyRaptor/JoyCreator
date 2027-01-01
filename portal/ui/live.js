@@ -534,7 +534,7 @@
     if (h > 56) {
       const r = [['send', 'Send files', 'send', () => window.PortalLive.left('send', d.id)]];
       if (its) r.push(['clock', 'Just now', 'fresh', () => page('fresh')]);
-      if (its || window.PortalKeeps) r.push(['folder', 'Folders', 'all', () => page('files')]);
+      if (its || window.PortalKeeps || window.PortalFiles) r.push(['folder', 'Folders', 'all', () => page('files')]);
       r.forEach(([ic, label, name, act], i) => iconed(c, ic, label, x + w * (i + .5) / r.length, y + h - 52, act, name));
       const n = (window.tabDots || {})[2], i = r.findIndex(q => q[2] === 'all');
       if (n && i >= 0) tabDot(c, 2, x + w * (i + .5) / r.length + 15, y + h - 44, n);
@@ -793,7 +793,7 @@
   let paged = false;
   room_.changed = () => { said_(); if (paged !== room_.page()) { paged = room_.page(); if (on && shown_) relay(); } };
   pads.join({ computer: () => on ? on.name : '', relay: () => { if (on && shown_) relay(); }, on: () => V.rt === 4 && (V.open === 1 || pads.full()),
-    standing: d => standing(d), forward: (d, asked) => forward(d, asked), open: d => openIt(d), opens: () => !!bars[on.id], opening: d => !!opening && room_.keyOf(opening) === room_.keyOf(d) });
+    standing: d => standing(d), forward: (d, asked) => forward(d, asked), open: d => openIt(d), opens: () => !!bars[on.id], lacks: d => has(d) === '', opening: d => !!opening && room_.keyOf(opening) === room_.keyOf(d) });
 
   // ---------- the pads follow the program in front, never under a finger
   const fronts = {};
@@ -815,7 +815,7 @@
   }
   portal.on('bar', d => {
     const b = bars[d.to] = bars[d.to] || { recent: [], titles: {} }, w = d.front && d.front.window;
-    b.windows = d.windows || []; b.front = d.front;
+    b.windows = d.windows || []; b.front = d.front; b.programs = d.programs;
     if (w) b.recent = [w, ...b.recent.filter(i => i !== w)];
     b.recent = b.recent.filter(i => b.windows.some(e => e.window === i));
     for (const i of Object.keys(b.titles)) if (!b.windows.some(e => e.window === i)) delete b.titles[i];
@@ -828,11 +828,11 @@
     if (due.length) out.many(due.map(app => ({ t: 'bar', do: 'pin', app }))).catch(() => due.forEach(a => pinned.delete(d.to + a)));
     touch();
   });
-  portal.on('bar_icon', d => room_.face(d.app, d.png));
+  portal.on('bar_icon', d => room_.face(d.app, d.png, d.to));
   portal.on('bar_said', d => {
     if (d.do === 'watch') bars[d.to] = null;
     if (!on || d.to !== on.id || d.do !== 'launch') return;
-    if (opening) room_.toast(`Open ${opening.name} once on ${on.name}. After that it opens from here.`);
+    if (opening) room_.toast(!has(opening) ? `Open ${opening.name} once on ${on.name}. After that it opens from here.` : d.error);
     opening = null;
     touch();
   });
@@ -850,11 +850,13 @@
     for (let i = 0; i < 30 && standing(d).is === 'behind'; i++) await new Promise(y => setTimeout(y, 50));
     if (standing(d).is === 'behind') throw new Error(`${d.name} did not come to the front.`);
   };
+  // Which program of a pad is installed there: '' none, null when that computer did not say.
+  const has = d => PadBook.installed(d, (bars[on.id] || {}).programs);
   function openIt(d) {
     opening = d;
     clearTimeout(openT);
     openT = setTimeout(() => { opening = null; touch(); }, 20000);
-    out.many([{ t: 'bar', do: 'launch', app: prog(d.programs[0]) }]).catch(e => { opening = null; room_.bad(e); });
+    out.many([{ t: 'bar', do: 'launch', app: has(d) || prog(d.programs[0]) }]).catch(e => { opening = null; room_.bad(e); });
     touch();
   }
   let followT = 0;

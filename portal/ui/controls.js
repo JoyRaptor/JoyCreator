@@ -30,13 +30,14 @@
   const room = root.PadRoom, stage = document.getElementById('stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const inn = (q, x, y, m = 0) => !!q && x >= q[0] - m && x <= q[0] + q[2] + m && y >= q[1] - m && y <= q[1] + q[3] + m;
   const ADD = { id: 'add', add: 1 }, AUTO = { id: 'auto', auto: 1 };
-  let env = { computer: () => '', relay() {}, on: () => false, standing: () => ({ is: '' }), forward() {}, open() {}, opening: () => false, opens: () => false };
+  let env = { computer: () => '', relay() {}, on: () => false, standing: () => ({ is: '' }), forward() {}, open() {}, opening: () => false, lacks: () => false, opens: () => false };
   let full = 0, f = 0;                             // the whole screen, and how far it is on its way there
   let run = null, r = 0, rT = 0, opened = 0, tapped = null;       // 'auto' or a pad's key; how far it has come out of its cell; when it was tapped
+  let ed = null;                                   // while a pad is changed where it stands: how it was before, to come back to
   let menu = null, drag = null, held = null, scr = 0, vel = 0, land = false, box = [14, 134, 384, 196], sign = null, plans = '', order = '', PS = small(2, 196), PF = whole(2, 412, false);
   const pos = new Map(), keyOf = p => p.add || p.auto ? p.id : room.keyOf(p), cells = () => [ADD, AUTO, ...room.list()];
   const ease = (a, b, dt, t) => still || Math.abs(a - b) < .0015 ? b : mix(a, b, 1 - Math.exp(-dt / t));
-  const byKey = k => cells().find(p => keyOf(p) === k), lead = () => byKey(run) || AUTO;
+  const byKey = k => cells().find(p => keyOf(p) === k), lead = () => byKey(run) || (run === 'new' ? ADD : AUTO);
 
   // A place for every cell, in the small and in the full home; it glides there. `from`: the others make room, the nearest first.
   function place(now, from = -1) {
@@ -136,7 +137,8 @@
     }
     button = null;
     if (run && r > .02 && !page) running(c, d, E); else title(null);
-    if (!page) {
+    if (ed && full) sign = null;
+    if (!page && !ed) {
       const Y = H - 24;
       if (full && !land) {
         const g = held && held.k === 'grip';
@@ -186,23 +188,25 @@
   }
 
   function running(c, d, E) {
-    const n = at_(), src = where(lead()), a = clamp(r * 2 - 1), wide = f < .5 || land, tabs = d && d.tabs, is = d ? env.standing(d).is : '', dead = is === 'closed';
+    const n = at_(), src = where(lead()), a = clamp(r * 2 - 1), bd = room.building(), wide = bd ? bd.small || land : f < .5 || land, tabs = d && d.tabs, is = d ? env.standing(d).is : '', dead = is === 'closed' && !bd;
     // The icon goes from its cell to its place beside the name.
-    const ix = mix(src.x, n.ix, E), iy = mix(src.y, n.iy, E), iR = mix(src.R, n.iR, E), who = d || AUTO, lit = is === 'front';
+    const ix = mix(src.x, n.ix, E), iy = mix(src.y, n.iy, E), iR = mix(src.R, n.iR, E), who = d || byKey(run) || AUTO, lit = is === 'front';
     if (lit) { const g = c.createRadialGradient(ix, iy, iR * .7, ix, iy, iR * 2), C = room.colors(d)[0]; g.addColorStop(0, col(C, .44)); g.addColorStop(1, col(C, 0)); c.save(); c.globalAlpha *= E; c.fillStyle = g; c.fillRect(ix - iR * 2, iy - iR * 2, iR * 4, iR * 4); c.restore(); }
-    put(c, who, ix, iy, iR, is === 'behind' ? mix(1, .36, E) : 1, dead ? -1 : lit);
+    put(c, who, ix, iy, iR, is === 'behind' && !bd ? mix(1, .36, E) : 1, dead ? -1 : lit);
     room.off(dead);
     const end = full ? W - (land ? 126 : 70) : box[0] + box[2], tw = tabs && !dead ? Math.min((end - n.x) * .62, tabs.length * 78) : 0;
-    title(d || { name: 'AutoX' }, n, (full && !land ? end : end - tw - 12) - n.x, a);
+    // While it is changed: a pen behind the name, and room for the magnet, Undo and Done.
+    title(d || byKey(run) || { name: 'AutoX' }, n, (bd ? W - 244 - (land ? tw : 0) : full && !land ? end : end - tw - 12) - n.x, a);
+    if (bd) { c.save(); c.globalAlpha = a; icon(c, 'pen', n.x + nameW + 15, n.y, 17, '#cfc9ea'); c.restore(); }
     if (run === 'auto' && d) { c.save(); c.globalAlpha = a; T(c, 'AutoX', n.x + 1, n.y - n.s * .5 - 7, 11.5, PAL[0], 'left', 1); c.restore(); }
-    const top = tabs && full && !land ? 124 : 88, b = !full ? [box[0], box[1] + 50, box[2], Math.max(40, box[3] - 54)] : land ? [26, 68, W - 52, H - 78] : [14, top, W - 28, H - 48 - top];
+    const top = tabs && full && !land ? 124 : 88, b = bd && bd.small && !land ? [box[0], 184, box[2], Math.max(40, box[3] - 54)] : !full ? [box[0], box[1] + 50, box[2], Math.max(40, box[3] - 54)] : land ? [26, 68, W - 52, H - 78] : [14, top, W - 28, H - 48 - top];
     const seen = full ? f > .6 || land : f < .4, z = mix(.3, 1, E), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
-    room.seat(b, wide, full && !land ? [18, 98, W - 36] : [end - tw, full ? 35 : box[1] + 25, tw], z, mix(src.x, cx, E) - cx, mix(src.y, cy, E) - cy, seen ? clamp(E * 1.6 - .6) : 0);
-    if ((!d || dead) && a > .01) instead(c, b, a, dead ? closed(d) : run === 'auto' ? nothing() : null);
+    room.seat(b, wide, full && !land ? [18, 98, W - 36] : [bd ? W - 210 - tw : end - tw, full ? 35 : box[1] + 25, tw], z, mix(src.x, cx, E) - cx, mix(src.y, cy, E) - cy, seen ? clamp(E * 1.6 - .6) : 0);
+    if ((!d && rT || dead) && a > .01) instead(c, b, a, dead ? closed(d) : run === 'auto' ? nothing() : null);
   }
   // In place of a pad: a line, and one button.
   const nothing = () => { const n = room.frontName(); return n ? ['No pad for ' + n + ' yet', 'Make one', () => room.add(1)] : ['No program is in front on ' + env.computer(), '', null]; };
-  const closed = d => env.opening(d) ? ['Opening ' + d.name, '', null] : [d.name + ' is not open on ' + env.computer(), env.opens() ? 'Open' : '', () => env.open(d)];
+  const closed = d => env.opening(d) ? ['Opening ' + d.name, '', null] : env.lacks(d) ? [d.name + ' is not installed on ' + env.computer(), '', null] : [d.name + ' is not open on ' + env.computer(), env.opens() ? 'Open' : '', () => env.open(d)];
   function instead(c, b, a, says) {
     if (!says) return;
     const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
@@ -230,7 +234,7 @@
   let naming = null;
   function rename(p) { naming = keyOf(p); form.hidden = false; form.firstChild.value = p.name; form.firstChild.focus(); form.firstChild.select(); }
   const unname = () => { naming = null; form.hidden = true; form.firstChild.blur(); };
-  form.onsubmit = e => { e.preventDefault(); const p = byKey(naming), n = form.firstChild.value.trim(); unname(); if (p && n && n !== p.name) room.rename(p, n); };
+  form.onsubmit = e => { e.preventDefault(); const p = byKey(naming), n = form.firstChild.value.trim(), now = ed && room.cur(); unname(); if (now) { if (n && n !== now.name) room.named(n); } else if (p && n && n !== p.name) room.rename(p, n); };
 
   // ---------- in and out
   function into(p) {
@@ -263,6 +267,8 @@
       if (q) return;                                  // one finger at a time; the touchpad below has its own
       q = { x0: x, y0: y, lx: x, ly: y, t: performance.now() }; vel = 0;
       if (menu) { const m = menu, k = inn(m.q, x, y) ? clamp(Math.floor((x - m.q[0]) / m.q[2] * 3), 0, 2) : -1; q.f = () => { const p = byKey(m.k); menu = null; if (!p) return; if (k === 0) rename(p); if (k === 1) room.edit(p); if (k === 2) room.remove(p); }; return; }
+      // What is changed has its own fingers (padbuild.js); here there is only its name.
+      if (ed) { const n = at_(); if (inn([n.ix - 24, n.iy - 24, n.x - n.ix + 24 + nameW + 34, 48], x, y)) q.f = () => { const d = room.cur(); if (d) rename(d); }; return; }
       if (full && inn(sign, x, y)) { q.f = () => toggle(); return; }
       if (full && !land && y > H - 48 && Math.abs(x - W / 2) < 92) { q.k = 'grip'; held = q; q.f = () => toggle(0); return; }
       if (run) {
@@ -271,6 +277,8 @@
         if (button && inn(button.q, x, y, 6)) q.f = button.f;
         else if (d && Math.hypot(x - n.ix, y - n.iy) < n.iR + 5 && ['front', 'behind'].includes(env.standing(d).is)) q.f = () => env.forward(d, 1);
         else if (inn([n.ix - 24, n.iy - 24, n.x - n.ix + 24 + nameW + 12, 48], x, y)) q.f = out;
+        // Held, the name or the icon: the pad is changed right where it stands.
+        if (d && rT && inn([n.ix - 27, n.iy - 27, n.x - n.ix + 27 + nameW + 12, 54], x, y)) q.hold = setTimeout(() => { if (!q || q.moved) return; q.held = 1; if (navigator.vibrate) navigator.vibrate(12); room.edit(d, !full && !land); }, 420);
         return;
       }
       const p = hexIn(x, y);
@@ -344,6 +352,16 @@
     menuBox: () => menu && menu.q, state: () => ({ full, f, r, run, menu: !!menu, scr, most: most(), box, sign, order: room.list().map(keyOf), at: k => { const p = cells().find(p => keyOf(p) === k); return p && where(p); } })
   });
   room.changed = () => touch();
+  // Changed on the whole screen, and afterwards exactly where he was: small stays small, and from the home it goes back into its cell.
+  room.editing = (yes, d) => {
+    if (yes) { if (!ed) ed = { full, run: rT ? run : null }; menu = null; if (!ed.run) { run = d.id || d.ready ? keyOf(d) : 'new'; if (still) r = 1; } rT = 1; toggle(1); env.relay(); } else if (ed) {
+      const was = ed;
+      ed = null;
+      if (!was.run) { rT = 0; if (still) gone(); }
+      toggle(was.full); env.relay();
+    }
+    touch();
+  };
   // A ready pad got its own id at the first press: it is still the same one.
   room.became = (was, now) => { if (pos.has(was)) { pos.set(now, pos.get(was)); pos.delete(was); order = ''; } if (run === was) run = now; };
   root.PortalControls = api;

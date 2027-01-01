@@ -76,6 +76,10 @@
 
   // ---------- the page
   const line = (d, w = 1.9) => `<svg class="fx-ln" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${d}" stroke-width="${w}"/></svg>`;
+  const WAYS = {
+    copy: ['Copy', 'Carrying makes a copy now. The original stays.', '<rect x="3.5" y="2.500" width="12" height="14.500" rx="3" fill="none" stroke="currentColor" stroke-width="1.800"/><rect x="8.500" y="7" width="12" height="14.500" rx="3" fill="currentColor"/>'],
+    move: ['Move', 'Carrying moves it now. It leaves where it was.', '<path d="M5.500 3h7A2.500 2.500 0 0 1 15 5.500V9H10.500a3 3 0 0 0 0 6H15v3.500a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 3 18.500v-13A2.500 2.500 0 0 1 5.500 3Z" fill="currentColor"/><path d="M10.500 12H21M17.500 8.300 21.200 12l-3.700 3.700" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"/>'],
+  };
   const I = {
     undo: line('M8.200 4.500 3.800 9l4.400 4.500M4.300 9h9.400a5.700 5.700 0 0 1 0 11.400H9.500', 2.1),
     back: line('M14.500 5 7.500 12l7 7', 2.2), next: line('M9.500 5l7 7-7 7', 2.2), find: line('M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.400 15.400 20.500 20.500', 2.1), x: line('M6 6l12 12M18 6 6 18', 2),
@@ -88,8 +92,8 @@
   class Explorer {
     constructor(host) {
       this.touch = !!host.touch; this.at = 'here'; this.per = new Map(); this.cans = {}; this.far = {}; this.sent = new Map();
-      Object.assign(this, { host, el: el('fx'), known: false, path: '', levels: [], items: [], folders: [], places: [], can: [], picked: new Map(), only: new Set(), tiles: new Map(), pics: new Map(), open: new Set(), under: new Map(), jobs: new Map(), undos: [], told: new Map(), fresh: new Set(), tree: false, q: null, kind: '', H: this.touch ? 112 : 132, tw: 230, pins: [], recent: [] });
-      try { const k = JSON.parse(localStorage.getItem(KEEP)) || {}; if (k.far && typeof k.far === 'object') this.far = k.far; for (const n of ['H', 'tw', 'tree', 'pins', 'recent']) if (typeof k[n] === typeof this[n]) this[n] = k[n]; } catch { /* the first time */ }
+      Object.assign(this, { host, el: el('fx'), known: false, path: '', levels: [], items: [], folders: [], places: [], can: [], picked: new Map(), only: new Set(), tiles: new Map(), pics: new Map(), open: new Set(), under: new Map(), jobs: new Map(), copyMove: 'copy', undos: [], told: new Map(), fresh: new Set(), tree: false, q: null, kind: '', H: this.touch ? 112 : 132, tw: 230, pins: [], recent: [] });
+      try { const k = JSON.parse(localStorage.getItem(KEEP)) || {}; if (k.far && typeof k.far === 'object') this.far = k.far; if (k.way === 'move') this.copyMove = 'move'; for (const n of ['H', 'tw', 'tree', 'pins', 'recent']) if (typeof k[n] === typeof this[n]) this[n] = k[n]; } catch { /* the first time */ }
       const T = this.touch; if (T) { this.el.classList.add('fx-touch'); this.$tools = el('fx-tools'); this.$tools.onclick = e => this.click(e); if (!this.wide) this.tree = false; }
       this.el.innerHTML = `<span class="fx-defs" aria-hidden="true"></span>${T ? '<div class="fx-devs" role="group" aria-label="Whose files"></div><svg class="fx-thread" aria-hidden="true"></svg>' : ''}<div class="fx-head"></div><div class="fx-split"><aside class="fx-side"></aside><i class="fx-grip"></i><div class="fx-main">${T ? '<div class="fx-above"></div>' : ''}<div class="fx-piles"></div><div class="fx-grid"></div><p class="fx-none"></p></div></div>${T ? '<canvas class="fx-ground" aria-hidden="true"></canvas><button type="button" class="fx-veil" data-do="tree" aria-label="Close the tree"></button>' : ''}`;
       for (const n of ['devs', 'thread', 'above', 'ground', 'veil', 'defs', 'head', 'side', 'main', 'piles', 'grid', 'none']) this['$' + n] = this.el.querySelector('.fx-' + n);
@@ -102,7 +106,7 @@
       host.on('files_job', d => this.job(d));
       this.start();
     }
-    keep() { try { localStorage.setItem(KEEP, JSON.stringify({ H: this.H, tw: this.tw, tree: this.tree, pins: this.far.here?.pins || [], recent: this.far.here?.recent || [], ...(this.touch ? { far: Object.fromEntries(Object.entries(this.far).filter(([k]) => k !== 'here')) } : {}) })); } catch { /* not kept */ } }
+    keep() { try { localStorage.setItem(KEEP, JSON.stringify({ H: this.H, tw: this.tw, tree: this.tree, way: this.copyMove, pins: this.far.here?.pins || [], recent: this.far.here?.recent || [], ...(this.touch ? { far: Object.fromEntries(Object.entries(this.far).filter(([k]) => k !== 'here')) } : {}) })); } catch { /* not kept */ } }
     // On its side the phone has room for the tree beside the files, as the PC has; upright the tree is a drawer.
     get wide() { return this.touch ? innerWidth > innerHeight && innerWidth >= 600 : this.el.clientWidth >= 860; }
     get pane() { return this.touch ? this.$main : this.el.parentElement?.closest('.panel'); }
@@ -364,12 +368,25 @@
     // it comes here by `get`, never into a chosen folder.
     cross(l, at = this.at) { return l.some(f => (f.dev || 'here') !== at); }
     across(l, way) { return may(l, this.can, this.cans.here, way); }
+    // ---------- by finger: copy or move. One round sign while something is held; a tap flips it, and so does passing over it with
+    // what he carries. It stands still from the picking up to the letting go.
+    sign() {
+      const on = this.touch && !this.look && (this.air?.l || this.picked.size) && (this.cans.here || this.can).includes('move'); document.body.classList.toggle('fx-mv', !!on && !!this.air?.l && this.copyMove === 'move');
+      if (!on) { this.$sign?.remove(); this.$sign = null; return; }
+      if (!this.$sign?.isConnected) { const b = this.$sign = el('fx-sign', '', 'button'); b.type = 'button'; b.onclick = () => this.flip(); document.body.append(b); }
+      const e = this.$sign, [w, , d] = WAYS[this.copyMove]; if (e.dataset.way !== this.copyMove) { e.dataset.way = this.copyMove; e.innerHTML = `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">${d}</svg><b>${w}</b>`; e.setAttribute('aria-label', `${w}. Tap to ${this.copyMove === 'copy' ? 'move' : 'copy'} instead`); }
+      if (this.$tray?.isConnected) e.style.setProperty('--up', this.$tray.offsetHeight + 12 + 'px');
+    }
+    flip() { this.copyMove = this.copyMove === 'copy' ? 'move' : 'copy'; this.keep(); navigator.vibrate?.(12); this.bar(); this.sign(); this.$note?.remove(); const e = this.$note = el('fx-note', `<span role="status">${WAYS[this.copyMove][1]}</span>`); e.style.setProperty('--up', this.$sign?.style.getPropertyValue('--up') || ''); document.body.append(e); clearTimeout(this.nt); this.nt = setTimeout(() => e.remove(), 2400); }
+    // Once for each time he comes over it, and not again before he has clearly left it.
+    over(a) { const b = this.$sign?.getBoundingClientRect(); if (!b || !a.l) return; const d = Math.hypot(a.x - b.left - b.width / 2, a.y - b.top - b.height / 2), R = b.width / 2; if (d < R && !a.on) { a.on = true; this.flip(); } else if (d > R + 22) a.on = false; }
     let_go() { this.picked.clear(); this.only.clear(); this.draw(true); }
-    bar() {
+    bar() { this.tray(); this.sign(); this.toastAt(); }
+    tray() {
       this.$tray?.remove(); this.$tray = null; const l = [...this.picked.values()]; this.el.classList.toggle('fx-holds', l.length > 0); this.host.holds(l.length > 0); if (!l.length || this.air) return this.toastAt();
       const a = this.act(), some = a.length < l.length, from = a.map(f => f.path), n = some ? `${a.length} ` : '', can = w => this.can.includes(w), far = this.cross(a), here = this.q == null && this.path, move = here && (far ? this.across(a, 'move') : can('move') && sense(from, this.path, 'move')), copy = here && (far ? this.across(a, 'copy') : can('copy') && sense(from, this.path, 'copy') && move), take = a.length > 0 && a.every(f => f.dev) && this.takes(a, 'here'), name = l.length > 1 ? some ? `${a.length} of ${l.length} chosen` : `${l.length} chosen` : parts(l[0])[0];
       const e = this.$tray = el('fx-tray', `<div class="fx-hold">${l.map((f, i) => `<button type="button" class="${some && !this.only.has(key(f)) ? 'rest' : ''}" data-held="${i}" aria-pressed="${!some || this.only.has(key(f))}" aria-label="${X(f.name)}" title="${X(f.name)}">${this.ico(f, 30)}</button>`).join('')}${this.touch ? `<b>${X(name)}</b>` : ''}</div>${can('bin') && !far ? `<button type="button" class="fx-ib" data-do="binall" aria-label="Delete" title="Delete">${I.trash}</button>` : ''}<button type="button" class="fx-ib" data-do="none" aria-label="Let go" title="Let go">${I.x}</button>
-        ${take ? `<div class="fx-puts"><button type="button" class="fx-go" data-do="take">Copy ${n}to ${X(this.called('here'))}</button></div>` : move || copy ? `<div class="fx-puts">${far ? `<button type="button" class="fx-go" data-do="copy">Copy ${n}here</button>${move ? `<button type="button" class="fx-go fx-2nd" data-do="put">Move ${n}here</button>` : ''}` : `<button type="button" class="fx-go" data-do="put">Move ${n}here</button>${copy ? `<button type="button" class="fx-go fx-2nd" data-do="copy">Copy ${n}here</button>` : ''}`}</div>` : `<p>${this.touch ? this.can.length || this.at === 'here' ? `Open a folder to put ${a.length > 1 ? 'them' : 'it'} there.` : '' : `<b>${X(name)}</b>`}${this.touch ? '' : can('move') ? `. Go to a folder to put ${a.length > 1 ? 'them' : 'it'} there${this.host.others() ? ', or click a device' : ''}.` : ''}</p>`}`);
+        ${take ? `<div class="fx-puts"><button type="button" class="fx-go" data-do="take">Copy ${n}to ${X(this.called('here'))}</button></div>` : move || copy ? this.touch ? `<div class="fx-puts"><button type="button" class="fx-go" data-do="${(this.copyMove === 'move' ? move : !copy) ? 'put' : 'copy'}">${(this.copyMove === 'move' ? move : !copy) ? 'Move' : 'Copy'} ${n}here</button></div>` : `<div class="fx-puts">${far ? `<button type="button" class="fx-go" data-do="copy">Copy ${n}here</button>${move ? `<button type="button" class="fx-go fx-2nd" data-do="put">Move ${n}here</button>` : ''}` : `<button type="button" class="fx-go" data-do="put">Move ${n}here</button>${copy ? `<button type="button" class="fx-go fx-2nd" data-do="copy">Copy ${n}here</button>` : ''}`}</div>` : `<p>${this.touch ? this.can.length || this.at === 'here' ? `Open a folder to put ${a.length > 1 ? 'them' : 'it'} there.` : '' : `<b>${X(name)}</b>`}${this.touch ? '' : can('move') ? `. Go to a folder to put ${a.length > 1 ? 'them' : 'it'} there${this.host.others() ? ', or click a device' : ''}.` : ''}</p>`}`);
       [...e.querySelectorAll('[data-held]')].forEach((b, i) => { b.f = l[i]; this.picture(l[i], 240).then(u => { if (u) { b.innerHTML = ''; b.style.backgroundImage = `url(${u})`; b.style.width = clamp(shape(l[i]), .75, 1.5) * 46 + 'px'; } }); });
       this.shelf(e); this.toastAt();
     }
@@ -426,11 +443,11 @@
     // Words that told him something fade as they came.
     leaves(e) { if (!e?.isConnected || !e.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return e?.remove(); e.style.pointerEvents = 'none'; e.animate([{ opacity: 1 }, { opacity: 0, translate: '-50% 6px' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).onfinish = () => e.remove(); }
     shelf(e) { document.body.append(e); if (e === this.$tray) { e.onclick = this.click; e.onpointerdown = this.grab; } }
-    toastAt() { this.$toast?.style.setProperty('--up', (this.$tray?.isConnected ? this.$tray.offsetHeight + 10 : 14) + 'px'); }
-    gone() { document.body.classList.remove('fx-line'); this.$tray?.remove(); this.$tray = null; if (this.$toast && !this.$toast.dataset.job) { this.$toast.remove(); this.$toast = null; } this.host.holds(false); }
+    toastAt() { this.$toast?.style.setProperty('--up', (this.$tray?.isConnected ? this.$tray.offsetHeight + (this.$sign ? 110 : 10) : 14) + 'px'); }
+    gone() { this.$sign?.remove(); this.$sign = null; this.$note?.remove(); document.body.classList.remove('fx-mv'); document.body.classList.remove('fx-line'); this.$tray?.remove(); this.$tray = null; if (this.$toast && !this.$toast.dataset.job) { this.$toast.remove(); this.$toast = null; } this.host.holds(false); }
 
     // ---------- in the air: a closed folder he rests on opens, so he gets as deep as he likes without letting go
-    lift(l, n) { this.air = { l, n, home: { path: this.path, at: this.at, tree: this.tree }, opens: new Map([[this.at, new Set(this.open)]]), x: 0, y: 0, key: '' }; document.body.classList.add('fx-air'); this.$tray?.remove(); if (this.look) this.shut(true); }
+    lift(l, n) { this.air = { l, n, home: { path: this.path, at: this.at, tree: this.tree }, opens: new Map([[this.at, new Set(this.open)]]), x: 0, y: 0, key: '' }; document.body.classList.add('fx-air'); this.$tray?.remove(); this.sign(); if (this.touch && this.$toast && !this.$toast.dataset.job) { clearTimeout(this.tt); this.leaves(this.$toast); this.$toast = null; } if (this.look) this.shut(true); }
     aim(x, y) {
       const e = document.elementFromPoint(x, y); if (!e) return null; const d = e.closest('.stand .dev[data-id]'); if (d) return d.dataset.id === 'here' ? null : { e: d, dev: d.dataset.id }; const v = e.closest('.fx-dv'); if (v) return { e: v, dev: v.dataset.dv };
       if (this.touch ? !this.el.contains(e) : !e.closest('.panel')?.contains(this.el)) return null; const t = e.closest('[data-tree],[data-go]') || e.closest('.fx-tr')?.querySelector('[data-tree]') || e.closest('.fx-pile[data-pile]')?.querySelector('[data-go]'); const p = t && (t.dataset.tree ?? t.dataset.go);
@@ -440,9 +457,9 @@
       return p ? { e: t.closest('.fx-pile') || t, dir: p, tree: 'tree' in t.dataset } : this.path && this.q == null && (this.touch ? this.$main.contains(e) : !e.closest('.fx-side')) ? { e: this.$main, dir: this.path, page: true } : null;
     }
     float(x, y, k) {
-      const a = this.air; if (!a) return; Object.assign(a, { x, y, k }); const t = this.aim(x, y), from = a.l ? a.l.map(f => f.path) : null, far = !!a.l && this.cross(a.l), way = !t || t.dev ? '' : from && !far ? how(from, t.dir, k) : 'copy';
+      const a = this.air; if (!a) return; Object.assign(a, { x, y, k }); if (this.touch) this.over(a); const t = this.aim(x, y), from = a.l ? a.l.map(f => f.path) : null, far = !!a.l && this.cross(a.l), way = !t || t.dev ? '' : this.touch && from ? far && this.copyMove === 'move' && !this.across(a.l, 'move') ? 'copy' : this.copyMove : from && !far ? how(from, t.dir, k) : 'copy';
       for (const q of document.querySelectorAll('.fx-drop,.fx-soon')) if (q !== t?.e) q.classList.remove('fx-drop', 'fx-soon');
-      a.goal = !t ? null : t.dev ? from && this.takes(a.l, t.dev) : far ? this.across(a.l, way) ? { dir: t.dir, way, tree: t.tree } : null : !from || sense(from, t.dir, way) && this.can.includes(way) ? { dir: t.dir, way, tree: t.tree } : null;
+      a.goal = !t ? null : t.dev ? from && this.takes(a.l, t.dev) : far ? this.across(a.l, way) ? { dir: t.dir, way, tree: t.tree } : null : !from || sense(from, t.dir, this.touch ? 'move' : way) && this.can.includes(way) ? { dir: t.dir, way, tree: t.tree } : null;
       if (t && !t.page) t.e.classList.toggle('fx-drop', !!a.goal || !t.dev || this.touch && t.dev !== this.at && this.opens(t.dev)); this.tell(a); if (this.touch) this.edge(a);
       const key = !t || t.page ? '' : t.dev ? this.touch ? 'v' + t.dev : '' : (t.tree ? 't' : 'g') + t.dir; if (a.far && Math.hypot(x - a.far[0], y - a.far[1]) < 14) return; a.far = null; if (key === a.key) return; a.key = key; clearTimeout(a.wait);
       const shut = key && (t.dev ? t.dev !== this.at && this.opens(t.dev) : (t.tree ? !this.open.has(cut(t.dir).toLowerCase()) && [...this.under.values()].flat().some(f => same(f.path, t.dir) && f.inside) : !same(t.dir, this.path)) && !(from && !far && from.some(p => within(t.dir, p))));
@@ -459,8 +476,8 @@
     tell(a) {
       // By finger the row in the tree says it itself, at its end: a label in the air would lie on the names above it.
       const g = a.goal, r0 = this.touch && g?.dir && !g.page && document.querySelector('.fx-side .fx-tn.fx-drop')?.parentElement; for (const q of document.querySelectorAll('.fx-tr[data-says]')) if (q !== r0) delete q.dataset.says;
-      if (r0) r0.dataset.says = (g.way === 'copy' ? 'Copy' : 'Move') + (this.wide ? '' : ' here'); if (!g || r0) { this.$where?.remove(); this.$where = null; return; } const e = this.$where || (this.$where = document.body.appendChild(el('fx-where'))), n = a.l ? a.l.length : a.n;
-      const there = this.touch && this.at !== a.home.at ? `<span>on ${X(this.called(this.at))}</span>` : '', s = g.dev === 'here' ? `<span>Copy ${n > 1 ? n + ' ' : ''}to</span><b>${X(this.called('here'))}</b>` : g.dev ? `<span>Send ${n > 1 ? n + ' ' : ''}to</span><b>${X(this.host.name(g.dev))}</b>` : `<span>${g.way === 'link' ? n > 1 ? `${n} shortcuts in` : 'Shortcut in' : `${g.way === 'copy' ? 'Copy' : 'Move'} ${n > 1 ? n + ' ' : ''}to`}</span><b>${X(last(g.dir))}</b>${there}`; if (a.said !== s) e.innerHTML = a.said = s; else if (!e.innerHTML) e.innerHTML = s;
+      if (r0) { r0.dataset.way = g.way; r0.dataset.says = (g.way === 'copy' ? 'Copy' : 'Move') + (this.wide ? '' : ' here'); } if (!g || r0) { this.$where?.remove(); this.$where = null; return; } const e = this.$where || (this.$where = document.body.appendChild(el('fx-where'))), n = a.l ? a.l.length : a.n;
+      const there = this.touch && this.at !== a.home.at ? `<span>on ${X(this.called(this.at))}</span>` : '', s = g.dev === 'here' ? `<span>Copy ${n > 1 ? n + ' ' : ''}to</span><b>${X(this.called('here'))}</b>` : g.dev ? `<span>${this.touch ? 'Copy' : 'Send'} ${n > 1 ? n + ' ' : ''}to</span><b>${X(this.host.name(g.dev))}</b>` : `<span>${g.way === 'link' ? n > 1 ? `${n} shortcuts in` : 'Shortcut in' : `${g.way === 'copy' ? 'Copy' : 'Move'} ${n > 1 ? n + ' ' : ''}to`}</span><b>${X(last(g.dir))}</b>${there}`; if (a.said !== s) e.innerHTML = a.said = s; else if (!e.innerHTML) e.innerHTML = s;
       const w = e.offsetWidth, r = a.x + (a.l ? 96 : 16), turn = this.touch ? a.x + 92 > innerWidth ? 96 : -4 : 14; e.style.transform = `translate(${r + w < innerWidth - 8 ? r : Math.max(8, a.x - turn - w)}px,${Math.max(8, a.y - (this.touch && a.l && r + w >= innerWidth - 8 && a.x - turn - w < 8 ? 112 : this.touch && a.l ? 62 : 50))}px)`;
     }
     land(ok) {

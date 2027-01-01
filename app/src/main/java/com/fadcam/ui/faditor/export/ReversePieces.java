@@ -198,13 +198,24 @@ public final class ReversePieces {
     /**
      * ffmpeg's arguments for the finished copy: the joined picture as it is, the trim's sound reversed in one go (a
      * 30 s trim's sound is about 11 MB decoded), {@code +faststart} so the preview can seek in it.
+     *
+     * @param startTime when the film's first frame or sound comes, s ({@link Probe#startTime}); FFmpeg counts {@code -ss} from it
+     * @param holes     where the film's sound has holes; null when it has none
      */
     @NonNull
-    public static String[] finishArgs(@NonNull String video, @NonNull String input, double inSec, double outSec,
-                                      boolean hevc, @NonNull String out) {
+    public static String[] finishArgs(@NonNull String video, @NonNull String input, double startTime, double inSec, double outSec,
+                                      @Nullable SoundHoles holes, boolean hevc, @NonNull String out) {
+        String from = String.format(Locale.US, "%.3f", inSec), first = "";
+        if (holes != null) {      // the silence goes in before it is turned round, and the piece is as long as its picture to its end
+            long in = Math.round((startTime + inSec) * 1000), end = Math.round((startTime + outSec) * 1000);
+            SoundHoles.Read read = holes.read(in, end, 2000);
+            from = String.format(Locale.US, "%.6f", Math.max(0, read.fromS - startTime));
+            first = String.format(Locale.US, "%s,atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS,apad=whole_dur=%.3f,", read.filters,
+                    in / 1000.0 - read.fromS, end / 1000.0 - read.fromS, (end - in) / 1000.0);
+        }
         List<String> a = new ArrayList<>(Arrays.asList("-i", video,
-                "-ss", String.format(Locale.US, "%.3f", inSec), "-to", String.format(Locale.US, "%.3f", outSec),
-                "-i", input, "-map", "0:v", "-map", "1:a?", "-af", "areverse,asetpts=PTS-STARTPTS", "-c:v", "copy"));
+                "-ss", from, "-to", String.format(Locale.US, "%.3f", outSec),
+                "-i", input, "-map", "0:v", "-map", "1:a?", "-af", first + "areverse,asetpts=PTS-STARTPTS", "-c:v", "copy"));
         if (hevc) a.addAll(Arrays.asList("-tag:v", "hvc1"));
         a.addAll(Arrays.asList("-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-y", out));
         return a.toArray(new String[0]);

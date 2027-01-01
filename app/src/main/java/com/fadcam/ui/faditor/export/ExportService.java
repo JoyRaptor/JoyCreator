@@ -1206,7 +1206,7 @@ public class ExportService extends Service {
                     : project.getTimeline().getTotalDurationMs();
             if (exportManager == null) return null;
             List<Clip> gifs = com.fadcam.ui.faditor.util.GifTrack.on(this, project.getTimeline());
-            long needed = gifs.isEmpty() ? 0 : com.fadcam.ui.faditor.util.GifTrack.bytes(gifs, exportManager.filmSize(project));
+            long needed = gifs.isEmpty() ? 0 : com.fadcam.ui.faditor.util.GifTrack.bytes(this, gifs, exportManager.filmSize(project));
             if (frameTimeMs == null && ExportManager.madeInParts(project, audioOnly, range != null)) {
                 if (needed == 0) return null;   // the parts look at the room themselves
             } else {

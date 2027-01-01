@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.android
 
 import cc.joycreator.joybrush.core.doc.Paper
+import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.guide.Guide
 import cc.joycreator.joybrush.core.guide.GuideSettings
 import cc.joycreator.joybrush.core.guide.SymmetryMath
@@ -19,10 +20,15 @@ object JoybotSetup {
 
     /** The guides after [lines]. [launch] gives the screen's own placement for a launch name (perspective, ruler...), or null. */
     @Throws(HandsException::class)
-    fun guides(now: GuideSettings, lines: List<String>, pageW: Int, pageH: Int, launch: (String) -> GuideSettings?): Pair<GuideSettings, List<String>> {
+    fun guides(now: GuideSettings, lines: List<String>, pageW: Int, pageH: Int, launch: (String) -> GuideSettings?): Pair<GuideSettings, List<String>> =
+        guides(now, lines, RectPx(0, 0, pageW, pageH), launch)
+
+    /** The same on a [page] that need not begin at 0,0: one cropped at its left or top. */
+    @Throws(HandsException::class)
+    fun guides(now: GuideSettings, lines: List<String>, page: RectPx, launch: (String) -> GuideSettings?): Pair<GuideSettings, List<String>> {
         var g = now
         val said = ArrayList<String>()
-        val w = pageW.toDouble(); val h = pageH.toDouble()
+        fun at(x: Double, y: Double) = Pt(page.x + page.w * x, page.y + page.h * y)
         for (raw in lines) {
             val line = raw.trim().lowercase(Locale.US)
             if (line.isEmpty()) continue
@@ -32,13 +38,13 @@ object JoybotSetup {
                 "symmetry", "mirror" -> {
                     val across = words.any { it == "horizontal" || it == "across" || it == "top-bottom" }
                     val count = n ?: 2
-                    val (a, b) = if (across) Pt(w * 0.15, h / 2) to Pt(w * 0.85, h / 2) else Pt(w / 2, h * 0.15) to Pt(w / 2, h * 0.85)
+                    val (a, b) = if (across) at(0.15, 0.5) to at(0.85, 0.5) else at(0.5, 0.15) to at(0.5, 0.85)
                     g = g.copy(symmetry = Guide.Symmetry(a, b, count = count, kaleido = words.contains("kaleido")))
                     said += if (across) "mirror across the middle (top to bottom)" else "mirror down the middle (left to right)"
                 }
                 "radial", "kaleidoscope", "mandala" -> {
                     val count = n ?: 6
-                    g = g.copy(symmetry = Guide.Symmetry(Pt(w / 2, h * 0.35), Pt(w / 2, h * 0.65), count = count,
+                    g = g.copy(symmetry = Guide.Symmetry(at(0.5, 0.35), at(0.5, 0.65), count = count,
                         kaleido = words[0] == "kaleidoscope" || words.contains("kaleido")))
                     said += "radial symmetry, $count copies round the centre"
                 }
@@ -56,7 +62,7 @@ object JoybotSetup {
                     said += "$pts-point perspective"
                 }
                 "ruler" -> {
-                    val r = launch("ruler")?.tracers?.lastOrNull { it is Guide.Ruler } ?: Guide.Ruler(Pt(w * 0.2, h / 2), Pt(w * 0.8, h / 2))
+                    val r = launch("ruler")?.tracers?.lastOrNull { it is Guide.Ruler } ?: Guide.Ruler(at(0.2, 0.5), at(0.8, 0.5))
                     if (g.tracers.none { it is Guide.Ruler }) g = g.copy(tracers = g.tracers + r)
                     said += "a ruler"
                 }

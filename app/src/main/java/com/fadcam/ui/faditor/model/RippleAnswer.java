@@ -28,6 +28,19 @@ public final class RippleAnswer {
     public static final class Times {
         final Map<String, long[]> spans = new LinkedHashMap<>();
         final Map<String, String> hosts = new LinkedHashMap<>();
+        /** The bookmarks and regions (not counted as layers), and the regions the edit took away in this answer. */
+        @Nullable com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks;
+        final Map<String, String> goneRegions = new LinkedHashMap<>();
+
+        /** The names of the regions that went with their film in this answer. */
+        @NonNull public java.util.List<String> goneRegions() { return new java.util.ArrayList<>(goneRegions.values()); }
+
+        private void lacks(@NonNull Times other) {
+            if (marks == null || other.marks == null) return;
+            for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Region r : other.marks.regions) {
+                if (FilmMarks.region(marks, r.id) == null) goneRegions.put(r.id, r.name);
+            }
+        }
 
         @Override public boolean equals(Object o) {
             if (!(o instanceof Times)) return false;
@@ -86,6 +99,8 @@ public final class RippleAnswer {
             this.asDone = asDone;
             this.other = other;
             this.moved = moved;
+            asDone.lacks(other);
+            other.lacks(asDone);
         }
 
         /** How many layers the other answer would put somewhere else; 0 = nothing to offer. */
@@ -110,6 +125,7 @@ public final class RippleAnswer {
             t.spans.put("w:" + w.getId(), new long[]{w.getStartMs(), w.getEndMs()});
         }
         for (AudioCrossfade x : tl.getAudioCrossfades()) t.spans.put("x:" + x.getId(), new long[]{x.getStartMs(), x.getEndMs()});
+        if (tl.marks().state() != null) t.marks = tl.marks().state().copy();
         return t;
     }
 
@@ -157,6 +173,12 @@ public final class RippleAnswer {
             long[] v = t.spans.get("x:" + x.getId());
             if (v != null) x.setTimeRange(v[0], v[1]);
         }
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks = tl.marks().state();
+        FilmMarks.putBack(marks, t.marks);
+        for (String id : t.goneRegions.keySet()) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.Region r = marks == null ? null : FilmMarks.region(marks, id);
+            if (r != null) FilmMarks.remove(marks, r);
+        }
     }
 
     /**
@@ -183,7 +205,8 @@ public final class RippleAnswer {
             tl.setRippleMode(mode);
         }
         Times other = capture(tl);
+        Outcome o = new Outcome(r, done, other, moved);   // (first: it finds what each answer took away)
         restore(tl, done);
-        return new Outcome(r, done, other, moved);
+        return o;
     }
 }

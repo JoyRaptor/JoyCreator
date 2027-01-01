@@ -54,6 +54,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import cc.joycreator.lanes.OnTop;
@@ -61,7 +63,8 @@ import cc.joycreator.lanes.OnTop;
 /**
  * A moving GIF lifted from the film's track to a layer (STU-giflift). On the track it is a film with its background filled in; on a layer
  * it becomes a sprite of the GIF itself, and what lies under it shows through. {@link #first} makes the sprite's pictures ready behind the
- * card with Cancel, before anything is moved; {@link #onLayer} puts the sprite where the lifted clip came to lie.
+ * card with Cancel, before anything is moved; {@link #onLayer} puts the sprite where the lifted clip came to lie. A GIF that comes in as a
+ * new layer becomes such a sprite too, whether it is see-through or not ({@link #add}, STU-gifpaste).
  *
  * <p>A clip that has anything a sprite is not KNOWN to carry stays the film it is, with a note: {@link #carried} reads it as it would be
  * saved, so whatever clips learn later is unknown here by itself.</p>
@@ -80,14 +83,44 @@ public final class GifLift {
     private static final Set<String> MOVES = new HashSet<>(Arrays.asList(KeyframeSet.X, KeyframeSet.Y, KeyframeSet.SCALE, KeyframeSet.ROTATION, KeyframeSet.OPACITY));
 
     /** What came of a GIF: its sheet, or none and perhaps a word to the person. */
-    private static final class Ready {
-        final Clip clip;
+    public static final class Ready {
+        /** The one to be lifted; null for a GIF that comes in as a new layer. */
+        @Nullable final Clip clip;
+        final Uri gif;
+        final float speed;
+        final String name;
         @Nullable File file;
         @Nullable SpriteSheet sheet;
         int width, height;
         @StringRes int note;
 
-        Ready(Clip clip) { this.clip = clip; }
+        Ready(Clip clip) {
+            this.clip = clip;
+            gif = clip.getGif();
+            speed = clip.getSpeedMultiplier();
+            name = clip.getName() != null ? clip.getName() : clip.getDisplayName() != null ? clip.getDisplayName() : "GIF";
+        }
+
+        Ready(Uri gif) {
+            clip = null;
+            this.gif = gif;
+            speed = 1f;
+            name = "GIF";
+        }
+
+        /** Its pictures; null when it does not move, or cannot here. */
+        @Nullable public SpriteSheet sheet() { return sheet; }
+
+        /** What to tell the person when there are none; 0 for nothing. */
+        @StringRes public int note() { return note; }
+
+        /** {@code s}, new and of this sheet, plays the GIF from its start, as large as a new picture: all of it, as large as the film allows. */
+        public void onto(@NonNull SpriteOverlayItem s, @NonNull float[] film) {
+            s.setCellAspect(width / (float) height);
+            s.getFrameTrack().put(FrameTrack.Key.ofPreset(0, sheet.getPresets().get(0).id));
+            s.setCenter(0.5f, 0.5f);
+            s.setSizeFraction(PipPlacement.fitSize(film[0], film[1], width, height, 1f)[1] / film[1]);
+        }
     }
 
     private final Activity a;
@@ -118,11 +151,33 @@ public final class GifLift {
         JsonElement was = JsonParser.parseString(storage.toCompactJson(p));
         boolean carried = carried(p, index, was);
         File dir = new File(storage.projectDir(p.getId()), "assets");
+        Ready r = new Ready(clip);
+        make(r, carried, dir, () -> open.get() == p && index < p.getTimeline().getClipCount() && p.getTimeline().getClip(index) == clip
+                && same(was, JsonParser.parseString(storage.toCompactJson(p)), clip.getId()), () -> {
+            ready = r;
+            again.run();
+        });
+        return true;
+    }
+
+    /**
+     * Whether {@code picture}, a new layer to be, is a GIF. Then {@code then} gets what was made of it: its pictures, or none when it is to be
+     * added as the still picture it was until now. After Cancel nothing is added.
+     */
+    public boolean add(@NonNull Supplier<FaditorProject> open, @NonNull Uri picture, @NonNull Consumer<Ready> then) {
+        FaditorProject p = open.get();
+        if (p == null || !GifFilm.isGif(a, picture)) return false;
+        Ready r = new Ready(picture);
+        make(r, true, new File(storage.projectDir(p.getId()), "assets"), () -> open.get() == p, () -> then.accept(r));
+        return true;
+    }
+
+    /** Behind the card with Cancel; then {@code then}, if {@code still} says that nothing came between, else nothing is left of it. */
+    private void make(Ready r, boolean carried, File dir, BooleanSupplier still, Runnable then) {
         boolean[] stop = {false};
         LinearProgressIndicator bar = new LinearProgressIndicator(a);
         Dialog card = GifWait.card(a, bar, stop);
         work.execute(() -> {
-            Ready r = new Ready(clip);
             int[] shown = {-1};
             try {
                 make(r, carried, dir, done -> {
@@ -136,24 +191,21 @@ public final class GifLift {
             } catch (CancellationException e) {
                 synchronized (stop) { stop[0] = true; }
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
-                FLog.w(TAG, "A GIF stays a film on its layer: " + clip.getGif(), e);
+                FLog.w(TAG, "No sheet could be made of a GIF: " + r.gif, e);
                 r.sheet = null;
-                r.note = e instanceof OutOfMemoryError ? R.string.gif_lift_too_big : R.string.gif_lift_stays;
+                r.note = r.clip == null ? R.string.gif_film_stands : e instanceof OutOfMemoryError ? R.string.gif_lift_too_big : R.string.gif_lift_stays;
             }
             a.runOnUiThread(() -> {
                 boolean gone = a.isFinishing() || a.isDestroyed();
                 if (!gone && card.isShowing()) card.dismiss();
-                FaditorProject now = gone ? null : open.get();
-                if (now != p || GifWait.stopped(stop) || index >= p.getTimeline().getClipCount() || p.getTimeline().getClip(index) != clip
-                        || !same(was, JsonParser.parseString(storage.toCompactJson(p)), clip.getId())) {
+                if (gone || GifWait.stopped(stop) || !still.getAsBoolean()) {
                     drop(r);
+                    if (!gone && r.clip == null && GifWait.stopped(stop)) JoyToast.done(a, R.string.gif_film_none_added, Toast.LENGTH_LONG).show();
                     return;
                 }
-                ready = r;
-                again.run();
+                then.run();
             });
         });
-        return true;
     }
 
     private static void drop(@Nullable Ready r) { if (r != null && r.file != null) r.file.delete(); }
@@ -225,7 +277,7 @@ public final class GifLift {
 
     @WorkerThread
     private void make(Ready r, boolean carried, File dir, GifFilm.Watch watch) throws IOException {
-        byte[] gif = read(r.clip.getGif());
+        byte[] gif = read(r.gif);
         List<Integer> delays = new ArrayList<>();
         boolean[] through = {false};
         GifData is = GifDecoder.decode(gif, (argb, ms) -> {
@@ -233,18 +285,18 @@ public final class GifLift {
             for (int i = 0; i < argb.length && !through[0]; i++) through[0] = argb[i] >>> 24 == 0;
             if (!watch.goOn(Math.min(0.3f, delays.size() / 1000f))) throw new CancellationException();
         });
-        if (!through[0] || delays.size() < 2) return;   // it covers its whole picture: the film is just as good
+        if (delays.size() < 2 || r.clip != null && !through[0]) return;   // a lifted one that covers its whole picture: the film is just as good
         int tick = 0;
         for (int ms : delays) tick = gcd(ms, tick);
         float fps = 1000f / tick;
         int n = delays.size();
         int[] grid = n > SpriteSheet.MAX_CELLS ? null : GifSheet.grid(n, is.width, is.height);
-        if (!carried || fps * r.clip.getSpeedMultiplier() > SequenceTiming.MAX_FPS) {
+        if (!carried || fps * r.speed > SequenceTiming.MAX_FPS) {
             r.note = R.string.gif_lift_stays;
             return;
         }
         if (grid == null) {
-            r.note = R.string.gif_lift_too_big;
+            r.note = r.clip == null ? R.string.gif_film_stands : R.string.gif_lift_too_big;
             return;
         }
         if (!(dir.isDirectory() || dir.mkdirs())) throw new IOException("no folder for the sheet");
@@ -261,13 +313,12 @@ public final class GifLift {
         } finally {
             all.recycle();
         }
-        String name = r.clip.getName() != null ? r.clip.getName() : r.clip.getDisplayName() != null ? r.clip.getDisplayName() : "GIF";
-        SpriteSheet sheet = SpriteSheet.create(name, Uri.fromFile(r.file).toString());
+        SpriteSheet sheet = SpriteSheet.create(r.name, Uri.fromFile(r.file).toString());
         sheet.setGrid(grid[0], grid[1]);
         sheet.setFps(fps);
         SpriteSheet.Preset run = new SpriteSheet.Preset(UUID.randomUUID().toString(), "GIF");
         run.type = is.loopCount < 0 ? "once" : "loop";
-        run.fps = fps * r.clip.getSpeedMultiplier();
+        run.fps = fps * r.speed;
         for (int i = 0; i < n; i++) {
             run.frames.add(i);
             run.weights.add(delays.get(i) / tick);

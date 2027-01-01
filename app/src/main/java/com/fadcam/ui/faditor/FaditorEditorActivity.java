@@ -9086,8 +9086,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Whether the clip is a GIF not ready for a layer yet: it is made ready behind a card with Cancel, and then {@code again} runs. */
     private boolean gifLiftFirst(int index, @NonNull Runnable again) {
         if (project == null || projectStorage == null) return false;
+        return gifLift().first(() -> project, index, again);
+    }
+
+    private com.fadcam.ui.faditor.util.GifLift gifLift() {
         if (gifLift == null) gifLift = new com.fadcam.ui.faditor.util.GifLift(this, assetImportExecutor, projectStorage);
-        return gifLift.first(() -> project, index, again);
+        return gifLift;
     }
 
     /** The lifted clip {@code id}, if it is such a GIF, becomes a sprite where it lies. Part of the move's one Undo step. */
@@ -33197,7 +33201,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return hit == null ? null : idOf.get(hit);
     }
 
-    private void onImageAsNewLayerPicked(@NonNull Uri pickedUri) {
+    private void onImageAsNewLayerPicked(@NonNull Uri picked) {
+        if (!gifAsNewLayer(picked)) pictureAsNewLayer(picked);
+    }
+
+    /** A GIF as a new layer moves (STU-gifpaste): a sprite where the picture would be. One that stands still, or is too big, is a picture. */
+    private boolean gifAsNewLayer(@NonNull Uri picked) {
+        if (project == null || projectStorage == null) return false;
+        return gifLift().add(() -> project, picked, gif -> {
+            if (gif.sheet() == null) {
+                pictureAsNewLayer(picked);
+                if (gif.note() != 0) JoyToast.warn(this, gif.note(), Toast.LENGTH_LONG).show();
+                return;
+            }
+            project.getSpriteSheets().add(gif.sheet());
+            com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = placeSpriteOnVideo(gif.sheet(), gif.sheet());
+            if (item == null) return;
+            gif.onto(item, getCanvasWHForImagePreset());
+            syncTimelineOverlays();
+            JoyToast.done(this, R.string.studio_toast_image_added_as_new_layer, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void pictureAsNewLayer(@NonNull Uri pickedUri) {
         if (project == null) return;
         try {
             getContentResolver().takePersistableUriPermission(

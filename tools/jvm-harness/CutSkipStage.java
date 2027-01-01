@@ -142,4 +142,9 @@ abstract class CutSkipStage {
     void seekAudioPlayersTo(long ms) {}
     void seekAudioPlayersToPlayhead() {}
     void awaitPicture() {}
+    void pauseAudioPlayer() {}
+    void updatePlayPauseButton(boolean plays) {}
+    /** The exact seeks to the playhead's own frame. */
+    int soughtAtHead;
+    boolean seekExactAtPlayhead() { soughtAtHead++; return true; }
 }

@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.RectF;
 import android.os.SystemClock;
 import android.view.MotionEvent;
+import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -52,6 +53,13 @@ public final class StateWalkStartDragTest {
     }
 
     private void oneStep(int before) { if (h.steps() != before + 1) throw new AssertionError((h.steps() - before) + " steps, not one"); }
+
+    /** Pulled two seconds ago: the line would still be there. */
+    private void nothingAsked(String when) {
+        View[] asked = new View[1];
+        Look.main(() -> asked[0] = Look.first(v -> Look.says(v, "Leave them", true) || Look.says(v, "Move them", true)));
+        if (asked[0] != null) throw new AssertionError(when + ": the line asks, and no layer moved");
+    }
 
     private long start() { return f.timeline().getClip(0).getInPointMs(); }
 
@@ -124,7 +132,15 @@ public final class StateWalkStartDragTest {
             h.look.step("5-the-second-clip", () -> {
                 f.pullEnd(1, false, 400);
                 long b = f.timeline().getClip(1).getInPointMs();
-                are("the second clip's start", made.replace("Next 4500-5500", "Next " + (4500 - b) + "-" + (5500 - b)));
+                are("the second clip's start", made.replace("Next 4500-5500", "Next " + Math.max(4000, 4500 - b) + "-" + (5500 - b)));   // its first film may be cut away
+                nothingAsked("a start dragged with nothing over its clip");
+            });
+            h.undoTo(none);
+            h.look.step("5-an-end-pulled-in", () -> {
+                f.pullEnd(0, true, -300);
+                long e = 4000 - f.timeline().getClip(0).getOutPointMs();
+                are("the first clip's end", made.replace("Next 4500-5500", "Next " + (4500 - e) + "-" + (5500 - e)));
+                nothingAsked("an end pulled in, the layers over the clip");
             });
             h.undoTo(none);
             h.look.step("6-twice-as-fast", () -> {

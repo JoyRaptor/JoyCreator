@@ -21,7 +21,7 @@ final class StartDrag {
      * How far the footage moved on the timeline. Each start is rounded for itself, not their distance: so the sum of many
      * small drags is the one long drag.
      */
-    private static long front(float speed, long in, long now) {
+    static long front(float speed, long in, long now) {
         return SpeedSpan.editorRound(speed, now) - SpeedSpan.editorRound(speed, in);
     }
 

@@ -9525,8 +9525,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            // A new speed moves the layers over the clip itself too, not only those after it.
-            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            // A new speed, or the clip's start dragged, moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || (("speed".equals(where) || "trim".equals(where)) && check.changeMs != 0);
             if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }

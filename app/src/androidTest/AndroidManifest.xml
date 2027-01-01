@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only this: every instrumented run has the listener that lets the UI tests film once more with our recorder
-     (com.fadcam.services.UiTakesRecorder). It does nothing unless a throwaway emulator was told so. -->
+<!-- Only this: every instrumented run has two listeners.
+     cc.joycreator.ScreenBack puts an emulator's screen back when an earlier class was ended before its clean-up; on a real
+     phone it only reads. com.fadcam.services.UiTakesRecorder lets the UI tests film once more with our recorder; it does
+     nothing unless a throwaway emulator was told so. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <instrumentation
         android:name="androidx.test.runner.AndroidJUnitRunner">
         <meta-data
             android:name="listener"
-            android:value="com.fadcam.services.UiTakesRecorder" />
+            android:value="cc.joycreator.ScreenBack,com.fadcam.services.UiTakesRecorder" />
     </instrumentation>
 </manifest>

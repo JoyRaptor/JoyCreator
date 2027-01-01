@@ -20,6 +20,8 @@ import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
@@ -140,7 +142,7 @@ public final class JoybotUndoNamesTest {
         String pid = project();
         String all = he(pid, "cut_all_fillers", "clipId", "Beach", null, "add_text_overlay", "text", "One good day", "startMs", 1000, "endMs", 4000, null,
                 "toggle_captions", "clipId", "Harbour", "enabled", true);
-        try (ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (Chat s = open(pid)) {
             String said = type(s, "make the hat follow Bob");
             check("he linked them by name", title(pid, "Hat").getSpaceLink() != null, said);
             check("his Undo is that link", button(s, "Undo Joybot's link “Hat follows Bob”") != null, said);
@@ -186,7 +188,7 @@ public final class JoybotUndoNamesTest {
         he(pid, "cut_all_fillers", "clipId", "Beach", null, "add_text_overlay", "text", "One good day", "startMs", 1000, "endMs", 4000, null,
                 "toggle_captions", "clipId", "Harbour", "enabled", true);
         sh("settings put system font_scale 1.3");
-        try (ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (Chat s = open(pid)) {
             s.onActivity(a -> {
                 View v = a.findViewById(R.id.chat_messages);
                 v.getLayoutParams().width = Math.round(300 * a.getResources().getDisplayMetrics().density);
@@ -212,7 +214,7 @@ public final class JoybotUndoNamesTest {
     @Test public void changedSinceItSaysWhyAndTheButtonGoes() throws Exception {
         String pid = project();
         he(pid, "add_text_overlay", "text", "One good day", "startMs", 1000, "endMs", 4000);
-        try (ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (Chat s = open(pid)) {
             check("his Undo is offered", count(s, "Undo Joybot's title “One good day”") == 1, all(s));
             FaditorProject p = storage.load(pid);
             p.getTimeline().getTextOverlays().get(2).setText("A better day");
@@ -263,7 +265,7 @@ public final class JoybotUndoNamesTest {
         com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(app);
         boolean zone = prefs.isFaditorSafeZoneOverlayEnabled();
         prefs.setFaditorSafeZoneOverlayEnabled(true);
-        try (ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (Chat s = open(pid)) {
             String said = type(s, "turn the safe zone off and make the hat follow Bob");
             Thread.sleep(2500);
             check("the setting is done", !prefs.isFaditorSafeZoneOverlayEnabled(), said);
@@ -316,14 +318,45 @@ public final class JoybotUndoNamesTest {
 
     // ── Reading and pressing ─────────────────────────────────────────────────────────────────
 
-    private ActivityScenario<ChatAssistantActivity> open(String pid) throws Exception {
-        ActivityScenario<ChatAssistantActivity> s = ActivityScenario.launch(new Intent(app, ChatAssistantActivity.class)
-                .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid));
+    private Chat open(String pid) throws Exception {
+        Chat s = new Chat(ActivityScenario.launch(new Intent(app, ChatAssistantActivity.class)
+                .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid)));
         Thread.sleep(3500);
         return s;
     }
 
-    private String type(ActivityScenario<ChatAssistantActivity> s, String say) throws Exception {
+    /**
+     * The open chat. ActivityScenario's own onActivity first waits for a screen that stands still, and Joybot goes on moving in the chat,
+     * so on a slow machine that never comes: here the chat is read between two pictures, and the tests wait for its words.
+     */
+    private static final class Chat implements AutoCloseable {
+        private final ActivityScenario<ChatAssistantActivity> its;
+
+        Chat(ActivityScenario<ChatAssistantActivity> its) { this.its = its; }
+
+        void onActivity(ActivityScenario.ActivityAction<ChatAssistantActivity> does) {
+            onMain(() -> {
+                ChatAssistantActivity open = null;
+                for (android.app.Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
+                    if (a instanceof ChatAssistantActivity) open = (ChatAssistantActivity) a;
+                if (open == null) throw new AssertionError("the chat is not in front");
+                does.perform(open);
+            });
+        }
+
+        /** Left first, so that nothing moves any more when the scenario waits for that. */
+        @Override public void close() throws Exception {
+            onMain(() -> {
+                for (Stage g : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED})
+                    for (android.app.Activity a : new ArrayList<>(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(g)))
+                        if (a instanceof ChatAssistantActivity) a.finish();
+            });
+            Thread.sleep(1500);
+            its.close();
+        }
+    }
+
+    private String type(Chat s, String say) throws Exception {
         s.onActivity(a -> {
             ((EditText) a.findViewById(R.id.chat_input)).setText(say);
             a.findViewById(R.id.chat_send).performClick();
@@ -348,33 +381,33 @@ public final class JoybotUndoNamesTest {
 
     private static List<TextView> chat(ChatAssistantActivity a) { return texts(a.findViewById(R.id.chat_messages), new ArrayList<>()); }
 
-    private static String all(ActivityScenario<ChatAssistantActivity> s) {
+    private static String all(Chat s) {
         StringBuilder b = new StringBuilder();
         s.onActivity(a -> { for (TextView t : chat(a)) b.append(t.getText()).append('\n'); });
         return b.toString();
     }
 
-    private static int count(ActivityScenario<ChatAssistantActivity> s, String words) {
+    private static int count(Chat s, String words) {
         int[] n = {0};
         s.onActivity(a -> { for (TextView t : chat(a)) if (t.isClickable() && t.getText().toString().equals(words)) n[0]++; });
         return n[0];
     }
 
-    private static TextView button(ActivityScenario<ChatAssistantActivity> s, String words) {
+    private static TextView button(Chat s, String words) {
         TextView[] f = {null};
         s.onActivity(a -> { for (TextView t : chat(a)) if (t.isClickable() && t.isEnabled() && t.getText().toString().equals(words)) f[0] = t; });
         return f[0];
     }
 
     /** Presses the newest button with these words ({@code list}: the one in his history or question, also the newest). */
-    private void press(ActivityScenario<ChatAssistantActivity> s, String words, boolean list) {
+    private void press(Chat s, String words, boolean list) {
         TextView b = button(s, words);
         check("a button “" + words + "”" + (list ? " in the list" : ""), b != null, all(s));
         if (b != null) s.onActivity(a -> b.performClick());
     }
 
     /** A real finger on it: it does its work, and stays greyed out once the press has sprung back. */
-    private void fingerOn(ActivityScenario<ChatAssistantActivity> s, String words) throws Exception {
+    private void fingerOn(Chat s, String words) throws Exception {
         TextView b = button(s, words);
         check("a button \u201c" + words + "\u201d for a finger", b != null, all(s));
         if (b == null) return;
@@ -405,7 +438,7 @@ public final class JoybotUndoNamesTest {
     }
 
     /** Every Undo of his is read whole: no letter cut, inside the chat, the hover label the same. */
-    private void whole(ActivityScenario<ChatAssistantActivity> s, String where) {
+    private void whole(Chat s, String where) {
         s.onActivity(a -> {
             int[] box = new int[2], at = new int[2];
             View chat = a.findViewById(R.id.chat_messages);

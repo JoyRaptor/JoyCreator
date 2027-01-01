@@ -124,12 +124,12 @@ public final class TwoFilmsCloseTest extends LeftAndBackCase {
             String now = notice();
             if (wrong == null && (now.equals("none") || now.equals(saving()))) wrong = "the notification says " + now + " and not " + says;
             if (wrong == null && !own.isHeld()) wrong = "the take's wake lock is let go";
-            if (wrong == null && SystemClock.elapsedRealtime() - from < 115_000 && (olderFilms() != 1 || !awake())) wrong = "the older film was given up after " + (SystemClock.elapsedRealtime() - from) + " ms";
+            if (wrong == null && SystemClock.elapsedRealtime() - from < 115_000 && (olderFilms() != 1 || !keptAwake())) wrong = "the older film was given up after " + (SystemClock.elapsedRealtime() - from) + " ms";
             sleep(500);
         }
         assertEquals("nothing went wrong on the way", null, wrong);
         assertEquals("the older film is still waited for", 0, olderFilms());
-        assertFalse("its wake lock is still held", awake());
+        assertFalse("its wake lock is still held", keptAwake());
         assertTrue("the take is over", prefs.isRecordingInProgress());
         films.add(only());
         clocks.add(end(0));
@@ -193,14 +193,14 @@ public final class TwoFilmsCloseTest extends LeftAndBackCase {
     private String alone() {
         if (!ServiceUtils.isServiceRunning(rig.app, RecordingService.class)) return "no service";
         if (!notice().equals(saving())) return "the notification says " + notice();
-        return olderFilms() > 0 && !awake() ? "no wake lock" : null;
+        return olderFilms() > 0 && !keptAwake() ? "no wake lock" : null;
     }
 
     /** All is closed: nothing stays behind, and every film is whole. */
     private void over(String how, String wrong) throws Exception {
         if (!prefs.isRecordingInProgress()) shell("input keyevent 3");
         sleep(4000);
-        String left = (ServiceUtils.isServiceRunning(rig.app, RecordingService.class) ? "the service " : "") + (notice().equals("none") ? "" : "a notification ") + (awake() ? "a wake lock " : "") + (olderFilms() > 0 ? "a film " : "");
+        String left = (ServiceUtils.isServiceRunning(rig.app, RecordingService.class) ? "the service " : "") + (notice().equals("none") ? "" : "a notification ") + (keptAwake() ? "a wake lock " : "") + (olderFilms() > 0 ? "a film " : "");
         icon();
         until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
         sleep(8000);
@@ -219,7 +219,7 @@ public final class TwoFilmsCloseTest extends LeftAndBackCase {
 
     private static int olderFilms() { return main(() -> ((Map<?, ?>) still("older")).size()); }
 
-    private static boolean awake() {
+    private static boolean keptAwake() {
         return main(() -> {
             PowerManager.WakeLock l = (PowerManager.WakeLock) still("awake");
             return l != null && l.isHeld();
@@ -247,6 +247,6 @@ public final class TwoFilmsCloseTest extends LeftAndBackCase {
             return null;
         });
         assertEquals("the older film was not handed over", 1, olderFilms());
-        assertTrue("no wake lock for it", awake());
+        assertTrue("no wake lock for it", keptAwake());
     }
 }

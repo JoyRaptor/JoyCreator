@@ -74,6 +74,10 @@ final class GlPipFrameOverlay {
     @androidx.annotation.Nullable private MeshStampGl meshStamp;
     private boolean meshDegraded;
     private boolean lastTextureYUp;
+    /** STU-pipfilter: the look of a moving blurred clip goes on before the blur, as on the main clip. */
+    @androidx.annotation.Nullable private com.fadcam.ui.faditor.effects.LookTablePass lookTable;
+    @androidx.annotation.Nullable private com.fadcam.ui.faditor.compositor.LookedPicture lookedPicture;
+    private boolean lastTextureLooked;
     /** False for a clip read only as another clip's track matte: the preview's matte is unbent. */
     private boolean bendAllowed = true;
 
@@ -123,6 +127,7 @@ final class GlPipFrameOverlay {
      */
     int getTextureId(long presentationTimeUs) {
         lastTextureYUp = false;
+        lastTextureLooked = false;
         if (degraded) return 0;
         if (!ensureGlInitialized()) return 0;
 
@@ -166,6 +171,9 @@ final class GlPipFrameOverlay {
      * samples it without the V-flip (the same rule {@code ImageBlendGlEffect}'s mesh branch states).
      */
     boolean lastTextureYUp() { return lastTextureYUp; }
+
+    /** True when the last texture has the clip's look already; the caller must not put it on again. */
+    boolean lastTextureLooked() { return lastTextureLooked; }
 
     /** The picture's own size as shown, {0, 0} before its first frame. */
     @NonNull
@@ -363,9 +371,11 @@ final class GlPipFrameOverlay {
                 // Normalize decoder orientation once for the current decoded frame.
                 drawOes(SOURCE_IDENTITY, 1f);
             }
+            int picture = looked(sourceTex);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
             GLES20.glViewport(0, 0, frameW, frameH);
-            shutter.draw(sourceTex, frameW, frameH, plan, 0, opacity);
+            shutter.draw(picture, frameW, frameH, plan, 0, opacity);
+            lastTextureLooked = picture != sourceTex;
             return true;
         } catch (GlUtil.GlException | RuntimeException e) {
             motionUnavailable = true;
@@ -376,6 +386,18 @@ final class GlPipFrameOverlay {
             if (blend) GLES20.glEnable(GLES20.GL_BLEND);
             if (cull) GLES20.glEnable(GLES20.GL_CULL_FACE);
         }
+    }
+
+    /** The shutter's source through the clip's look, or as it is without one. Never keyed: a keyed clip is not blurred. */
+    private int looked(int source) {
+        var look = com.fadcam.ui.faditor.effects.LookTablePass.Look.of(clip.getEffectStack());
+        if (look == null) return source;
+        if (lookTable == null) lookTable = new com.fadcam.ui.faditor.effects.LookTablePass(context);
+        if (lookedPicture == null) lookedPicture = new com.fadcam.ui.faditor.compositor.LookedPicture();
+        if (!lookTable.ready(look)) return source;
+        int t = lookedPicture.draw(lookTable, look, source, false, sourceTextureW, sourceTextureH,
+                com.fadcam.ui.faditor.model.ChromaKey.packColor(null), com.fadcam.ui.faditor.model.ChromaKey.packParams(null));
+        return t != 0 ? t : source;
     }
 
     /** The still as the shutter's source, once: bottom row first, as a decoded frame is copied there (STU-stillkey). */
@@ -477,6 +499,8 @@ final class GlPipFrameOverlay {
     void release() {
         surfaceReader.release();
         releaseMotionSource();
+        if (lookTable != null) { lookTable.release(); lookTable = null; }
+        if (lookedPicture != null) { lookedPicture.release(); lookedPicture = null; }
         if (meshCopy != null) { meshCopy.release(); meshCopy = null; }
         if (meshStamp != null) { try { meshStamp.release(); } catch (Exception ignored) { } meshStamp = null; }
         if (shutter != null) {

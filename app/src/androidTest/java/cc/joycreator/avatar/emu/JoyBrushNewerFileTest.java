@@ -90,12 +90,21 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         return none[0];
     }
 
+    /** Something was drawn or changed that is not saved yet. */
+    private boolean owes() {
+        try {
+            return (Boolean) call(jb, "owesASave");
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** A new drawing with a line in it, saved, and then a newer app's save in its place while it is open. */
     private File newerUnderIt(String dir) throws Exception {
         newDrawing(dir);
         drag(.3, .4, .7, .4);
         File file = (File) call(jb, "workingFile");
-        check(until(90_000, () -> file.isFile() && Boolean.FALSE.equals(call(jb, "owesASave"))), "the drawing is saved");
+        check(until(90_000, () -> file.isFile() && !owes()), "the drawing is saved");
         check(until(60_000, JoyBrushNewerFileTest::settled), "and nothing is being written");
         File made = new File(file.getPath() + ".made");
         newer(file, made);

@@ -153,10 +153,22 @@ public final class StateWalkTitleFramesTest {
         }
 
         /** The chain's own thread, held: it begins no picture for so long. */
-        void hold() {
+        void hold() { hold(HELD); }
+
+        void hold(int ms) {
             Handler gl = (Handler) Look.get(h.a.findViewById(R.id.fx_preview_view), "glHandler");
             if (gl == null) throw new AssertionError("NOT TRIED: the chain has no thread");
-            gl.postAtFrontOfQueue(() -> Look.sleep(HELD));
+            gl.postAtFrontOfQueue(() -> Look.sleep(ms));
+        }
+
+        /** Until the chain has the title, at most so long: slow is not the same as never. */
+        void until(Frames f, int seconds) {
+            int[] has = {0};
+            for (int i = 0; i < seconds * 5 && has[0] < 3; i++) { Look.sleep(200); Look.main(() -> has[0] = f.chained + f.both); }
+            Look.sleep(1000);
+            Object v = h.a.findViewById(R.id.fx_preview_view);
+            h.look.info("the chain: plan " + Look.get(v, "plansSet") + " made, " + Look.get(v, "shownPlan") + " shown, still asked " + (Look.get(v, "takenWait") != null)
+                    + ", degraded " + Look.get(v, "degraded") + "; the playhead at " + Look.get(h.a, "lastPlayheadAbsoluteMs"));
         }
 
         /** One of the two in every frame, the change itself allowed one frame; at the end the chain has it. */
@@ -274,7 +286,48 @@ public final class StateWalkTitleFramesTest {
             Look.sleep(2500);
             w.press(R.id.btn_play_pause);
             Look.sleep(HELD + 2000);
+            w.until(f, 30);
             w.one("played", f.stop(w.h, "played"));
+            w.h.end();
+        }
+    }
+
+    /** Played over the cut and paused right behind it; then the title's words change, and Undo. Never the old words under the new ones. */
+    @Test public void pausedOnTheCut() throws Exception {
+        try (Typed w = new Typed("cut", false)) {
+            Frames f = w.frames().start();
+            w.press(R.id.btn_undo);
+            w.until(f, 20);
+            f.stop(w.h, "before");
+            w.h.playhead(3300);
+            Frames p = w.frames().start();
+            w.press(R.id.btn_play_pause);
+            for (int i = 0; i < 400 && (Long) Look.get(w.h.a, "lastPlayheadAbsoluteMs") < 3950; i++) Look.sleep(20);
+            w.press(R.id.btn_play_pause);
+            Look.sleep(1500);
+            w.until(p, 30);
+            w.one("played-over", p.stop(w.h, "played-over"));
+            w.h.save(w.h.glance(), "on-the-cut");
+            long at = (Long) Look.get(w.h.a, "lastPlayheadAbsoluteMs");
+            w.h.look.step("on-the-cut", () -> { if (Math.abs(at - 4000) > 120) throw new AssertionError("NOT TRIED: it rests at " + at); });
+            Frames r = w.frames().start();
+            w.h.touchPicture(0.5f, 0.5f);
+            Look.sleep(2500);
+            Look.main(() -> { EditText e = (EditText) Look.get(Look.get(w.h.a, "overlayLayer"), "textEditor"); e.setSelection(e.length()); });
+            w.t.type(" My Mill");
+            Look.sleep(4000);
+            r.stop(w.h, "typed-there");
+            w.h.save(w.h.glance(), "typed-there");
+            w.h.look.step("one-title-while-typed", () -> {
+                if (!w.o.getText().endsWith(" My Mill")) throw new AssertionError("NOT TRIED: the title says \"" + w.o.getText() + "\"");
+                if (r.own == 0) throw new AssertionError("NOT TRIED: its own view never had it");
+                if (r.longestBoth > 1) throw new AssertionError("twice for " + r.longestBoth + " frames running");
+            });
+            Frames b = w.frames().start();
+            w.press(R.id.btn_undo);
+            w.until(b, 30);
+            w.one("undone-there", b.stop(w.h, "undone-there"));
+            w.h.save(w.h.glance(), "undone-there");
             w.h.end();
         }
     }
@@ -301,13 +354,24 @@ public final class StateWalkTitleFramesTest {
         }
     }
 
-    /** A finger takes the title right after the Undo: never at two places. Nowhere is told only: until the chain's next picture it may be. */
+    /**
+     * A title brought back by Redo is chosen and dragged while the chain stands, so by its own view: never at two places. Nowhere is told only:
+     * until the chain's next picture it may be.
+     */
     @Test public void aFingerTakesIt() throws Exception {
         try (Typed w = new Typed("dragged", false)) {
-            Frames f = w.frames().start();
             w.press(R.id.btn_undo);
+            Look.sleep(2000);
+            w.press(R.id.btn_undo);
+            Look.sleep(3000);
+            Frames f = w.frames().start();
+            w.hold(9000);
+            w.press(R.id.btn_redo);
+            Look.sleep(1000);
+            w.h.touchPicture(0.5f, 0.5f);
+            Look.sleep(1200);
             w.h.dragPicture(0.5f, 0.5f, 0.6f, 0.55f);
-            Look.sleep(8000);
+            w.until(f, 30);
             f.stop(w.h, "dragged");
             w.h.save(w.h.glance(), "dragged");
             w.h.look.step("never-at-two-places", () -> {
@@ -315,6 +379,7 @@ public final class StateWalkTitleFramesTest {
                 float x = 0f;
                 for (TextOverlayItem i : w.h.project().getTimeline().getTextOverlays()) if (w.id.equals(i.getId())) x = i.getCenterX();
                 if (Math.abs(x - 0.5f) < 0.03f) throw new AssertionError("NOT TRIED: the finger left it at " + x);
+                if (f.own == 0) throw new AssertionError("NOT TRIED: its own view never had it");
             });
             w.h.end();
         }

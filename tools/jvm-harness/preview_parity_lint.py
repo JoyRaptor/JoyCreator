@@ -66,9 +66,9 @@ REQUIRED_CALLSITES = {
         "app/src/main/java/com/fadcam/ui/faditor/effects/EffectStack.java",
         ["LutManager.load(context, lutId, lutIntensity)"],
     ),
-    "FaditorEditorActivity -> the look's table": (
-        "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java",
-        ["glPreview.setLook(", "LookTablePass.Look.of(under.getEffectStack())"],
+    "FxLivePreviewController -> the look's table, with the plan": (
+        "app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java",
+        ["view.setCompositePlan(composite, looked", "LookTablePass.Look.of(looked.getEffectStack())"],
     ),
     "FxPreviewTextureView draws the look's table": (
         "app/src/main/java/com/fadcam/ui/faditor/compositor/FxPreviewTextureView.java",

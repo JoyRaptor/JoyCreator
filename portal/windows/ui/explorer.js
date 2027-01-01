@@ -60,12 +60,17 @@
     const what = j.what === 'link' ? n > 1 ? `${n} shortcuts are` : `A shortcut to ${one} is` : n > 1 ? `${n} are` : `${one} is`;
     return `${j.state === 'stopped' ? 'Stopped. ' : ''}${what} ${j.what === 'copy' ? 'also ' : ''}in ${to}${j.on ? ` on ${j.on}` : ''} now.${both ? both > 1 ? ` ${both} names were taken, so both are kept.` : ' That name was taken, so both are kept.' : ''}${bad ? ` ${bad > 1 ? `${bad} did` : 'One did'} not go: ${why}` : ''}`;
   }
+  // What taking a finished job back will do, and what it did.
+  function undoes(j, first) {
+    const n = j.count || 0, one = first || 'It';
+    return j.what === 'copy' ? n > 1 ? { put: 'Remove the copies', did: `The ${n} copies are removed.` } : { put: 'Remove the copy', did: `The copy of ${one} is removed.` } : j.what === 'move' ? { did: n > 1 ? `${n} are back where they were.` : `${one} is back where it was.` } : {};
+  }
   // May these go into a folder of the device whose `can` is `there`? `here` is what this device can.
   const may = (l, there, here, way) => l.length > 0 && l.every(f => !f.dev) && (there || []).includes('copy') && (way !== 'move' || ['move', 'bin'].every(w => (here || []).includes(w)));
   // A full path there, as the names its shared folders go by: what it could be, longest first.
   const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { may, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
+  const rules = { undoes, may, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -384,7 +389,7 @@
     way_(id, from, to, p, stop) { if (this.$toast?.dataset.job !== String(id)) this.toast('', null, String(id), `<span class="fx-ride"><b>${X(from)}</b><i></i><b>${X(to)}</b></span>${stop ? '<button type="button" data-stop>Stop</button>' : ''}`); this.$toast.style.setProperty('--p', p); this.$toast.querySelector('i').setAttribute('aria-label', `${Math.round(p * 100)} percent`); }
     finish(d) {
       const j = this.jobs.get(d.job); this.jobs.delete(d.job); if (d.state !== 'failed') for (const n of j.names || []) this.fresh.add(key(this.own([{ path: join(j.dir, n) }], j.at)[0]).toLowerCase());
-      this.undid(d.undo); this.toast(ended({ ...d, first: j.first, on: j.on }), d.undo, '', null, null, this.touch && d.count && !(j.at === this.at && same(j.dir, this.path)) ? { at: j.at, path: j.dir } : null); this.under.clear(); for (const p of this.per.values()) p.under.clear();
+      this.undid(d.undo); this.toast(ended({ ...d, first: j.first, on: j.on }), d.undo, '', null, null, { ...undoes(d, j.first), go: this.touch && d.count && !(j.at === this.at && same(j.dir, this.path)) ? { at: j.at, path: j.dir } : null }); this.under.clear(); for (const p of this.per.values()) p.under.clear();
       // The folder he stands in was moved: he goes along with it.
       const on = d.what === 'move' && d.state === 'done' && !j.on && j.at === this.at && this.path && (j.from || []).find(p => within(this.path, p)); if (on) this.path = this.follow(this.path, on, bare(d.to));
       if (this.air) { this.branches(); return; }   // he carries the next one already: nothing moves under his hand
@@ -392,15 +397,15 @@
     }
     follow(at, from, to) { return join(to, last(from)) + cut(at).slice(cut(from).length); }
     undid(u) { if (u) this.undos.push(u); this.last(); }
-    // By finger the last step keeps its sign at the top while there is one: it brings its words back, and with them "Put back".
+    // By finger the last step keeps its sign at the top while there is one. It undoes at once and says what it did.
     last() { if (this.touch && this.q == null) this.heads(); }
-    undone() { const u = this.undos[this.undos.length - 1], w = u && this.told.get(u); if (u) this.toast(w ? w.t : 'The last step can be put back.', u, '', null, null, w && w.go); }
+    undone() { this.back(); }
     // The last thing first, as often as he likes, also when its line has gone: Put back and Ctrl+Z are the same.
     async back(u = this.undos[this.undos.length - 1]) {
       if (!u) return; const was = this.undos, w = this.told.get(u); this.undos = this.undos.filter(q => q !== u);
-      try { const d = await this.host.cmd('files_undo', { undo: u }); const s = d.stayed || []; this.toast(s.length ? `${s.length > 1 ? `${s.length} stay` : `${s[0]} stays`} where ${s.length > 1 ? 'they are' : 'it is'}: something changed there since.` : 'It is as it was before.'); if (this.look) this.shut(true); this.under.clear(); this.load(true); }
+      try { const d = await this.host.cmd('files_undo', { undo: u }); const s = d.stayed || []; this.toast(s.length ? `${s.length > 1 ? `${s.length} stay` : `${s[0]} stays`} where ${s.length > 1 ? 'they are' : 'it is'}: something changed there since.` : w?.did || 'It is as it was before.'); if (this.look) this.shut(true); this.under.clear(); this.load(true); }
       // The other device is away: the step stays, for when it is back.
-      catch (e) { if (!/cannot be reached right now/.test(e.message)) return this.say(e.message); this.undos = was; this.toast(e.message, u); if (w) this.told.set(u, w); }
+      catch (e) { if (!/cannot be reached right now/.test(e.message)) return this.say(e.message); this.undos = was; this.toast(e.message, u, '', null, null, { ...w, go: null }); }
       this.last();
     }
     async bin(l, sure) {
@@ -412,8 +417,9 @@
       } catch (e) { this.say(e.message); }
     }
     // `go`: the folder it speaks of; a tap on the words opens it.
-    toast(t, undo, job = '', html, yes, go) {
-      if (undo) this.told.set(undo, { t, go }); this.leaves(this.$toast); clearTimeout(this.tt); const e = this.$toast = el('fx-toast', html || `<span role="status">${go ? X(t).replace(`in ${X(last(go.path))}`, `in <u>${X(last(go.path))}</u>`) : X(t)}</span>${undo ? '<button type="button" data-undo>Put back</button>' : ''}`); if (job) e.dataset.job = job;
+    // `put`: what the button does; `did`: what it did.
+    toast(t, undo, job = '', html, yes, more = {}) {
+      const { go, put = 'Put back' } = more; if (undo) this.told.set(undo, more); this.leaves(this.$toast); clearTimeout(this.tt); const e = this.$toast = el('fx-toast', html || `<span role="status">${go ? X(t).replace(`in ${X(last(go.path))}`, `in <u>${X(last(go.path))}</u>`) : X(t)}</span>${undo ? `<button type="button" data-undo>${X(put)}</button>` : ''}`); if (job) e.dataset.job = job;
       e.onclick = q => { const b = q.target.closest('button'); if (!b) { if (go && q.target.closest('span')) { e.remove(); this.$toast = null; if (this.look) this.shut(true); this.tree = this.wide && this.tree; if (go.at !== this.at) { this.to(go.at); this.host.redraw(); } this.goto(go.path); } return; } const s = b.dataset; if ('undo' in s) this.back(undo); else if ('stop' in s) this.host.cmd('files_cancel', { job }); else { e.remove(); this.$toast = null; if ('yes' in s) yes(); } };
       this.shelf(e); this.toastAt(); if (!job && !yes) this.tt = setTimeout(() => { this.leaves(e); if (this.$toast === e) this.$toast = null; }, undo ? 9000 : 6000);
     }
@@ -528,7 +534,9 @@
         }
         // out of the window: Windows carries it on, but only what it may take (a file that arrived here)
         if (!this.touch && (e.clientX < 0 || e.clientY < 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)) { if (this.can.includes('drag')) { const l = dg.l.map(f => f.path); dg.on.remove(); dg = null; this.land(false); this.host.drag(l); return; } const f = dg.l.length === 1 && dg.l[0]; if (f && !f.dir && this.host.received(f.path)) { dg.on.remove(); dg = null; this.land(false); this.host.out(f.name); return; } }
-        dg.on.style.transform = `translate(${e.clientX + 14 + 78 > innerWidth ? e.clientX - 86 : e.clientX + 14}px,${e.clientY - (this.touch ? 68 : 56)}px)`; this.float(e.clientX, e.clientY, e);
+        // Over the names of the tree it is small, so that it lies on one row at most.
+        const low = this.touch && !!document.elementFromPoint(e.clientX, e.clientY)?.closest('.fx-side'); dg.on.classList.toggle('low', low);
+        dg.on.style.transform = low ? `translate(${Math.min(e.clientX + 16, innerWidth - 52)}px,${e.clientY - 54}px)` : `translate(${e.clientX + 14 + 78 > innerWidth ? e.clientX - 86 : e.clientX + 14}px,${e.clientY - (this.touch ? 68 : 56)}px)`; this.float(e.clientX, e.clientY, e);
       });
       for (const n of ['keydown', 'keyup']) addEventListener(n, e => { if (this.air && dg?.on && /^(Control|Shift|Alt)$/.test(e.key)) { e.preventDefault(); this.float(this.air.x, this.air.y, e); } });
       addEventListener('keydown', e => {

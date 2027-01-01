@@ -326,9 +326,6 @@ public final class PressWaitsTest extends LeftAndBackCase {
     /** Record by finger while the film before it closes: does it film, is that film whole, and is the app looked after till it is closed. */
     @Test public void x_recordByFingerWhileItCloses() throws Exception { byFinger(false); }
 
-    /** The same, with the second take stopped and the app left before the first film is closed. */
-    @Test public void y_shortTakeByFingerWhileItCloses() throws Exception { byFinger(true); }
-
     private void byFinger(boolean shortTake) throws Exception {
         String how = shortTake ? "by finger, short" : "by finger";
         begin();

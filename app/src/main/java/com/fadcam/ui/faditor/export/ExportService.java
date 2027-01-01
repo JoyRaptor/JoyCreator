@@ -163,7 +163,7 @@ public class ExportService extends Service {
 
         /** STU-exportretry: this is its second try; and whether that goes on from the rest (the editor knows it runs). */
         boolean onceMore, afterRest;
-        int triedPart = -1;
+        @Nullable String triedParts;
 
         QueuedExport(@NonNull FaditorProject project, boolean audioOnly,
                      @Nullable String loudnessTargetName, @Nullable Long frameTimeMs,
@@ -422,7 +422,7 @@ public class ExportService extends Service {
     private boolean startRedelivered = false;
     /** STU-exportretry: the same of a second try, and of one that goes on from the rest in this very process. */
     private boolean startOnceMore = false, startAfterRest = false;
-    private int startTriedPart = -1;
+    @Nullable private String startTriedParts;
     /** The running export is a second try. */
     private boolean onceMore = false;
     /** How long the phone rests before the second try; the editor lets the preview's decoders go in it. */
@@ -465,9 +465,9 @@ public class ExportService extends Service {
             // from a first start when the project file turns out to be gone.
             startRedelivered = (flags & (START_FLAG_REDELIVERY | START_FLAG_RETRY)) != 0;
             startOnceMore = intent.getBooleanExtra(ExportCarryOn.ONCE_MORE, false);
-            startTriedPart = intent.getIntExtra(ExportCarryOn.ONCE_MORE_PART, -1);
+            startTriedParts = intent.getStringExtra(ExportCarryOn.ONCE_MORE_PARTS);
             StoppingEncoder.ask(startOnceMore && intent.getBooleanExtra(EXTRA_DEBUG_ENCODER_FAILS_ONCE, false)
-                    ? 0 : intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0), intent.getStringExtra(EXTRA_DEBUG_ENCODER_FAILS_PARTS));
+                    ? 0 : intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0), intent.getStringExtra(EXTRA_DEBUG_ENCODER_FAILS_PARTS), startOnceMore);
             ExportManager.partMsForTest = com.fadcam.BuildConfig.DEBUG ? intent.getLongExtra(EXTRA_DEBUG_PART_MS, 0L) : 0L;
             startExportInternal(intent.getStringExtra(EXTRA_PROJECT_SNAPSHOT_PATH),
                     intent.getBooleanExtra(EXTRA_AUDIO_ONLY, false), loudName,
@@ -644,7 +644,7 @@ public class ExportService extends Service {
         request.looks = looks;
         request.onceMore = startOnceMore;
         request.afterRest = startAfterRest;
-        request.triedPart = startTriedPart;
+        request.triedParts = startTriedParts;
         if (isExporting) {
             // Was: "already in progress" and the request (its snapshot already deleted above)
             // silently vanished. Now it waits its turn.
@@ -692,7 +692,7 @@ public class ExportService extends Service {
         // E15: refuse in plain words when the phone clearly cannot hold the export, before any
         // work (a long export used to run for an hour and then die on a full phone).
         exportManager = new ExportManager(this, SharedPreferencesManager.getInstance(this));
-        exportManager.partTriedBefore = request.triedPart;
+        exportManager.partsTriedBefore = request.triedParts;
         String noRoom = noRoomMessage(project, audioOnly, frameTimeMs, range);
         if (noRoom != null) {
             failExportBeforeStart(noRoom, ExportFailureCause.NO_ROOM_CLASS);
@@ -1068,7 +1068,7 @@ public class ExportService extends Service {
     private boolean tryOnceMore(@NonNull QueuedExport request, @NonNull Exception error) {
         if (terminal && preparing) return true;   // the first try's fault told twice: the rest goes on
         if (terminal || exportManager == null || exportManager.failedPartTwice()   // twice is the most, for a part too
-                || !ExportCarryOn.onceMore(this, request.snapshotPath, exportManager.failedPart())) return false;
+                || !ExportCarryOn.onceMore(this, request.snapshotPath, exportManager.triedParts())) return false;
         FLog.w(TAG, "The video encoder stopped; the export is made once more after a rest", error);
         final int gen = exportGeneration;
         final ExportManager first = exportManager;

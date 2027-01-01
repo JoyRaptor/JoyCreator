@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** The editor open on a TEST project, and an export of it: what {@link ExportOnceMoreTest} and {@link ExportBackTest} share. */
+/** The editor open on a TEST project, and an export of it: what the ExportOnceMore tests and {@link ExportBackTest} share. */
 abstract class ExportWalk {
     static final String ONCE_MORE = "com.fadcam.EXPORT_ONCE_MORE";
     static final String STARTED = "com.fadcam.EXPORT_STARTED", PROGRESS = "com.fadcam.EXPORT_PROGRESS";
@@ -120,6 +120,16 @@ abstract class ExportWalk {
         assertFalse("paused", main(() -> manager().isPlaying()));
         assertEquals("the playhead has not moved", HEAD_MS, main(() -> timeline().getPlayheadPositionMs()), 120);
         assertEquals("the picture is the playhead's", HEAD_MS, main(() -> manager().getCurrentPosition()), 120);
+    }
+
+    /** The words on screen once the failure's window is up. Asked only once, the first reading of a run was empty: Android's window list had just been asked for. */
+    static String failureWords() throws Exception {
+        String shown = "";
+        for (int i = 0; i < 20 && !shown.contains("Export failed"); i++) {
+            if (i > 0) Thread.sleep(1000);
+            shown = ExportSnapshotFailTest.screenText();
+        }
+        return shown;
     }
 
     boolean playerThere() throws Exception { return main(() -> manager().activeVideoPlayer() != null); }

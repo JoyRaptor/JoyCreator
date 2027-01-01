@@ -9529,8 +9529,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            // A new speed moves the layers over the clip itself too, not only those after it.
-            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            // A new speed, or the clip's start dragged, moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || (("speed".equals(where) || "trim".equals(where)) && check.changeMs != 0);
             if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }
@@ -15564,10 +15564,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     advanceToSegment(nextIndex, true);
                 } else {
                     playerManager.pause();
-                    pauseAudioPlayer();
-                    updatePlayPauseButton(false);
-                    long totalMs = timeline.getTotalDurationMs();
-                    timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
+                    restAtFilmsEnd();
                 }
                 return;
             }
@@ -15712,9 +15709,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 soundsGoOn();
             } else {
                 playerManager.pause();
-                pauseAudioPlayer();
-                updatePlayPauseButton(false);
-                timeCurrent.setText(TimeFormatter.formatAuto(timeline.getTotalDurationMs()));
+                restAtFilmsEnd();
             }
             return;
         }
@@ -15839,10 +15834,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 + " timelineEnd=" + timelineEndMs);
                     } else {
                         playerManager.pause();
-                        pauseAudioPlayer();
-                        updatePlayPauseButton(false);
-                        long totalMs = timeline.getTotalDurationMs();
-                        timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
+                        restAtFilmsEnd();
                         FLog.d(TAG, "Playback stopped at last segment end");
                     }
                 }
@@ -15977,6 +15969,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void restOnPicture() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
         if (transitionPlaybackActive || audioTailActive || userDragging || selectedClipIndex < 0) return;
+        if (atFilmsEnd(editorTimeline.getPlayheadPositionMs())) {
+            seekExactAtPlayhead();   // the playhead stays at the end: its picture is the last frame, which begins earlier
+            return;
+        }
         Clip clip = clipUnderPlayhead();
         if (clip == null) return;
         final boolean drawn;
@@ -16029,6 +16025,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (filmWantsToPlay() || userDragging || editorTimeline.getPlayheadPositionMs() != pictureAwaitedAtMs) return;
         if (playerManager.restFrameDrawn()) restOnPicture();
         else if (android.os.SystemClock.uptimeMillis() - pictureAwaitedSince < 10_000L) playheadHandler.postDelayed(pictureCheck, 30L);
+    }
+
+    /**
+     * STU-pauseshift: the film has run out. The playhead stands at its end and the picture is its last frame. The end is told up
+     * to 150 ms early, so both stood short of it, not always at the same place, with the clock at the end already.
+     */
+    private void restAtFilmsEnd() {
+        pauseAudioPlayer();
+        updatePlayPauseButton(false);
+        final long end = totalEffectiveMs();
+        editorTimeline.setPlayheadPositionMs(end);
+        updateCurrentTimeDisplay(segmentRelativeForAbsolute(end));
+        seekExactAtPlayhead();
+    }
+
+    private boolean atFilmsEnd(long ms) {
+        return ms > 0L && ms == totalEffectiveMs();
+    }
+
+    /** The moment the effect layers are asked for: at the film's very end its last one, as they alone do not count their own end. */
+    private long drawnMoment(long ms) {
+        return project != null && atFilmsEnd(ms) ? ms - 1L : ms;
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -19777,7 +19795,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clipMembershipChanged) {
             Timeline film = project.getTimeline();
             long end = totalEffectiveMs(), head = Math.max(0L, lastPlayheadAbsoluteMs);
-            if (end > 0 && head >= end) lastPlayheadAbsoluteMs = head = end - 1;   // redo of a delete: past the new end
+            if (end > 0 && head > end) lastPlayheadAbsoluteMs = head = end;   // redo of a delete: past the new end
             int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(film, head));
             Clip under = film.getClip(at);
             boolean still = under.isImageClip() || under.isGeneratedSlide();
@@ -19902,7 +19920,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean staysPast = playheadPastFilm && lastPlayheadAbsoluteMs > undoEndMs
                 && lastPlayheadAbsoluteMs <= Math.max(markerDurationMs(), editorTimeline.getTimelineEndMs());
         if (!staysPast && undoEndMs > 0 && lastPlayheadAbsoluteMs >= undoEndMs) {
-            lastPlayheadAbsoluteMs = undoEndMs - 1;
+            lastPlayheadAbsoluteMs = undoEndMs;
             seekForTheEditor(lastPlayheadAbsoluteMs);
         }
         if (staysPast) goPastFilm(lastPlayheadAbsoluteMs);
@@ -37000,7 +37018,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // one surface over. Inside the master track this is the identical number, so nothing
         // that exists today changes by one frame; the correction only takes over exactly where
         // the clamp lies. (setTextOverlayPlayhead corrects its own input the same way.)
-        absoluteMs = overlayClockMs(absoluteMs);
+        absoluteMs = drawnMoment(overlayClockMs(absoluteMs));
         try {
             syncGlAdjustmentPreview(absoluteMs);
         } catch (RuntimeException e) {

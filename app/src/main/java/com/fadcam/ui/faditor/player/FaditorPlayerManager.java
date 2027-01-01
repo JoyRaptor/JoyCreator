@@ -759,6 +759,20 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 + " out=" + newTrimEndMs + "ms");
     }
 
+    /**
+     * Where this player is sent for the end of its clip (STU-pauseshift). It holds the whole file, and an exact seek shows the
+     * first frame at or after its time: at the trim's end that is the first one cut away. So one frame before it, in the file's
+     * time. Where the trim ends with the file there is no frame after it, and the end stays the end.
+     */
+    private long lastPictureFrom(long end) {
+        long file = player.getDuration();
+        if (file <= 0L) file = currentClip != null ? currentClip.getSourceDurationMs() : 0L;   // not loaded yet
+        if (end >= file) return end;
+        androidx.media3.common.Format video = player.getVideoFormat();
+        float rate = video != null && video.frameRate > 0f ? video.frameRate : 30f;
+        return end - (long) Math.ceil(1000f / rate);
+    }
+
     private long effectiveTrimEnd() {
         if (player == null) return trimEndMs;
         long duration = player.getDuration();
@@ -1117,7 +1131,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         long effectiveStart = Math.min(trimStartMs, trimEndMs);
         long effectiveEnd = effectiveTrimEnd();
         long absoluteMs = effectiveStart + positionMs;
-        absoluteMs = Math.max(effectiveStart, Math.min(absoluteMs, effectiveEnd));
+        absoluteMs = Math.max(effectiveStart, Math.min(absoluteMs, lastPictureFrom(effectiveEnd)));
 
         int state = player.getPlaybackState();
         // Seek is valid in READY, BUFFERING, and ENDED.

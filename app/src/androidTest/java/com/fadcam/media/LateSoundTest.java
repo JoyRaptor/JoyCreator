@@ -28,22 +28,22 @@ public class LateSoundTest {
     private static final String TAG = "LateSound";
     private static final long PIECE_US = 21_333, SOUNDS = 560;        // twelve seconds
 
-    @Test public void inItsTurn() throws Exception { film("in its turn", 100_000, 0, Integer.MAX_VALUE, 0); }
+    @Test public void inItsTurn() throws Exception { film("in its turn", 100_000, 0, Integer.MAX_VALUE, 0, 0); }
 
     /** The picture stood for five seconds: then all the sound of that time is written before the next one. */
-    @Test public void fiveSecondsAtOnce() throws Exception { film("five seconds at once", 1_100_000, 5_000_000, Integer.MAX_VALUE, 0); }
+    @Test public void fiveSecondsAtOnce() throws Exception { film("five seconds at once", 1_100_000, 5_000_000, Integer.MAX_VALUE, 0, 1); }
 
     /** The same, and only so many pieces go in with each picture: the sound runs behind the pictures over several parts of the file. */
-    @Test public void catchingUp() throws Exception { film("catching up", 300_000, 5_000_000, 25, 0); }
+    @Test public void catchingUp() throws Exception { film("catching up", 300_000, 5_000_000, 25, 0, 2); }
 
     /** The same with everything that waited written before the next picture, and pictures close together. */
-    @Test public void fiveSecondsAtOnceBetweenClosePictures() throws Exception { film("at once, close pictures", 300_000, 5_000_000, Integer.MAX_VALUE, 0); }
+    @Test public void fiveSecondsAtOnceBetweenClosePictures() throws Exception { film("at once, close pictures", 300_000, 5_000_000, Integer.MAX_VALUE, 0, 2); }
 
     /** No picture for the last three seconds: the sound of them comes all at once as the film is closed. */
-    @Test public void theLastPictureStood() throws Exception { film("the last picture stood", 100_000, 0, Integer.MAX_VALUE, 3_000_000); }
+    @Test public void theLastPictureStood() throws Exception { film("the last picture stood", 100_000, 0, Integer.MAX_VALUE, 3_000_000, 0); }
 
-    /** @param step between two pictures; @param stands no sound is written before this time; @param most pieces with one picture; @param alone so long at the end there is only sound */
-    private void film(String what, long step, long stands, int most, long alone) throws Exception {
+    /** @param step between two pictures; @param stands no sound is written before this time; @param most pieces with one picture; @param alone so long at the end there is only sound; @param soundless so many first parts have no sound */
+    private void film(String what, long step, long stands, int most, long alone, int soundless) throws Exception {
         File f = new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir(), "late_sound.mp4");
         FragmentedMp4MuxerWrapper w = new FragmentedMp4MuxerWrapper(f.getPath());
         MediaFormat v = MediaFormat.createVideoFormat("video/avc", 128, 96);
@@ -62,7 +62,10 @@ public class LateSoundTest {
         while (next < SOUNDS) give(w, sound, next++ * PIECE_US, 200, false, sounds);
         w.stop();
         w.release();
-        List<List<Long>> inside = pieces(f, what);
+        FilmParts parts = FilmParts.of(f);
+        List<List<Long>> inside = parts.times;
+        Log.i(TAG, what + ": " + parts);
+        assertEquals(what + ", first parts without sound: " + parts, soundless, parts.soundlessFirst);
         List<Long> p = read(f, "video/", false), s = read(f, "audio/", false), ours = read(f, "audio/", true);
         String says = what + ": pictures " + pictures.size() + ", sounds " + sounds.size() + " | in the file: " + inside.get(picture).size() + ", " + inside.get(sound).size()
                 + ", farthest " + far(inside.get(sound), sounds) + " ms | Media3 reads " + ours.size() + " sounds, farthest " + far(ours, sounds)
@@ -90,47 +93,6 @@ public class LateSoundTest {
         long far = 0;
         for (int i = 0; i < Math.min(got.size(), said.size()); i++) far = Math.max(far, Math.abs(got.get(i) - said.get(i)));
         return far / 1000.0;
-    }
-
-    /** What lies in the file, read from its own lists: the time of every piece, by track; and each part of the file in the log. */
-    private static List<List<Long>> pieces(File f, String what) throws Exception {
-        ByteBuffer in = ByteBuffer.wrap(java.nio.file.Files.readAllBytes(f.toPath()));
-        List<Long> clocks = new ArrayList<>();
-        List<List<Long>> out = new ArrayList<>();
-        boxes(in, 0, in.limit(), new long[3], clocks, out, new StringBuilder(), what);
-        return out;
-    }
-
-    private static void boxes(ByteBuffer in, int at, int end, long[] now, List<Long> clocks, List<List<Long>> out, StringBuilder part, String what) {
-        while (at + 8 <= end) {
-            int length = in.getInt(at), v = at + 8;
-            String type = "" + (char) in.get(at + 4) + (char) in.get(at + 5) + (char) in.get(at + 6) + (char) in.get(at + 7);
-            if (length < 8) throw new AssertionError("a box of " + length + " bytes at " + at);
-            switch (type) {
-                case "moof": part.setLength(0);
-                case "moov": case "trak": case "mdia": case "traf":
-                    boxes(in, v, at + length, now, clocks, out, part, what);
-                    if (type.equals("moof")) Log.i(TAG, what + ", a part at " + at + ":" + part);
-                    break;
-                case "mdhd":
-                    clocks.add(in.getInt(v + (in.get(v) == 1 ? 20 : 12)) & 0xFFFFFFFFL);
-                    out.add(new ArrayList<>());
-                    break;
-                case "tfhd": now[0] = in.getInt(v + 4) - 1; break;          // the writer numbers its tracks 1, 2
-                case "tfdt": now[1] = in.get(v) == 1 ? in.getLong(v + 4) : in.getInt(v + 4) & 0xFFFFFFFFL; break;
-                case "trun":
-                    int flags = in.getInt(v) & 0xFFFFFF, n = in.getInt(v + 4), p = v + 8 + ((flags & 1) != 0 ? 4 : 0) + ((flags & 4) != 0 ? 4 : 0);
-                    long clock = clocks.get((int) now[0]), from = now[1];
-                    for (int i = 0; i < n; i++, p += 4 * Integer.bitCount(flags & 0xF00)) {
-                        out.get((int) now[0]).add(now[1] * 1_000_000L / clock);
-                        now[1] += in.getInt(p) & 0xFFFFFFFFL;
-                    }
-                    part.append(" track ").append(now[0]).append(" x").append(n).append(" from ").append(from * 1000 / clock).append(" to ").append(now[1] * 1000 / clock).append(" ms;");
-                    break;
-                default:
-            }
-            at += length;
-        }
     }
 
     private static void give(FilmFile w, int track, long at, int size, boolean key, List<Long> said) {

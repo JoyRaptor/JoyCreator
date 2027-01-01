@@ -12,6 +12,7 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.Constants;
+import com.fadcam.media.FilmParts;
 import com.fadcam.media.MicReader;
 import com.fadcam.opengl.EngineWait;
 
@@ -289,8 +290,11 @@ public class ShortTakeTest {
         return p;
     }
 
-    /** Each picture and each sound comes after the one before it. */
+    /** Each picture and each sound comes after the one before it, and the film does not begin with parts that have no sound: Android's own reader found none in such a film. */
     private static void inOrder(File f) throws Exception {
+        FilmParts parts = FilmParts.of(f);
+        Log.i(TAG, "parts of " + f.getName() + ": " + parts);
+        assertTrue("the film begins with parts without sound: " + parts, parts.soundlessFirst < 2);
         MediaExtractor x = new MediaExtractor();
         try {
             x.setDataSource(f.getAbsolutePath());

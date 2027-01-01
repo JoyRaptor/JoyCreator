@@ -77,7 +77,7 @@ public final class ScreenWritesOnEndsTest extends ScreenWritesOnCase {
         mine.addAll(fresh());
     }
 
-    /** Whoever waits for the word "saved" breaks when it hears it: the count still goes down, and nothing of the recorder is left. */
+    /** Whoever waits for the word "saved" breaks when it hears it: the person hears it all the same, the count goes down, nothing is left. */
     @Test public void h_anErrorInTheAnswer() throws Exception {
         screen();
         int clock = stopSlow();
@@ -87,6 +87,7 @@ public final class ScreenWritesOnEndsTest extends ScreenWritesOnCase {
         Method closes = ScreenRecordingService.class.getDeclaredMethod("closes");
         closes.setAccessible(true);
         int[] heard = {0};
+        RecorderSays.saidForTest.clear();
         ClosingFilm other = (ClosingFilm) closes.invoke(service);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> other.closed(true, () -> {
             heard[0]++;
@@ -97,6 +98,7 @@ public final class ScreenWritesOnEndsTest extends ScreenWritesOnCase {
         written(20_000);
         goes("both are written", 8000);
         assertEquals("the error was made", 1, heard[0]);
+        assertEquals("told that the film is saved", 1, Collections.frequency(RecorderSays.saidForTest, R.string.library_recording_saved));
         kept("error", only(), clock);
     }
 }

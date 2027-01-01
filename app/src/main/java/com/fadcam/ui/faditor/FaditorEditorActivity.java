@@ -19741,7 +19741,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clipMembershipChanged) {
             Timeline film = project.getTimeline();
             long end = totalEffectiveMs(), head = Math.max(0L, lastPlayheadAbsoluteMs);
-            if (end > 0 && head >= end) lastPlayheadAbsoluteMs = head = end - 1;   // redo of a delete: past the new end
+            if (end > 0 && head > end) lastPlayheadAbsoluteMs = head = end;   // redo of a delete: past the new end
             int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(film, head));
             Clip under = film.getClip(at);
             boolean still = under.isImageClip() || under.isGeneratedSlide();

@@ -7,8 +7,10 @@ import androidx.media3.common.Player;
 import androidx.media3.common.Timeline;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.SeekParameters;
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;
 
+import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
 /**
@@ -16,9 +18,10 @@ import java.util.WeakHashMap;
  *
  * <p>A player has room for exactly ONE "this frame is about to be drawn" listener, and motion blur's
  * {@code compositor/PreviewDecoderClock} used to take it whenever it was bound. This class is that one listener
- * for every preview player: it remembers the newest frame's time and passes each frame on, unchanged and on the
- * same thread, to the one follower that asks ({@link #setNext}). So the editor can ask at a pause "what is on
- * screen" ({@link PausedFrame}) whether motion blur is on or not, and motion blur sees what it always saw.</p>
+ * for every preview player: it remembers the newest frame's time and passes each frame on, on the same thread, to
+ * the one follower that asks ({@link #setNext}). So the editor can ask at a pause "what is on screen"
+ * ({@link PausedFrame}) whether motion blur is on or not. A time that still counts on the clock of a clip before
+ * is put right first (STU-pauseshift): motion blur took it for another moment of the film.</p>
  *
  * <p>The frame callback runs on the player's playback thread; everything else here is called on the main
  * thread.</p>
@@ -33,6 +36,25 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
     private volatile boolean any;
     @Nullable private volatile VideoFrameMetadataListener next;
     private final Timeline.Window window = new Timeline.Window();
+    private final WeakReference<ExoPlayer> player;
+
+    /** An exact seek whose frame has not come yet: its place, and the clocks that frame may count on. */
+    private static final class Sought {
+        final long ms, startUs;
+        final long[] shiftsUs;
+        /** Frames from before the seek can still come first; after these few it is given up. Playback thread. */
+        int tries = 4;
+
+        Sought(long ms, long startUs, long[] shiftsUs) {
+            this.ms = ms;
+            this.startUs = startUs;
+            this.shiftsUs = shiftsUs;
+        }
+    }
+
+    @Nullable private volatile Sought sought;
+    /** How much later than their own time the frames of the player's window are told; 0 until an exact seek shows it. */
+    private volatile long shiftUs;
 
     /** A jump (a seek, the next item of a playlist, another film) makes the remembered frame a frame of elsewhere. */
     private final Player.Listener jumps = new Player.Listener() {
@@ -40,11 +62,18 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         public void onPositionDiscontinuity(@NonNull Player.PositionInfo oldPosition,
                                             @NonNull Player.PositionInfo newPosition, int reason) {
             drawn = false;
+            sought = null;
+            if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex) shiftUs = 0L;
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) sought = soughtAt(newPosition);
         }
 
         @Override
         public void onTimelineChanged(@NonNull Timeline timeline, int reason) {
             drawn = false;
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                sought = null;
+                shiftUs = 0L;
+            }
         }
 
         /** Told after the jump it belongs to: a frame drawn before the main thread heard of that jump counts again. */
@@ -54,7 +83,32 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         }
     };
 
-    private DrawnFrame() {}
+    private DrawnFrame(@NonNull ExoPlayer player) {
+        this.player = new WeakReference<>(player);   // TAPS holds this by the player: a strong one would keep it for ever
+    }
+
+    @Nullable
+    private Sought soughtAt(@NonNull Player.PositionInfo to) {
+        ExoPlayer p = player.get();
+        if (p == null || !SeekParameters.EXACT.equals(p.getSeekParameters())) return null;
+        Timeline timeline = p.getCurrentTimeline();
+        int index = to.mediaItemIndex;
+        if (index < 0 || index >= timeline.getWindowCount()) return null;
+        long[] starts = new long[index];
+        long[] lengths = new long[index];
+        windowsBefore(timeline, index, starts, lengths);
+        timeline.getWindow(index, window);
+        long start = window.getPositionInFirstPeriodUs();
+        return new Sought(PausedFrame.soughtMs(to.positionMs, window.getDurationMs()), start, PausedFrame.shiftsUs(starts, lengths, index, start));
+    }
+
+    private void windowsBefore(@NonNull Timeline timeline, int index, long[] starts, long[] lengths) {
+        for (int i = 0; i < index; i++) {
+            timeline.getWindow(i, window);
+            starts[i] = window.getPositionInFirstPeriodUs();
+            lengths[i] = window.getDurationUs();   // C.TIME_UNSET is negative
+        }
+    }
 
     /** The tap on {@code player}, put in place the first time it is asked for. Main thread. */
     @NonNull
@@ -62,7 +116,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         synchronized (TAPS) {
             DrawnFrame tap = TAPS.get(player);
             if (tap == null) {
-                tap = new DrawnFrame();
+                tap = new DrawnFrame(player);
                 TAPS.put(player, tap);
                 player.addListener(tap.jumps);
                 player.setVideoFrameMetadataListener(tap);
@@ -99,12 +153,19 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
     @Override
     public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs, @NonNull Format format,
                                               @Nullable android.media.MediaFormat mediaFormat) {
-        lastUs = presentationTimeUs;
+        Sought s = sought;
+        if (s != null) {
+            long shift = PausedFrame.shiftUs(presentationTimeUs, s.startUs, s.shiftsUs, shiftUs, s.ms);
+            if (shift != PausedFrame.NO_SHIFT) shiftUs = shift;
+            if ((shift != PausedFrame.NO_SHIFT || --s.tries <= 0) && sought == s) sought = null;
+        }
+        final long ownUs = presentationTimeUs - shiftUs;
+        lastUs = ownUs;
         any = true;
         drawn = true;
         VideoFrameMetadataListener follower = next;
         if (follower != null) {
-            follower.onVideoFrameAboutToBeRendered(presentationTimeUs, releaseTimeNs, format, mediaFormat);
+            follower.onVideoFrameAboutToBeRendered(ownUs, releaseTimeNs, format, mediaFormat);
         }
     }
 
@@ -127,11 +188,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         // Before the clip's start or too far ahead to be true: the frame may still count on the clock of a clip before.
         long[] starts = new long[index];
         long[] lengths = new long[index];
-        for (int i = 0; i < index; i++) {
-            timeline.getWindow(i, window);
-            starts[i] = window.getPositionInFirstPeriodUs();
-            lengths[i] = window.getDurationUs();   // C.TIME_UNSET is negative
-        }
+        windowsBefore(timeline, index, starts, lengths);
         long here = PausedFrame.behindTheCutMs(frameUs, starts, lengths, index, clock);
         return here == PausedFrame.UNKNOWN && position >= 0L ? position : here;
     }

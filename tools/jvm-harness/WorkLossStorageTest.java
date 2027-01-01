@@ -60,6 +60,7 @@ public class WorkLossStorageTest {
         File inTheWay = new File(projectDir(p.getId()), "project.json.tmp/x");
         inTheWay.mkdirs();                                                    // nothing can be written there now
         String before = text(new File(projectDir(p.getId()), "project.json"));
+        p.setName("Fuller");                                                  // (a save with nothing new writes nothing, STU-opensaves)
         check(!storage.save(p), "a save that cannot be written says so");
         storage.saveAsync(p);
         storage.flushPendingWrites();

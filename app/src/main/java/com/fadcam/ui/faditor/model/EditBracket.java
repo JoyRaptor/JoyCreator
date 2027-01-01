@@ -40,7 +40,7 @@ public final class EditBracket {
     public static final class Timing {
         /** Clip id: its start on the timeline. Insertion order is the timeline's order. */
         final Map<String, Long> starts = new LinkedHashMap<>();
-        /** Clip id: span on the timeline, in, out, speed (float bits), loop before the footage, the footage's length. */
+        /** Clip id: span on the timeline, in, out, speed (float bits), loop before the footage, the footage's length, its file. */
         final Map<String, long[]> clips = new LinkedHashMap<>();
         final Map<String, List<long[]>> cuts = new LinkedHashMap<>();
         final Map<String, List<long[]>> marks = new LinkedHashMap<>();
@@ -65,7 +65,7 @@ public final class EditBracket {
                 t.starts.put(c.getId(), starts.get(c.getId()));
                 t.clips.put(c.getId(), new long[]{tl.getClipSpanMs(i), c.getInPointMs(), c.getOutPointMs(),
                         Float.floatToIntBits(c.getSpeedMultiplier()), c.hasLoopExtension() ? c.getLoopBeforeMs() : 0L,
-                        c.getTrimmedDurationMs()});
+                        c.getTrimmedDurationMs(), c.getSourceUri() == null ? 0L : c.getSourceUri().hashCode()});
                 t.cuts.put(c.getId(), copy(c.getRemovedSpans()));
                 t.marks.put(c.getId(), copy(c.getSilenceCandidates()));
             }
@@ -134,7 +134,7 @@ public final class EditBracket {
      *   <li>Every text anchored to a clip starts at that clip's start plus its offset.</li>
      *   <li>Every other layer that was there before and still is sits over the same footage: in a ripple project it
      *   moved as far as the latest clip that started at or before it (the clip it sat over, or the last clip for a
-     *   layer past the clips); in a gap project it did not move. A layer whose clip went is not judged (the edit's
+     *   layer past the clips), and on with the footage where that clip got a new speed or had its start dragged; in a gap project it did not move. A layer whose clip went is not judged (the edit's
      *   own question settles it), nor is any layer after an edit that puts a recorded state back.</li>
      * </ol>
      */
@@ -185,6 +185,12 @@ public final class EditBracket {
         long[] c = before.clips.get(host), d = after.clips.get(host);
         long in = was - hostStart;
         if (c != null && d != null && c[3] != d[3]) in = SpeedSpan.sameMoment(in, c[4], c[5], d[5]);
+        else if (c != null && d != null && c[1] != d[1] && c[5] != d[5] && c[6] == d[6]) {   // its start was dragged (StartDrag)
+            long x = in - c[4], front = StartDrag.front(Float.intBitsToFloat((int) c[3]), c[1], d[1]);
+            if (x == 0 && front < 0) return null;           // dragged out: what an earlier drag took away goes back to its own place
+            if (x >= c[5]) in += d[5] - c[5];
+            else if (x >= 0) in = c[4] + Math.max(0L, x - front);
+        }
         return now + in;
     }
 

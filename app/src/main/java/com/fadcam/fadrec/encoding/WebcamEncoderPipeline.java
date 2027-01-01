@@ -78,6 +78,13 @@ public class WebcamEncoderPipeline {
         FilmFile m = muxer;
         if (m != null) m.setWriteFailureListener(listener);
     }
+    /** CAP-sounddies: the sound's encoder broke. This film goes on without sound. */
+    private volatile boolean soundBroke;
+    @Nullable private volatile java.util.function.BooleanSupplier soundListener;
+
+    /** Asked when this film has lost its sound, until it says true: the person was told. On the sound's thread. */
+    public void setSoundStoppedListener(@Nullable java.util.function.BooleanSupplier tell) { soundListener = tell; }
+
     private int videoTrackIndex = -1;
     private int audioTrackIndex = -1;
     private volatile boolean muxerStarted = false;
@@ -242,7 +249,7 @@ public class WebcamEncoderPipeline {
                 muxer.setOrientationHint(orientationHint);
             }
             videoTrackIndex = muxer.addTrack(videoFormat);
-            audioTrackIndex = audioFormat != null ? muxer.addTrack(audioFormat) : -1;
+            audioTrackIndex = audioFormat != null && !soundBroke ? muxer.addTrack(audioFormat) : -1;
             muxer.start();
             muxerStarted = true;
             FLog.i(TAG, "Webcam moved on to its next part");
@@ -468,11 +475,16 @@ public class WebcamEncoderPipeline {
         if (!enableAudio || audioEncoder == null || !isRecording || isStopped) {
             return;
         }
+        if (soundBroke) {
+            java.util.function.BooleanSupplier tell = soundListener;
+            if (tell != null && tell.getAsBoolean()) soundListener = null;
+            return;
+        }
         try {
             if (feed == null) feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, 1, clock.take());
             feed.feed(pcm, size, heardAt, () -> isRecording && !isStopped);
-        } catch (Exception e) {
-            FLog.w(TAG, "Webcam queueAudioData failed", e);
+        } catch (RuntimeException e) {
+            soundStopped(e);
         }
     }
 
@@ -495,7 +507,29 @@ public class WebcamEncoderPipeline {
         if (muxerStarted) muxer.writeSampleData(audioTrackIndex, data, info);
     }
 
+    private void soundStopped(RuntimeException why) {
+        if (!soundBroke) FLog.e(TAG, "The sound's encoder broke: the webcam's film goes on without sound", why);
+        soundBroke = true;          // whoever brings the next sound has it told
+        file.lock.lock();
+        try {
+            if (muxer != null && !isStopped) tryStartMuxer();       // the pictures may have been waiting for it
+        } catch (RuntimeException e) {
+            FLog.e(TAG, "The webcam's film did not begin", e);
+        } finally {
+            file.lock.unlock();
+        }
+    }
+
     private void drainAudioEncoder(boolean endOfStream) {
+        if (soundBroke) return;
+        try {
+            drainSound(endOfStream);
+        } catch (RuntimeException e) {
+            soundStopped(e);
+        }
+    }
+
+    private void drainSound(boolean endOfStream) {
         if (audioEncoder == null) {
             return;
         }
@@ -545,7 +579,7 @@ public class WebcamEncoderPipeline {
 
     private void tryStartMuxer() {
         boolean videoReady = videoTrackIndex >= 0;
-        boolean audioReady = !enableAudio || audioTrackIndex >= 0;
+        boolean audioReady = !enableAudio || soundBroke || audioTrackIndex >= 0;
         if (!muxerStarted && videoReady && audioReady) {
             muxer.start();
             muxerStarted = true;

@@ -142,7 +142,7 @@ public class FolderChangeTest extends EdgeChecks {
 
     @Test
     public void toAnotherAndBack() throws Exception {
-        Assume.assumeTrue("an emulator", emulator());
+        Assume.assumeTrue("SKIPPED: only on an emulator, a phone's folder is its owner's", emulator());
         out = Emu.dir("folder-change");
         empty(Y);
         AvatarSendToStudioTest.chooseFolder(app, out, log);

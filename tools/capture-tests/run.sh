@@ -10,9 +10,9 @@ cd "$(dirname "$0")/../.."
 # both recorders go through that place. Only the debug build's take probe can turn it on, when a script on an emulator asks for it.
 slow=$(grep -rhE 'closesLateForTestMs|EngineWait\.closing\(' app/src/main --include=*.java | sed 's/^ *//; s/\r$//' | LC_ALL=C sort; grep -rlE 'closesLateForTestMs' app/src --include=*.java | grep -vE '^app/src/(main|test|androidTest)/')
 want='EngineWait.closing();
-EngineWait.closing();
 Thread.sleep(closesLateForTestMs);
 if (closesLateForTestMs <= 0) return;
+if (was) EngineWait.closing();      // a take; the picture between takes has no film to close
 public static volatile long closesLateForTestMs;
 app/src/debug/java/com/fadcam/services/FieldTakeProbe.java'
 if [ "$slow" != "$want" ]; then

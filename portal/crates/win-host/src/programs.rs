@@ -34,7 +34,7 @@ pub struct Program {
     pub site: String,
 }
 
-const BROWSERS: [&str; 6] = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi"];
+const BROWSERS: [&str; 8] = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "zen", "librewolf"];
 const SITES: [&str; 12] = [
     "YouTube", "Netflix", "Twitch", "Spotify", "Prime Video", "Disney+", "Google Docs", "Google Slides",
     "Google Sheets", "Figma", "Photopea", "Canva",
@@ -45,13 +45,22 @@ pub(crate) fn site_of(id: &str, title: &str) -> &'static str {
     if !BROWSERS.contains(&id) {
         return "";
     }
-    let parts: Vec<&str> = title.split([' ']).collect::<Vec<_>>();
-    let joined = parts.join(" ");
-    let pieces: Vec<&str> = joined.split(" - ").flat_map(|p| p.split(" | ")).flat_map(|p| p.split(" \u{2014} ")).collect();
-    // The page's own words come first; the site names itself last, before the browser's name.
-    let tail = &pieces[pieces.len().saturating_sub(3)..];
-    let named = |s: &str| tail.iter().skip(usize::from(tail.len() == 3)).any(|p| p.trim() == s);
-    SITES.into_iter().find(|s| named(s)).unwrap_or_default()
+    // Edge hides a mark in its own name; blanks and dashes come in several kinds.
+    let plain: String = title
+        .chars()
+        .filter(|c| !matches!(c, '\u{200b}'..='\u{200f}' | '\u{2060}'..='\u{2064}' | '\u{feff}'))
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
+        .collect();
+    let pieces: Vec<&str> =
+        plain.split(" - ").flat_map(|p| p.split(" | ")).flat_map(|p| p.split(" \u{2014} ")).map(str::trim).collect();
+    // The page's own words come first; the site names itself last, before the browser's name. Edge puts the person
+    // between the two, and how many more pages there are behind the site.
+    let named = |s: &str, p: &str| {
+        p == s || p.strip_prefix(s).is_some_and(|r| r.starts_with(" and ") && (r.ends_with(" more page") || r.ends_with(" more pages")))
+    };
+    let behind = if id == "msedge" && pieces.len() > 2 { 3 } else { 2 };
+    let from = pieces.len().saturating_sub(behind);
+    SITES.into_iter().find(|s| pieces[from..].iter().any(|p| named(s, p))).unwrap_or_default()
 }
 
 pub(crate) fn id_of(path: &str) -> String {
@@ -280,6 +289,13 @@ mod tests {
         assert_eq!(site_of("chrome", "My letter - Google Docs - Google Chrome"), "Google Docs");
         assert_eq!(site_of("chrome", "How to use YouTube - Some blog - Google Chrome"), "");
         assert_eq!(site_of("notepad", "x - YouTube"), "");
+        assert_eq!(site_of("zen", "garfield - YouTube - Little Zen"), "YouTube");
+        assert_eq!(site_of("zen", "garfield - YouTube \u{2014} Zen Browser"), "YouTube");
+        assert_eq!(site_of("librewolf", "garfield - YouTube \u{2014} LibreWolf"), "YouTube");
+        assert_eq!(site_of("msedge", "A song - YouTube - Personal - Microsoft\u{200b} Edge"), "YouTube");
+        assert_eq!(site_of("msedge", "A song - YouTube and 5 more pages - Sam - Microsoft\u{200b} Edge"), "YouTube");
+        assert_eq!(site_of("msedge", "YouTube - Microsoft\u{200b} Edge"), "YouTube");
+        assert_eq!(site_of("chrome", "YouTube and me - Google Chrome"), "");
     }
 
     #[test]

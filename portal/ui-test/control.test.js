@@ -157,3 +157,13 @@ test('three fingers slid sideways set the speed, and neither move, scroll nor cl
   p.down(1, 0, 0, 1000); p.move(1, 20, 0); p.move(1, 30, 0); p.up(1, 30, 0, 1500);
   assert.deepStrictEqual(did, [['move', 10 * 1.6 * 3, 0]]);
 });
+
+test('a tap holds the button down for a moment, and one he holds himself goes as it is', async () => {
+  const r = rig();
+  r.s.click('left'); r.s.move(3, 0); r.frame();
+  await r.ok(); r.frame();
+  assert.deepStrictEqual(r.sent.map(short), ['left:down']);
+  assert.strictEqual(r.timers.length, 1);
+  await r.drain();
+  assert.deepStrictEqual(r.sent.map(short), ['left:down', 'left:up', 'move:3,0']);
+});

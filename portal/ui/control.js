@@ -9,7 +9,7 @@
   function Sender(send, soon, later, lost) {
     // Movement does not wait for each answer (the phone can be slow to give one): a few may be on their way.
     // A click or key goes only when all before it are answered, so it always lands where the pointer was.
-    const ABROAD = 6;
+    const ABROAD = 6, PRESS_MS = 40;
     let queue = [], abroad = 0, click = false, resting = false, waiting = false, life = 0;
     const held = { button: new Set(), key: new Set() };
     const merges = t => t === 'move' || t === 'scroll';
@@ -42,6 +42,13 @@
       const back = () => { if (mine === life) { abroad--; click = false; } return mine === life; };
       send(ev).then(() => {
         if (!back()) return;
+        // A tap is down and up in one: some programs (ZBrush's own notes) only see a button that stays down a moment.
+        const up = queue[0];
+        if (ev.t === 'button' && ev.down && up && up.t === 'button' && up.b === ev.b && !up.down) {
+          resting = true;
+          later(() => { resting = false; if (mine === life) flush(); }, PRESS_MS);
+          return;
+        }
         // A click goes at once; movement waits for the next frame and gathers meanwhile.
         if (queue.length && !merges(queue[0].t)) flush(); else wake();
       }, e => {

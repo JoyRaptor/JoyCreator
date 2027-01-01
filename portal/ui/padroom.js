@@ -593,6 +593,7 @@
       if (down !== false && api.first && L.some(k => !k.startsWith('media '))) await api.first(e);
       if (!was && d.parts[i].at) p.at = d.parts[i].at;
       if (!was && !fingers) draw();
+      if (p.ask && !p.allowed && down !== false && B.ours(book(e), p)) { await portal.cmd('pad_allow', { id: e.id, part: i }); p.allowed = true; }
       if (p.ask && !p.allowed && down !== false) { S.toast = null; S.ask = p; S.askOf = e; p.i = i; fingers ? S.late = 1 : draw(); return; }
       p.tried = true;
       // The next in turn comes only after one that really ran.
@@ -858,7 +859,7 @@
   // On what was touched, not on the root: it may be redrawn before the finger lifts, and the browser would then give the same
   // tap to whatever lies there now, a slider of the sheet that just opened.
   const once = e => { if (e.cancelable) e.preventDefault(); };
-  root.addEventListener('touchstart', e => { if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) e.target.addEventListener('touchend', once, { passive: false, once: true }); }, { passive: true });
+  root.addEventListener('touchstart', e => { if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !e.target.closest('.seek')) e.target.addEventListener('touchend', once, { passive: false, once: true }); }, { passive: true });
   root.addEventListener('click', e => { const t = !e.detail && e.target.closest('[data-act],[data-k]'); if (t) tap(t); });       // from a keyboard
   function tap(t) {
     if (t.dataset.k) { const k = t.dataset.k; if (B.MODS.includes(k)) { S.mods[k] = !S.mods[k]; draw(); } else pressed(B.MODS.filter(m => S.mods[m]).concat(k).join('+')); return; }
@@ -871,7 +872,8 @@
   let named = null;
   root.addEventListener('focusin', e => { if (e.target.id === 'pname' || e.target.id === 'tname') named = null; });
   root.addEventListener('focusout', e => { if (e.target.id === 'tname' && building() && bd.naming()) { bd.name(0); setTimeout(() => { if (building()) draw(); }, 60); } });
-  root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
+  // Not in the search field: there Enter sends, and a blur before it would stop that.
+  root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.target.closest('.seek')) e.target.blur(); });
   root.addEventListener('input', e => {
     const t = e.target.value.trim(), d = S.pad;
     if (named !== e.target.id) { mark(); named = e.target.id; }

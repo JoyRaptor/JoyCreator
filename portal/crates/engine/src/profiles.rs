@@ -26,7 +26,8 @@ pub(crate) struct Facts<'a> {
 }
 
 /// How each browser ends its titles.
-const BROWSERS: [&str; 4] = ["google chrome", "microsoft edge", "mozilla firefox", "brave"];
+const BROWSERS: [&str; 7] =
+    ["google chrome", "microsoft edge", "mozilla firefox", "brave", "zen browser", "little zen", "librewolf"];
 /// What Edge calls people who have not named their profile themselves.
 const EDGE_NAMES: [&str; 5] = ["personal", "work", "guest", "inprivate", "[inprivate]"];
 
@@ -205,6 +206,9 @@ mod tests {
             ("msedge.exe", "A song - YouTube - [InPrivate] - Microsoft\u{200b} Edge", "youtube"),
             ("msedge.exe", "A song - YouTube - Microsoft\u{200b} Edge", "youtube"),
             ("firefox.exe", "A song - YouTube \u{2014} Mozilla Firefox", "youtube"),
+            ("zen.exe", "A song - YouTube - Little Zen", "youtube"),
+            ("zen.exe", "A song - YouTube \u{2014} Zen Browser", "youtube"),
+            ("librewolf.exe", "A song - YouTube \u{2014} LibreWolf", "youtube"),
             ("firefox.exe", "Inbox (4) - sam@example.com - Gmail \u{2014} Mozilla Firefox Private Browsing", "gmail"),
             ("brave.exe", "Poster \u{2013} Figma - Brave", "figma"),
             ("brave.exe", "ChatGPT - Brave", "chatgpt"),

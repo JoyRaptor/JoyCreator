@@ -189,3 +189,13 @@ test('the words of a search stay within 400 bytes, and no letter is cut in two',
   assert.strictEqual(B.short('  Garfield '), 'Garfield');
   const s = B.short('\u{1F431}'.repeat(150)); assert.strictEqual(new TextEncoder().encode(s).length, 400); assert.ok(!s.includes('\uFFFD'));
 });
+
+test('a key that came with a ready pad needs no word, and one from elsewhere does', () => {
+  const eraser = B.fromPad(clean(B.toPad(B.ready('krita')))).parts.find(p => p.s2 && p.s2[0] === 'delete');
+  assert.ok(B.ours('krita', eraser));
+  assert.ok(B.ours('krita', { ...eraser, say: ['Press E', 'shifted: Press Delete'] }));
+  assert.ok(!B.ours('krita', { ...eraser, s: ['alt+f4'] }));
+  assert.ok(!B.ours('krita', { ...eraser, hold: ['ctrl+w'] }));
+  assert.ok(!B.ours('', eraser));
+  assert.ok(!B.ours('zbrush', eraser));
+});

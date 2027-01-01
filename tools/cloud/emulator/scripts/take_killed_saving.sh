@@ -7,7 +7,8 @@
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 ok() { if [ "$2" = yes ]; then say "PASS $1: $3"; else say "FAIL $1: $3"; fi; }
 FILES="/sdcard/Android/data/$PKG/files"
-door() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room "$@" >/dev/null; }
+# The phone's own shell splits words at spaces, and a film's name has spaces: every word goes over in quotes.
+door() { adb shell "am start -n $PKG/com.fadcam.ui.RoomDoorActivity -e room $(printf " '%s'" "$@")" >/dev/null; }
 step() {
     local what=$1 i had; shift
     adb logcat -d -s FieldTake > /tmp/f0; had=$(grep -c "field: \(ok\|failed\) $what" /tmp/f0)
@@ -58,7 +59,7 @@ round() {
     ok "$r told" "$(adb logcat -d | grep -q "RecorderSays.*record_cut_short" && echo yes)" "at the next start the person is told that the take was cut short"
     door library; settle 15; dump "${r}_library"; shot "${r}_library"
     ok "$r in the Library" "$(grep -qF "$name" /tmp/ui.xml && echo yes)" "a card for the film"
-    tap_text "$name" >/dev/null 2>&1; settle 6; shot "${r}_player"; dump "${r}_player"
+    tap_text "=$name" >/dev/null 2>&1; settle 6; shot "${r}_player"; dump "${r}_player"
     ok "$r opens" "$(grep -q "player_" /tmp/ui.xml && echo yes)" "the player is up; its picture is in ${r}_player"
     door studio-new --es name "saved $r" --es video "$f"; settle 20; shot "${r}_studio"
     n=$(adb shell "run-as $PKG sh -c 'grep -l \"TEST saved $r\" files/faditor/projects/*/project.json'" 2>/dev/null | tr -d '\r' | head -1)

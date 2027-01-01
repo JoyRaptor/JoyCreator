@@ -97,13 +97,13 @@ final class PipSoundTier {
             float vol = Math.max(0f, host.volumeFor(clip, nowMs));
             if (v.audio != null) v.audio.pan(clip, nowMs - clip.getOverlayStartMs());   // AUD-1b
             if (vol != v.volume) { v.volume = vol; p.setVolume(vol); }
+            float speed = Math.max(0.1f, clip.getSpeedMultiplier());
             if (!playing) {
                 if (p.getPlayWhenReady()) p.pause();   // also a voice caught buffering
                 if (v.seek != null) v.seek.rest();
+                if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
                 continue;
             }
-            float speed = Math.max(0.1f, clip.getSpeedMultiplier());
-            if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
             long want = clip.overlaySourceMsAt(nowMs);
             // Sent on every tick while it loaded, it never came to sound (STU-pipwaits).
             if (v.seek == null) v.seek = new PlayingSeek(driftMs);
@@ -111,6 +111,8 @@ final class PipSoundTier {
             long to = v.seek.tick(android.os.SystemClock.elapsedRealtime(), want, p.getCurrentPosition(),
                     state != Player.STATE_READY && state != Player.STATE_ENDED, state == Player.STATE_ENDED, clip.getOutPointMs(), speed);
             if (to != PlayingSeek.STAY) p.seekTo(to);
+            speed = v.seek.speed(speed, p.getPlaybackParameters().speed);      // a little faster while it is late
+            if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
             if (p.getPlayWhenReady() != v.seek.plays()) p.setPlayWhenReady(v.seek.plays());
         }
     }

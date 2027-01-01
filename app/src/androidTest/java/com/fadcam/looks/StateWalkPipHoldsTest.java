@@ -314,7 +314,7 @@ public final class StateWalkPipHoldsTest {
                         }
                         if (live == 0) unseen++;
                         said.append(i).append(live == 0 ? " (sound only)" : "").append(": heard after ").append(first < 0 ? "never" : first - due + " ms").append(", from 2 s on in ").append(heard).append(" of ").append(all).append(" looks; ");
-                        if (all < 20) wrong.add("NOT TRIED: " + all + " looks");
+                        if (all < 8) wrong.add("NOT TRIED: " + all + " looks");    // three small films leave the main thread some eight a second
                         else if (heard < all / 2) wrong.add("small film " + i + " is heard in " + heard + " of " + all + " looks");
                     }
                     h.look.info(name + ": " + said);

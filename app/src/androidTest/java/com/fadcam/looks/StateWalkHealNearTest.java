@@ -14,7 +14,7 @@ import org.junit.runner.RunWith;
 
 /**
  * STATE walk (STU-healnear): a cut, and 200 ms on another one, so that the piece between can go. The button joins the film again only
- * with the playhead on the cut, as near as a thing on the timeline is pulled to an edge at that zoom (8 dp), and says which it will do.
+ * with the playhead on the cut, as near as a thing on the timeline is pulled to an edge at that zoom (8 dp) and never over 250 ms, and says which it will do.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkHealNearTest {
@@ -116,32 +116,42 @@ public final class StateWalkHealNearTest {
             h.film(1);
             press("4-in-beside-the-cut", CUT + 100, false);
             h.undoTo(cut);
-            // Out: 200 ms are less than a finger can tell.
+            // Out: 200 ms are less than a finger can tell; beyond 250 ms it is a cut all the same.
             zoom(false, 60);
             h.film(0);
             press("5-out-on-the-cut", CUT, true);
             h.undoTo(cut);
             h.film(1);
             press("6-out-a-hair-beside-it", CUT + 200, true);
+            h.undoTo(cut);
+            h.film(1);
+            press("7-out-and-not-near", CUT + 400, false);
         });
     }
 
-    /** The playhead stays 200 ms after the cut and only the zoom changes: the button's word goes with it. */
+    private void says(String what, long after, boolean heal) {
+        h.look.step(what, () -> {
+            String line = what + ", " + Math.round(8 * msPerDp()) + " ms to 8 dp, " + after + " ms after the cut: the button says " + (heals() ? "Heal" : "Split");
+            h.look.info(line);
+            h.look.shot(what);
+            if (heals() != heal) throw new AssertionError(line);
+        });
+    }
+
+    /** The playhead stays after the cut and only two fingers change the zoom: the button's word goes with it. */
     @Test public void theWordFollowsTheZoom() throws Exception {
         walk("walk-heal-zoom", () -> {
             h.film(0);
             press("1-cut", CUT, false);
             h.film(1);
+            h.playhead(CUT + 100);
+            says("2-as-it-opens", 100, true);
+            zoom(true, 5);
+            says("3-in", 100, false);
             h.playhead(CUT + 200);
-            for (boolean in : new boolean[]{false, true}) {
-                h.look.step(in ? "3-in" : "2-out", () -> {
-                    zoom(in, in ? 4 : 60);
-                    String line = Math.round(8 * msPerDp()) + " ms to 8 dp, 200 ms after the cut: the button says " + (heals() ? "Heal" : "Split");
-                    h.look.info(line);
-                    h.look.shot(in ? "3-in" : "2-out");
-                    if (heals() == in) throw new AssertionError(line);
-                });
-            }
+            says("4-in-further-off", 200, false);
+            zoom(false, 60);
+            says("5-out", 200, true);
         });
     }
 }

@@ -17,8 +17,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.ui.faditor.model.Clip;
 
+import org.junit.AfterClass;
+import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestName;
 import org.junit.runner.RunWith;
 
 import java.io.File;
@@ -31,6 +35,12 @@ import java.io.File;
 public final class MotionFootageTrailKindsTest {
 
     @BeforeClass public static void warmUp() { MotionFootageTrailTest.warmUp(); }
+
+    @Rule public final TestName name = new TestName();
+
+    @Before public void begins() { MotionFootageTrailTest.begins(name.getMethodName()); }
+
+    @AfterClass public static void notAllBySecondTries() { MotionFootageTrailTest.secondTries(); }
 
     @Test public void theWarmUpGetsThrough() { MotionFootageTrailTest.warmedUp(); }
 
@@ -88,8 +98,8 @@ public final class MotionFootageTrailKindsTest {
         assertNotNull("the reversed copy bakes", new com.fadcam.ui.faditor.export.ReversedSegmentCache(app)
                 .bakeSync(c.getSourceUri(), film, c.getInPointMs(), c.getOutPointMs()));
         long legUs = 1_900_000 + CAPTURE_US;   // 1.2 s into the backward leg
-        Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, 360, false, pingPong), legUs / 1000 + 1);
-        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true, pingPong), legUs / 1000 + 1);
+        Bitmap sharp = MotionFootageTrailTest.render(app, project(film, 360, false, pingPong), legUs / 1000 + 1);
+        Bitmap one = MotionFootageTrailTest.render(app, project(film, 360, true, pingPong), legUs / 1000 + 1);
         double oneVsSharp = MotionFootageTransitionTest.differs(one, sharp);
         MotionEmu.log("footage-trail-pingpong export at " + (legUs / 1000 + 1) + " ms: one frame vs sharp " + pct(oneVsSharp) + "%");
         assertTrue("the backward leg's export blurs at all: one frame vs sharp " + pct(oneVsSharp) + "%",

@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 
 import androidx.test.core.app.ActivityScenario;
+import androidx.media3.transformer.ExportException;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
@@ -21,8 +22,12 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.motion.MotionShutter;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
+import org.junit.AfterClass;
+import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestName;
 import org.junit.runner.RunWith;
 
 import java.io.BufferedReader;
@@ -32,6 +37,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -79,9 +86,12 @@ public final class MotionFootageTrailTest {
         Context app = MotionEmu.ins().getTargetContext();
         File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
         warmExport = warmPreview = null;
+        cases.clear();
+        again.clear();
+        now = "the warm-up";
         try {
             MotionFootageTransitionTest.film(film);
-            MotionFootageTransitionTest.render(app, project(film, TRAIL, true), 401);
+            render(app, project(film, TRAIL, true), 401);
         } catch (Throwable t) { warmExport = t; }
         MotionEmu.log("footage-trail warm-up export: " + (warmExport == null ? "got through" : "BROKE OFF: " + warmExport));
         try {
@@ -92,6 +102,41 @@ public final class MotionFootageTrailTest {
 
     /** The warm-up is not measured, but an export that breaks off in it is a broken export. */
     @Test public void theWarmUpGetsThrough() { warmedUp(); }
+
+    /** Named before each case, so that {@link #render} can say whose export it was. */
+    @Rule public final TestName name = new TestName();
+
+    @Before public void begins() { begins(name.getMethodName()); }
+
+    @AfterClass public static void notAllBySecondTries() { secondTries(); }
+
+    private static String now = "";
+    private static final Set<String> cases = new TreeSet<>(), again = new TreeSet<>();
+
+    static void begins(String test) { now = test; }
+
+    /**
+     * A frame by the export, once more when the video encoder stopped, as the app does it for a whole film (ExportService; this way
+     * goes past it). 01-01: the emulator's encoder stopped in its own code ("SoftAVCEnc: Error in extractGraphicBuffer").
+     */
+    static Bitmap render(Context app, FaditorProject p, long ms) throws Exception {
+        cases.add(now);
+        try {
+            return MotionFootageTransitionTest.render(app, p, ms);
+        } catch (ExportException e) {
+            if (e.errorCode != ExportException.ERROR_CODE_ENCODING_FAILED || e.codecInfo == null || !e.codecInfo.isVideo || e.codecInfo.isDecoder) throw e;
+            again.add(now);
+            MotionEmu.log("footage-trail SECOND TRY in " + now + ": the encoder stopped: " + e.getMessage());
+            return MotionFootageTransitionTest.render(app, p, ms);
+        }
+    }
+
+    /** Second tries are counted, and a class in which every case needed one is not green. */
+    static void secondTries() {
+        String said = "a second try in " + again.size() + " of " + cases.size() + " cases " + again;
+        MotionEmu.log("footage-trail " + said);
+        if (!again.isEmpty() && again.size() == cases.size()) throw new AssertionError("no export got through at the first try: " + said);
+    }
 
     static void warmedUp() {
         if (warmExport != null) throw new AssertionError("the warm-up's own trail export broke off: " + warmExport, warmExport);
@@ -105,9 +150,9 @@ public final class MotionFootageTrailTest {
         File dir = MotionEmu.dir("footage-trail");
 
         long ms = CAPTURE_US / 1000 + 1;
-        Bitmap trail = MotionFootageTransitionTest.render(app, project(film, TRAIL, true), ms);
-        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true), ms);
-        Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, 360, false), ms);
+        Bitmap trail = render(app, project(film, TRAIL, true), ms);
+        Bitmap one = render(app, project(film, 360, true), ms);
+        Bitmap sharp = render(app, project(film, 360, false), ms);
         MotionEmu.save(trail, new File(dir, "export-trail.png"));
         MotionEmu.save(one, new File(dir, "export-one-frame.png"));
         MotionEmu.save(sharp, new File(dir, "export-sharp.png"));
@@ -129,8 +174,8 @@ public final class MotionFootageTrailTest {
     /** The export of {@code variant} at {@code ms} has a trail longer than one frame. */
     static void exportHasTrail(Context app, File dir, File film, java.util.function.Consumer<Clip> variant,
                                        long ms) throws Exception {
-        Bitmap trail = MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), ms);
-        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true, variant), ms);
+        Bitmap trail = render(app, project(film, TRAIL, true, variant), ms);
+        Bitmap one = render(app, project(film, 360, true, variant), ms);
         MotionEmu.save(trail, new File(dir, "export-trail.png"));
         MotionEmu.save(one, new File(dir, "export-one-frame.png"));
         double trailVsOne = MotionFootageTransitionTest.differs(trail, one);
@@ -154,7 +199,7 @@ public final class MotionFootageTrailTest {
             Try t = tries.get(i);
             long at = t.us / 1000 + 1;
             if (!exports.containsKey(at)) {
-                exports.put(at, small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), at)));
+                exports.put(at, small(render(app, project(film, TRAIL, true, variant), at)));
             }
             t.mismatch = MotionFootageTransitionTest.differs(t.picture, exports.get(at));
             String said = "try " + (i + 1) + " " + t.reached() + " at " + t.us + " us, " + pct(t.mismatch) + "%";
@@ -167,7 +212,7 @@ public final class MotionFootageTrailTest {
         MotionEmu.save(last.picture, new File(dir, "preview-playing.png"));
         MotionEmu.save(exports.get(at), new File(dir, "export-trail-at-preview.png"));
         org.junit.Assume.assumeTrue("SKIPPED: the emulator dropped frames: " + label + all, last.judged());
-        Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true, variant), at));
+        Bitmap oneAt = small(render(app, project(film, 360, true, variant), at));
         MotionEmu.save(oneAt, new File(dir, "export-one-frame-at-preview.png"));
         double againstOne = MotionFootageTransitionTest.differs(last.picture, oneAt);
         String parity = "footage-trail " + label + "preview at " + last.us + " us: vs trail export " + pct(last.mismatch)

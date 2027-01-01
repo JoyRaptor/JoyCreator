@@ -178,6 +178,14 @@ public final class SoundWalkHolesTest {
         return l;
     }
 
+    /** {@link #bunches} with every ninth block of the recorder lost. */
+    static Made holedBunches(SoundWalkRig w, int n) throws Exception {
+        List<byte[]> pieces = new ArrayList<>();
+        MediaFormat f = sound(pieces);
+        double block = n * (double) PIECE / RATE;
+        return film(w, n + " at once with holes", new File(w.app.getFilesDir(), "TEST_holes_silent.mp4"), f, pieces, n, t -> ((long) (t / block + 0.01)) % 9 == 4);
+    }
+
     /** Each click by its pitch: second -> sample it begins at. */
     static TreeMap<Integer, Integer> clicks(double[] x, int rate) {
         TreeMap<Integer, Integer> at = new TreeMap<>();
@@ -300,8 +308,7 @@ public final class SoundWalkHolesTest {
                     }
                     TreeMap<Integer, Double> off = new TreeMap<>();
                     for (int s : at.keySet()) if (right.containsKey(s)) off.put(s, (at.get(s) - right.get(s)) * 1000.0 / f.rate);
-                    // stamped in bunches, a cut is up to a bunch off, holes or none (ExportHolesTest measures it): not asked here
-                    told(w, who, off, right.size(), cut && m.name.contains("eights") ? MAY + 171 / speed : MAY);
+                    told(w, who, off, right.size());
                     w.say("INFO  " + who + ": " + f.lengthMs + " ms long");
                 }
             }
@@ -324,7 +331,7 @@ public final class SoundWalkHolesTest {
     }
 
     /** When the block jumps to the right near this moment of a film (s), ms; NaN when it is not seen. */
-    private static double jumps(File f, double second) throws Exception {
+    static double jumps(File f, double second) throws Exception {
         List<Long> times = new ArrayList<>();
         MediaExtractor x = new MediaExtractor();
         x.setDataSource(f.getPath());

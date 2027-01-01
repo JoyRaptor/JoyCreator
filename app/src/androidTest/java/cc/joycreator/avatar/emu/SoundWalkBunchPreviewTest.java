@@ -132,7 +132,7 @@ public final class SoundWalkBunchPreviewTest {
         return off;
     }
 
-    private static double middle(double[] off) {
+    static double middle(double[] off) {
         double[] x = Arrays.stream(off).filter(d -> !Double.isNaN(d)).sorted().toArray();
         return x.length == 0 ? Double.NaN : x[x.length / 2];
     }
@@ -198,7 +198,8 @@ public final class SoundWalkBunchPreviewTest {
         for (Tail t : tails) {
             w.check(t.lost == 0, "the player's clock could be read");
             List<Click> l = t.clicks();
-            if (l.size() > came.size()) came = l;
+            w.say("INFO  one of " + tails.size() + " sinks gave " + t.sound.size() + " pieces, " + l.size() + " clicks" + (l.isEmpty() ? "" : ", from " + l.get(0).ms + " to " + l.get(l.size() - 1).ms));
+            came.addAll(l);
         }
         SoundWalkRig.ui(() -> { w.a.finish(); return null; });
         Emu.sleep(1500);

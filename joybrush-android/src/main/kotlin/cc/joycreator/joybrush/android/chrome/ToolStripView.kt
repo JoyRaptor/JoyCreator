@@ -191,7 +191,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
             if (slot == ToolSlot.BRUSH) item.setOnTouchListener(BrushTouch())
         }
         column.addView(select, LayoutParams(touch, touch))
-        kit.label(select, "Select — tap a line to pick it, tap again for the one under it, draw a loop, or tap again for Settings")
+        kit.label(select, SELECT_LABEL)
         select.setOnClickListener { host.selectTapped(select) }
         column.addView(bucket, LayoutParams(touch, touch))
         kit.label(bucket, "Paint bucket — tap inside a closed shape to fill it; hold for gradient fill and its settings")
@@ -334,6 +334,34 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         selectionTargets.forEach { it.ringScale = 1f; it.ringAlpha = 1f }
     }
 
+    private var lookingPulse: ValueAnimator? = null
+
+    /**
+     * DAY-13: a tap by colour is still being answered: the Select button's ring pulses, as the others do for a selection, until
+     * it is. With the phone's animations off it stands there, wider than the ring of a tool that is only in the hand.
+     */
+    fun setLooking(on: Boolean) {
+        lookingPulse?.cancel()
+        lookingPulse = null
+        val still = on && animationsReduced()
+        select.ringScale = if (still) 1.15f else 1f
+        select.ringAlpha = 1f
+        select.invalidate()
+        kit.label(select, if (on) "Select — looking for that colour…" else SELECT_LABEL)
+        if (!on || still) return
+        lookingPulse = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = PULSE_CYCLE_MS
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener { a ->
+                val rise = (0.5 - 0.5 * cos(a.animatedFraction * 2.0 * PI)).toFloat()
+                select.ringScale = 1f + 0.15f * rise; select.ringAlpha = 1f - 0.6f * rise
+                select.invalidate()
+            }
+            start()
+        }
+    }
+
     private fun animationsReduced(): Boolean {
         if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return true
         val resolver = context.contentResolver
@@ -344,6 +372,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     override fun onDetachedFromWindow() {
         selectionRestyle = false
         cancelSelectionPulse()
+        setLooking(false)
         selectionTargets.forEach { it.isActivated = false; it.invalidate() }
         updateRestyleLabels()
         super.onDetachedFromWindow()
@@ -699,5 +728,6 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
             "drag up or down for its size, drag sideways onto the drawing to pick a colour"
         const val PULSE_CYCLE_MS = 600L
         const val PULSE_COUNT = 2
+        const val SELECT_LABEL = "Select — tap a line to pick it, tap again for the one under it, draw a loop, or tap again for Settings"
     }
 }

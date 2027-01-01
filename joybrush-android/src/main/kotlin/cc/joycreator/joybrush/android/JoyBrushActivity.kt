@@ -6194,6 +6194,7 @@ open class JoyBrushActivity : Activity() {
         }
 
         override fun restyleRing(on: Boolean, pulse: Boolean) = strip.setSelectionRestyle(on, pulse)
+        override fun looking(on: Boolean) = strip.setLooking(on)
 
         override fun paintMakesLines(): Boolean = canvas.editableLines
 

@@ -6261,29 +6261,56 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
-    /** DAY-9: the paint of the layer in the hand round a point, in close to its colour, as an outline. UI thread. */
+    /** The newest [paintLike]: an older one is given up. */
+    @Volatile private var paintLooks = 0
+
+    /**
+     * DAY-9: the paint of the layer in the hand round a point, in close to its colour, as an outline. UI thread.
+     *
+     * DAY-13: on a large layer the looking takes most of a second, so it has a thread of its own
+     * ([cc.joycreator.joybrush.androidkit.select.PaintLook]) and the canvas takes the pen meanwhile. A stroke, an Undo, another
+     * layer or drawing, the app left, or another tap: the answer is then [cc.joycreator.joybrush.androidkit.select.SelectionHost.DROPPED].
+     */
     fun paintLike(docX: Float, docY: Float, reach: Float, done: (List<cc.joycreator.joybrush.core.shape.Pt>?, String?) -> Unit) {
+        val mine = ++paintLooks
         paintLiftRefusal()?.let { done(null, it); return }
         if (!docX.isFinite() || !docY.isFinite()) { done(null, null); return }
         val layer = activeLayer
         // a tap just beside a line means the line: on a large page it is thinner on the screen than the pen's own aim
         val beside = (5 * resources.displayMetrics.density / view.zoom).toInt().coerceIn(0, 24)
-        onGl {
-            var why: String? = null
-            val loop = try {
-                val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
-                val keys = engine.tileKeys(layer)
-                if (keys.isEmpty()) null else {
+        val drawingNo = lineEditEpoch; val graphics = graphicsEpoch
+        fun otherwise() = mine != paintLooks || layer != activeLayer || drawingNo != lineEditEpoch || graphics != graphicsEpoch ||
+            contentLost || viewPaused || surfaceGone || closing
+        val dropped = cc.joycreator.joybrush.androidkit.select.SelectionHost.DROPPED
+        fun look(keys: List<Long>, content: Long) {
+            fun gone() = otherwise() || strokeInProgress || content != boardContentRevision
+            val paint = cc.joycreator.joybrush.androidkit.select.PaintLook(keys, ::gone, { onGl(allowLost = true, it) },
+                { engine.readPaintTile(layer, it) })
+            cc.joycreator.joybrush.androidkit.select.PaintLook.looking.execute {
+                var why: String? = null
+                val from = android.os.SystemClock.uptimeMillis()
+                val loop = try {
+                    val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
                     val x0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }; val x1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }
                     val y0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }; val y1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }
-                    cc.joycreator.joybrush.core.select.ColourPick.near(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach, beside) {
-                        engine.readPaintTile(layer, it)
-                    }
+                    cc.joycreator.joybrush.core.select.ColourPick.near(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach, beside,
+                        read = paint::tile)
+                } catch (_: cc.joycreator.joybrush.androidkit.select.PaintLook.Dropped) { why = dropped; null }
+                catch (_: OutOfMemoryError) { why = NO_ROOM; null } catch (e: Exception) {
+                    android.util.Log.w("JoyBrushSelect", "paint by colour: ${e.message}"); null
                 }
-            } catch (_: OutOfMemoryError) { why = NO_ROOM; null } catch (e: Exception) {
-                android.util.Log.w("JoyBrushSelect", "paint by colour: ${e.message}"); null
+                android.util.Log.i("JoyBrushSelect", "paint by colour took ${android.os.SystemClock.uptimeMillis() - from} ms: ${paint.cost()}")
+                post { if (gone()) done(null, dropped) else done(loop, why) }
             }
-            post { done(loop, why) }
+        }
+        onGl(allowLost = true) {
+            if (otherwise()) { post { done(null, dropped) }; return@onGl }
+            engine.tileKeys(layer)   // ends a lift, and a wash still fading; what that tells the history is told before the next turn
+            onGl(allowLost = true) {
+                if (otherwise()) { post { done(null, dropped) }; return@onGl }
+                val keys = engine.tileKeys(layer)
+                if (keys.isEmpty()) post { done(null, null) } else look(keys, boardContentRevision)
+            }
         }
     }
 

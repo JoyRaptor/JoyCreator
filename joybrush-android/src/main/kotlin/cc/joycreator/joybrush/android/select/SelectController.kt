@@ -71,6 +71,8 @@ class SelectController(
         fun cutSelection(selection: SelectionState.Selection) {}
         /** K8/K22: strip width, colour and brush affect selected lines; pulse their selection rings briefly on entry. */
         fun restyleRing(on: Boolean, pulse: Boolean)
+        /** DAY-13: a tap by colour is still being answered: the strip's Select button shows it, nothing on the canvas does. */
+        fun looking(on: Boolean) {}
         /** K18/Q2: the shelf choice, persisted by the host. */
         fun paintMakesLines(): Boolean
         fun setPaintMakesLines(on: Boolean)
@@ -118,6 +120,8 @@ class SelectController(
     private var countInk: IconInk? = null
     private var inkGeneration = 0L
     private var boxMoving = false
+    /** DAY-13: a tap by colour on a large layer takes a while; a short one says nothing. */
+    private val sayLooking = Runnable { app.looking(tool.lookingAtColour) }
     private var ringWasOn = false
     private val colourDrag = SelectColourDrag(kit.dp(1f), move = { rawX, rawY, finger ->
         val at = IntArray(2)
@@ -158,6 +162,10 @@ class SelectController(
         tool.listener = object : SelectTool.Listener {
             override fun selectionChanged() { refresh(); app.selectionIs(tool.selection != null) }
             override fun overlayChanged() { overlay.invalidate() }
+            override fun lookingChanged() {
+                root.removeCallbacks(sayLooking)
+                if (tool.lookingAtColour) root.postDelayed(sayLooking, 330L) else app.looking(false)
+            }
         }
         canvas.tool = tool
         root.viewTreeObserver.addOnGlobalLayoutListener(layoutWatch)
@@ -168,6 +176,8 @@ class SelectController(
         inkGeneration++
         root.viewTreeObserver.removeOnGlobalLayoutListener(layoutWatch)
         root.removeCallbacks(chromeWatch)
+        root.removeCallbacks(sayLooking)
+        app.looking(false)
         tool.end()
         toast.dispose()
         if (canvas.tool === tool) canvas.tool = null

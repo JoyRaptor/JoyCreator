@@ -55,6 +55,8 @@ class SelectTool(
         fun selectionChanged()
         /** Something only the overlay draws changed (loop, glow, crosshair, ring, tips). */
         fun overlayChanged()
+        /** [lookingAtColour] changed. */
+        fun lookingChanged() {}
     }
 
     var listener: Listener? = null
@@ -63,6 +65,10 @@ class SelectTool(
 
     /** The Select tool is in the hand. False while a brush is chosen and a selection lives (the pen-button lasso). */
     var selectToolInHand = true
+        set(value) {
+            if (field && !value) tapSerial++   // another tool was taken: an answer still on its way is for nobody
+            field = value
+        }
     /** DAY-1: with Select in the hand, a tap on a picture picks it up (off: only lines, as before 12-25). */
     var tapPicksPictures = true
     /** The paint selected is a whole picture (tapped, brought in, or Select all paint), not a loop cut out of one. */
@@ -104,12 +110,27 @@ class SelectTool(
         pickColour(t.x, t.y, t.base, t.cut)
     }
 
+    /** DAY-13: a tap on a colour is being answered; on a large layer that takes a while. */
+    var lookingAtColour = false
+        private set
+    private var looks = 0
+
+    private fun looking(on: Boolean) {
+        if (lookingAtColour == on) return
+        lookingAtColour = on
+        listener?.lookingChanged()
+    }
+
     private fun pickColour(x: Float, y: Float, base: List<Pt>?, cut: Boolean) {
         val had = state.current
         val mine = tapSerial; val epoch = host.selectionEpoch
         releaseLift()   // the paint is read where it lies
+        val look = ++looks
+        looking(true)
         host.paintLike(x, y, colourReach) { loop, why ->
-            if (mine != tapSerial || state.current !== had) return@paintLike
+            if (look == looks) looking(false)   // (a later look says for itself when it is done)
+            // the pen is drawing a loop by now: that is what the person wants, not the answer
+            if (mine != tapSerial || state.current !== had || lassoScreen != null || why == SelectionHost.DROPPED) return@paintLike
             val here = loop.takeIf { epoch == host.selectionEpoch }
             if (here == null) {
                 if (why != null) host.toast(why)

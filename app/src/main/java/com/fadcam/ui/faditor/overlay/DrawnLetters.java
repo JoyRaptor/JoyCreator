@@ -16,7 +16,8 @@ import androidx.annotation.Nullable;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.TextStyleResolver;
 
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The see-through editor over a title measures the letters that are DRAWN: capitals and small capitals for typed small ones, each in
@@ -25,30 +26,45 @@ import java.util.List;
  */
 final class DrawnLetters implements TransformationMethod {
     @Nullable private TextOverlayItem item;
-    @NonNull private String was = "";
     /** The last words and how they are drawn: the layout asks for them letter by letter. */
     @Nullable private String lastTyped;
     @NonNull private String lastDrawn = "";
 
-    /** The title as it is now: a changed font, case or word is measured anew. Cheap when nothing changed. */
+    /**
+     * The title as it is now: a changed font, case or word is measured anew. Only what changed is laid out again: a letter typed into a
+     * long title is one paragraph's work, not the whole title's (STU-longtitle).
+     */
     void follow(@NonNull EditText editor, @NonNull TextOverlayItem now) {
         item = now;
         Editable words = editor.getText();
-        String typed = words.toString();
-        List<TextStyleResolver.Run> runs = TextBoxRenderer.drawnRuns(now, typed);
-        StringBuilder key = new StringBuilder(typed).append('\n');
-        for (TextStyleResolver.Run r : runs) {
-            key.append(r.start).append('-').append(r.end).append(r.fontFamily).append(r.bold).append(r.italic).append(r.textCase).append(r.small).append(';');
+        String typed = words.toString(), drawn = drawnNow(typed);
+        // The layout has these letters already, unless their case alone changed, or the title's styles moved after the typing.
+        boolean laidOut = typed.equals(lastTyped) && drawn.equals(lastDrawn);
+        lastTyped = typed;
+        lastDrawn = drawn;
+        Map<Integer, Look> lie = new HashMap<>();
+        for (Look l : words.getSpans(0, words.length(), Look.class)) {
+            if (!laidOut || lie.putIfAbsent(words.getSpanStart(l), l) != null) words.removeSpan(l);
         }
-        if (was.contentEquals(key)) return;
-        was = key.toString();
-        lastTyped = null;
-        for (Look l : words.getSpans(0, words.length(), Look.class)) words.removeSpan(l);
-        // Setting a span lays the words out again; that also takes in letters whose case alone changed.
-        for (TextStyleResolver.Run r : runs) {
+        // Setting a span lays its words out again; that also takes in letters whose case alone changed. One that Android stretched or
+        // shrank while typing stays only where it lies just as it should.
+        for (TextStyleResolver.Run r : TextBoxRenderer.drawnRuns(now, typed)) {
             int end = Math.min(r.end, words.length());
-            if (r.start < end) words.setSpan(new Look(r), r.start, end, Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
+            if (r.start >= end) continue;
+            Look there = lie.get(r.start);
+            if (there != null && words.getSpanEnd(there) == end && there.is(r)) {
+                lie.remove(r.start);
+                continue;
+            }
+            words.setSpan(new Look(r), r.start, end, Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
         }
+        for (Look l : lie.values()) words.removeSpan(l);
+    }
+
+    /** One drawn letter for each typed one: a sharp s stays one letter. */
+    private String drawnNow(@NonNull String typed) {
+        String d = item == null || typed.isEmpty() ? typed : TextBoxRenderer.drawnLetters(item, typed);
+        return d.length() == typed.length() ? d : typed;
     }
 
     @Override public CharSequence getTransformation(CharSequence source, View view) { return new Letters(source); }
@@ -59,10 +75,16 @@ final class DrawnLetters implements TransformationMethod {
     private static final class Look extends MetricAffectingSpan {
         private final android.graphics.Typeface font;
         private final float wide;
+        private final TextStyleResolver.Run run;
 
         Look(@NonNull TextStyleResolver.Run r) {
+            run = r;
             font = TextOverlayItem.typefaceFor(r.fontFamily, r.bold, r.italic);
             wide = r.small ? TextStyleResolver.SMALL_CAPS_SIZE : 1f;
+        }
+
+        boolean is(@NonNull TextStyleResolver.Run r) {
+            return run.fontFamily.equals(r.fontFamily) && run.bold == r.bold && run.italic == r.italic && run.small == r.small;
         }
 
         @Override public void updateMeasureState(@NonNull TextPaint p) {
@@ -79,20 +101,26 @@ final class DrawnLetters implements TransformationMethod {
 
         Letters(@NonNull CharSequence typed) { this.typed = typed; }
 
-        private String drawn() {
-            if (lastTyped != null && lastTyped.contentEquals(typed)) return lastDrawn;
-            String s = typed.toString();
-            String d = item == null || s.isEmpty() ? s : TextBoxRenderer.drawnLetters(item, s);
-            lastDrawn = d.length() == s.length() ? d : s;
-            lastTyped = s;
+        /**
+         * The drawn letters, sure to be right from here to there. Only those are compared with what was typed last, and the one on either
+         * side, which can turn a letter into a capital: all of them at every letter asked for made typing in a long title slow.
+         */
+        private String drawn(int from, int to) {
+            String last = lastTyped;
+            boolean same = last != null && last.length() == typed.length();
+            for (int i = Math.max(0, from - 1), end = Math.min(typed.length(), to + 1); same && i < end; i++) same = last.charAt(i) == typed.charAt(i);
+            if (!same) {
+                lastTyped = typed.toString();
+                lastDrawn = drawnNow(lastTyped);
+            }
             return lastDrawn;
         }
 
         @Override public int length() { return typed.length(); }
-        @Override public char charAt(int i) { return drawn().charAt(i); }
-        @NonNull @Override public CharSequence subSequence(int from, int to) { return drawn().substring(from, to); }
-        @NonNull @Override public String toString() { return drawn(); }
-        @Override public void getChars(int from, int to, char[] into, int at) { drawn().getChars(from, to, into, at); }
+        @Override public char charAt(int i) { return drawn(i, i + 1).charAt(i); }
+        @NonNull @Override public CharSequence subSequence(int from, int to) { return drawn(from, to).substring(from, to); }
+        @NonNull @Override public String toString() { return drawn(0, typed.length()); }
+        @Override public void getChars(int from, int to, char[] into, int at) { drawn(from, to).getChars(from, to, into, at); }
 
         private Spanned spans() { return typed instanceof Spanned ? (Spanned) typed : null; }
         @SuppressWarnings("unchecked")

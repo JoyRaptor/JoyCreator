@@ -179,7 +179,7 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
         Emu.sleep(3000);
         jb = open(JoyBrushActivity.class, SizedDrawing.INSTANCE.empty(app, 4096, 4096, "Large"));
         Emu.sleep(8000);
-        double[][] t = new double[8][];
+        double[][] t = new double[16][];
         step("a page of 4096 by 4096, a band on it, a big soft brush on its mask", () -> {
             int[] r = pageRect();
             check(r[2] == 4096 && r[3] == 4096, "the page is large (" + r[2] + " x " + r[3] + ")");
@@ -206,7 +206,9 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
         });
         step("the strokes, in turn", () -> {
             String[] how = {"neither", "the line alone", "the faint part alone", "both"};
-            for (int round = 0; round < 2; round++) for (int i = 0; i < 4; i++) {
+            stroke("to warm up, not counted");
+            for (int round = 0; round < 4; round++) for (int turn = 0; turn < 4; turn++) {
+                int i = round % 2 == 0 ? turn : 3 - turn;   // whoever comes first or last gains nothing by it
                 boolean line = i == 1 || i == 3, faint = i >= 2;
                 Object c = get(jb, "canvas");
                 Emu.ins().runOnMainSync(() -> {
@@ -216,9 +218,10 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
                 t[round * 4 + i] = stroke("round " + (round + 1) + ", " + how[i]);
             }
             shot("3-after");
-            log.append(String.format(Locale.ROOT, "beside plain, the middle frame: line %.2f, faint %.2f, both %.2f times%n",
-                (t[1][1] + t[5][1]) / (t[0][1] + t[4][1]), (t[2][1] + t[6][1]) / (t[0][1] + t[4][1]), (t[3][1] + t[7][1]) / (t[0][1] + t[4][1])));
-            check((t[1][1] + t[5][1]) / (t[0][1] + t[4][1]) < 1.25, "the line costs a stroke's frame less than a quarter more");
+            double[] sum = new double[4];
+            for (int i = 0; i < t.length; i++) sum[i % 4] += t[i][1];
+            log.append(String.format(Locale.ROOT, "beside plain, the middle frame: line %.2f, faint %.2f, both %.2f times%n", sum[1] / sum[0], sum[2] / sum[0], sum[3] / sum[0]));
+            check(sum[1] / sum[0] < 1.25, "the line costs a stroke's frame less than a quarter more");
         });
         end();
     }

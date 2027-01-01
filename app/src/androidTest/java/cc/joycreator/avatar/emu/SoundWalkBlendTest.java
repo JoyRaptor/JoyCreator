@@ -703,9 +703,9 @@ public final class SoundWalkBlendTest {
      * The longest the main thread was held while the film plays towards a cut with a transition of 1 s at 9 s (all is made ready from 6 s
      * on), and the longest wait between two of the screen's pictures. Only measured: run on the app before the mend too, and set beside it.
      */
-    private void held(SoundWalkRig w, String what, File film) throws Exception {
+    private void held(SoundWalkRig w, String what, File film, int times) throws Exception {
         w.open(project(w, true, new Clip("one", Uri.fromFile(film), 0, 10_000, 328_000), new Clip("two", Uri.fromFile(film), 200_000, 210_000, 328_000)));
-        for (int i = 1; i <= 3; i++) heldOnce(w, what + ", time " + i);
+        for (int i = 1; i <= times; i++) heldOnce(w, what + ", time " + i);
         SoundWalkRig.ui(() -> { w.a.finish(); return null; });
         Emu.sleep(3000);
     }
@@ -755,8 +755,9 @@ public final class SoundWalkBlendTest {
         File flat = again(w, large, "TEST_blend_long.mp4", 40, false), raw = again(w, large, "TEST_blend_raw.mp4", 40, true);
         w.say("INFO  " + w.walk + ": films of " + 40 * 8.2 + " s, " + flat.length() / 1024 + " and " + raw.length() / 1024 + " KB");
         try {
-            w.step("one file", () -> held(w, "a 1080p film of 5 minutes", flat));
-            w.step("in pieces", () -> held(w, "the same in pieces", raw));
+            w.step("one file", () -> held(w, "a 1080p film of 5 minutes", flat, 3));
+            // Last and once: some 80 s after it is opened the app makes it flat with FFmpeg, whose ARM code breaks off the cloud's emulator.
+            w.step("in pieces", () -> held(w, "the same in pieces", raw, 1));
         } finally {
             w.end();
             flat.delete();

@@ -116,6 +116,7 @@ round() {
         n=$((n + 1)); adb pull "$f" "$OUT/${tag}_$n.mp4" >/dev/null 2>&1
         [ -s "$OUT/${tag}_$n.mp4" ] || { ok "$r film" no "the film $(basename "$f") could not be fetched from the phone"; return; }
         last=$(ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$OUT/${tag}_$n.mp4" 2>/dev/null | grep -E '^[0-9.]+' | sort -n | tail -1)
+        say "INFO $r sound: pictures to ${last:-nothing} s, sound to $(ffprobe -v error -select_streams a:0 -show_entries packet=pts_time -of csv=p=0 "$OUT/${tag}_$n.mp4" 2>/dev/null | grep -E '^[0-9.]+' | sort -n | tail -1) s in file $n"
         # Two pictures with one time stamp are noted by the player and are no fault of a cut-off film; everything else counts.
         ffmpeg -v error -i "$OUT/${tag}_$n.mp4" -f null - 2>&1 | grep -v -e "non monotonically increasing dts" -e "Last message repeated" > "$OUT/${tag}_${n}_decode.txt"
         [ -s "$OUT/${tag}_${n}_decode.txt" ] && bad=$((bad + 1))

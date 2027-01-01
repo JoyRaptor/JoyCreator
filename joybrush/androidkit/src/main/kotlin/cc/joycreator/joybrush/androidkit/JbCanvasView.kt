@@ -3301,6 +3301,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // first water frame after the stroke instead; the stroke's own end reports the history meanwhile.
         if (engine.strokeInProgress) return
         mediaHistorySeen = now
+        washesDried++
         reportHistory()
     }
 
@@ -6261,6 +6262,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** How often water told the history by itself ([reportMediaHistory]); each time is one [boardContentRevision] too. Written on the GL thread. */
+    @Volatile private var washesDried = 0L
+
     /** The newest [paintLike]: an older one is given up. */
     @Volatile private var paintLooks = 0
 
@@ -6282,8 +6286,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         fun otherwise() = mine != paintLooks || layer != activeLayer || drawingNo != lineEditEpoch || graphics != graphicsEpoch ||
             contentLost || viewPaused || surfaceGone || closing
         val dropped = cc.joycreator.joybrush.androidkit.select.SelectionHost.DROPPED
-        fun look(keys: List<Long>, content: Long) {
+        // [again]: a wash that dried meanwhile is not the person's doing, so the look begins once more, one time.
+        fun look(keys: List<Long>, content: Long, dried: Long, again: Boolean) {
             fun gone() = otherwise() || strokeInProgress || content != boardContentRevision
+            fun onlyDried() = !otherwise() && !strokeInProgress && boardContentRevision - content == washesDried - dried
             val paint = cc.joycreator.joybrush.androidkit.select.PaintLook(keys, ::gone, { onGl(allowLost = true, it) },
                 { engine.readPaintTile(layer, it) })
             cc.joycreator.joybrush.androidkit.select.PaintLook.looking.execute {
@@ -6300,7 +6306,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     android.util.Log.w("JoyBrushSelect", "paint by colour: ${e.message}"); null
                 }
                 android.util.Log.i("JoyBrushSelect", "paint by colour took ${android.os.SystemClock.uptimeMillis() - from} ms: ${paint.cost()}")
-                post { if (gone()) done(null, dropped) else done(loop, why) }
+                if (!again && gone() && onlyDried()) onGl(allowLost = true) {
+                    if (gone() && onlyDried()) look(engine.tileKeys(layer), boardContentRevision, washesDried, again = true)
+                    else post { done(null, dropped) }
+                } else post { if (gone()) done(null, dropped) else done(loop, why) }
             }
         }
         onGl(allowLost = true) {
@@ -6309,7 +6318,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             onGl(allowLost = true) {
                 if (otherwise()) { post { done(null, dropped) }; return@onGl }
                 val keys = engine.tileKeys(layer)
-                if (keys.isEmpty()) post { done(null, null) } else look(keys, boardContentRevision)
+                if (keys.isEmpty()) post { done(null, null) } else look(keys, boardContentRevision, washesDried, again = false)
             }
         }
     }

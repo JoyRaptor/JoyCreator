@@ -142,9 +142,9 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         return longest.get();
     }
 
-    @Test
-    public void theCanvasIsFreeWhileItLooks() throws Exception {
-        out = Emu.dir("jb-colour-look");
+    /** The picture opened in JoyBrush, with "A tap selects by colour" on and Select in the hand. */
+    private android.content.Intent begin(String dir) throws Exception {
+        out = Emu.dir(dir);
         Bitmap b = picture();
         android.content.Intent go = SizedDrawing.INSTANCE.fromPicture(app, b, "Colour look", "Photo");
         b.recycle();
@@ -154,11 +154,50 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         step("a tap selects by colour", () -> {
             press("Select — ");
             press("Select — ");
-            press("A tap selects by colour");
+            if (seen("A tap selects by colour: on") == null) press("A tap selects by colour");
             back();
             Emu.sleep(1500);
+            check((Boolean) call(tool(), "getTapPicksColour"), "a tap selects by colour");
             shot("1-ready");
         });
+        return go;
+    }
+
+    /** Water that dries tells the history once by itself; that must not cost the person their tap. */
+    @Test
+    public void aTapIsAnsweredWhileAWashDries() throws Exception {
+        begin("jb-colour-look-wet");
+        step("a wash, and a tap at once, six times", () -> {
+            brush();
+            press("Brush — ");
+            press("Watercolour brushes");
+            press("Round.");
+            if (seen("Hold for its settings.") != null) back();
+            Emu.sleep(1500);
+            shot("2-round");
+            int landed = 0;
+            for (int i = 0; i < 6; i++) {
+                brush();
+                drag(.3, .44 + .01 * i, .7, .44 + .01 * i);
+                if (i == 0) shot("3-wash");
+                press("Select — ");
+                tap(SKY);
+                until(3_000, this::looking);
+                answered();
+                if (selected() != null) landed++;
+                log.append("tap ").append(i + 1).append(": ").append(java.util.Arrays.toString(selected())).append('\n');
+                if (i == 0) shot("4-answered");
+                nothingSelected();
+            }
+            check(landed == 6, "every tap is answered while the washes dry: " + landed + " of 6");
+        });
+        end();
+    }
+
+    @Test
+    public void theCanvasIsFreeWhileItLooks() throws Exception {
+        android.content.Intent go = begin("jb-colour-look");
+
         step("the sky", () -> {
             GLSurfaceView canvas = (GLSurfaceView) get(jb, "canvas");
             long end = SystemClock.uptimeMillis() + 3000;

@@ -78,6 +78,7 @@ abstract class ExportWalk {
         try {
             com.fadcam.ui.faditor.export.ExportSheetParts.stop(app);
         } catch (RuntimeException ignored) { }
+        if (count(ERROR) > 0) failureWords();   // its window is up: left open, Joybot's figure in it never rests and sc.close() waits for ever
         for (int i = 0; i < 3; i++) {   // the failure dialog is not cancellable
             android.view.accessibility.AccessibilityNodeInfo close = ExportSnapshotFailTest.node("Close");
             if (close == null) break;

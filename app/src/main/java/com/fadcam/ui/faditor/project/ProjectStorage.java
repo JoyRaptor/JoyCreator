@@ -342,16 +342,19 @@ public class ProjectStorage {
     private final java.util.concurrent.ConcurrentHashMap<String, Said> saidOnDisk =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Projects whose last write failed: the next save writes, whatever the file says. */
+    private final java.util.Set<String> writeFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /**
      * True when the file says all of this already. Not when it is gone, cannot be read, or is not the one this storage last
-     * read or wrote, and not in any doubt: a save too many costs a date, one too few costs work. Call under the write lock.
+     * read or wrote (its time and length), not after a write that failed, and not in any doubt: a save too many costs a date, one too few costs work. Call under the write lock.
      *
      * @param mine what {@code json} says, as it would be remembered once written
      */
     private boolean onDiskAlready(@NonNull String projectId, @NonNull File file, @NonNull JsonObject tree, @NonNull Said mine) {
         try {
             long[] seen = seenOnDisk.get(projectId);
-            if (seen == null || !file.isFile() || DiskStamp.differs(seen, file)) return false;
+            if (seen == null || writeFailed.contains(projectId) || !file.isFile() || !file.canRead() || DiskStamp.differs(seen, file)) return false;
             Said there = saidOnDisk.get(projectId);
             if (there == null || !java.util.Arrays.equals(there.stamp, seen)) {
                 there = new Said(seen, readWhole(file));
@@ -429,6 +432,8 @@ public class ProjectStorage {
                 com.fadcam.joyfolder.studio.StudioMirror.onProjectSaved(context, projectId);
             }
             boolean ok = same || writeProjectJsonLocked(projectId, projectDir, json);
+            if (ok) writeFailed.remove(projectId);
+            else writeFailed.add(projectId);
             if (ok && (newest == null || newest < seq)) newestWritten.put(projectId, seq);
             if (ok && !same) {
                 long[] stamp = DiskStamp.of(file);

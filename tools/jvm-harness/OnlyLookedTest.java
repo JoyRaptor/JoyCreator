@@ -117,6 +117,12 @@ public class OnlyLookedTest {
         open = s.load(p.getId());
         Files.write(file(p).toPath(), "{\"id\":".getBytes(StandardCharsets.UTF_8));
         check(s.save(open) && text(file(p)).contains("\"timeline\""), "the file cannot be read: written");
+        p = saved("cut short", false);
+        s = WorkLossStorageTest.storage();
+        open = s.load(p.getId());
+        String whole = text(file(p));
+        Files.write(file(p).toPath(), whole.substring(0, whole.length() / 2).getBytes(StandardCharsets.UTF_8));
+        check(s.save(open) && text(file(p)).endsWith("}") && text(file(p)).contains("\"timeline\""), "the file was cut short since: written");
         p = saved("somebody else", false);
         s = WorkLossStorageTest.storage();
         open = s.load(p.getId());
@@ -126,6 +132,23 @@ public class OnlyLookedTest {
         other.save(theirs);
         s.save(open);
         check(!text(file(p)).contains("theirs, longer name"), "somebody else wrote it since: the one on the screen is written, as before");
+
+        // A save that failed (a full phone): the next one writes, even when it says what the file says.
+        p = saved("after a failed one", false);
+        s = WorkLossStorageTest.storage();
+        open = s.load(p.getId());
+        String name = open.getName();
+        File inTheWay = new File(file(p).getPath() + ".tmp", "x");
+        check(inTheWay.mkdirs(), "nothing can be written there now");
+        open.setName("not written");
+        check(!s.save(open), "a change that cannot be written is told");
+        check(inTheWay.delete() && inTheWay.getParentFile().delete(), "room again");
+        open.setName(name);
+        was = text(file(p));
+        check(s.save(open) && !text(file(p)).equals(was), "the first save after a failed one is written");
+        was = text(file(p));
+        Thread.sleep(5);
+        check(s.save(open) && text(file(p)).equals(was), "and the one after that, with nothing new, is not");
 
         // 4. Two phones: this one only looked, the other one worked on it.
         p = saved("two phones", true);

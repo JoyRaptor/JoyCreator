@@ -1486,7 +1486,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                         com.fadcam.ui.library.LibraryArrivals.recorded(OldScreenWork.this, link, getString(R.string.library_recording_saved));
                     });
                 } else {
-                    film.closed(false, null);
+                    film.nothing();
                 }
 
                 // Clear SAF URI

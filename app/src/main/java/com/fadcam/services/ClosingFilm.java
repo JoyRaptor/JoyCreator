@@ -40,6 +40,12 @@ public final class ClosingFilm {
         else end(false);
     }
 
+    /** No film is left. When the storage took nothing more after Stop nobody else has said so; before it, the recorder has. */
+    public void nothing() {
+        boolean full = FragmentFileWriter.failures() != failures;
+        if (end(false) && full) RecorderSays.warn(app, R.string.record_stopped_nothing_kept);
+    }
+
     private void look(long upTo, @Nullable Runnable saved) {
         if (!FileLine.written(upTo)) {
             synchronized (this) {

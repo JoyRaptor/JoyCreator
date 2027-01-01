@@ -3,8 +3,8 @@ param([string]$Out)
 # STALL-MIN: 10
 # Row STU-savecost: how long one edit holds the screen for its Undo copy and for the save, in a 54-minute film with words and in a
 # short one, and which part costs it. The films are made in memory. The times are of the save code in the app that is there.
-# The app on the phone stays as it is: only the test part is installed, and taken off again at the end. It is built on the code of the
-# app that is there (claude/portal-folders a1f1ce0795). Nothing is written into the Joy Creator folder: no project is saved or opened.
+# The app on the phone stays as it is: only the test part is installed, and taken off again at the end. It fits any app
+# there with our key and the classes it needs; which build that is does not matter, and is printed. Nothing is written into the Joy Creator folder: no project is saved or opened.
 # Starting a test stops the app on the phone for a moment. So this does not run while an export, a recording or Portal is at work there.
 #
 # Before queueing, from a worktree with the branch checked out (only the test part of the build is used):
@@ -35,7 +35,8 @@ if ($app -notmatch "package:") { Add-Result "FAIL setup: $pkg is not on the phon
 $work = @((Invoke-Sh "dumpsys activity services $pkg" | Out-String) -split "\* ServiceRecord" | Where-Object { $_ -match "isForeground=true" } | ForEach-Object { if ($_ -match "$([regex]::Escape($pkg))/(\S+?)[\s}]") { $Matches[1] } else { "a service" } })
 if ($work.Count) { Add-Result "FAIL setup: at work on the phone: $($work -join ', '); nothing touched"; exit 0 }
 $was = (Invoke-Sh "dumpsys package $pkg | grep -m1 lastUpdateTime" | Out-String).Trim()
-Add-Result "the app there: $was"
+Add-Result "the app there: $((Invoke-Sh "dumpsys package $pkg | grep -m1 versionName" | Out-String).Trim()), $was"
+function Get-Key([string]$p) { if ((Invoke-Sh "dumpsys package $p | grep -m1 signatures=" | Out-String) -match 'signatures:?\s*=?\[([^\]]+)\]') { $Matches[1] } else { "not readable" } }
 
 & $ph adb install -r -t $tapk *> (Join-Path $Out "install-test.txt")
 $want = (Get-FileHash -LiteralPath $tapk -Algorithm SHA256).Hash.ToLower()
@@ -44,11 +45,15 @@ $path = if ($said -match 'package:(\S+base\.apk)') { $Matches[1] } else { "" }
 $have = if ($path) { ((Invoke-Sh "sha256sum $path" | Out-String).Trim() -split '\s+')[0].ToLower() } else { "" }
 if ($have -ne $want) { Add-Result "FAIL setup: the test part on the phone is not the queued one; not run"; exit 0 }
 try {
+    # Two keys that differ: Android itself refuses the run, and nothing of the app is started.
+    Add-Result "keys: the app $(Get-Key $pkg), the test part $(Get-Key "$pkg.test")"
     $o = & $ph adb shell "am instrument -w -r -e class com.fadcam.ui.faditor.project.SaveCostPhoneTest $pkg.test/androidx.test.runner.AndroidJUnitRunner"
     $o | Set-Content (Join-Path $Out "instrument.txt") -Encoding utf8
     $lines = @($o | Where-Object { $_ -match "INSTRUMENTATION_STATUS: savecost=" } | ForEach-Object { $_ -replace "^.*?savecost=", "" })
     foreach ($l in $lines) { Add-Result ("  " + $l) }
-    if (($o -join "`n") -match "OK \(1 test\)" -and $lines -contains "done") { Add-Result "PASS the times were taken" }
+    $lack = @($o | Where-Object { $_ -match "NoClassDefFoundError|ClassNotFoundException|NoSuchMethod|NoSuchField" } | Select-Object -First 1)
+    if ($lack.Count) { Add-Result "FAIL setup: the app there lacks what the test needs: $($lack[0])" }
+    elseif (($o -join "`n") -match "OK \(1 test\)" -and $lines -contains "done") { Add-Result "PASS the times were taken" }
     else { Add-Result "FAIL see instrument.txt" }
 } finally {
     # Only the test part; the app and its data are never touched.

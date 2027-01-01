@@ -7,6 +7,7 @@ import static com.fadcam.fadrec.ui.HoverRig.ui;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.graphics.Rect;
@@ -36,7 +37,7 @@ import org.junit.runner.RunWith;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkHeldPressTest extends StateWalkMoreHands {
-    private static final int NOTICE = 2, PRESSES = 6;
+    private static final int NOTICE = 2, PRESSES = 6, ALL = 20;
     /** Shorter than the long press that opens Android's own settings of a notification. */
     private static final long HELD = 400;
 
@@ -76,13 +77,68 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
                 home();
             }
             if (inShade(word(R.string.button_stop)) == null) shade();
-            if (tried[0] >= PRESSES && tried[1] == 0) break;        // this one is never sent anew while it films
+            if (tried[0] >= ALL && tried[1] == 0) break;        // this one is never sent anew while it films
         }
         String says = "left alone: " + took[0] + " of " + tried[0] + " took; sent anew under the finger: " + took[1] + " of " + tried[1];
         Log.i(TAG, says);
         rig.shot(shot("after"));
         assertTrue("too few presses: " + says, tried[0] >= PRESSES);
         assertEquals(says, tried[0] + tried[1], took[0] + took[1]);
+    }
+
+    /** While it films nothing is sent, and the head counts the film's time; in a pause no clock runs and the words hold the time. */
+    @Test public void theHeadCountsAlone() {
+        shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
+        prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+        walkIn();
+        mode(R.string.capture_ui_mode_screen_hint);
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> prefs.isScreenRecordingInProgress() && clock() >= 5);
+        home();
+        sleep(2000);
+        long was = sent(), end = SystemClock.elapsedRealtime() + 20_000;
+        int times = 0;
+        while (SystemClock.elapsedRealtime() < end) {
+            long now = sent();
+            if (now != was) times++;
+            was = now;
+            SystemClock.sleep(50);
+        }
+        Log.i(TAG, "sent " + times + " times in 20 s of filming");
+        assertEquals("sent while nothing changed", 0, times);
+        headIsTheFilmsTime("filming");
+
+        tell(Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING);
+        assertTrue("it does not pause", is(ScreenRecordingState.PAUSED, 8000));
+        sleep(1500);
+        Notification n = notice();
+        String words = String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TEXT));
+        Log.i(TAG, "paused: " + words);
+        assertTrue("a clock runs in the pause", !n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !n.extras.getBoolean(Notification.EXTRA_SHOW_WHEN));
+        if (com.fadcam.media.OldRecorder.screen()) assertTrue("the time is not in the words: " + words, words.matches(".*\\d:\\d\\d.*"));
+        sleep(8000);
+        tell(Constants.INTENT_ACTION_RESUME_SCREEN_RECORDING);
+        assertTrue("it does not go on", is(ScreenRecordingState.IN_PROGRESS, 8000));
+        sleep(1500);
+        headIsTheFilmsTime("after the pause");
+    }
+
+    private void headIsTheFilmsTime(String when) {
+        Notification n = notice();
+        assertTrue(when + ": no clock in the head", n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.extras.getBoolean(Notification.EXTRA_SHOW_WHEN));
+        double head = (System.currentTimeMillis() - n.when) / 1000.0;
+        double film = (SystemClock.elapsedRealtime() - prefs.sharedPreferences.getLong("screen_recording_start_time", 0)) / 1000.0;
+        Log.i(TAG, when + ": the head says " + head + " s, the film is " + film + " s");
+        assertEquals(when + ": the head is not the film's time", film, head, 1.0);
+    }
+
+    private Notification notice() {
+        for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) if (n.getId() == NOTICE) return n.getNotification();
+        throw new AssertionError("no notification of the take");
+    }
+
+    private void tell(String what) {
+        rig.app.startService(new Intent(rig.app, ScreenRecordingService.class).setAction(what));
     }
 
     /** @return 1 when the notification was sent anew between finger down and finger up, else 0 */

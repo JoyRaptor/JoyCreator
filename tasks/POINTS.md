@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 525 points**
+**Total open: 526 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 148 |
+| Studio | 149 |
 | JoyBrush | 89 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
-| Joybot | 29 |
+| Joybot | 30 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 109 |
+| FadCam freedom | 108 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **525** |
+| **Total** | **526** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (148)
+## Studio (149)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -151,7 +151,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
 | STU-undotitle | GROUP B. Undo with the keyboard up: the title is nowhere on the PREVIEW for 0.4 to 3 s on emulators and comes back by itself; the exported film has it every time (53116805516, 53116173043). Cause: handOverOverlays hides its own view before the GL preview has drawn it. Mend written: a plain title or picture keeps its own view until then; what has a key, mask, blend or effect is hidden at once, also in a project just opened (there STU-openlook may show it raw, by reading). Note 9: title typed in, Undo, Redo, how long until the words are right | 1 | Surface, 1-1 | Surface |
 | STU-cleanholes | GROUP A, by reading: Clean closes the holes in a film's sound and puts all missing time as silence at the END, so a cleaned long screen film may run ahead of its picture, up to 19 s (the film of VOX-1f). Silence goes where the hole is; also whoever else reads a film's sound as one stream (words, waveform, silences, tape, Joybot), and cleaned files from before. Red first | 2 | Surface, 1-1 | Surface |
-| STU-holesread | GROUP B, by reading: also wrong where a film's sound has holes: the waveform, scrubbing with lips and word sync (PcmSidecar), HeardReader, Studio Voice, one of Joybot's ways of listening; unsure: reversed copies, quick edit, the words of films stamped in bunches. All from the one shared place of STU-exportholes, waveform and scrubbing first, after STU-cleanholes | 2 | Surface, 1-1 | Surface |
+| STU-holesread | GROUP B, by reading: also wrong where a film's sound has holes: the waveform, scrubbing with lips and word sync (PcmSidecar), HeardReader, Studio Voice, one of Joybot's ways of listening; unsure: reversed copies, quick edit, the words of films stamped in bunches. All from the one shared place of STU-exportholes, waveform and scrubbing first, after STU-cleanholes. REVERSED pieces are wrong, measured with FFmpeg on a PC: 20 s with 171 ms holes come out 18.3 s long, sound up to 1.7 s early at the end: right behind STU-cleanholes. Quick edit's filters keep the holes. Studio Voice copies and cleaned stretches kept as .wav are not put right either | 3 | Surface, 1-1 | Surface |
 | STU-exportholes | GROUP A, TOP. SHOWN 1-1 on the PC through the export's own sound code (not yet with real files): a plain EXPORT closes every hole in a film's sound and puts the missing time as silence at the clip's END, so the voice runs early by all holes before it (171 ms lost every 2 s: 5.1 s early after a minute); the length looks right. Every cut starts right again. Cause: AudioGraphInput takes only the first piece's time. Mend: silence where the hole is, before AudioGraphInput, one place for export, Clean, words, waveform, silences; ordinary uneven stamps are no holes | 3 | Surface, 1-1 | Surface |
 | STU-bunchcut | Films whose sound is stamped in bunches (our old recorders) are up to one bunch off at a CUT, 129 to 156 ms in the tests, with or without holes. Behind STU-exportholes | 1 | Surface, 1-1 | Surface |
 | STU-missingback | A lost file put back outside the app keeps its MISSING card until the catalog is opened, a relink or an export: onResume does not ask again (by reading) | 1 | Surface, 1-1 | Surface |
@@ -282,10 +282,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (29)
+## Joybot (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BOT-spintap | Seen once (53118335564): right after his chat opens, his spin for a first drawing can stand on a tile of the menu and take the first tap. While he shows off over buttons a tap goes through to what is under him; he goes on moving | 1 | Surface, 1-1 | Surface |
 | BOT-bgcpu | **Note 9, 12-30: 0.86 s of processor per 60 s in the background, twice, right after Portal was open (was 3.0).** MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
 | BOT-popcost | Joybot in a pop-up makes Android draw the whole card again on every refresh (he may draw outside his box): on the emulator a TitleScreen look in JoyBrush takes 20 to 24 s with him moving, 1.1 s with him hidden, 12.6 s with the card kept as one ready picture. Build that last one (he moves exactly as now); a phone has to say how much it costs there (steps: tasks/screens/joybot-popcost-phone-steps.md). A larger clipping box round him and blur-behind once wait for phone numbers NOTE 9, as it is: a look is placed in about 3 s (the 20 s was the emulator), but the open, untouched pop-up draws 61 times a second at about 64 % of a core: judge the mend by that figure. | 2 | Surface, measured 12-30 (runs 52890386535, 52893377861, 52896109420, 52896189309) | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
@@ -330,7 +331,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (109)
+## FadCam freedom (108)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -381,7 +382,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
 | CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
 | CAP-widgetmid | Half sure, from code and one log: the hover widget switched on in the MIDDLE of a screen take does not know of it and offers no Pause or Stop until the next change (AnnotationService 135, 3635-3676). See it by a check first; the hover contract before and after, with a line for it | 1 | Surface, 12-31 | Surface |
-| CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
+| CAP-sounddies | PART B LANDED 1-1 (bffa636ef0): when the sound's encoder breaks in a screen take, both recorders and the webcam's film, the pictures go on to the end and it is told once (before, the app could close). Left: part A, sound begun again in the same take with its times right (tasks/specs/CAP_SOUNDDIES_RESTART.md); the old camera recorder stays silent about it; why the screen's encoder breaks by itself with the webcam beside it on the slow emulator | 1 | Surface, 12-31 | Surface |
 | CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on. NOTE 1-1: CAP-stillafter changes OUR recorder only; the old one keeps today's road, so no words or limit there yet | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | MENDED and landed 1-1: each part read by its own clock, and a clip is shortened only when two readers agree and a copy of the project could be kept; told on the screen, one Undo, also after reopening (53062025833, 53062012893). Left, a phone: a real long recording in a project, opened twice, keeps its length; the FFprobe part, which does not run on the emulator | 1 | Surface, 12-31 | Surface |
 | CAP-lengthback | BUILT and landed 1-1: asked once at opening, Put it back / Leave it, one Undo, bookmarks and regions move along (full run 53094241059). A piece of a split clip whose end was deleted is not offered. Left, a phone: an hour's film in a project opened for the first time after the update, is the screen still for longer than usual | 1 | 12-31, with CAP-lengthlie | Surface |
@@ -1614,3 +1615,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-endadd landed, 2 to 1, STU-botsound closed into it -1; STU-undotitle 2 to 1. Total 526
 - 2027-01-01 JB-newerfile landed, 2 to 1; new CAP-filmfield +1. Total 526
 - 2027-01-01 STU-pipstays landed, 2 to 1. Total 525
+- 2027-01-01 CAP-sounddies part B landed, 2 to 1; STU-holesread 2 to 3; new BOT-spintap +1. Total 526

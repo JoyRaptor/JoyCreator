@@ -184,3 +184,8 @@ test('the search key is the page\'s own: it is kept with the pad and holds no st
   assert.strictEqual(key.length, 1); assert.deepStrictEqual(key[0].steps, []);
   assert.strictEqual(B.fromPad(JSON.parse(JSON.stringify(pad))).parts.filter(p => p.does === 'search').length, 1);
 });
+
+test('the words of a search stay within 400 bytes, and no letter is cut in two', () => {
+  assert.strictEqual(B.short('  Garfield '), 'Garfield');
+  const s = B.short('\u{1F431}'.repeat(150)); assert.strictEqual(new TextEncoder().encode(s).length, 400); assert.ok(!s.includes('\uFFFD'));
+});

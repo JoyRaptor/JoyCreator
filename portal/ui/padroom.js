@@ -164,7 +164,7 @@
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
       C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: its ? '' : signOf(d, p, o), hot,
       on: p.alt ? .5 : o.on || p.mode && (st.mode || its && 'q') === p.mode || p.opens && st.busy === p.opens || p.role > 0 && st.busy || p.does === 'snap' && window.PadHandle && window.PadHandle.snap() ? .8 : p.lit ? .55 : 0,
-      sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p) || p.does === 'search' && !finds(),
+      sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p),
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
     }, now, 0, 0, w, h));
     if (!mini) el.named = !!name;
@@ -297,35 +297,33 @@
   const vOf = p => p.v == null ? .5 : p.v, rate = p => p.rep > 1 ? p.rep : 8;
   const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => (!d.tabs || p.tab == null || p.tab === tabNow(d)) && (p.during == null || (p.during === 'busy') === (S.mode === 'use' && !!stateOf(d).busy)) && p.only !== (broad(d) ? 'tall' : 'wide') && (!p.brush || p.brush === 'key' || broad(d) || (p.brush === 'new') === brushed());
   // ---------- searching YouTube. He types on the phone; only the finished words go over, so it does not matter what is in front there.
-  // `can` of files_home says whether that computer knows how; each is asked once while it stays.
-  const cans = {}, drafts = {}, tubes = d => !!d && ((d.sites || []).includes('YouTube') || book(d) === 'youtube'), finds = () => (cans[on.id] || on.can || []).includes('web_search');
+  // The computer answers by an event, a few seconds later; one that is too old says so itself.
+  const drafts = {}, tubes = d => !!d && ((d.sites || []).includes('YouTube') || book(d) === 'youtube');
   let seek = null;
-  function askCan() {
-    const id = on.id, d = cur();
-    if (!id || api.hub || !tubes(d)) return;
-    if (cans[id]) { offer(d); return; }
-    if (cans[id] === null) return;
-    cans[id] = null;
-    portal.cmd('files_home', { device: id, count: 1 }).then(r => { cans[id] = r && r.can || []; if (on.id !== id) return; if (S.mode === 'use') { if (fingers) S.late = 1; else draw(); } offer(cur()); }, () => { delete cans[id]; });
-  }
   // A pad of his own is never changed for him. He is told once, and the key is put there by his own tap, to be placed where he wants it.
   function offer(d) {
-    if (!d || !d.id || d.stale || S.mode !== 'use' || !tubes(d) || !finds() || d.parts.some(p => p.does === 'search') || S.toast || S.ask) return;
+    if (!d || !d.id || d.stale || S.mode !== 'use' || api.hub || !tubes(d) || d.parts.some(p => p.does === 'search') || S.toast || S.ask) return;
     try { if (localStorage.getItem('portalSearchTold')) return; localStorage.setItem('portalSearchTold', '1'); } catch (e) { return; }
     toast('YouTube can be searched from this pad now.', 'Add the key', () => { build(d, S.lay); act.new('btn'); S.rec = null; const o = S.pad.parts[S.sel]; if (o.wide) o.wide = PP.room(S.pad, o, .16); setJob('search'); bd.note('Put it where you like it, then tap the check'); });
   }
-  function unseek() { if (!seek) return false; const e = seek; seek = null; e.querySelector('input').blur(); e.remove(); return true; }
+  portal.on('web_search', r => { if (seek && r && r.to === seek.to) seek.said(r.error || ''); });
+  function unseek() { if (!seek) return false; const e = seek; seek = null; clearTimeout(e.late); e.querySelector('input').blur(); e.remove(); return true; }
   function search(d) {
     const to = { id: on.id, name: on.name }; unseek();
-    if (!finds()) { if (!cans[to.id]) askCan(); toast(cans[to.id] ? `${to.name} needs the newest Joy Portal to search from here.` : `${to.name} has not answered yet. Try again in a moment.`); return; }
     const e = seek = document.createElement('div'), C = colorOf(d, { t: 'btn' }); e.className = 'seek'; e.style.cssText = `--c1:${C[0]};--c2:${C[C.length - 1]}`;
     e.innerHTML = `<button type="button" class="veil bare" aria-label="Close"></button><form action="#"><p role="alert" hidden></p><label>${ic('find', 22)}<input type="search" enterkeyhint="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search YouTube" aria-label="Search YouTube on ${X(to.name)}"></label><button class="go" aria-label="Search"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
     const box = e.querySelector('input'), p = e.querySelector('p'), form = e.querySelector('form'); box.value = drafts[to.id] || '';
     box.oninput = () => { drafts[to.id] = box.value; p.hidden = true; }; e.querySelector('.veil').onclick = unseek;
     form.onsubmit = async q => {
-      q.preventDefault(); const words = box.value.trim(); if (!words || e.classList.contains('busy')) return;
-      e.classList.add('busy'); p.hidden = true;
-      try { await portal.cmd('web_search', { device: to.id, site: 'youtube', words }); delete drafts[to.id]; if (seek === e) unseek(); } catch (x) { e.classList.remove('busy'); if (seek === e) { p.textContent = x.message; p.hidden = false; box.focus(); } else toast(x.message); }
+      q.preventDefault(); const words = B.short(box.value); if (!words || e.classList.contains('busy')) return;
+      e.classList.add('busy'); p.hidden = true; clearTimeout(e.late);
+      e.late = setTimeout(() => e.said(`${to.name} did not answer.`), 12000);
+      try { await portal.cmd('web_search', { to: to.id, site: 'youtube', words }); } catch (x) { e.said(x.message); }
+    };
+    // How it went: '' when it is there. What he wrote stays until then.
+    e.said = error => {
+      clearTimeout(e.late); if (!e.classList.contains('busy')) return; e.classList.remove('busy');
+      if (!error) { delete drafts[to.id]; if (seek === e) unseek(); } else if (seek === e) { p.textContent = error; p.hidden = false; box.focus(); }
     };
     // In the tap itself, or the phone's keyboard stays down.
     e.to = to.id; root.append(e); box.focus(); box.select();
@@ -480,7 +478,7 @@
   const toastHtml = () => `<div class="toast" role="status"><span style="flex:1">${X(S.toast.t)}</span>${S.toast.b ? `<button type="button" data-act="back">${X(S.toast.b)}</button>` : ''}</div>`;
   function draw(fresh) {
     if (!shown) return;
-    if (S.mode === 'use') Promise.resolve().then(askCan);
+    if (S.mode === 'use') Promise.resolve().then(() => offer(cur()));
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');

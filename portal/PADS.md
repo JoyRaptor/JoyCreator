@@ -356,8 +356,8 @@ A button with `ask` that is not `allowed`: the page should show its steps in wor
 ## Searching YouTube
 
 A key with `does: 'search'` (kept in `own`, no steps) opens a line on the phone's keyboard. Nothing goes to the computer until Enter; then the page calls
-`web_search {device, site: "youtube", words}`, so it does not matter what is in front there. What he typed stays until a search went through, and a failure is
-said above it. The key is dim on a computer whose `files_home` does not say `web_search` in `can`.
+`web_search {to, site: "youtube", words}`, so it does not matter what is in front there. What he typed stays until a search went through, and a failure is
+said above it. How it went comes as the event `web_search {to, how}` or `{to, error}`, a few seconds later; a computer that is too old fails with a sentence.
 
 - A ready pad nobody changed takes the key by itself (`renew`). A pad of his own is never changed for him: he is told once, and "Add the key" opens the editor
   with the key in a free place, which he keeps with the check or leaves out.

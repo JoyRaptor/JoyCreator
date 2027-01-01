@@ -105,11 +105,11 @@
   now_.addEventListener('click', e => { if (e.target.closest('[data-f="find"]')) finder(); });
 
   // ---------- finding a film: the words on the phone's own keyboard, the posters as they come, one tap plays it there
-  function shut() { if (!seek) return false; clearTimeout(seek.t); seek.e.remove(); seek = null; return true; }
+  function shut() { if (!seek) return false; clearTimeout(seek.t); seek.e.remove(); seek = null; H.root.host.classList.remove('hunting'); room.seeking = false; root.dispatchEvent(new Event('kn-note')); return true; }
   function finder() {
     shut();
-    const to = here(), e = el('hunt', `<label>${H.sign('find', 21)}<input type="search" enterkeyhint="search" placeholder="Find a film or a show" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find a film or a show"></label><button type="button" data-f="shut" aria-label="Close">${H.sign('close', 23)}</button><div class="found" role="list"></div>`);
-    H.root.append(e); seek = { e, to, t: 0, words: null };
+    const to = here(), e = el('hunt', `<button type="button" data-f="shut" aria-label="Back">${H.sign('back', 23)}</button><label>${H.sign('find', 21)}<input type="search" enterkeyhint="search" placeholder="Find a film or a show" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find a film or a show"></label><div class="found" role="list"></div>`);
+    H.root.append(e); H.root.host.classList.add('hunting'); room.seeking = true; root.dispatchEvent(new Event('kn-note')); seek = { e, to, t: 0, words: null };
     const box = e.querySelector('input'), ask = () => { const w = box.value.trim(); if (!seek || w === seek.words) return; seek.words = w; portal.cmd('film_find', { to, words: root.PadBook.short(w) }).catch(x => { if (seek && seek.words === w) say(x.message); }); };
     for (const k of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchend', 'keydown', 'keyup', 'beforeinput', 'input', 'paste']) e.addEventListener(k, x => x.stopPropagation());
     box.addEventListener('input', () => { clearTimeout(seek.t); seek.t = setTimeout(ask, 220); });

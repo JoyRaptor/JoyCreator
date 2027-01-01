@@ -100,7 +100,7 @@ h1{flex:1;margin:0;font:900 27px/1 Archivo;font-stretch:125%;letter-spacing:-.02
 /* the place for one more device */
 .cross{width:26px;height:26px;fill:none;stroke:#cfcbe4;stroke-width:1.1;stroke-linecap:round}.addb{padding:0 7px}.addb:hover .cross,.ghost:hover .cross{stroke:#fff}
 .hole{display:grid;place-items:center;border:1.5px dotted #cfcbe466;border-radius:9px}.hole .cross{width:46%;height:46%;stroke-width:.9}.ghost .nm{color:var(--dim);font-size:14px;margin-top:9px}.many .hole{align-self:end}.many .ghost .nm{margin-top:0;font-size:13px}.ghost:hover .hole{border-color:#fff}.stand.open .ghost{opacity:.3}
-.lk.fg{display:block;margin:-6px 0 8px}.ends{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.lks{display:flex;flex-wrap:wrap;gap:0 20px;margin:-6px 0 8px}
+.lk.fg{display:block;margin:-6px 0 8px}.ends{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.lks{display:flex;flex-wrap:wrap;gap:0 20px;margin:-6px 0 8px}.grp .who.who.who{margin:0}.who button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-size:14.5px;font-weight:600;text-align:left}.who .ic{color:#8d88a6;transition:rotate .16s}.who [aria-expanded=true] .ic{rotate:180deg}.who button:hover .ic{color:#fff}
 .panel.lanes{margin-top:calc(var(--n)*6px);padding-left:calc(14px + var(--n)*12px)}
 .dev.sel .pic>i{box-shadow:inset 0 0 0 2.500px var(--c),0 0 18px color-mix(in srgb,var(--c) 70%,#0000)}
 .lim{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14.5px}.lim span{flex:1}.lim select{height:36px;padding:0 10px;border:0;border-radius:10px;background:#ffffff14;color:#f2f0fb;font:inherit;font-weight:600;color-scheme:dark}

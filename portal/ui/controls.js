@@ -107,7 +107,7 @@
   let nameW = 0, nameAs = '';
   const at_ = () => f < .5 ? { ix: box[0] + 20, iy: box[1] + 25, iR: 21.5, x: box[0] + 48, y: box[1] + (run === 'auto' ? 30 : 26), s: run === 'auto' ? 18 : 19 } : { ix: 36, iy: 35, iR: 24, x: 68, y: run === 'auto' ? 40 : 35, s: run === 'auto' ? 24 : 27 };
   function title(d, n, room_, a) {
-    name.style.display = a > .01 && d ? '' : 'none';
+    name.style.display = a > .01 && d && !room.seeking ? '' : 'none';
     if (!d || a <= .01) return;
     const h = name.firstChild, as_ = d.name + '|' + S.title;
     if (nameAs !== as_) { nameAs = as_; h.className = 'ti ' + S.title; h.textContent = d.name; }
@@ -136,7 +136,8 @@
       c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = g; c.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); c.restore();
     }
     button = null;
-    if (run && r > .02 && !page) running(c, d, E); else title(null);
+    if (run && r > .02 && !page) { c.save(); if (room.seeking) c.translate(0, -9999); running(c, d, E); c.restore(); }   // while a film is sought, its page has the whole screen
+    else title(null);
     if (ed && full) sign = null;
     if (!page && !ed) {
       const Y = H - 24;

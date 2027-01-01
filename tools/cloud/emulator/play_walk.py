@@ -535,10 +535,20 @@ def icons():
     if not j.check(launcher_ways() == ["com.fadcam.MainActivity.NotesIcon"], "the older version stands under Notes: %s" % launcher_ways()):
         return
     go("com.fadcam.MainActivity", "--ez open_shortcuts_widgets true")
-    # a tap while the page still builds itself is lost, and the rest would be done to the button that was chosen before
+    # the lobby lies under the page and has a JOYBRUSH of its own, which comes first in the tree: the page's is the last one
+    w, h, _ = j.pixels()
     chosen = False
-    for _ in range(4):
-        chosen = chosen or (reach("JoyBrush", None, .4, .25) and "Name: JoyBrush" in words())
+    for _ in range(5):
+        mine = [n for n in j.ui() if "JoyBrush" in (n.text, n.desc) and n.b[3] - n.b[1] > 24]
+        if mine:
+            j.tap_xy(mine[-1].cx, mine[-1].cy)
+            time.sleep(3)
+            chosen = "Name: JoyBrush" in words()
+        if chosen:
+            break
+        j.swipe(w // 2, int(h * .4), w // 2, int(h * .25), 500)
+        time.sleep(1.5)
+    step("old_joybrush_chosen")
     if not j.check(chosen, "the JoyBrush button is chosen on the page"):
         return
     j.check(reach("Picture", "home_page_picture", .85, .6), "its picture is opened")

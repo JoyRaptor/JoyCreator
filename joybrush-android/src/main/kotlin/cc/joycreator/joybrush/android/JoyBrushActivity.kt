@@ -6193,7 +6193,7 @@ open class JoyBrushActivity : Activity() {
                             return@requestLineCopy
                         }
                         val points = selected.flatMap { it.record.samples }
-                        LineSelectionClipboard.fromPage = points.any { it.x >= 0f && it.y >= 0f && it.x < canvas.pageWidth && it.y < canvas.pageHeight }
+                        LineSelectionClipboard.fromPage = points.any { cc.joycreator.joybrush.android.select.PastePlace.onPage(it.x, it.y, canvas.pageRect) }
                         // As copied paint: other apps get a picture of them (or, before 12-23, whatever had been copied earlier).
                         canvas.linePicture(lines.ids) { tiles ->
                             cc.joycreator.joybrush.android.select.SystemPaintClipboard.offerLines(this@JoyBrushActivity, tiles.orEmpty())

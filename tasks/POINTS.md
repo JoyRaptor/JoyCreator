@@ -23,13 +23,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wing | Points |
 |---|---|
 | Studio | 149 |
-| JoyBrush | 90 |
+| JoyBrush | 89 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 108 |
+| FadCam freedom | 109 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
@@ -171,7 +171,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | GROUP A. SHOWN on plain 1-1 (53102544258): a GIF on the film's OWN track stops Play at 0 and EXPORT FAILS every time, with no word that the GIF is why; nothing is lost. Mend under way: the GIF becomes a small silent film in the project (the original kept), saved projects turned at opening, no export ever fails for a GIF; then lifting to a layer gives a moving sprite | 3 | Surface, 12-31 | Surface |
 
-## JoyBrush (90)
+## JoyBrush (89)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -209,7 +209,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BRA-b | Owner picks how to get back to the brush he had before (now: brush button, Mine, tap = 3 touches): [picture](joybrush/design/brush_before_20261223.jpg) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | DAY-12 | MENDED and landed 1-1 (b7a6ceceba) with JB-croppaste and JB-cropbackdrop: on a page cropped at its left or top Joybot, pasted lines and the photo under Select go by where the page is now (red before, full run green; unit tests only). Left: a picture of a cropped page in the JoyBrush walks, then a phone | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
-| JB-newerfile | GROUP A. An older Joy Creator refuses a drawing saved by a newer one but then opens its backup, and the next save goes over the newer one; the folder copy can do it too. The newer file is left alone or set aside, in plain words. Lands before JB-maskselect, which waits until his phones have this | 2 | Surface, 1-1 | Surface |
+| JB-newerfile | MENDED and landed 1-1 (368ca02721): a drawing saved by a newer Joy Creator says so and stays as it is, no older copy is opened in its place, and the folder copy sets the newer one aside or takes it, never loses either (emulator 18 of 18). Left: this app on ALL the owner's devices; only then may JB-maskselect land, the first to raise the number | 1 | Surface, 1-1 | Surface |
 | JB-undohidden | Hide a layer, delete it, Undo: it comes back SHOWN and so goes into an export (seen 1-1); Undo of Flatten with hidden layers discarded and Redo of Duplicate the same, by reading. Nothing else of the layer is forgotten. Mend written, behind DAY-13 | 1 | Surface, 1-1 | Surface |
 | JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
@@ -330,7 +330,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (108)
+## FadCam freedom (109)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -393,6 +393,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-poweroff | A phone switched off or crashing in mid-take may lose the last 5 to 30 s, as the film is never pressed onto the storage (fsync), by reading. Measure its cost on the Note 9 first | 1 | Surface, 1-1 | Surface |
 | CAP-screentail | The same in the old screen recorder's own film (ScreenRecordingPipeline 1016 to 1100). After CAP-oldsound | 1 | Surface, 1-1 | Surface |
 | CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound | 2 | Surface, 1-1 | Surface |
+| CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
@@ -1611,3 +1612,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-startdrag landed, 2 to 1; new STU-bunchcut +1, STU-missingback +1. Total 529
 - 2027-01-01 STU-pipfilter landed with openlook, 3 to 1; new STU-holesread +2. Total 529
 - 2027-01-01 STU-endadd landed, 2 to 1, STU-botsound closed into it -1; STU-undotitle 2 to 1. Total 526
+- 2027-01-01 JB-newerfile landed, 2 to 1; new CAP-filmfield +1. Total 526

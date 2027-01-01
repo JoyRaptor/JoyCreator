@@ -132,6 +132,7 @@ STUDIO_SUITES="$STUDIO_SUITES movesubject" # W1-P011: the Move tab moves a visua
 STUDIO_SUITES="$STUDIO_SUITES extractsound" # STU-1s: Extract audio keeps the clip's place, trim, speed and cut-out silences (own line)
 STUDIO_SUITES="$STUDIO_SUITES editpulse" # STU-8a: every edit asks for one redraw of the picture; many edits in a frame give one, a redraw that edits does not loop (own line)
 STUDIO_SUITES="$STUDIO_SUITES pausedseek" # STU-8c: a paused picture-in-picture follows a one-frame move of the playhead; the old 40 ms band is the control (own line)
+STUDIO_SUITES="$STUDIO_SUITES playingseek" # STU-pipwaits: a playing picture-in-picture loads once instead of being sent again and again; the old rule is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES drawerowner" # STU-8b: an open drawer belongs to what is selected, or it goes; the old rule (it stayed) is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES librarymoves" # LIB-v5: rename and move recordings and exports; the folder's index follows (own line)
 STUDIO_SUITES="$STUDIO_SUITES rainvoice" # PERF-a / AUD-RAIN: the live Voice chain does not make speech in rain worse (own line)

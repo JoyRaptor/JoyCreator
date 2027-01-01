@@ -965,6 +965,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 updateMarkerAudioOnlyClock();
                 playheadReadNs = System.nanoTime();
                 updatePlayheadPosition();
+                blendSoundTick();
                 maybeLoopMarkerRegion(markersWerePlaying);
                 syncAudioPlayerWithPlayhead();
                 applyAudioKeyframeGains();
@@ -4097,6 +4098,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         liveLanes = null;
         releaseTransitionRetriever();
         releaseGlTransitionNextPlayer();
+        if (blendHead != null) blendHead.release();
         // M-COMP-2: free the overlay-video decoder.
         if (overlayVideoLayer != null) overlayVideoLayer.releasePlayer();
         // The image-clip base bitmap goes back through the GL trash queue, not a direct recycle.
@@ -7005,7 +7007,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (relinkCatalogSheet != null) relinkCatalogSheet.setEntries(buildMediaCatalog());
             int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
             if (at >= 0) {   // the player still held the stand-ins of the lost pieces; the playhead and what is selected stay
+                boolean none = selectedClipIndex < 0;
                 commitClipSpeedToGaplessEngine(tl.getClip(at));
+                if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
                 if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
             }
             syncTimelineOverlays();
@@ -14954,7 +14958,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Apply volume keyframe envelope to the video clip's audio in live preview.
         {
             Clip clip = clipUnderPlayhead();
-            if (clip != null && clip.hasVolumeKeyframes()) {
+            float crossing = blendCrossing(clip, timelineLocalMs);   // 1 outside a transition
+            if (clip != null && !clip.hasVolumeKeyframes() && crossing < 1f) {
+                if (playerManager != null) playerManager.setVolume(crossing
+                        * com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(project.getTimeline(), clip));
+            } else if (clip != null && clip.hasVolumeKeyframes()) {
                 // MUTE OUTRANKS THE ENVELOPE. This runs every tick, so without the mute check
                 // it re-asserted the envelope's gain a few times a second and walked straight
                 // over a muted clip - JoyRaptor: "adjusting opacity keyframes undoes volume on
@@ -14963,7 +14971,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Every other writer of this player's volume already gates on isAudioMuted();
                 // this was the one that did not.
                 float gain = clip.isAudioMuted() ? 0f
-                        : Math.max(0f, Math.min(2f, clip.gainAtClipMs(timelineLocalMs)));
+                        : crossing * Math.max(0f, Math.min(2f, clip.gainAtClipMs(timelineLocalMs)));
                 if (playerManager != null) playerManager.setVolume(gain);
             }
         }
@@ -16659,6 +16667,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             glTransitionLiveRetargeted = false;
         }
         releaseGlTransitionNextPlayer();
+        if (blendHead != null) blendHead.stop();   // a pause inside the blend, or its end: it never goes on by itself
         // STU-5q: at the hand-over to or from a picture the overlay HOLDS the blend's last picture while the incoming
         // clip loads, as the GL view does below; released with it.
         if (transitionPreviewOverlay != null && !blendOverlayHold) {
@@ -16872,6 +16881,59 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private static final long GL_BLEND_WARM_MS = 3000L;
     /** When the last blend opened (uptime), for the first-frame timing line. */
     private long blendOpenedAtUptimeMs;
+
+    // ── STU-transfade: the incoming clip is heard under a transition as in the film ──────────────
+
+    /** The incoming clip's sound under a transition; the film's own player plays the outgoing one's. */
+    @Nullable private com.fadcam.ui.faditor.compositor.BlendHeadSound blendHead;
+    /** The film's own player was turned down under a transition and has not had its level back. */
+    private boolean blendTurnedDown;
+
+    /** What the outgoing clip is turned down by, {@code clipMs} into it, while a transition plays; 1 otherwise. */
+    private float blendCrossing(@Nullable Clip clip, long clipMs) {
+        if (clip == null || !transitionPlaybackActive || blendHead == null || !blendHead.isHeard()) return 1f;
+        Timeline tl = project.getTimeline();
+        Transition t = getTransitionAtSeam(transitionPlaybackSeam);
+        if (t == null || transitionPlaybackSeam >= tl.getClipCount() || tl.getClip(transitionPlaybackSeam) != clip) return 1f;
+        com.fadcam.ui.faditor.model.SoundHandOver curve = com.fadcam.ui.faditor.model.BlendSound.first(clip,
+                com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(tl, t, transitionPlaybackSeam), true);
+        float down = curve == null ? 1f : blendHead.crossing(curve.at(clipMs));
+        if (down < 1f) blendTurnedDown = true;
+        return down;
+    }
+
+    /**
+     * On every tick of the playhead: the incoming clip's sound is made ready a few seconds ahead, plays while the transition
+     * does, and is let go after it. Only where clips overlap at a transition: on the older clock the incoming clip starts
+     * over once the transition is through, and its start would be heard twice.
+     */
+    private void blendSoundTick() {
+        if (project == null || playerManager == null || editorTimeline == null) return;
+        Timeline tl = project.getTimeline();
+        if (blendTurnedDown && !transitionPlaybackActive) {
+            blendTurnedDown = false;
+            Clip now = clipUnderPlayhead();
+            if (now != null && !now.hasVolumeKeyframes()) playerManager.setVolume(
+                    com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(tl, now));
+        }
+        int seam = transitionPlaybackActive ? transitionPlaybackSeam : selectedClipIndex;
+        Transition t = tl.isClipsOverlapAtTransitions() && seam >= 0 && seam + 1 < tl.getClipCount() ? getTransitionAtSeam(seam) : null;
+        long blendMs = t == null ? 0L : com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(tl, t, seam);
+        long startMs = t == null ? 0L : tl.getClipStartMs(seam + 1);
+        long inMs = editorTimeline.getPlayheadPositionMs() - startMs;
+        Clip next = t == null ? null : tl.getClip(seam + 1);
+        if (next == null || blendMs <= 0 || inMs < -GL_BLEND_WARM_MS || inMs > blendMs
+                || !com.fadcam.ui.faditor.model.BlendSound.heard(next)) {
+            if (blendHead != null) blendHead.release();
+            return;
+        }
+        if (blendHead == null) blendHead = new com.fadcam.ui.faditor.compositor.BlendHeadSound(this);
+        blendHead.ready(next, blendMs, startMs, resolvePlaybackUri(next.getSourceUri()),
+                com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
+                () -> project == null ? 1f : com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(
+                        project.getTimeline(), next, 1f));
+        blendHead.follow(inMs, transitionPlaybackActive && (imagePlaybackActive || filmWantsToPlay()));
+    }
 
     /** Muted warm-up player on the incoming clip; alive from prefetch to blend end. */
     @Nullable private androidx.media3.exoplayer.ExoPlayer glTransitionNextPlayer;

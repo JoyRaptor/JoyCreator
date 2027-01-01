@@ -34,6 +34,8 @@
     films[m.to] = m.title ? { ...m, heard: Date.now() } : null;
     if (m.to === here()) look();
   });
+  // How often a lean to the side may repeat: once while a film runs, as often as he likes in the library, a few times where nobody knows.
+  H.calm = () => !knows.has(here()) ? 4 : film() ? 1 : Infinity;
   const tell = (args) => portal.cmd('film', { to: here(), ...args });
   function watch(yes) {
     const to = yes ? here() : '';

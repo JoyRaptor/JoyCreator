@@ -96,6 +96,15 @@ ticket, finding a lit field. Round the joystick of a theater, from the upper lef
 - `film_find {to, words}` gives the event `film_find {to, words, items:[{id, name, sub, art}], error?}`: films and shows with the words in
   their name, at most 60, `words` as they were asked; without words what was added last. `art` is the poster, about 360 wide.
 - Words, titles and pictures are never logged.
+- Tried against a real Kodi 21.3, all over TCP 127.0.0.1:9090, which it opens by itself (`services.esenabled` is on from the start). What was
+  learned: `Player.Seek` answers the time asked for, the film stands at the picture before it, so read `Player.GetProperties` again about half
+  a second later. Kodi keeps its own copy of every picture it has shown: `Textures.GetTextures {filter url is}` gives `cachedurl`, a file below
+  `userdata/Thumbnails` (`portable_data` beside the program if there is one, else `%APPDATA%\Kodi`); before that `image://` + the
+  escaped path or address. `image://Default…` and `image://video@…` are no art. Without a film `Player.GetActivePlayers` is empty. `movieid`
+  and `episodeid` can be opened by `Player.Open`. Words: `VideoLibrary.GetMovies` with `{field:title, operator:contains}`.
+- Right and left during a film are jumps that grow with each quick repeat (10 s, 30 s, 1 min … half an hour), so a lean of the joystick is one
+  jump while a film runs (`hands.calm`).
+- All keys of the pad do there what they say, in the library and during a film. Back and next do nothing when one film without chapters runs.
 
 **ZBrush's brushes** (contract 1.25, CONTRACT.md "Brushes"). `brushes {to}` gives the event `brushes {to, all:[{id, name}], now:null, error?}`
 and then `brush_now {to, now, error?}`. `brush_pics {to, ids}` (at most 40) gives `brush_pic {to, id, png}` for each, `png` null without one;

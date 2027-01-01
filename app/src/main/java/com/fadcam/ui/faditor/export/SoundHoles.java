@@ -120,6 +120,8 @@ public final class SoundHoles {
 
         public boolean none() { return at.length == 0 && lead == 0; }
 
+        public long silenceMs() { return silenceUs() / 1000; }
+
         /** All of it, us. */
         long silenceUs() {
             long all = lead;
@@ -161,6 +163,81 @@ public final class SoundHoles {
             if (hole) h++;
         }
         return new Fill(Arrays.copyOf(at, n), Arrays.copyOf(length, n), rate, lead);
+    }
+
+    /** How FFmpeg reads the sound of such a film, which would close the holes by itself: from where, and through what. */
+    public static final class Read {
+        /** Where to start reading, s ({@code -ss} before the input). */
+        public final double fromS;
+        /** The first filters: what comes out counts its time from {@link #fromS}, silence where sound is missing. */
+        @NonNull public final String filters;
+
+        Read(double fromS, String filters) { this.fromS = fromS; this.filters = filters; }
+    }
+
+    /**
+     * For a stretch of the film from {@code inMs} to {@code outMs}: read from a piece some {@code spareMs} before it, whose time is
+     * known, and count from there, so a late stretch of a long film is not read from the film's start.
+     */
+    @NonNull
+    public Read read(long inMs, long outMs, long spareMs) {
+        int k = nearly(Math.max(0, inMs - spareMs) * 1000);
+        // Of a bunch the first piece has the right time; of pieces with times of their own it does not matter which.
+        double one = SAMPLES * 1e6 / rate, most = Double.NEGATIVE_INFINITY;
+        int from = k, to = Math.min(pts.length, k + BUNCH);
+        if (k > 0) for (int i = k; i < to; i++) if (pts[i] - i * one > most + 1000 && (i == k || pts[i] < inMs * 1000)) { most = pts[i] - i * one; from = i; }
+        int n = 0;
+        long[] at = new long[piece.length], length = new long[piece.length];
+        for (int h = 0; h < piece.length && pts[piece[h]] < outMs * 1000; h++) {
+            if (piece[h] <= from) continue;
+            at[n] = (piece[h] - from) * (long) SAMPLES;
+            length[n++] = samples(us[h]);
+        }
+        return new Read(from == 0 ? 0 : pts[from] / 1e6, filters(at, length, n, from == 0 ? Math.max(0, samples(pts[0])) : 0));
+    }
+
+    /**
+     * For a copy made while the holes were still closed: {@code inMs} to {@code outMs} of the film at 48 kHz, on the film's clock.
+     * Lays into it what it lacks.
+     */
+    @NonNull
+    public String filling(long inMs, long outMs) {
+        Fill f = of(inMs, outMs);
+        int more = f.lead > 0 ? 1 : 0, n = f.at.length + more;
+        long[] at = new long[n], length = new long[n];
+        if (more > 0) length[0] = f.lead * 48_000 / rate;
+        if (more > 0) at[0] = inMs * 48;
+        for (int i = more; i < n; i++) {
+            at[i] = inMs * 48 + f.at[i - more] * 48_000 / rate;
+            length[i] = f.length[i - more] * 48_000 / rate;
+        }
+        return "aresample=48000," + filters(at, length, n, 0);
+    }
+
+    /** Samples the sound takes to go down before a silence and to come up after it. */
+    private static final int FADE = 192;
+
+    /** The sound is parted where something is missing; each part goes down, gets its silence, and the next comes up. {@code at} rises. */
+    private static String filters(long[] at, long[] length, int n, long base) {
+        int first = 0;
+        while (first < n && at[first] <= 0) base += length[first++];    // nothing sounds before it
+        String start = "asetpts=N/SR/TB", lead = base > 0 ? ",adelay=delays=" + base + "S:all=1" : "";
+        if (first == n) return start + lead;
+        StringBuilder cuts = new StringBuilder("asegment=samples=");
+        StringBuilder outs = new StringBuilder(), parts = new StringBuilder(), ins = new StringBuilder();
+        for (int i = first; i <= n; i++) {
+            if (i < n) cuts.append(i > first ? "|" : "").append(at[i]);
+            outs.append("[hp").append(i).append(']');
+            ins.append("[hq").append(i).append(']');
+            parts.append("[hp").append(i).append(']').append(start);
+            if (i > first) parts.append(",afade=t=in:ss=0:ns=").append(FADE);
+            if (i < n) {
+                long held = at[i] - (i > first ? at[i - 1] : 0), down = Math.max(1, Math.min(FADE, held / 2));
+                parts.append(",afade=t=out:ss=").append(held - down).append(":ns=").append(down).append(",apad=pad_len=").append(length[i]);
+            }
+            parts.append("[hq").append(i).append("];");
+        }
+        return cuts.append(outs).append(';').append(parts).append(ins).append("concat=n=").append(n - first + 1).append(":v=0:a=1").append(lead).toString();
     }
 
     /** A piece no later than the first that sounds after {@code at}. */

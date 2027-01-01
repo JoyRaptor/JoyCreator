@@ -119,6 +119,7 @@
     <string name="vox_clean_rest">Clean the rest</string>
     <string name="vox_clean_rest_hover">Clean up the whole clip again, as long as it is now</string>
     <string name="voice_clean_time_up">Android lets an app work in the background for only six hours a day. Open Joy Creator so the voice clean-up can go on.</string>
+    <string name="clean_copy_no_room">A cleaned sound runs a little ahead of its film, and the phone is too full to put it right. Free some space and open the project again.</string>
     <string name="voice_clean_was_stopped">The voice clean-up was stopped before it finished, so the clip was left as it was. Open the sound\'s Clean up to start it again.</string>
     <string name="lane_b_audio_bake_note">Works on a copy of this clip\'s sound and plays that instead. Revert goes back to the original.</string>
     <string name="lane_b_audio_revert">Revert to original</string>

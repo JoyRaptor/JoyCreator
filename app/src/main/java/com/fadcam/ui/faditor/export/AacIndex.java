@@ -39,6 +39,9 @@ public final class AacIndex {
         return holes;
     }
 
+    /** The file is another one now: read it again when asked. */
+    public static void forget(@NonNull Uri uri) { READ.remove(uri.toString()); }
+
     /** What takes the clock drift out of a piece (1: none, or nothing known). Reads the file's index if nobody has. */
     @WorkerThread
     public static float fit(@NonNull Context context, @NonNull Uri uri, long inMs, long outMs) {
@@ -50,6 +53,14 @@ public final class AacIndex {
     public static float fitIfKnown(@NonNull Uri uri, long inMs, long outMs) {
         AacIndex ix = READ.get(uri.toString());
         return ix == null ? Float.NaN : ix == NONE ? 1f : ClockFit.of(ix.pts, ix.sampleRate, inMs, outMs);
+    }
+
+    /** Where the sound of a file has holes, or null when it has none or its index cannot be read. Reads the index if nobody has. */
+    @Nullable
+    @WorkerThread
+    public static SoundHoles holes(@NonNull Context context, @NonNull Uri uri) {
+        AacIndex ix = of(context, uri, s -> FLog.d("AacIndex", s));
+        return ix == null || ix.holes().none() ? null : ix.holes();
     }
 
     @Nullable

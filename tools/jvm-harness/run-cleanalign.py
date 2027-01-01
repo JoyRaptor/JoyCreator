@@ -18,13 +18,17 @@ stubs = {
         " public java.io.File getCacheDir(){return new java.io.File(System.getProperty(\"java.io.tmpdir\"));}"
         " public static final int MODE_PRIVATE=0; public SharedPreferences getSharedPreferences(String n,int m){return null;}"
         " public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();} }",
-    "android.net.Uri": "public class Uri { public String getScheme(){return \"file\";} public String getPath(){return \"\";} public String getAuthority(){return null;} }",
+    "android.net.Uri": "public class Uri { public String getScheme(){return \"file\";} public String getPath(){return \"\";} public String getAuthority(){return null;} public static Uri fromFile(java.io.File f){return new Uri();} }",
     "android.media.MediaMetadataRetriever": """public class MediaMetadataRetriever {
         public static final int METADATA_KEY_DURATION=9,METADATA_KEY_HAS_AUDIO=16;
-        public void setDataSource(String s){} public String extractMetadata(int k){return null;} public void release(){}
+        public void setDataSource(String s){} public static String length; public String extractMetadata(int k){return length==null?null:k==9?length:"yes";} public void release(){}
     }""",
     "com.fadcam.FLog": "public class FLog {" + "".join("public static void %s(String a,String b){}" % a for a in "wied")
         + " public static void w(String a,String b,Throwable t){} }",
+    # the film's index and the scrub copies are Android's; the test gives a request its holes itself
+    "com.fadcam.ui.faditor.export.AacIndex": "public class AacIndex { public static SoundHoles give; public static SoundHoles holes(android.content.Context c,android.net.Uri u){return give;} public static void forget(android.net.Uri u){} }",
+    "com.fadcam.ui.faditor.waveform.PcmSidecar": "public class PcmSidecar { public static void forget(android.content.Context c,android.net.Uri u){} }",
+    "androidx.annotation.WorkerThread": "public @interface WorkerThread {}",
     "com.arthenica.ffmpegkit.FFmpegKitConfig": "public class FFmpegKitConfig { public static String getSafParameterForRead(android.content.Context c,android.net.Uri u){return null;}"
         " public static void ffmpegExecute(FFmpegSession s){} }",
     "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(int i){return i==0;} }",
@@ -35,6 +39,8 @@ stubs = {
     "com.arthenica.ffmpegkit.FFmpegKit": """import java.util.function.Consumer;
     public class FFmpegKit {
         public static FFmpegSession execute(String c){return new FFmpegSession();}
+        public static java.util.function.ToIntFunction<String[]> run = a -> 0;
+        public static FFmpegSession executeWithArguments(String[] a){ int rc=run.applyAsInt(a); return new FFmpegSession(){ public int getReturnCode(){return rc;} }; }
         public static void cancel(long id){}
         public static void executeAsync(String c,Consumer<FFmpegSession> d,Consumer<Log> l,Consumer<Statistics> s){}
     }""",

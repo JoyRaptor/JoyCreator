@@ -122,6 +122,7 @@ final class VoiceCleanBake {
                                  @Nullable BakedAudioCache.ProgressListener progress,
                                  Job job, boolean[] levelled) throws Exception {
         final DeepFilterNet.Cancel cancel = () -> job.cancelled;
+        request.holes = com.fadcam.ui.faditor.export.AacIndex.holes(app, request.sourceUri);
         List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
         long spanMs = request.endMs - request.startMs;
         // A stretch is saved another way (WAV): it goes by what is known and teaches nothing.
@@ -229,6 +230,8 @@ final class VoiceCleanBake {
             long t1 = System.nanoTime();
             way.next(StepCosts.SAVE + request.chain, now());
             run(job, request.stretch ? rawInput(sound, "-af", filters + align, "-c:a", "pcm_s16le", "-f", "wav", tmp.getPath())
+                            : request.holes != null ? rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k",
+                                    "-metadata", "comment=" + ClosedCopies.MARK, "-f", "mp4", tmp.getPath())
                             : rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
                     part, BakedAudioCache.writtenEndMs(request));
             way.done(now());
@@ -251,7 +254,7 @@ final class VoiceCleanBake {
     /** The span's sound at 48 kHz, as raw floats. */
     private static String[] extract(String input, BakedAudioCache.Request request, File to, String... more) {
         List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-v", "error", "-y",
-                "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
+                "-ss", BakedAudioCache.seek(request),
                 "-i", input, "-vn", "-af", BakedAudioCache.spanTrim(request)));
         a.addAll(Arrays.asList(more));
         a.addAll(Arrays.asList("-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", to.getPath()));

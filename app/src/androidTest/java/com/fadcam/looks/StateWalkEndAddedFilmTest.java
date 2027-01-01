@@ -13,6 +13,8 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.data.VideoIndexRepository;
 import com.fadcam.ui.faditor.ai.actions.StudioActions;
 import com.fadcam.ui.faditor.ai.actions.StudioCtx;
 import com.fadcam.ui.faditor.model.Clip;
@@ -20,11 +22,14 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 import com.fadcam.ui.faditor.sprite.SpriteSheet;
+import com.fadcam.utils.RecordingStoragePaths;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -291,7 +296,7 @@ public final class StateWalkEndAddedFilmTest {
     // ---- Joybot's own adds
 
     /** One of Joybot's tools, on a project that is not open. */
-    static void joybot(FaditorProject p, String tool, Object... args) throws Exception {
+    public static void joybot(FaditorProject p, String tool, Object... args) throws Exception {
         java.lang.reflect.Constructor<?> k = StudioCtx.class.getDeclaredConstructors()[0];
         k.setAccessible(true);
         java.lang.reflect.Constructor<?> ears = k.getParameterTypes()[3].getDeclaredConstructor(Context.class);
@@ -302,21 +307,39 @@ public final class StateWalkEndAddedFilmTest {
         StudioActions.registry().run((StudioCtx) k.newInstance(Look.app(), p.getId(), p, ears.newInstance(Look.app()), dir), tool, with);
     }
 
+    /** A film among the app's own recordings, where Joybot finds it by its name. */
+    public static File recorded(File film, String name) throws Exception {
+        File there = new File(RecordingStoragePaths.getInternalCategoryDir(Look.app(), RecordingStoragePaths.Category.SCREEN, true), name + ".mp4");
+        Files.copy(film.toPath(), there.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        VideoIndexRepository index = VideoIndexRepository.getInstance(Look.app());
+        index.invalidateIndex();
+        // FFmpeg's ARM code ends the app on this emulator: the lengths are known beforehand (as FilmSheetTest)
+        for (cc.joycreator.takes.TakeFile f : index.getVideos(SharedPreferencesManager.getInstance(Look.app()))) {
+            if (index.getCachedDuration(f.uri.toString()) <= 0) index.persistDurationToDb(f.uri.toString(), 3000);
+        }
+        return there;
+    }
+
+    public static void forget(File recorded) {
+        recorded.delete();
+        VideoIndexRepository.getInstance(Look.app()).invalidateIndex();
+    }
+
     @Test public void joybotsVideo() throws Exception {
-        StateWalkOwnChooserTest phone = new StateWalkOwnChooserTest();
-        phone.things();
+        File made = new File(Look.app().getCacheDir(), "TEST-endadd-bot.mp4");
+        StateWalkFilmMaker.make(made, 30, 90, false);
+        File film = recorded(made, "TEST endadd bot");
         try {
             walk("walk-endadd-bot-video", () -> {
                 FaditorProject p = StateWalkShapeHand.films("endadd bot video", "B2000");
-                joybot(p, "add_media", "file", "TEST walk overlay", "as", "layer", "atMs", 2000);
+                joybot(p, "add_media", "file", "TEST endadd bot", "as", "layer", "atMs", 2000);
                 h.open(p);
-                h.look.step("the-film-grows", () -> lasts("with Joybot's small video", end(e.s.timeline().getOverlayClips().get(0))));
+                h.look.step("the-film-grows", () -> lasts("with Joybot's small video", 5000));
             });
         } finally {
-            phone.tidy();
+            forget(film);
         }
     }
-
     @Test public void joybotsSprite() throws Exception {
         walk("walk-endadd-bot-sprite", () -> {
             FaditorProject p = StateWalkShapeHand.films("endadd bot sprite", "B2000");

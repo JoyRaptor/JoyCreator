@@ -25,7 +25,13 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -44,20 +50,27 @@ import java.util.concurrent.atomic.AtomicReference;
  * shutter stayed sharp, so the first check fails on that code. {@code -e fault trail-preview}
  * makes the playing preview draw the one-frame blur under the trail (the debug extra
  * {@code studio_debug_footage_trail_off}), and the test must then fail.
- * Pictures: files/motion-emu/footage-trail/.</p>
+ * Pictures: files/motion-emu/footage-trail/. A cropped and a looped clip: {@link MotionFootageTrailKindsTest}.</p>
+ *
+ * <p>01-01: a preview that kept 5 or 6 of the trail's eight frames read 2.2 to 4.6 % off the export, by luck on either side of
+ * the 3 % allowed; with 7 or 8 it read 0 to 2.2 %. So a picture is judged only with {@link #ENOUGH} frames, in {@link #TRIES}
+ * tries. The count decides before the difference is looked at, and every try is written down. Without enough in any of them the
+ * test is not passed but left out, with the words "the emulator dropped frames".</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class MotionFootageTrailTest {
     private static final int CW = 320, CH = 180;
-    private static final long CAPTURE_US = 1_200_000;
+    static final long CAPTURE_US = 1_200_000;
     /** Eight frames, trailing: the block's last 64 px of travel. */
-    private static final int TRAIL = 8 * 360;
+    static final int TRAIL = 8 * 360;
+    /** Of those eight, how many the preview must have reached for its picture to be judged, and how often it may try. */
+    private static final int ENOUGH = 7, TRIES = 3;
 
     /** How the warm-up's export and its preview ended: null when they got through. */
     private static Throwable warmExport, warmPreview;
 
     /**
-     * 01-01: one short trail export and one short trail preview before anything is measured. In two of the cloud's runs
+     * 01-01: one short trail export and one short trail preview before anything is measured. In three of the cloud's runs
      * the first trail export of a just started emulator broke off: its software encoder gave up waiting for a picture the
      * emulator was still drawing ("Timed out waiting on input fence"). And the first preview read back was often the one with
      * the fewest earlier frames. Neither is counted, but neither is hidden: {@link #theWarmUpGetsThrough} fails by name.
@@ -72,13 +85,15 @@ public final class MotionFootageTrailTest {
         } catch (Throwable t) { warmExport = t; }
         MotionEmu.log("footage-trail warm-up export: " + (warmExport == null ? "got through" : "BROKE OFF: " + warmExport));
         try {
-            playedFrame(app, project(film, TRAIL, true), 300, 500_000);
+            played(app, project(film, TRAIL, true), 300, 500_000, 1);
         } catch (Throwable t) { warmPreview = t; }
         MotionEmu.log("footage-trail warm-up preview: " + (warmPreview == null ? "got through" : "BROKE OFF: " + warmPreview));
     }
 
     /** The warm-up is not measured, but an export that breaks off in it is a broken export. */
-    @Test public void theWarmUpGetsThrough() {
+    @Test public void theWarmUpGetsThrough() { warmedUp(); }
+
+    static void warmedUp() {
         if (warmExport != null) throw new AssertionError("the warm-up's own trail export broke off: " + warmExport, warmExport);
         if (warmPreview != null) throw new AssertionError("the warm-up's own trail preview broke off: " + warmPreview, warmPreview);
     }
@@ -111,72 +126,8 @@ public final class MotionFootageTrailTest {
         previewParity(app, dir, "", film, c -> { }, 300, CAPTURE_US);
     }
 
-    /**
-     * A cropped clip (4:3 out of the 16:9 film): the trail is gathered on the whole frame and
-     * cropped after, in both routes, so the preview still matches the export.
-     */
-    @Test public void aCroppedFootageTrailMatchesItsExport() throws Exception {
-        Context app = MotionEmu.ins().getTargetContext();
-        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
-        MotionFootageTransitionTest.film(film);
-        File dir = MotionEmu.dir("footage-trail-crop");
-        java.util.function.Consumer<Clip> crop = c -> c.setCropPreset("4:3");
-        exportHasTrail(app, dir, film, crop, CAPTURE_US / 1000 + 1);
-        previewParity(app, dir, "crop ", film, crop, 300, CAPTURE_US);
-    }
-
-    /**
-     * A NORMAL loop after the clip: its second pass replays the film with its own clock and
-     * fences, so the trail restarts at the loop seam and, 1.2 s into the pass, reaches its
-     * eight frames again, in the preview as in the export.
-     */
-    @Test public void aLoopedFootageTrailMatchesItsExport() throws Exception {
-        Context app = MotionEmu.ins().getTargetContext();
-        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
-        MotionFootageTransitionTest.film(film);
-        File dir = MotionEmu.dir("footage-trail-loop");
-        java.util.function.Consumer<Clip> loop = c -> {
-            c.setLoopMode(Clip.LOOP_MODE_NORMAL);
-            c.setLoopAfterMs(1900);
-        };
-        long passUs = 1_900_000 + CAPTURE_US;   // 1.2 s into the loop's second pass
-        exportHasTrail(app, dir, film, loop, passUs / 1000 + 1);
-        previewParity(app, dir, "loop ", film, loop, 1_900 + 300, passUs);
-    }
-
-    /**
-     * STU-7o: a PING-PONG loop after the clip. Its leg after the clip plays the clip's reversed
-     * copy (the block slides back), and 1.2 s into that leg the trail reaches its eight frames
-     * on that copy, in the preview as in the export. Before 12-16 every leg of a ping-pong loop
-     * stayed sharp, so the export check fails on that code (trail and one frame both sharp).
-     */
-    @Test public void aPingPongBackwardLegTrailMatchesItsExport() throws Exception {
-        org.junit.Assume.assumeFalse("SKIPPED: reverse bakes need an arm64 device",
-                android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
-        Context app = MotionEmu.ins().getTargetContext();
-        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
-        MotionFootageTransitionTest.film(film);
-        File dir = MotionEmu.dir("footage-trail-pingpong");
-        java.util.function.Consumer<Clip> pingPong = c -> {
-            c.setLoopMode(Clip.LOOP_MODE_PING_PONG);
-            c.setLoopAfterMs(1900);
-        };
-        Clip c = project(film, TRAIL, true, pingPong).getTimeline().getClips().get(0);
-        assertNotNull("the reversed copy bakes", new com.fadcam.ui.faditor.export.ReversedSegmentCache(app)
-                .bakeSync(c.getSourceUri(), film, c.getInPointMs(), c.getOutPointMs()));
-        long legUs = 1_900_000 + CAPTURE_US;   // 1.2 s into the backward leg
-        Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, 360, false, pingPong), legUs / 1000 + 1);
-        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true, pingPong), legUs / 1000 + 1);
-        double oneVsSharp = MotionFootageTransitionTest.differs(one, sharp);
-        MotionEmu.log("footage-trail-pingpong export at " + (legUs / 1000 + 1) + " ms: one frame vs sharp " + pct(oneVsSharp) + "%");
-        assertTrue("the backward leg's export blurs at all: one frame vs sharp " + pct(oneVsSharp) + "%",
-                oneVsSharp > 0.005);
-        exportHasTrail(app, dir, film, pingPong, legUs / 1000 + 1);
-        previewParity(app, dir, "ping-pong ", film, pingPong, 1_900 + 300, legUs);
-    }
-
     /** The export of {@code variant} at {@code ms} has a trail longer than one frame. */
-    private static void exportHasTrail(Context app, File dir, File film, java.util.function.Consumer<Clip> variant,
+    static void exportHasTrail(Context app, File dir, File film, java.util.function.Consumer<Clip> variant,
                                        long ms) throws Exception {
         Bitmap trail = MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), ms);
         Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true, variant), ms);
@@ -190,41 +141,75 @@ public final class MotionFootageTrailTest {
 
     /**
      * Plays {@code variant} in the real editor from {@code seekMs} and reads back the first
-     * playing preview frame at or after {@code captureUs}; it must match the trail export at
-     * that editor time (under 3%) and be nearer it than the one-frame export.
+     * playing preview frame at or after {@code captureUs}, again while too few of the trail's frames were reached; the
+     * last one must match the trail export at that editor time (under 3%) and be nearer it than the one-frame export.
      */
-    private static void previewParity(Context app, File dir, String label, File film,
+    static void previewParity(Context app, File dir, String label, File film,
                                       java.util.function.Consumer<Clip> variant, long seekMs, long captureUs)
             throws Exception {
-        File captured = playedFrame(app, project(film, TRAIL, true, variant), seekMs, captureUs);
-        long previewUs = Long.parseLong(captured.getName().replace("motion_preview_", "").replace(".png", ""));
-        Bitmap preview = small(BitmapFactory.decodeFile(captured.getPath()));
-        long at = previewUs / 1000 + 1;
-        Bitmap trailAt = small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), at));
+        List<Try> tries = played(app, project(film, TRAIL, true, variant), seekMs, captureUs, TRIES);
+        StringBuilder all = new StringBuilder();
+        Map<Long, Bitmap> exports = new HashMap<>();
+        for (int i = 0; i < tries.size(); i++) {
+            Try t = tries.get(i);
+            long at = t.us / 1000 + 1;
+            if (!exports.containsKey(at)) {
+                exports.put(at, small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), at)));
+            }
+            t.mismatch = MotionFootageTransitionTest.differs(t.picture, exports.get(at));
+            String said = "try " + (i + 1) + " " + t.reached() + " at " + t.us + " us, " + pct(t.mismatch) + "%";
+            all.append(all.length() == 0 ? "" : "; ").append(said);
+            MotionEmu.log("footage-trail " + label + said + (t.judged() ? " (judged)" : " (not judged: too few frames)"));
+            MotionEmu.save(t.picture, new File(dir, "preview-try-" + (i + 1) + ".png"));
+        }
+        Try last = tries.get(tries.size() - 1);
+        long at = last.us / 1000 + 1;
+        MotionEmu.save(last.picture, new File(dir, "preview-playing.png"));
+        MotionEmu.save(exports.get(at), new File(dir, "export-trail-at-preview.png"));
+        org.junit.Assume.assumeTrue("SKIPPED: the emulator dropped frames: " + label + all, last.judged());
         Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true, variant), at));
-        MotionEmu.save(preview, new File(dir, "preview-playing.png"));
-        MotionEmu.save(trailAt, new File(dir, "export-trail-at-preview.png"));
         MotionEmu.save(oneAt, new File(dir, "export-one-frame-at-preview.png"));
-        double mismatch = MotionFootageTransitionTest.differs(preview, trailAt);
-        double againstOne = MotionFootageTransitionTest.differs(preview, oneAt);
-        String parity = "footage-trail " + label + "preview at " + previewUs + " us: vs trail export " + pct(mismatch)
-                + "%, vs one-frame export " + pct(againstOne) + "% (fault " + MotionEmu.fault() + ")";
+        double againstOne = MotionFootageTransitionTest.differs(last.picture, oneAt);
+        String parity = "footage-trail " + label + "preview at " + last.us + " us: vs trail export " + pct(last.mismatch)
+                + "%, vs one-frame export " + pct(againstOne) + "% (fault " + MotionEmu.fault() + "; " + all + ")";
         MotionEmu.log(parity);
         assertTrue("the playing preview draws the trail the export draws: " + parity,
-                mismatch < 0.03 && mismatch < againstOne);
+                last.mismatch < 0.03 && last.mismatch < againstOne);
     }
 
-    /** Plays {@code p} in the real editor from {@code seekMs}: the first playing preview frame at or after {@code captureUs}. */
-    private static File playedFrame(Context app, FaditorProject p, long seekMs, long captureUs) throws Exception {
+    /** One playing preview frame that was read back. */
+    private static final class Try {
+        final long us;
+        final Bitmap picture;
+        /** How many frames back its trail reached; -1 when the preview drew no long trail at all. */
+        final int oldest;
+        double mismatch;
+
+        Try(long us, Bitmap picture, int oldest) {
+            this.us = us;
+            this.picture = picture;
+            this.oldest = oldest;
+        }
+
+        /** Too few frames is the emulator's doing. No trail at all is not, nor is anything on a real phone: that is judged. */
+        boolean judged() { return oldest < 0 || oldest >= ENOUGH || !onEmulator(); }
+
+        String reached() { return oldest < 0 ? "no long trail" : oldest + " of " + TRAIL / 360 + " frames"; }
+    }
+
+    /**
+     * Plays {@code p} in the real editor from {@code seekMs}: the first playing preview frame at or after {@code captureUs}.
+     * Once more from half a second before it, up to {@code most} times in all, until one may be judged: that one is the last.
+     */
+    private static List<Try> played(Context app, FaditorProject p, long seekMs, long captureUs, int most) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
-        for (File old : app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_"))) old.delete();
+        List<Try> tries = new ArrayList<>();
         // The readback is armed after a warm-up play (below), not from the intent: on the cloud
         // emulator's software GPU the first trail frame (program and frame stores) took longer
         // than the 1.5 s of playback, so the only frame read back was the paused one at the end.
         Intent it = new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
         if ("trail-preview".equals(MotionEmu.fault())) it.putExtra("studio_debug_footage_trail_off", true);
-        File captured = null;
         try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
             sc.onActivity(ed::set);
@@ -233,24 +218,44 @@ public final class MotionFootageTrailTest {
             Thread.sleep(2000);
             MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
             Thread.sleep(6000);   // warm-up: plays to the end, so every trail program is built
-            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), seekMs));
-            Thread.sleep(3000);
-            MotionEmu.ins().runOnMainSync(() -> {
-                FxPreviewTextureView v = ed.get().findViewById(R.id.fx_preview_view);
-                v.requestMotionReadback(new MotionPreviewReadback(app, captureUs));
-                ed.get().findViewById(R.id.btn_play_pause).performClick();
-                slowPlayback(ed.get());
-            });
-            for (int i = 0; i < 400 && captured == null; i++) {
-                Thread.sleep(500);
-                MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));   // a loop wrap may reset it
-                File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
-                if (found != null && found.length > 0) captured = found[0];
+            while (tries.size() < most && (tries.isEmpty() || !tries.get(tries.size() - 1).judged())) {
+                long from = tries.isEmpty() ? seekMs : captureUs / 1000 - 500;
+                for (File old : app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_"))) old.delete();
+                MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), from));
+                Thread.sleep(3000);
+                MotionEmu.ins().runOnMainSync(() -> {
+                    FxPreviewTextureView v = ed.get().findViewById(R.id.fx_preview_view);
+                    v.requestMotionReadback(new MotionPreviewReadback(app, captureUs));
+                    ed.get().findViewById(R.id.btn_play_pause).performClick();
+                    slowPlayback(ed.get());
+                });
+                File captured = null;
+                for (int i = 0; i < 400 && captured == null; i++) {
+                    Thread.sleep(500);
+                    MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));   // a loop wrap may reset it
+                    File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
+                    if (found != null && found.length > 0) captured = found[0];
+                }
+                assertNotNull("the playing preview was read back at or after " + captureUs + " us", captured);
+                Thread.sleep(500);   // the PNG is written on its own thread; let it finish
+                long us = Long.parseLong(captured.getName().replace("motion_preview_", "").replace(".png", ""));
+                tries.add(new Try(us, small(BitmapFactory.decodeFile(captured.getPath())), oldest(us)));
+                MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());   // paused again
             }
-            Thread.sleep(500);   // the PNG is written on its own thread; let it finish
         }
-        assertNotNull("the playing preview was read back at or after " + captureUs + " us", captured);
-        return captured;
+        return tries;
+    }
+
+    /** How far back the trail of the picture read back at {@code us} reached, by the preview's own line; -1: it had none. */
+    private static int oldest(long us) throws Exception {
+        String line = null;
+        Process log = new ProcessBuilder("logcat", "-d", "-s", "FxPreviewGl:I").redirectErrorStream(true).start();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(log.getInputStream()))) {
+            for (String l; (l = in.readLine()) != null; ) if (l.contains("MOTION_READBACK editorUs=" + us + " ")) line = l;
+        }
+        assertNotNull("the preview's log line for the picture at " + us + " us", line);
+        int k = line.indexOf(" oldest=");
+        return k < 0 ? -1 : Integer.parseInt(line.substring(k + 8).split("[^0-9]", 2)[0]);
     }
 
     /**
@@ -281,7 +286,7 @@ public final class MotionFootageTrailTest {
         return project(film, angle, blur, c -> { });
     }
 
-    private static FaditorProject project(File film, int angle, boolean blur,
+    static FaditorProject project(File film, int angle, boolean blur,
                                           java.util.function.Consumer<Clip> variant) {
         FaditorProject p = new FaditorProject("motion-emu-trail-" + angle + (blur ? "" : "-sharp"));
         Clip c = new Clip(Uri.fromFile(film), 2000);
@@ -325,5 +330,5 @@ public final class MotionFootageTrailTest {
         return shown;
     }
 
-    private static double pct(double share) { return Math.round(share * 10000) / 100.0; }
+    static double pct(double share) { return Math.round(share * 10000) / 100.0; }
 }

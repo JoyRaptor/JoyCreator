@@ -64,7 +64,10 @@ abstract class StateWalkGifOpenedHand {
     void with(String group, Clip clip, Walk walk) throws Exception { with(group, clip, p -> {}, walk); }
 
     /** @param before done to the project before it is opened */
-    void with(String group, Clip clip, Walk before, Walk walk) throws Exception {
+    void with(String group, Clip clip, Walk before, Walk walk) throws Exception { with(group, clip, before, 15000, walk); }
+
+    /** @param wait how long it is left alone once it is open */
+    void with(String group, Clip clip, Walk before, long wait, Walk walk) throws Exception {
         try (StateWalkMaskHand hand = new StateWalkMaskHand(group)) {
             h = hand;
             f = new StateWalkFilmHand(h);
@@ -72,7 +75,7 @@ abstract class StateWalkGifOpenedHand {
             p.getTimeline().addClip(0, clip);
             before.go(p);
             h.open(p);
-            Look.sleep(15000);
+            Look.sleep(wait);
             walk.go(p);
             h.end();
         }

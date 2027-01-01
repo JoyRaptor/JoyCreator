@@ -9382,10 +9382,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public FaditorProject project() { return isFinishing() || isDestroyed() || editorTimeline == null ? null : project; }
             @Override public int version() { return undoManager.getHistoryVersion(); }
             @Override public int[] filmSize() { return exportManager == null ? null : exportManager.filmSize(p); }
-            @Override public boolean busy() {
-                return openingOverlayPending || openingFilmsRead || editorTouchDown || !editorOnScreen || imagePlaybackActive || audioTailActive
-                        || playerManager != null && playerManager.getPlayWhenReady() || exportManager != null && exportManager.isExporting();
+            @Override public boolean waits() { return openingOverlayPending || openingFilmsRead || editorTouchDown; }
+            @Override public boolean plays() {
+                return imagePlaybackActive || audioTailActive || playerManager != null && playerManager.getPlayWhenReady()
+                        || exportManager != null && exportManager.isExporting();
             }
+            @Override public boolean busy() { return !editorOnScreen || waits() || plays(); }
             @Override public void show(@NonNull Runnable change) {
                 showLayerTimes(() -> { change.run(); resolvableCache.clear(); });
                 undoManager.resetBaseline();

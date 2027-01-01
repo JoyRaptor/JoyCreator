@@ -297,3 +297,101 @@ fn a_kept_program_that_is_closed_shows_its_picture_too() {
     t.watch(true);
     t.nb.event("bar_icon", |v| v["app"] == "photoshop");
 }
+
+#[test]
+fn programs_of_pads_are_told_shown_once_and_started_by_name() {
+    let t = two();
+    let place = |name: &str, path: &str, store: &str| joyportal_engine::Installed {
+        name: name.into(),
+        path: path.into(),
+        store: store.into(),
+    };
+    *t.desk.shell.installed.lock().unwrap() = Some(vec![
+        ("krita".into(), place("Krita", "C:\\K\\krita.exe", "")),
+        ("blender".into(), place("Blender 5", "C:\\B\\blender.exe", "B.Blender!B")),
+        ("media center".into(), place("Media Center 32", "C:\\M\\Media Center 32.exe", "")),
+        ("diary".into(), place("Diary", "C:\\D\\diary.exe", "")),
+    ]);
+    t.watch(true);
+    let bar = t.nb.event("bar", |v| v["programs"].is_array());
+    let name = |app: &str| {
+        let all = bar["programs"].as_array().unwrap();
+        all.iter().find(|p| p["app"] == app).map(|p| p["name"].as_str().unwrap().to_owned())
+    };
+    assert_eq!(name("krita").unwrap(), "Krita");
+    assert_eq!(name("vlc").unwrap(), "", "not installed is said");
+    assert_eq!(name("diary"), None, "nobody hears of what no pad is for");
+    assert!(!bar.to_string().contains("C:"));
+    let icon = |app: &'static str| t.nb.event("bar_icon", move |v| v["app"] == app);
+    ["krita", "blender", "media center"].into_iter().for_each(|a| drop(icon(a)));
+    settle();
+    let ask = |app: &str| t.input(json!([{"t": "bar", "do": "launch", "app": app}]));
+    ask("krita");
+    ask("blender");
+    t.did(&["start C:\\K\\krita.exe", "start C:\\B\\blender.exeB.Blender!B"]);
+    ask("vlc");
+    assert!(t.said("launch").contains("not installed"));
+    ask("diary");
+    assert!(t.said("launch").contains("not kept here"));
+
+    // Another look: the pictures come from what the phone has, each once.
+    let pictures = t.count("bar_icon");
+    t.nb.events.lock().unwrap().clear();
+    t.watch(true);
+    until("all again", || (t.count("bar_icon") == pictures).then_some(()));
+    settle();
+    assert_eq!(t.count("bar_icon"), pictures);
+
+    // A newer version of it is the same program: its window comes.
+    *t.desk.shell.open.lock().unwrap() =
+        Some(OpenWindows { front: None, open: vec![window(50, "media center 32", "", 1)] });
+    t.nb.event("bar", |v| v["windows"][0]["app"] == "media center 32");
+    ask("media center");
+    let did = || t.desk.shell.did.lock().unwrap().last().cloned();
+    until("its window", || (did().as_deref() == Some("front 50")).then_some(()));
+}
+
+#[test]
+fn a_pad_gets_the_brushes_and_keeps_their_pictures() {
+    let t = two();
+    let ask = |cmd: &str, more: Value| {
+        let mut a = json!({"to": t.to});
+        a.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        t.nb.ok(cmd, a);
+    };
+    let clear = || t.nb.events.lock().unwrap().clear();
+    ask("brushes", json!({}));
+    let none = t.nb.event("brushes", |_| true);
+    assert_eq!((none["all"].as_array().unwrap().len(), none["error"].as_str().unwrap()), (0, "ZBrush is not open."));
+    clear();
+    *t.desk.shell.brush.lock().unwrap() = Some("Clay".into());
+    ask("brushes", json!({}));
+    assert_eq!(t.nb.event("brushes", |_| true)["all"][1], json!({"id": "Set\\Move.ZBP", "name": "Move"}));
+    assert_eq!(t.nb.event("brush_now", |_| true)["now"], "Clay");
+
+    let (clay, mv) = ("Set\\Clay.ZBP", "Set\\Move.ZBP");
+    ask("brush_pics", json!({"ids": [clay, mv]}));
+    assert!(t.nb.event("brush_pic", |v| v["id"] == clay)["png"].is_string());
+    assert!(t.nb.event("brush_pic", |v| v["id"] == mv)["png"].is_null());
+    clear();
+    ask("brush_pics", json!({"ids": [clay]}));
+    t.nb.event("brush_pic", |v| v["id"] == clay);
+    settle();
+    t.did(&["picture Set\\Clay.ZBP", "picture Set\\Move.ZBP"]);
+
+    clear();
+    ask("brush_pick", json!({"id": clay}));
+    assert_eq!(t.nb.event("brush_now", |_| true)["now"], clay);
+    clear();
+    ask("brush_pick", json!({"id": mv}));
+    assert!(t.nb.event("brush_now", |_| true)["error"].as_str().unwrap().contains("Edit"));
+
+    // Only an own device may ask, and a list that is not one is refused here already.
+    let no = |cmd: &str, args: Value| {
+        let r = t.nb.ask(cmd, args);
+        assert_eq!(r["ok"], false, "{r}");
+        r.to_string()
+    };
+    assert!(no("brush_pics", json!({"to": t.to, "ids": "all"})).contains("not right"));
+    assert!(no("brush_pick", json!({"to": t.to})).contains("not a brush"));
+}

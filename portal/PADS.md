@@ -77,10 +77,16 @@ brought forward or opened from here.
   last. Of a website only a window's title tells, so where none is known the icon claims nothing.
 - A tap on a pad whose program can do nothing behind another brings it forward at once. Players (`PLAYERS` in `padbook.js`) and pads with
   only the keyboard's sound keys stay behind; a second quick tap brings them forward.
-- Not open: the pad says so and offers Open. The computer starts only what was pinned there, so the page pins a pad's program when it sees
-  it open; one it never saw must be opened once by hand.
+- Not open: the pad says so and offers Open, also for a program never seen open. Not installed: it says that instead.
 - AutoX brings nothing forward.
 - "Comes up with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
+
+**ZBrush's brushes** (contract 1.25, CONTRACT.md "Brushes"). `brushes {to}` gives the event `brushes {to, all:[{id, name}], now:null, error?}`
+and then `brush_now {to, now, error?}`. `brush_pics {to, ids}` (at most 40) gives `brush_pic {to, id, png}` for each, `png` null without one;
+the phone's engine keeps them in `brush-pictures/`, so they cross once. `brush_pick {to, id}` gives `brush_now`. In the computer
+(`win-host/src/zbrush.rs`) ZBrush is spoken to by a small script handed to the running program, which takes one to two seconds each: one to
+take a brush, one to ask which is in use. A script's file is never removed: ZBrush may open it late and would show an error. Nothing is
+handed to a ZBrush that is starting, busy or showing a question, and nothing here starts one.
 
 ## In the real app (2026-12-26)
 

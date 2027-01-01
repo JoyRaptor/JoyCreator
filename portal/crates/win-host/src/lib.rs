@@ -15,12 +15,14 @@ pub mod focus;
 pub mod gamepad;
 pub mod grab;
 mod image;
+pub mod installed;
 pub mod input;
 pub mod loopback;
 pub mod media;
 pub mod programs;
 pub mod taskbar;
 pub mod wallpaper;
+pub mod zbrush;
 
 /// What can go wrong.
 #[derive(Debug)]

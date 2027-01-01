@@ -4,7 +4,7 @@
 //! keys, volume or clipboard. What would have happened is written to `effects.log`.
 
 use crate::smooth::Pointer;
-use joyportal_engine::{Button, FieldKind, Grab, Hold, Host, Input, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
+use joyportal_engine::{Button, FieldKind, Grab, Hold, Host, Input, Installed, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -321,6 +321,33 @@ impl Host for WinHost {
 
     fn store_id(&self, window: u64) -> Result<String, String> {
         win_host::taskbar::store_id(window).map_err(said)
+    }
+
+    fn installed(&self, apps: &[String]) -> Result<Vec<Option<Installed>>, String> {
+        let found = win_host::installed::find(apps).into_iter();
+        Ok(found.map(|f| f.map(|f| Installed { name: f.name, path: f.path, store: f.store })).collect())
+    }
+
+    fn brushes(&self) -> Result<Vec<(String, String)>, String> {
+        Ok(win_host::zbrush::list().map_err(said)?.into_iter().map(|b| (b.id, b.name)).collect())
+    }
+
+    fn brush_picture(&self, id: &str) -> Result<Vec<u8>, String> {
+        win_host::zbrush::picture(id).map_err(said)
+    }
+
+    fn brush_now(&self) -> Result<Option<String>, String> {
+        if self.would("brush_now") {
+            return Ok(None);
+        }
+        win_host::zbrush::now().map_err(said)
+    }
+
+    fn brush_pick(&self, id: &str) -> Result<Option<String>, String> {
+        if self.would("brush_pick") {
+            return Ok(Some(id.to_owned()));
+        }
+        win_host::zbrush::pick(id).map_err(said)
     }
 
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {

@@ -165,6 +165,17 @@ pub struct OpenWindows {
     pub open: Vec<OpenWindow>,
 }
 
+/// A program that is installed here. Its file is never told to another device.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Installed {
+    /// As the program calls itself.
+    pub name: String,
+    /// Its file.
+    pub path: String,
+    /// The name the system starts it by when it is an app of its store; else empty.
+    pub store: String,
+}
+
 /// A file or folder in an allowed place.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Item {
@@ -289,6 +300,29 @@ pub trait Host: Send + Sync {
     /// The name the system starts this window's program by when it is an app of its store; empty for all others.
     fn store_id(&self, window: u64) -> Result<String, String> {
         let _ = window;
+        not_here()
+    }
+    /// Which of these programs (named as [`Program::id`]) are installed, in the same order. May take seconds.
+    fn installed(&self, apps: &[String]) -> Result<Vec<Option<Installed>>, String> {
+        let _ = apps;
+        not_here()
+    }
+    /// The brushes of the ZBrush that runs here, as `(id, name)`. An id says nothing of where things lie here.
+    fn brushes(&self) -> Result<Vec<(String, String)>, String> {
+        not_here()
+    }
+    /// The PNG in this brush; an error when it has none.
+    fn brush_picture(&self, id: &str) -> Result<Vec<u8>, String> {
+        let _ = id;
+        not_here()
+    }
+    /// The brush in use. May take seconds.
+    fn brush_now(&self) -> Result<Option<String>, String> {
+        not_here()
+    }
+    /// Take this brush, and say which is in use then. May take seconds.
+    fn brush_pick(&self, id: &str) -> Result<Option<String>, String> {
+        let _ = id;
         not_here()
     }
     /// Start a program: by its store name when there is one, else by its file. May take long.

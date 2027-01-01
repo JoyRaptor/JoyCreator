@@ -528,6 +528,14 @@ fn view(pads: &Pads, id: &str, r: &Record) -> Value {
     pad
 }
 
+/// The programs his pads are for.
+pub(crate) fn programs(inner: &Inner) -> Vec<String> {
+    let pads = lock(&inner.pads);
+    let of = |r: &Record| r.pad["for"]["programs"].as_array().cloned().unwrap_or_default();
+    let all = pads.all.values().filter(|r| !r.deleted).flat_map(of);
+    all.filter_map(|p| p.as_str().map(str::to_owned)).collect()
+}
+
 pub(crate) fn list(inner: &Inner) -> Value {
     let pads = lock(&inner.pads);
     let mut ids: Vec<&String> = pads.all.iter().filter(|(_, r)| !r.deleted).map(|(id, _)| id).collect();

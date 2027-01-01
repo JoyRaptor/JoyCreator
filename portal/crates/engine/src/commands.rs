@@ -227,6 +227,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             true => crate::bar::watch(inner, online(inner, args, "to")?, args["by"].as_str().unwrap_or("")),
             false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?, args["by"].as_str().unwrap_or(""))),
         },
+        "brushes" | "brush_pics" | "brush_pick" => crate::brushes::command(inner, online(inner, args, "to")?, cmd, args),
         "media" => media(inner, args),
         "plays" => {
             // A page that shows them is open: look once.
@@ -428,6 +429,7 @@ fn kept(args: &Value) -> Result<Option<Vec<DeviceId>>, String> {
 
 /// All that goes with a device that is out of the door already.
 pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
+    crate::brushes::forget(inner, id);
     // Each conversation tells the device it was removed, lets go of what it held and closes.
     for talk in inner.talks(id) {
         for heard in talk.tick(inner.now_ms()) {

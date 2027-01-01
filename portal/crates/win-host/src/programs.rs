@@ -137,6 +137,20 @@ fn logo_in<'a>(manifest: &'a str, app: &str) -> Option<&'a str> {
     (inside && logo.to_lowercase().ends_with(".png")).then_some(logo)
 }
 
+/// The programs of the package with this family name, as `family!app`, each with the file it starts from.
+pub(crate) fn packaged_files(family: &str) -> Vec<(String, PathBuf)> {
+    let Some(folder) = package_folder(family) else { return Vec::new() };
+    let Ok(manifest) = std::fs::read_to_string(folder.join("AppxManifest.xml")) else { return Vec::new() };
+    let heads = manifest.split("<Application ").skip(1).map(|a| a.split('>').next().unwrap_or_default());
+    let word = |head: &str, key: &str| Some(head.split(&format!("{key}=\"")).nth(1)?.split('"').next()?.to_owned());
+    let one = |head: &str| {
+        let (id, file) = (word(head, "Id")?, word(head, "Executable")?);
+        let inside = Path::new(&file).components().all(|c| matches!(c, std::path::Component::Normal(_)));
+        (inside && !file.is_empty()).then(|| (format!("{family}!{id}"), folder.join(file)))
+    };
+    heads.filter_map(one).collect()
+}
+
 /// A packaged program's own large picture. Windows hands out only a small one of these.
 fn packaged_picture(entry: &str) -> Option<Vec<u8>> {
     let (family, app) = entry.strip_prefix(APPS)?.split_once('!')?;

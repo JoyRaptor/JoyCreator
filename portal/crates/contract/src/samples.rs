@@ -261,6 +261,9 @@ pub fn all() -> Vec<Message> {
         BarNow { req, now: good(Private::new("{}")) }.into(),
         BarIcon { req, app: Line::tidy("krita"), png: good(Bytes::new(*b"\x89PNG")) }.into(),
         BarSaid { req, act: BarAct::Switch, error: Line::tidy("That window is closed.") }.into(),
+        BrushAsk { req, act: BrushAct::Pick, which: good(Private::new("[\"Clay\"]")) }.into(),
+        BrushSaid { req, act: BrushAct::Now, said: good(Private::new("{}")) }.into(),
+        BrushPicture { req, which: good(Private::new("Clay")), png: good(Bytes::new(*b"\x89PNG")) }.into(),
         MachineMark { mark: [7; 32] }.into(),
         Standing { who: me, own: false, age_ms: 1500 }.into(),
         Vouch {

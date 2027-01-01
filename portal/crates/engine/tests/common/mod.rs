@@ -73,6 +73,10 @@ pub struct Shell {
     /// The made-up windows; `None`: this device cannot say.
     pub open: Mutex<Option<OpenWindows>>,
     pub looks: AtomicUsize,
+    /// What is installed; `None`: it cannot say.
+    pub installed: Mutex<Option<Vec<(String, joyportal_engine::Installed)>>>,
+    /// The brush in use; `None`: ZBrush is not open.
+    pub brush: Mutex<Option<String>>,
     /// Keys, and what the key bar asked, in the order it came.
     pub did: Mutex<Vec<String>>,
     /// The made-up bin; `None`: this device has none, and its file pages only show.
@@ -259,6 +263,25 @@ impl Host for Shell {
     }
     fn store_id(&self, window: u64) -> Result<String, String> {
         Ok(if window == 7 { "Shop.App!Main".into() } else { String::new() })
+    }
+    fn installed(&self, apps: &[String]) -> Result<Vec<Option<joyportal_engine::Installed>>, String> {
+        let all = self.installed.lock().unwrap().clone().ok_or(NOT_HERE)?;
+        Ok(apps.iter().map(|a| all.iter().find(|(app, _)| app == a).map(|(_, i)| i.clone())).collect())
+    }
+    fn brushes(&self) -> Result<Vec<(String, String)>, String> {
+        let now = self.brush.lock().unwrap().clone().ok_or("ZBrush is not open.")?;
+        Ok(["Clay", "Move", now.as_str()].iter().map(|b| (format!("Set\\{b}.ZBP"), (*b).to_owned())).collect())
+    }
+    fn brush_picture(&self, id: &str) -> Result<Vec<u8>, String> {
+        self.note(format!("picture {id}"))?;
+        if id.contains("Move") { Err("none".into()) } else { Ok([b"\x89PNG", id.as_bytes()].concat()) }
+    }
+    fn brush_now(&self) -> Result<Option<String>, String> {
+        Ok(self.brush.lock().unwrap().clone())
+    }
+    fn brush_pick(&self, id: &str) -> Result<Option<String>, String> {
+        self.note(format!("brush {id}"))?;
+        if id.contains("Move") { Err("In ZBrush, put a 3D tool in Edit mode first.".into()) } else { Ok(Some(id.to_owned())) }
     }
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         self.note(format!("start {path}{store}"))

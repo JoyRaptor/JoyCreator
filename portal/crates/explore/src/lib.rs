@@ -14,6 +14,7 @@
 
 pub mod bin;
 pub mod disk;
+pub mod far;
 pub mod hands;
 pub mod index;
 pub mod kinds;
@@ -37,6 +38,14 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
+
+/// The path a page names: as text, or with the device it is on.
+fn path_of(v: &Value) -> String {
+    v.as_str()
+        .or_else(|| v["path"].as_str())
+        .unwrap_or_default()
+        .to_string()
+}
 
 /// How the explorer tells the pages something they did not ask for: a name and what goes with it.
 pub type Tell = Arc<dyn Fn(&str, Value) + Send + Sync>;
@@ -976,29 +985,16 @@ impl Inner {
         }
     }
 
-    /// `files_put`: checks what was asked, decides how, and begins the job behind the answer.
-    fn put(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
-        let work = self.work()?;
+    /// Whether a path comes with another device's name: it must never be taken for one of this device.
+    fn far(&self, v: &Value) -> bool {
+        v["device"]
+            .as_str()
+            .is_some_and(|d| d != "here" && d != self.here)
+    }
+
+    /// What `files_put` names: paths in his folders, and what he dropped in from outside.
+    fn given(&self, args: &Value, places: &Places) -> Result<Vec<PathBuf>, Fault> {
         let disk = &*self.disk;
-        let path_of = |v: &Value| {
-            v.as_str()
-                .or_else(|| v["path"].as_str())
-                .unwrap_or_default()
-                .to_string()
-        };
-        // A path of another device must never be taken for one of this device.
-        let far = |v: &Value| {
-            v["device"]
-                .as_str()
-                .is_some_and(|d| d != "here" && d != self.here)
-        };
-        if far(&args["to"]) || args["from"].as_array().is_some_and(|f| f.iter().any(far)) {
-            return Err("That device is not this one".into());
-        }
-        let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
-        if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
-            return Err("That is not a folder".into());
-        }
         let mut sources = Vec::new();
         if let Some(ticket) = args["ticket"].as_str() {
             let unknown = || "That drop is no longer known".to_string();
@@ -1026,6 +1022,9 @@ impl Inner {
             }
         }
         for from in args["from"].as_array().into_iter().flatten() {
+            if self.far(from) {
+                return Err("That device is not this one".into());
+            }
             let (real, place) = self.changeable(places, &path_of(from))?;
             if real == place.path {
                 return Err("A whole place cannot be moved or copied".into());
@@ -1038,18 +1037,39 @@ impl Inner {
         if sources.len() > list::PAGE {
             return Err("That is too many at once".into());
         }
-        let how = match args["how"].as_str() {
-            Some(word) => How::of(word).ok_or("That is not a way to put something")?,
-            // As Windows does when nothing is held down: within a drive it moves, to another it copies.
-            None if sources.iter().all(|s| work.hands.one_volume(s, &dest)) => How::Move,
-            None => How::Copy,
-        };
+        Ok(sources)
+    }
+
+    /// Nothing of the system goes along, and what the system needs stays where it is.
+    fn may_go(&self, sources: &[PathBuf], places: &Places, how: How) -> Result<(), Fault> {
         if how == How::Move && sources.iter().any(|s| places.stays(s)) {
             return Err(NEEDED.into());
         }
         if sources.iter().any(|s| places.has_shut(s)) {
             return Err(SYSTEM.into());
         }
+        Ok(())
+    }
+
+    /// `files_put`: checks what was asked, decides how, and begins the job behind the answer.
+    fn put(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let disk = &*self.disk;
+        if self.far(&args["to"]) {
+            return Err("That device is not this one".into());
+        }
+        let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
+        if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
+            return Err("That is not a folder".into());
+        }
+        let sources = self.given(args, places)?;
+        let how = match args["how"].as_str() {
+            Some(word) => How::of(word).ok_or("That is not a way to put something")?,
+            // As Windows does when nothing is held down: within a drive it moves, to another it copies.
+            None if sources.iter().all(|s| work.hands.one_volume(s, &dest)) => How::Move,
+            None => How::Copy,
+        };
+        self.may_go(&sources, places, how)?;
         if how == How::Link && !work.shell.as_ref().is_some_and(|s| s.windows()) {
             return Err("Shortcuts cannot be made here yet".into());
         }

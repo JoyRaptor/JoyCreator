@@ -497,6 +497,10 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::Refused(m) => m.kind == Kind::SyncTalk as u16 || m.kind == Kind::SyncData as u16,
         _ => false,
     };
+    let files = match a.message() {
+        Message::Refused(m) => m.kind == Kind::FilesAsk as u16,
+        _ => false,
+    };
     match a.into_message() {
         Message::Pen(m) => crate::pen::came(inner, talk, &m),
         Message::PenGone(m) => crate::pen::gone(inner, peer, m.stream),
@@ -688,6 +692,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         }
         Message::LockTalk(m) => crate::lockfar::came(inner, talk, m.what, m.bytes.as_slice()),
         Message::LockPiece(m) => crate::lockfar::piece_came(inner, talk, m.bytes.as_slice()),
+        Message::FilesAsk(m) => crate::filesfar::asked(inner, talk, m.req, m.bytes.as_slice()),
+        Message::FilesSaid(m) => crate::filesfar::said(inner, talk, m.req, m.end, m.bytes.as_slice(), false),
+        Message::FilesBytes(m) => crate::filesfar::said(inner, talk, m.req, m.end, m.bytes.as_slice(), true),
         Message::SyncTalk(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), true),
         Message::SyncData(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), false),
         Message::FoldersHere(m) => crate::folder_map::here_came(inner, talk, &m),
@@ -695,6 +702,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::Refused(_) | Message::NotUnderstood(_) => {
             if sync {
                 return crate::folders::refused(inner, talk);
+            }
+            if files {
+                return crate::filesfar::refused(inner, talk);
             }
             if let Some(req) = about
                 && !crate::watch::ended(inner, req, None)
@@ -1403,6 +1413,7 @@ fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
 /// A conversation ended: what was asked over it will get no answer.
 pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
     crate::listen::closed(inner, talk);
+    crate::filesfar::closed(inner, talk);
     crate::sound::closed(inner, talk);
     // Clips that were on their way over this conversation will not come.
     let mut clips = Vec::new();

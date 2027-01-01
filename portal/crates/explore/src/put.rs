@@ -115,6 +115,7 @@ pub fn why(e: &io::Error) -> Fault {
         io::ErrorKind::AlreadyExists => "A thing of that name is already there",
         io::ErrorKind::ReadOnlyFilesystem => "That disk can only be read",
         io::ErrorKind::DirectoryNotEmpty => "That folder is not empty",
+        io::ErrorKind::ConnectionAborted => "The other device is gone",
         _ => "The disk did not allow it",
     }
     .into()
@@ -123,6 +124,16 @@ pub fn why(e: &io::Error) -> Fault {
 /// Whether a name may be given to a file or folder. The same on every
 /// system, so that what is named here can live on his other devices too.
 pub fn good_name(name: &str) -> Result<(), Fault> {
+    safe_name(name)?;
+    if places::unseen(name) {
+        return Err("That name is kept for the system's own files".into());
+    }
+    Ok(())
+}
+
+/// The same for a thing that has its name already and comes from another
+/// device: it may be one the lists leave out, but never the program's own.
+pub fn safe_name(name: &str) -> Result<(), Fault> {
     let bad = |why: &str| Err(why.to_string());
     if name.is_empty() || name == "." || name == ".." {
         return bad("A name is needed");
@@ -139,7 +150,7 @@ pub fn good_name(name: &str) -> Result<(), Fault> {
     if name.ends_with('.') || name.ends_with(' ') || name.starts_with(' ') {
         return bad("A name cannot begin with a space or end with a space or a dot");
     }
-    if places::unseen(name) {
+    if places::ours(name) || name.to_lowercase() == crate::bin::FOLDER {
         return bad("That name is kept for the system's own files");
     }
     let stem = name.split('.').next().unwrap_or_default().to_uppercase();
@@ -250,6 +261,11 @@ pub fn fresh_id() -> String {
         .collect()
 }
 
+/// Bytes as small letters and digits.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 /// Whether this is an id as [`fresh_id`] makes them.
 pub fn is_id(id: &str) -> bool {
     id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit())
@@ -325,6 +341,62 @@ fn add_line(file: &Path, line: &Value) -> io::Result<()> {
     file.sync_data()
 }
 
+/// What the job of this diary was, as it was begun.
+pub(crate) fn what(work: &Work, id: &str) -> Option<String> {
+    let first = lines(&is_id(id).then(|| diary_file(work, id))?)
+        .into_iter()
+        .next()?;
+    first["what"].as_str().map(String::from)
+}
+
+/// Notes that this job goes on as the job `far` of another device.
+pub(crate) fn add_far(work: &Work, id: &str, device: &str, far: &str) -> Result<(), Fault> {
+    add_line(
+        &diary_file(work, id),
+        &json!({"k": "far", "device": device, "job": far}),
+    )
+    .map_err(|_| "The step could not be written down".into())
+}
+
+/// Which device and which job there this job went on as.
+pub(crate) fn far_of(work: &Work, id: &str) -> Option<(String, String)> {
+    let all = lines(&is_id(id).then(|| diary_file(work, id))?);
+    let far = all.iter().find(|l| l["k"] == "far")?;
+    Some((far["device"].as_str()?.into(), far["job"].as_str()?.into()))
+}
+
+/// Ends a job that is no [`Run`] any more.
+pub(crate) fn close(work: &Work, id: &str, state: &str) {
+    let _ = add_line(&diary_file(work, id), &json!({"k": "end", "state": state}));
+}
+
+/// Whether this line is in a job's diary.
+pub(crate) fn noted(work: &Work, id: &str, k: &str) -> bool {
+    is_id(id) && lines(&diary_file(work, id)).iter().any(|l| l["k"] == k)
+}
+
+/// Writes a bare line into a job's diary.
+pub(crate) fn note(work: &Work, id: &str, k: &str) -> Result<(), Fault> {
+    add_line(&diary_file(work, id), &json!({"k": k}))
+        .map_err(|_| "The step could not be written down".into())
+}
+
+/// The folders a job put things into.
+pub(crate) fn did_in(work: &Work, id: &str) -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = Vec::new();
+    for line in lines(&diary_file(work, id))
+        .iter()
+        .filter(|l| l["k"] == "did")
+    {
+        if let Some(up) = line["to"].as_str().and_then(|p| Path::new(p).parent())
+            && !all.iter().any(|a| a == up)
+        {
+            all.push(up.to_path_buf());
+        }
+    }
+    all
+}
+
 /// Drops the oldest diaries beyond [`KEPT`].
 fn prune(work: &Work) {
     let Ok(dir) = std::fs::read_dir(jobs_dir(work)) else {
@@ -378,6 +450,8 @@ pub struct Run<'a> {
     /// While a folder is moved between volumes: every file of it that was
     /// copied, as it was then, and every folder that was gone through.
     copied: Option<Copied>,
+    /// Where they are wanted: every file whose copy was read back, its size and its sum.
+    pub sums: Option<Vec<(PathBuf, u64, String)>>,
     /// What it did so far.
     pub report: Report,
 }
@@ -404,16 +478,27 @@ impl<'a> Run<'a> {
         let diary = diary_file(work, id);
         std::fs::File::create_new(&diary).map_err(no)?;
         add_line(&diary, &json!({"k": "begin", "what": what})).map_err(no)?;
-        Ok(Run {
+        Ok(Run::again(work, id, stop, tick))
+    }
+
+    /// Goes on with a job that was begun and not ended.
+    pub(crate) fn again(
+        work: &'a Work,
+        id: &str,
+        stop: &'a AtomicBool,
+        tick: &'a mut dyn FnMut(&str, u64),
+    ) -> Self {
+        Run {
             work,
             id: id.into(),
-            diary,
+            diary: diary_file(work, id),
             stop,
             tick,
             parts: 0,
             copied: None,
+            sums: None,
             report: Report::default(),
-        })
+        }
     }
 
     /// Ends the job: its diary is closed, and it can be taken back from now on.
@@ -439,7 +524,12 @@ impl<'a> Run<'a> {
         self.report.done += 1;
         self.report.last = Some(to.to_path_buf());
         if let Some(shell) = &self.work.shell {
-            shell.changed(&[from.to_path_buf(), to.to_path_buf()]);
+            if how == "copy" {
+                // The first one is as it was, and may be another device's.
+                shell.changed(&[to.to_path_buf()]);
+            } else {
+                shell.changed(&[from.to_path_buf(), to.to_path_buf()]);
+            }
         }
         Ok(())
     }
@@ -470,6 +560,10 @@ impl<'a> Run<'a> {
         match self.try_one(src, dest, how, name, exact) {
             Ok(()) => true,
             Err(Halt::Stopped) => {
+                self.report.stopped = true;
+                false
+            }
+            Err(Halt::Why(_)) if self.stop.load(Ordering::Relaxed) => {
                 self.report.stopped = true;
                 false
             }
@@ -783,8 +877,12 @@ impl<'a> Run<'a> {
             back.update(&bytes);
             read += bytes.len() as u64;
         }
-        if read != at || back.finalize() != hash.finalize() {
+        let sum = back.finalize();
+        if read != at || sum != hash.finalize() {
             return Err("The copy did not come out the same".into());
+        }
+        if let Some(sums) = &mut self.sums {
+            sums.push((src.to_path_buf(), read, hex(&sum)));
         }
         Ok(())
     }
@@ -837,6 +935,9 @@ impl<'a> Run<'a> {
             match done {
                 Ok(all) => whole &= all,
                 Err(Halt::Stopped) => return Err(Halt::Stopped),
+                Err(Halt::Why(_)) if self.stop.load(Ordering::Relaxed) => {
+                    return Err(Halt::Stopped);
+                }
                 Err(Halt::Why(why)) => {
                     whole = false;
                     self.report.failed.push((text(&from), why));

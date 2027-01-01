@@ -149,6 +149,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let also = crate::intro::removed(inner, id, everywhere, kept(args)?.as_deref())?;
             also.iter().for_each(|g| cleanup(inner, g.0));
             cleanup(inner, id);
+            crate::explore::forget_pictures(inner);
             Ok(json!({"also": crate::intro::names(&also)}))
         }
         "brought" => {

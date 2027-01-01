@@ -1,0 +1,670 @@
+//! The file explorer's pages on another of his own devices: looking into its folders, and putting files into one
+//! (`CONTRACT.md`, 0x0A00 to 0x0A02; the copying itself is `joyportal_explore::far`).
+//!
+//! Every step is an ask and its answer. Who is asked works every path out itself, inside what its own explorer shows,
+//! and answers only what is listed in [`serve`]: nothing here deletes, renames, moves or opens anything over there.
+//! The door has seen that both are own devices, for the ask and for the answer, each time anew.
+
+use std::{
+    collections::HashMap,
+    io,
+    sync::{
+        Arc, Weak,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, RecvTimeoutError},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use joyportal_contract::{
+    DeviceId, Id, Kind, Lane, Message,
+    messages::{FilesAsk, FilesBytes, FilesSaid},
+    wire::Bytes,
+};
+use joyportal_explore::{
+    Explore,
+    far::{BLOCK, Offer, Source},
+    preview::Made,
+};
+use joyportal_link::{LinkError, SendError, Talk, lock};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+use crate::core::{Inner, hex, random, unhex};
+
+/// The most bytes in one message.
+const PIECE: usize = 60_000;
+/// The most an answer in words may be, put together.
+const WORDS: usize = 32 << 20;
+/// The most a small picture may be.
+const PICTURE: usize = 8 << 20;
+/// How many asks of one device are worked on at a time.
+const AT_ONCE: usize = 16;
+/// An answer that says nothing for this long will not come. The first look ever walks all folders.
+const QUIET: Duration = Duration::from_secs(90);
+/// How long a transfer waits for a device that went away.
+const AWAY: Duration = Duration::from_secs(600);
+/// How long a small picture may take to be made over there.
+const MAKING: Duration = Duration::from_secs(20);
+/// How many small pictures are fetched at a time.
+const PAINTERS: usize = 3;
+/// How much may wait in the lane, so that whatever shares it gets its turn.
+const AHEAD: usize = 512 << 10;
+
+const STOPPED: &str = "stopped";
+const GONE: &str = "gone";
+const BUSY: &str = "busy";
+const MAY_NOT: &str = "may not";
+
+/// What came back.
+enum Answer {
+    Words(Value),
+    Bytes(Vec<u8>),
+}
+
+/// Why nothing came back.
+enum No {
+    /// The conversation ended, or there is none: it may be asked again.
+    Cut,
+    /// The other device said no, or what it said made no sense.
+    Said(String),
+}
+
+impl No {
+    fn words(self) -> String {
+        match self {
+            No::Cut => "That device cannot be reached right now.".into(),
+            No::Said(why) if why == MAY_NOT => "That device does not count this one as yours.".into(),
+            No::Said(why) if why == BUSY => "That device is busy. Try again in a moment.".into(),
+            No::Said(why) => why,
+        }
+    }
+}
+
+enum Part {
+    Piece { big: bool, end: u8, bytes: Vec<u8> },
+    /// The other device's door did not let the ask in.
+    Refused,
+}
+
+struct Ask {
+    talk: Arc<Talk>,
+    part: mpsc::Sender<Part>,
+}
+
+/// An offer, and whether the other device's job for it is noted down.
+struct Offering {
+    offer: Arc<Offer>,
+    taken: AtomicBool,
+    /// It is over, and the originals of a move are gone through.
+    ended: AtomicBool,
+}
+
+struct Picture {
+    of: DeviceId,
+    path: String,
+    side: u64,
+}
+
+#[derive(Default)]
+pub(crate) struct Far {
+    asks: HashMap<(DeviceId, Id), Ask>,
+    offers: HashMap<String, Arc<Offering>>,
+    /// What was fetched here, by who offered it and which offer, until that device has read it.
+    reports: HashMap<(DeviceId, String), Value>,
+    serving: HashMap<DeviceId, usize>,
+    /// Small pictures asked for; the one asked last is fetched first.
+    pictures: Vec<Picture>,
+    painters: usize,
+}
+
+fn mine(inner: &Inner, id: DeviceId) -> bool {
+    inner.peer(&id).is_some_and(|p| p.rights.is_mine())
+}
+
+fn here(inner: &Inner, id: DeviceId) -> bool {
+    inner.talks(id).iter().any(|t| t.is_ready())
+}
+
+// ---------------------------------------------------------------- asking
+
+/// Asks and waits. Never call it on a conversation's thread.
+fn ask(inner: &Inner, to: DeviceId, what: &Value, most: usize) -> Result<Answer, No> {
+    if !mine(inner, to) {
+        return Err(No::Said(MAY_NOT.into()));
+    }
+    let talks = inner.talks(to);
+    let Some(talk) = talks.iter().find(|t| t.is_ready() && !t.retiring() && t.knows(Kind::FilesAsk)) else {
+        if talks.iter().any(|t| t.is_ready() && !t.knows(Kind::FilesAsk)) {
+            return Err(No::Said("The Joy Portal on that device is too old for this.".into()));
+        }
+        inner.nudge(to);
+        return Err(No::Cut);
+    };
+    let bytes = Bytes::new(what.to_string().into_bytes()).map_err(|_| No::Said("That is too much at once".into()))?;
+    let req = Id(random());
+    let (part, parts) = mpsc::channel();
+    lock(&inner.far).asks.insert((to, req), Ask { talk: talk.clone(), part });
+    let answer = if crate::remote::push(inner, talk, &FilesAsk { req, bytes }.into()) {
+        gather(inner, to, &parts, most)
+    } else {
+        Err(No::Cut)
+    };
+    lock(&inner.far).asks.remove(&(to, req));
+    answer
+}
+
+fn gather(inner: &Inner, to: DeviceId, parts: &mpsc::Receiver<Part>, most: usize) -> Result<Answer, No> {
+    let (mut all, mut last) = (Vec::new(), Instant::now());
+    loop {
+        match parts.recv_timeout(Duration::from_millis(250)) {
+            Ok(Part::Refused) => return Err(No::Said(MAY_NOT.into())),
+            Ok(Part::Piece { big, end, bytes }) => {
+                last = Instant::now();
+                if all.len() + bytes.len() > most {
+                    return Err(No::Said("That is too much at once".into()));
+                }
+                all.extend_from_slice(&bytes);
+                match end {
+                    0 => {}
+                    1 if big => return Ok(Answer::Bytes(all)),
+                    1 => {
+                        return serde_json::from_slice(&all)
+                            .map(Answer::Words)
+                            .map_err(|_| No::Said("That device gave no answer that makes sense".into()));
+                    }
+                    _ => return Err(No::Said(String::from_utf8_lossy(&all).into_owned())),
+                }
+            }
+            // The door turns the rest of the answer away: it will not come.
+            Err(RecvTimeoutError::Timeout) if !mine(inner, to) => return Err(No::Said(MAY_NOT.into())),
+            Err(RecvTimeoutError::Timeout) if !inner.stopping() && last.elapsed() < QUIET => {}
+            Err(_) => return Err(No::Cut),
+        }
+    }
+}
+
+fn words(inner: &Inner, to: DeviceId, what: &Value) -> Result<Value, No> {
+    match ask(inner, to, what, WORDS)? {
+        Answer::Words(v) => Ok(v),
+        Answer::Bytes(_) => Err(No::Said("That device gave no answer that makes sense".into())),
+    }
+}
+
+/// An answer, or a piece of one. Only from the device that was asked, over the conversation it was asked on.
+pub(crate) fn said(inner: &Inner, talk: &Arc<Talk>, req: Id, end: u8, bytes: &[u8], big: bool) {
+    if let Some(ask) = lock(&inner.far).asks.get(&(talk.peer(), req)).filter(|a| Arc::ptr_eq(&a.talk, talk)) {
+        let _ = ask.part.send(Part::Piece { big, end, bytes: bytes.to_vec() });
+    }
+}
+
+/// The other side's door let an ask, or an answer, not in.
+pub(crate) fn refused(inner: &Inner, talk: &Arc<Talk>) {
+    for ask in lock(&inner.far).asks.values().filter(|a| Arc::ptr_eq(&a.talk, talk)) {
+        let _ = ask.part.send(Part::Refused);
+    }
+}
+
+/// A conversation is over: what was asked on it is not answered any more.
+pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
+    lock(&inner.far).asks.retain(|_, a| !Arc::ptr_eq(&a.talk, talk));
+}
+
+// ---------------------------------------------------------------- being asked
+
+/// An own device asks. Worked on away from the conversation's thread.
+pub(crate) fn asked(inner: &Arc<Inner>, talk: &Arc<Talk>, req: Id, bytes: &[u8]) {
+    let peer = talk.peer();
+    let Ok(what) = serde_json::from_slice::<Value>(bytes) else {
+        return answer(inner, talk, req, Err("That cannot be done here".into()));
+    };
+    {
+        let mut far = lock(&inner.far);
+        let n = far.serving.entry(peer).or_default();
+        if *n >= AT_ONCE {
+            drop(far);
+            return answer(inner, talk, req, Err(BUSY.into()));
+        }
+        *n += 1;
+    }
+    let (me, t) = (inner.clone(), talk.clone());
+    let started = inner.spawn("portal-files", move || {
+        let said = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| serve(&me, peer, &what)))
+            .unwrap_or_else(|_| Err("That did not work".into()));
+        answer(&me, &t, req, said);
+        served(&me, peer);
+    });
+    if !started {
+        served(inner, peer);
+        answer(inner, talk, req, Err(BUSY.into()));
+    }
+}
+
+fn served(inner: &Inner, peer: DeviceId) {
+    let mut far = lock(&inner.far);
+    if let Some(n) = far.serving.get_mut(&peer) {
+        *n -= 1;
+        if *n == 0 {
+            far.serving.remove(&peer);
+        }
+    }
+}
+
+fn answer(inner: &Inner, talk: &Talk, req: Id, said: Result<Answer, String>) {
+    let (big, last, all) = match said {
+        Ok(Answer::Words(v)) => (false, 1, v.to_string().into_bytes()),
+        Ok(Answer::Bytes(b)) => (true, 1, b),
+        Err(why) => (false, 2, why.into_bytes()),
+    };
+    let count = all.len().div_ceil(PIECE).max(1);
+    for n in 0..count {
+        let piece = &all[n * PIECE..all.len().min((n + 1) * PIECE)];
+        let Ok(bytes) = Bytes::new(piece) else { return };
+        let end = if n + 1 == count { last } else { 0 };
+        let m: Message =
+            if big { FilesBytes { req, end, bytes }.into() } else { FilesSaid { req, end, bytes }.into() };
+        loop {
+            if inner.stopping() {
+                return;
+            }
+            if big && talk.link().room(Lane::Files) + AHEAD < portal_net::FILES_ROOM {
+                thread::sleep(Duration::from_millis(2));
+                continue;
+            }
+            match talk.send(&m) {
+                Ok(()) => break,
+                Err(SendError::Link(LinkError::Full)) => thread::sleep(Duration::from_millis(2)),
+                Err(_) => return,
+            }
+        }
+    }
+}
+
+/// What another own device may have done here. What is not in this list is not done.
+fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, String> {
+    let explore = crate::explore::explorer(inner);
+    let text = |key: &str| what[key].as_str().unwrap_or_default();
+    let offered = || {
+        let offering = lock(&inner.far).offers.get(text("offer")).cloned();
+        // What is over, or was made for another, counts as stopped.
+        offering.filter(|o| o.offer.device == hex(&by.0)).ok_or_else(|| STOPPED.to_owned())
+    };
+    let thing = || usize::try_from(what["i"].as_u64().unwrap_or(u64::MAX)).unwrap_or(usize::MAX);
+    match text("do") {
+        "look" => {
+            let cmd = text("cmd");
+            if !matches!(cmd, "files_home" | "files_list" | "files_folders" | "files_kinds") {
+                return Err("That cannot be done here".into());
+            }
+            let mut args = what["args"].clone();
+            if !args.is_object() {
+                return Err("That cannot be done here".into());
+            }
+            args["device"] = "here".into();
+            let mut found = explore.command(cmd, &args).unwrap_or_else(|| Err("That cannot be done here".into()))?;
+            if cmd == "files_home" {
+                // From afar things are only put here.
+                found["can"] = if explore.takes() { json!(["copy"]) } else { json!([]) };
+            }
+            Ok(Answer::Words(found))
+        }
+        "picture" => {
+            let args = json!({"path": what["path"], "side": what["side"]});
+            let begun = Instant::now();
+            loop {
+                let found = explore.command("files_preview", &args).unwrap_or_else(|| Err(GONE.into()))?;
+                if found["wait"] != true || begun.elapsed() > MAKING || inner.stopping() {
+                    return Ok(Answer::Words(found));
+                }
+                thread::sleep(Duration::from_millis(40));
+            }
+        }
+        "picture_bytes" => {
+            let found = crate::explore::preview(&inner.data_dir, text("file")).ok_or(GONE)?;
+            Ok(Answer::Bytes(found.0))
+        }
+        "put" => {
+            let source = Fetch { inner: Arc::downgrade(inner), from: by, offer: text("offer").to_owned() };
+            let count = usize::try_from(what["count"].as_u64().unwrap_or(0)).unwrap_or(0);
+            let job = explore.receive(text("to"), count, &hex(&by.0), Arc::new(source))?;
+            Ok(Answer::Words(json!({"job": job})))
+        }
+        "going" => Ok(Answer::Words(json!({"going": explore.receiving(text("job"))}))),
+        "undo" => explore.receive_undo(text("job"), &hex(&by.0)).map(Answer::Words),
+        "things" => {
+            let offering = offered()?;
+            explore
+                .offer_things(&offering.offer, thing(), text("rel"), what["each"] == true)
+                .map(Answer::Words)
+                .map_err(|e| code(&e))
+        }
+        "bytes" => {
+            let offering = offered()?;
+            let from = what["from"].as_u64().unwrap_or(0);
+            explore
+                .offer_bytes(&offering.offer, thing(), text("rel"), from, BLOCK)
+                .map(Answer::Bytes)
+                .map_err(|e| code(&e))
+        }
+        "report" => {
+            let report = lock(&inner.far).reports.get(&(by, text("offer").to_owned())).cloned();
+            Ok(Answer::Words(report.ok_or(GONE)?))
+        }
+        "done" => {
+            if let Ok(offering) = offered() {
+                // The other device may be quicker than its own first answer.
+                let begun = Instant::now();
+                while !offering.taken.load(Ordering::SeqCst) {
+                    if begun.elapsed() > QUIET || inner.stopping() {
+                        return Err(BUSY.into());
+                    }
+                    thread::sleep(Duration::from_millis(5));
+                }
+                let Ok(report) = words(inner, by, &json!({"do": "report", "offer": text("offer")})) else {
+                    return Err(BUSY.into());
+                };
+                // Once, however often it is said.
+                if lock(&inner.far).offers.remove(&offering.offer.id).is_some() {
+                    explore.offer_over(&offering.offer, Ok(&report));
+                    offering.ended.store(true, Ordering::SeqCst);
+                }
+            }
+            Ok(Answer::Words(json!({})))
+        }
+        _ => Err("That cannot be done here".into()),
+    }
+}
+
+fn code(e: &io::Error) -> String {
+    match e.kind() {
+        io::ErrorKind::Interrupted => STOPPED,
+        io::ErrorKind::PermissionDenied => "locked",
+        _ => GONE,
+    }
+    .into()
+}
+
+// ---------------------------------------------------------------- fetching what is offered
+
+/// The things of one offer, asked for one by one. A cut is waited out.
+struct Fetch {
+    inner: Weak<Inner>,
+    from: DeviceId,
+    offer: String,
+}
+
+impl Fetch {
+    fn ask(&self, mut what: Value, most: usize) -> io::Result<Answer> {
+        what["offer"] = self.offer.as_str().into();
+        let begun = Instant::now();
+        loop {
+            let Some(inner) = self.inner.upgrade().filter(|i| !i.stopping()) else {
+                return Err(io::ErrorKind::Interrupted.into());
+            };
+            let pause = match ask(&inner, self.from, &what, most) {
+                Ok(answer) => return Ok(answer),
+                Err(No::Cut) if begun.elapsed() < AWAY => 300,
+                Err(No::Cut) => return Err(io::ErrorKind::ConnectionAborted.into()),
+                Err(No::Said(why)) if why == BUSY => 100,
+                Err(No::Said(why)) => {
+                    return Err(match why.as_str() {
+                        STOPPED => io::ErrorKind::Interrupted,
+                        GONE => io::ErrorKind::NotFound,
+                        "locked" | MAY_NOT => io::ErrorKind::PermissionDenied,
+                        _ => io::ErrorKind::InvalidData,
+                    }
+                    .into());
+                }
+            };
+            drop(inner);
+            thread::sleep(Duration::from_millis(pause));
+        }
+    }
+}
+
+impl Source for Fetch {
+    fn things(&self, i: usize, rel: &str, each: bool) -> io::Result<Value> {
+        match self.ask(json!({"do": "things", "i": i, "rel": rel, "each": each}), WORDS)? {
+            Answer::Words(v) => Ok(v),
+            Answer::Bytes(_) => Err(io::ErrorKind::InvalidData.into()),
+        }
+    }
+
+    fn bytes(&self, i: usize, rel: &str, from: u64, _: usize) -> io::Result<Vec<u8>> {
+        match self.ask(json!({"do": "bytes", "i": i, "rel": rel, "from": from}), BLOCK)? {
+            Answer::Bytes(b) => Ok(b),
+            Answer::Words(_) => Err(io::ErrorKind::InvalidData.into()),
+        }
+    }
+
+    fn done(&self, report: Value) {
+        // It may be long, so the other device is only told that it is there, and comes for it.
+        let key = (self.from, self.offer.clone());
+        if let Some(inner) = self.inner.upgrade() {
+            lock(&inner.far).reports.insert(key.clone(), report);
+        }
+        let _ = self.ask(json!({"do": "done"}), WORDS);
+        if let Some(inner) = self.inner.upgrade() {
+            lock(&inner.far).reports.remove(&key);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the pages' commands
+
+/// The other device a path or a call names.
+fn named(inner: &Inner, v: &Value) -> Option<Result<DeviceId, String>> {
+    let id = v["device"].as_str().filter(|d| *d != "here" && *d != hex(&inner.me.0))?;
+    let known = unhex::<32>(id).map(DeviceId).filter(|id| inner.peer(id).is_some());
+    Some(known.ok_or_else(|| "That device is not paired.".into()).and_then(|id| {
+        if mine(inner, id) { Ok(id) } else { Err("That is not one of your own devices.".into()) }
+    }))
+}
+
+/// `None`: that call is about this device.
+pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Result<Value, String>> {
+    if cmd == "files_put"
+        && let Some(to) = named(inner, &args["to"])
+    {
+        return Some(to.and_then(|to| put(inner, to, args)));
+    }
+    if cmd == "files_undo"
+        && let Some(undo) = args["undo"].as_str()
+        && let Some((device, job)) = crate::explore::explorer(inner).offer_of(undo)
+    {
+        return Some(back(inner, undo, &device, &job));
+    }
+    let of = match named(inner, args)? {
+        Ok(of) => of,
+        Err(why) => return Some(Err(why)),
+    };
+    Some(match cmd {
+        "files_home" | "files_list" | "files_folders" | "files_kinds" => {
+            let mut plain = args.clone();
+            plain["device"] = "here".into();
+            let what = json!({"do": "look", "cmd": cmd, "args": plain});
+            // A look may be taken twice: when the way changed under it, it is.
+            words(inner, of, &what)
+                .or_else(|no| match no {
+                    No::Cut if here(inner, of) => words(inner, of, &what),
+                    no => Err(no),
+                })
+                .map_err(No::words)
+        }
+        "files_preview" => Ok(picture(inner, of, args)),
+        "files_preview_drop" => {
+            let mut far = lock(&inner.far);
+            let before = far.pictures.len();
+            far.pictures.retain(|p| p.of != of || args["path"] != p.path.as_str());
+            Ok(json!({"dropped": before - far.pictures.len()}))
+        }
+        _ => Err("On another device you can look, and put things there. More is not possible yet.".into()),
+    })
+}
+
+fn picture(inner: &Arc<Inner>, of: DeviceId, args: &Value) -> Value {
+    let Some(path) = args["path"].as_str().filter(|_| args["moving"] != true) else {
+        return json!({"form": "none"});
+    };
+    let side = args["side"].as_u64().unwrap_or(240);
+    let begin = {
+        let mut far = lock(&inner.far);
+        far.pictures.retain(|p| p.of != of || p.path != path || p.side != side);
+        far.pictures.push(Picture { of, path: path.into(), side });
+        let more = far.painters < PAINTERS;
+        far.painters += usize::from(more);
+        more
+    };
+    if begin {
+        let me = inner.clone();
+        if !inner.spawn("portal-pictures", move || paint(&me)) {
+            lock(&inner.far).painters -= 1;
+        }
+    }
+    json!({"form": "none", "wait": true})
+}
+
+/// Fetches small pictures until none is asked for.
+fn paint(inner: &Arc<Inner>) {
+    loop {
+        let next = {
+            let mut far = lock(&inner.far);
+            let next = if inner.stopping() { None } else { far.pictures.pop() };
+            if next.is_none() {
+                far.painters -= 1;
+            }
+            next
+        };
+        let Some(p) = next else { return };
+        let mut told = fetch_picture(inner, &p).unwrap_or_else(|| json!({"form": "none"}));
+        told["device"] = hex(&p.of.0).into();
+        told["path"] = p.path.into();
+        told["side"] = p.side.into();
+        told["moving"] = false.into();
+        if !inner.stopping() {
+            inner.emit("files_preview_ready", told);
+        }
+    }
+}
+
+fn fetch_picture(inner: &Arc<Inner>, p: &Picture) -> Option<Value> {
+    let said = words(inner, p.of, &json!({"do": "picture", "path": p.path, "side": p.side})).ok()?;
+    let file = said["file"].as_str()?;
+    // Kept here under a name of this device's own making. The other's name changes when the file does.
+    let key = hex(&Sha256::digest(format!("{} {file}", hex(&p.of.0)))[..16]);
+    let explore = crate::explore::explorer(inner);
+    if let Some(kept) = explore.kept_picture(&key) {
+        return Some(kept);
+    }
+    let Ok(Answer::Bytes(bytes)) = ask(inner, p.of, &json!({"do": "picture_bytes", "file": file}), PICTURE) else {
+        return None;
+    };
+    let ext = match bytes.get(..4)? {
+        [0xff, 0xd8, ..] => "jpg",
+        [0x89, b'P', b'N', b'G'] => "png",
+        b"RIFF" => "webp",
+        _ => return None,
+    };
+    explore.keep_picture(&key, &Made { form: "picture".into(), ext: ext.into(), bytes, more: Value::Null })
+}
+
+fn put(inner: &Arc<Inner>, to: DeviceId, args: &Value) -> Result<Value, String> {
+    let dest = args["to"]["path"].as_str().unwrap_or_default();
+    if !here(inner, to) {
+        inner.nudge(to);
+        return Err(No::Cut.words());
+    }
+    let explore = crate::explore::explorer(inner);
+    let offer = explore.offer(args, &hex(&to.0), dest)?;
+    let offering = Arc::new(Offering { offer: offer.clone(), taken: AtomicBool::new(false), ended: AtomicBool::new(false) });
+    lock(&inner.far).offers.insert(offer.id.clone(), offering.clone());
+    let what = json!({"do": "put", "offer": offer.id, "count": offer.count(), "to": dest});
+    let job = words(inner, to, &what).map_err(No::words).and_then(|said| {
+        let job = said["job"].as_str().ok_or("That device gave no answer that makes sense")?.to_owned();
+        explore.offer_taken(&offer, &job)?;
+        Ok(job)
+    });
+    let job = match job {
+        Ok(job) => job,
+        Err(why) => {
+            lock(&inner.far).offers.remove(&offer.id);
+            explore.offer_dropped(&offer);
+            return Err(why);
+        }
+    };
+    offering.taken.store(true, Ordering::SeqCst);
+    let (me, offering_of) = (inner.clone(), offering.clone());
+    if !inner.spawn("portal-offer", move || guard(&me, to, &explore, &offering, &job)) {
+        over(inner, &crate::explore::explorer(inner), &offering_of, "That could not be begun");
+        return Err("That could not be begun".into());
+    }
+    Ok(json!({"job": offer.id, "how": offer.how()}))
+}
+
+fn over(inner: &Inner, explore: &Explore, offering: &Offering, why: &str) {
+    if lock(&inner.far).offers.remove(&offering.offer.id).is_some() {
+        explore.offer_over(&offering.offer, Err(why.into()));
+        offering.ended.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Sees to it that an offer ends, also when the other device never says so.
+fn guard(inner: &Arc<Inner>, to: DeviceId, explore: &Explore, offering: &Offering, job: &str) {
+    let offer = &offering.offer;
+    let (mut away, mut looked, mut silent) = (None::<Instant>, Instant::now(), false);
+    while !offering.ended.load(Ordering::SeqCst) {
+        thread::sleep(Duration::from_millis(200));
+        if inner.stopping() {
+            // Also what is being gone through right now ends, with the originals where they are.
+            return offer.stop();
+        }
+        if !lock(&inner.far).offers.contains_key(&offer.id) {
+            continue;
+        }
+        if !mine(inner, to) {
+            return over(inner, explore, offering, "That is no longer one of your own devices");
+        }
+        if !here(inner, to) {
+            let since = *away.get_or_insert_with(Instant::now);
+            if offer.stopped() || since.elapsed() > AWAY {
+                return over(inner, explore, offering, "The other device went away. What had arrived whole is there");
+            }
+            inner.nudge(to);
+            continue;
+        }
+        away = None;
+        if looked.elapsed() > Duration::from_secs(5) {
+            looked = Instant::now();
+            // Not going and not done: it was started anew. Asked twice, for the word that it is done may be on its way.
+            let over_there = match words(inner, to, &json!({"do": "going", "job": job})) {
+                Ok(v) => v["going"] == false,
+                Err(No::Said(why)) if why == MAY_NOT => {
+                    return over(inner, explore, offering, "That device does not count this one as yours any more");
+                }
+                Err(_) => false,
+            };
+            if over_there && silent {
+                return over(inner, explore, offering, "The other device was started anew. What had arrived whole is there");
+            }
+            silent = over_there;
+        }
+    }
+}
+
+/// One step back for both devices.
+fn back(inner: &Arc<Inner>, undo: &str, device: &str, job: &str) -> Result<Value, String> {
+    let to = named(inner, &json!({"device": device})).ok_or("That cannot be taken back any more")??;
+    if !here(inner, to) {
+        inner.nudge(to);
+        return Err("That device cannot be reached right now, so it cannot be taken back yet.".into());
+    }
+    // First the originals: what is over there goes only when he has them again.
+    let stayed = crate::explore::explorer(inner).offer_undo(undo)?;
+    if !stayed.is_empty() {
+        return Ok(json!({"back": 0, "stayed": stayed}));
+    }
+    let said = words(inner, to, &json!({"do": "undo", "job": job})).map_err(No::words)?;
+    inner.emit("files_changed", json!({"device": device, "path": ""}));
+    Ok(said)
+}

@@ -442,6 +442,33 @@ final class ScreenSession implements ScreenWork {
         if (state != State.OPENING && !live()) return;
         boolean began = live();
         state = State.FINISHING;
+        try {
+            finish(why, began);
+        } catch (RuntimeException e) {
+            service.broke("the take", e);
+            broken(began);
+        }
+    }
+
+    /** Ending it broke. What was filmed is closed if it was not yet, and everybody is told that nothing records. */
+    private void broken(boolean began) {
+        ScreenFilm f = film;
+        film = null;
+        if (f != null) quietly("the film", f::stopRecording);
+        TakePlace p = place, b = first;
+        place = first = kept = null;
+        if (p != null) quietly("its file", p::close);
+        if (b != null) quietly("its first file", b::close);
+        service.now(ScreenRecordingState.NONE);
+        prefs.sharedPreferences.edit().remove("screen_recording_start_time").apply();
+        if (awake != null && awake.isHeld()) awake.release();
+        awake = null;
+        if (began) service.tell(new Intent(Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED));
+        service.tellState();
+        if (state != State.READY) leave();
+    }
+
+    private void finish(@Nullable Integer why, boolean began) {
         if (began) {        // its film may take a moment to be whole; the time stands still from here on
             service.now(ScreenRecordingState.STOPPING);
             notice.show(ScreenRecordingState.STOPPING, startedAt);
@@ -450,7 +477,13 @@ final class ScreenSession implements ScreenWork {
         care.stop();
         // Set aside before the film is finished, which would close it.
         VirtualDisplay stays = null;
-        if (began && !leaves && yes.there() && film != null && MediaProjectionHelper.stayReady(service)) stays = film.giveUpDisplay();
+        if (began && !leaves && yes.there() && film != null && MediaProjectionHelper.stayReady(service)) {
+            try {
+                stays = film.giveUpDisplay();
+            } catch (RuntimeException e) {      // then it does not stay ready; the film is closed all the same
+                service.broke("handing over the screen", e);
+            }
+        }
         boolean filmed = putAway() && began;
         TakePlace was = filmed ? first : kept;
         kept = null;
@@ -493,7 +526,7 @@ final class ScreenSession implements ScreenWork {
     private void leave() {
         state = State.OVER;
         yes.end();
-        ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        if (!service.waits()) ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
         thread.quitSafely();
         main.post(() -> service.done(this, false));
     }

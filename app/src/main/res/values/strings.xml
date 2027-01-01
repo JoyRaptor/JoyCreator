@@ -3179,6 +3179,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="mic_is_back">The microphone is working again.</string>
     <string name="mic_gave_nothing">The microphone stopped giving sound, so the end of this recording is silent.</string>
     <string name="sound_has_gaps">The phone was too busy to keep all the sound. Some moments in this recording are silent.</string>
+    <string name="record_refused_still_saving">Not recording. Your last recording is still being saved. Try again in a moment.</string>
     <string name="sound_still_saving">Saving the end of the recording. This can take a few seconds.</string>
     <string name="mic_not_allowed">Joy Creator isn\'t allowed to use the microphone, so this recording has no sound.</string>
     <string name="screen_stay_ready_title">Stay ready to record</string>

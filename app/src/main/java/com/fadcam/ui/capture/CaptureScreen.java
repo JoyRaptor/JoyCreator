@@ -85,7 +85,7 @@ final class CaptureScreen {
                     break;
                 case Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK: {
                     ScreenRecordingState s = parse(intent.getStringExtra("recordingState"));
-                    if (s == ScreenRecordingState.NONE) {
+                    if (s == ScreenRecordingState.NONE || s == ScreenRecordingState.STOPPING) {
                         startedAt = pauseStartedAt = pausedTotal = 0L;
                     } else if (intent.getLongExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, 0L) > 0L) {
                         // The recorder's own clock. This page may have been away while the take was paused or went on.

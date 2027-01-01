@@ -63,6 +63,9 @@ public final class LiveStrip {
         }
     };
 
+    /** The screen's take is stopped and its film not whole yet: nothing records, and "saved" is said when it is. */
+    private static boolean screenCloses;
+
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (i == null || i.getAction() == null) return;
@@ -91,6 +94,7 @@ public final class LiveStrip {
                 case Constants.BROADCAST_ON_RECORDING_RESUMED:
                 case Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED:
                 case Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED:
+                    screenCloses = false;
                     JOBS.start(LiveJobs.Kind.RECORDING, now);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_PAUSED:
@@ -103,7 +107,15 @@ public final class LiveStrip {
                 case Constants.ACTION_RECORDING_COMPLETE:
                     if (!i.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true)) JOBS.notKept(LiveJobs.Kind.RECORDING);
                     break;
+                case Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK:
+                    if ("STOPPING".equals(i.getStringExtra("recordingState")) && JOBS.isLive(LiveJobs.Kind.RECORDING)) {
+                        screenCloses = true;
+                        JOBS.dismiss(LiveJobs.Kind.RECORDING);
+                    }
+                    break;
                 case Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED:
+                    if (screenCloses) JOBS.start(LiveJobs.Kind.RECORDING, now);     // only to be told as saved
+                    screenCloses = false;
                     JOBS.finish(LiveJobs.Kind.RECORDING, now);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK:
@@ -217,7 +229,8 @@ public final class LiveStrip {
         IntentFilter local = new IntentFilter();
         for (String a : new String[] {
                 Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED, Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED,
-                Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED}) {
+                Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED,
+                Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK}) {
             local.addAction(a);
         }
         try {

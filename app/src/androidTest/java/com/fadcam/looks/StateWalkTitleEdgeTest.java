@@ -176,6 +176,7 @@ public final class StateWalkTitleEdgeTest {
                 try {
                     EditText e = new EditText(Look.app());
                     e.setSingleLine(false);
+                    e.setLayoutParams(new android.view.ViewGroup.LayoutParams(900, 1200));
                     e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 40);
                     Object letters = drawn ? make.newInstance() : null;
                     if (drawn) e.setTransformationMethod((android.text.method.TransformationMethod) letters);

@@ -134,20 +134,45 @@ public final class StateWalkGifLiftTest {
         Look.sleep(1500);
     }
 
-    /** Held until it lifts, and let go over the layers. */
+    /** In a film without a layer: a film carried up becomes a layer as a GIF does, and a clip let go a little above the track falls back. */
     private void byTheFinger() {
+        int steps = h.steps();
+        String gif = timeline().getClip(0).getId(), film = timeline().getClip(1).getId();
+        h.look.step("a-little-up-falls-back", () -> {
+            carry(0, 4, "a-little-up");
+            Look.sleep(2000);
+            if (timeline().getClipCount() != 2 || !gif.equals(timeline().getClip(0).getId()) || h.steps() != steps) throw new AssertionError("let go a little above the track: " + told());
+        });
+        h.look.step("a-film-makes-a-layer", () -> {
+            carry(1, 26, "held-film");
+            Look.sleep(3000);
+            h.look.info("the film carried up: " + told());
+            h.look.shot("film-lifted");
+            if (timeline().getClipCount() != 1 || timeline().getOverlayClips().size() != 1 || !film.equals(timeline().getOverlayClips().get(0).getId()))
+                throw new AssertionError("the film carried up: " + told());
+            if (h.steps() != steps + 1) throw new AssertionError("the film took " + (h.steps() - steps) + " steps");
+        });
         h.letGo();
-        h.playhead(0);
+        h.undoTo(steps);
+        Look.sleep(1500);
+        if (timeline().getClipCount() != 2 || !timeline().getOverlayClips().isEmpty()) throw new AssertionError("after Undo of the film: " + told());
+        carry(0, 26, "held");
+    }
+
+    /** Held until it lifts, and let go so many dp above the track. */
+    private void carry(int clip, int above, String name) {
+        h.letGo();
+        h.playhead(timeline().getClipStartMs(clip));
         Look.sleep(800);
         float dp = Look.app().getResources().getDisplayMetrics().density;
-        RectF bar = f.bar(0);
-        float x = bar.left + Math.min(60 * dp, bar.width() / 2), y = bar.centerY(), up = bar.top - 26 * dp;
+        RectF bar = f.bar(clip);
+        float x = bar.left + Math.min(60 * dp, bar.width() / 2), y = bar.centerY(), up = bar.top - above * dp;
         long down = SystemClock.uptimeMillis();
         Look.touch(down, MotionEvent.ACTION_DOWN, x, y);
         Look.sleep(1000);
         for (int i = 1; i <= 16; i++) { Look.touch(down, MotionEvent.ACTION_MOVE, x, y + (up - y) * i / 16); Look.sleep(25); }
         Look.sleep(500);
-        try { h.look.shot("held"); } catch (Exception e) { h.look.info("no picture of the held clip: " + e); }
+        try { h.look.shot(name); } catch (Exception e) { h.look.info("no picture of the held clip: " + e); }
         Look.touch(down, MotionEvent.ACTION_UP, x, up);
     }
 

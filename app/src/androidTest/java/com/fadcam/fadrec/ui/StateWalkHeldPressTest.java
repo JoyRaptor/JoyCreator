@@ -114,7 +114,7 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
         tell(Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING);
         assertTrue("it does not pause", is(ScreenRecordingState.PAUSED, 8000));
         sleep(1500);
-        Notification n = notice();
+        Notification n = takesNotice();
         String words = String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TEXT));
         Log.i(TAG, "paused: " + words);
         assertTrue("a clock runs in the pause", !n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !n.extras.getBoolean(Notification.EXTRA_SHOW_WHEN));
@@ -145,7 +145,7 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
     }
 
     private void headIsTheFilmsTime(String when) {
-        Notification n = notice();
+        Notification n = takesNotice();
         assertTrue(when + ": no clock in the head", n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.extras.getBoolean(Notification.EXTRA_SHOW_WHEN));
         double head = (System.currentTimeMillis() - n.when) / 1000.0;
         double film = (SystemClock.elapsedRealtime() - prefs.sharedPreferences.getLong("screen_recording_start_time", 0)) / 1000.0;
@@ -153,7 +153,7 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
         assertEquals(when + ": the head is not the film's time", film, head, 1.0);
     }
 
-    private Notification notice() {
+    private Notification takesNotice() {
         for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) if (n.getId() == NOTICE) return n.getNotification();
         throw new AssertionError("no notification of the take");
     }

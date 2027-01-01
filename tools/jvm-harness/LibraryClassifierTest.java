@@ -28,6 +28,15 @@ public class LibraryClassifierTest {
         check("a picture's link is a picture", LibraryKind.IMAGES, ofLink(FileKind.IMAGE));
         check("a film's link stays a recording", LibraryKind.RECORDINGS, ofLink(FileKind.VIDEO));
         check("a sound's link is a sound", LibraryKind.AUDIO, ofLink(FileKind.AUDIO));
+        // CAP-dualchip: the list says only "camera" of a film of two cameras; its name or its folder says the rest.
+        check("two cameras by today's name", true, LibraryClassifier.ofTwoCameras("Dual camera 2026-12-31 10.00.mp4", null));
+        check("two cameras by the older name", true, LibraryClassifier.ofTwoCameras("DualCam_20261001_100000.mp4", null));
+        check("renamed, by its folder", true, LibraryClassifier.ofTwoCameras("Beach.mp4", "file:///data/files/FadCam/Camera/Dual/Beach.mp4"));
+        check("renamed, in the oldest folder", true, LibraryClassifier.ofTwoCameras("Beach.mp4", "file:///data/files/FadCam/Dual/Beach.mp4"));
+        check("renamed, in a chosen folder", true, LibraryClassifier.ofTwoCameras("Beach.mp4", "content://x/document/primary%3AFadCam%2FCamera%2FDual%2FBeach.mp4"));
+        check("one camera is not two", false, LibraryClassifier.ofTwoCameras("Camera 2026-12-31 10.00.mp4", "file:///data/files/FadCam/Camera/Back/a.mp4"));
+        check("a name that only holds the word", false, LibraryClassifier.ofTwoCameras("My Dual camera.mp4", "file:///data/files/FadCam/Camera/Back/My%20Dual%20camera.mp4"));
+        check("nothing known", false, LibraryClassifier.ofTwoCameras(null, null));
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

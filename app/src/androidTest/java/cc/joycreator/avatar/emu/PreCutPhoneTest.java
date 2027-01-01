@@ -6,6 +6,7 @@ import android.media.MediaFormat;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.arthenica.ffmpegkit.FFmpegKit;
 import com.arthenica.ffmpegkit.FFmpegKitConfig;
@@ -25,10 +26,27 @@ import java.util.Locale;
 /**
  * For a real phone (tools/phone-queue/entries/stu-precut-note9.ps1): what the app's own FFmpeg makes of the command PreTrimCache cut a
  * clip's stretch out of a large film with until 2027-01-01, for clips at 5, 11, 20 and 50 s. On a PC (FFmpeg 2016, 4.4.1, 9.1) the files
- * of clips after 10 s end too early. It only measures. Its own films, in the app's own cache folder, gone when it ends; no screen.
+ * of clips after 10 s end too early. It only measures, and it calls nothing of the app: the command is written out here, word for word
+ * as PreTrimCache.bakeSync had it, and the FFmpeg is the one inside the app it runs in.
+ *
+ * <p>It writes ten films of its own into the app's cache, folder TEST_precut, and nowhere else. It removes those ten by their names, when
+ * it ends and before it begins (a run that broke off), and the folder only when nothing else is in it. No screen, no sound.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class PreCutPhoneTest {
+    private static final String[] FILMS = {"often", "rare"};
+    private static final int[] STARTS = {5, 11, 20, 50};
+
+    /** Its own files, by their names; the folder goes only when it is empty then. */
+    private static boolean clean(File dir) {
+        for (String film : FILMS) {
+            new File(dir, film + ".mp4").delete();
+            for (int start : STARTS) new File(dir, film + "-" + start + ".mp4").delete();
+        }
+        dir.delete();
+        return !dir.exists();
+    }
+
     private static void say(String s) { Log.i("precut-phone", s); }
 
     /** Pieces in the file, and when the first plays and the last ends, s. */
@@ -54,18 +72,19 @@ public final class PreCutPhoneTest {
 
     @Test public void oldCommand() throws Exception {
         Assume.assumeTrue("SKIPPED: our FFmpeg is an ARM library", "arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]));
-        Context app = Emu.ins().getTargetContext();
+        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext(), own = InstrumentationRegistry.getInstrumentation().getContext();
         File dir = new File(app.getCacheDir(), "TEST_precut");
-        Assert.assertTrue("a folder of its own", dir.isDirectory() || dir.mkdirs());
+        Assert.assertTrue("SOMETHING ELSE lies in " + dir + ": nothing done", clean(dir));
+        Assert.assertTrue("a folder of its own", dir.mkdirs());
         try {
             say("FFmpeg " + FFmpegKitConfig.getFFmpegVersion() + ", Android " + android.os.Build.VERSION.RELEASE);
-            for (String film : new String[]{"often", "rare"}) {
+            for (String film : FILMS) {
                 File in = new File(dir, film + ".mp4");
-                try (InputStream from = Emu.ins().getContext().getAssets().open("precut/" + film + ".mp4"); FileOutputStream to = new FileOutputStream(in)) {
+                try (InputStream from = own.getAssets().open("precut/" + film + ".mp4"); FileOutputStream to = new FileOutputStream(in)) {
                     byte[] b = new byte[65536];
                     for (int n; (n = from.read(b)) > 0; ) to.write(b, 0, n);
                 }
-                for (int start : new int[]{5, 11, 20, 50}) {
+                for (int start : STARTS) {
                     int stop = start + 3, pad = Math.max(0, start - 10);
                     File out = new File(dir, film + "-" + start + ".mp4");
                     FFmpegSession s = FFmpegKit.execute(String.format(Locale.US, "-copyts -ss %.3f -i \"%s\" -t %.3f -c copy -movflags +faststart -y \"%s\"",
@@ -80,10 +99,7 @@ public final class PreCutPhoneTest {
             }
             say("DONE");
         } finally {
-            File[] all = dir.listFiles();
-            if (all != null) for (File f : all) f.delete();
-            dir.delete();
-            say("its files are gone: " + !dir.exists());
+            say("its files are gone: " + clean(dir));
         }
     }
 }

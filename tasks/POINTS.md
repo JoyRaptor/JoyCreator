@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 543 points**
+**Total open: 546 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 152 |
-| JoyBrush | 91 |
+| Studio | 155 |
+| JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 115 |
+| FadCam freedom | 116 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 34 |
 | Wave 1 | 12 |
-| **Total** | **543** |
+| **Total** | **546** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (152)
+## Studio (155)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -145,7 +145,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
-| STU-exportretry | When the encoder gives up in an export (seen on fresh emulators, 0x80001001) a film under 12 minutes just fails: no second try, no Retry button, and the advice "try a different quality setting" is wrong for it; project and Library stay clean (by reading). One second try of the same job by itself, never for a full phone, a missing clip or a cancel, remembered if the app dies; then fitting words and Retry. Reds: fails once = film made, fails always = exactly two tries. After STU-pauseshift, before STU-looklag | 2 | Surface, 1-1 | Surface |
+| STU-exportretry | LANDED 1-1 (8a1a892a6e): when the phone's video encoder stops in an export, the film is made once more by itself after a short rest (never for a full phone, a missing clip or a cancel), then fitting words and Retry. Left, Note 9 number 2 (stu-exportretry-note9.ps1): a film in parts seen FINISHED, as the emulator cannot run our FFmpeg; the half film in a chosen folder | 1 | Surface, 1-1 | Surface |
+| STU-precut | GROUP A, by the app's own command on a PC and by reading, no finished film or phone yet: in exports, a main-track clip from a film of 100 MB or more that starts 10 to 20 s into it can lose its last seconds (up to 2 s; more where key frames are rare), as FFmpeg reads the length as an end. Since 23 Sept (2d82f10264). Mend: such a file is neither made nor used after 10 s. Lands first; then Note 9 number 1: the app's own FFmpeg 6.0 | 2 | Surface, 1-1 | Surface |
+| STU-latesound | GROUP A, measured on a PC: a film whose sound begins later than its picture (films from elsewhere; not ours since 23 Dec) is out of step in the finished film once it is cut or stands beside others; where the late start is known, STU-exportholes also squeezes the clip. What Android's reader really says is being walked, file and content, two Androids. After PRECUT, before BUNCHCUT | 2 | Surface, 1-1 | Surface |
 | STU-exportback | By reading: coming back to the app in mid-export, the preview takes the phone's decoders again, which may make the export fail. The guard of STU-exportretry with one more state; own commit behind it | 1 | Surface, 1-1 | Surface |
 | STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
@@ -181,7 +183,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 | STU-gifroom | Group B, by reading: the look at free space before an export counts a GIF's film also when it is already made, so on a nearly full phone a second export may be refused though there is room; nothing is lost. Count only the GIFs still to be made; with the next piece that touches ExportService | 1 | Surface, 1-1 | Surface |
 
-## JoyBrush (91)
+## JoyBrush (90)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -220,7 +222,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-12 | MENDED and landed 1-1 (b7a6ceceba) with JB-croppaste and JB-cropbackdrop: on a page cropped at its left or top Joybot, pasted lines and the photo under Select go by where the page is now (red before, full run green; unit tests only). Left: a picture of a cropped page in the JoyBrush walks, then a phone | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-newerfile | MENDED and landed 1-1 (368ca02721): a drawing saved by a newer Joy Creator says so and stays as it is, no older copy is opened in its place, and the folder copy sets the newer one aside or takes it, never loses either (emulator 18 of 18). Left: this app on ALL the owner's devices; only then may JB-maskselect land, the first to raise the number | 1 | Surface, 1-1 | Surface |
-| JB-newersays | GROUP A, RED 53144586529 (same version: the other device's drawing is in no file any more): another device's drawing is swapped in by the shared folder while the same drawing is being opened (the time its old copy is being kept): with a newer app there every save here is refused and the strokes since are gone on leaving, only "Save a copy" keeps them; with the SAME version the first save here writes over the other device's work, and no copy of it is on this phone. Mend: look again at the swap, swap and opening exclude each other, an open drawing is never swapped; the right sentence after a refused save, and "Save a copy" in the question at Back | 2 | Surface, 1-1 | Surface |
+| JB-newersays | PIECES 1 AND 1b LANDED 1-1 (ae29c11633): a drawing is never swapped or taken off the list under the screen that is opening it. Left: piece 2 (right words after a refused save, Save a copy at Back) and a look on two real devices sharing one folder. WAS: GROUP A, RED 53144586529 (same version: the other device's drawing is in no file any more): another device's drawing is swapped in by the shared folder while the same drawing is being opened (the time its old copy is being kept): with a newer app there every save here is refused and the strokes since are gone on leaving, only "Save a copy" keeps them; with the SAME version the first save here writes over the other device's work, and no copy of it is on this phone. Mend: look again at the swap, swap and opening exclude each other, an open drawing is never swapped; the right sentence after a refused save, and "Save a copy" in the question at Back | 1 | Surface, 1-1 | Surface |
 | JB-samesecond | Group B, seen in 53146107896: another device's drawing that lands within the same second as our own save is not noticed and gets written over (file dates count whole seconds). Mended on surface/jb-newersays; green run to come | 1 | Surface, 1-1 | Surface |
 | JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
@@ -342,7 +344,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (115)
+## FadCam freedom (116)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -412,6 +414,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-webcamdies | GROUP A, by reading: the webcam's film is lost when its floating window's service ends in mid-take. Red first, behind CAP-micrefused | 2 | Surface, 1-1 | Surface |
 | CAP-ownsoundrefused | Group B, by reading: if Android will not open the phone's OWN sound at all, a screen film is lost. Then: film on in silence, never with the microphone unasked, and say so once. On SCREENSOUND's head, red first | 1 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
+| CAP-oldstill | Group B, seen once (53147683916, old camera recorder, storage held 15 s): after Stop the live picture stands still without a word and does not come back when the film has closed. No film lost. One case on known-red until mended; behind LOSTFILM | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
@@ -1647,3 +1650,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-longtitle 2 to 1, landed; new CAP-savedtoosoon +1. Total 529
 - 2027-01-01 CAP-twoclosing landed, 2 to 1; found: CAP-screenslowclose +1, STU-botlanes +2, STU-healnear +1, STU-bunchcut 1 to 3. Total 534
 - 2027-01-01 STU-joybotcuts landed, 2 to 1; STU-botwebcam closed -1; found: CAP-micrefused +2, CAP-webcamdies +2, CAP-ownsoundrefused +1, JB-samesecond +1; the owner leaves the GPL: SH2-ffmpeg +5, SH2-l reworded. Total 543
+- 2027-01-01 STU-exportretry landed 2 to 1; JB-newersays pieces 1 and 1b landed 2 to 1; found: STU-precut +2, STU-latesound +2, CAP-oldstill +1. Total 546

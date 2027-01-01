@@ -8,7 +8,8 @@
 
   // ---------- the rules, without a page
   const MOST = 40, ROW = 5, FIRST = ['standard', 'claybuildup', 'move', 'damstandard', 'hpolish'], plain = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-  const fresh = () => ({ known: false, all: [], now: null, rec: [], pins: null, going: null, next: null, was: null, owed: false });
+  const fresh = () => ({ known: false, all: [], now: null, rec: [], pins: null, going: null, next: null, was: null, owed: false, stuck: 0 });
+  const ASKS = 12, waits = (s, id) => `ZBrush has not taken ${named(s, id).name.replace(/_/g, ' ')}. It may be waiting for an answer on the computer.`;
   // The five places: what he used last, filled up with the brushes most sculptors begin with. One that is gone from the computer leaves.
   function five(rec, all) {
     const have = new Map(all.map(b => [b.id, b])), L = (all.length ? rec.filter(b => have.has(b.id)).map(b => have.get(b.id)) : rec).slice(0, ROW), add = b => { if (b && L.length < ROW && !L.some(r => r.id === b.id)) L.push(b); };
@@ -26,26 +27,31 @@
     if (!s.going) s.was = { now: s.now, rec: s.rec };
     s.rec = used(s.rec, named(s, id));
     if (s.going) { s.next = id === s.going ? null : id; return null; }
-    s.going = id;
+    s.going = id; s.stuck = 0;
     return id;
   }
   // What the computer says. Gives back {send}: the one that waited; {error}: put back, and why.
   function heard(s, now, error) {
     const owed = s.owed;
     s.owed = false;
+    // A brush that was not taken may still be: ZBrush asks something first. Until it says another one, each touch asks again, silently.
+    if (!s.going && s.stuck) { if (!now) return {}; if (now !== s.now) s.stuck = 0; error = ''; }
     if (!s.going) { if (now) { s.now = now; s.rec = used(s.rec, named(s, now)); } return error ? { error } : {}; }
     if (!error && owed && now !== s.going) { if (now) s.was.now = now; return {}; }          // asked before the tap
+    // It says the brush of before: then it did not take this one, though nothing went wrong.
+    const held = !error && !!now && now !== s.going && now === s.was.now;
+    if (held) error = waits(s, s.going);
     // ZBrush may give it another id, or none it can name: it took the brush all the same.
     if (!error) { s.now = now || s.going; s.was.now = s.now; if (!s.next) s.rec = used(s.rec, named(s, s.now)); }
     const send = s.next;
     s.going = send; s.next = null;
     if (send) return { send };
-    if (error) { s.now = s.was.now; s.rec = s.was.rec; }
+    if (error) { s.now = s.was.now; s.rec = s.was.rec; if (held || /did not answer|is busy/.test(error)) s.stuck = ASKS; }
     s.was = null;
     return error ? { error } : {};
   }
   // It never answered: what was there before stays.
-  const gaveUp = s => { s.next = null; return heard(s, null, 'ZBrush did not answer.'); };
+  const gaveUp = s => { const t = waits(s, s.going); s.next = null; return { ...heard(s, null, 'ZBrush did not answer.'), error: t }; };
   function listed(s, all) { if (all && all.length) s.all = all; s.rec = five(s.rec, s.all); }
   // His own five: as they stood when he chose so, until he puts another in one's place. One that is there already changes places with it.
   function pinned(s, i, b) {
@@ -120,6 +126,9 @@
     again(); fill();
     if (m.error) tells(m.to, m.error);
   });
+  // After a brush that was not taken: what he touches next on the pad asks which one ZBrush holds by now.
+  let askedAt = 0;
+  H.root.addEventListener('pointerdown', e => { const s = of(here()); if (!s.stuck || s.going || Date.now() - askedAt < 1500 || !hasThem(H.cur()) || !e.target.closest || !e.target.closest('#pad')) return; askedAt = Date.now(); s.stuck--; setTimeout(ask, 350); }, true);
   // A link that was gone when it was asked is asked again when that computer is back.
   const there = new Map();
   portal.on('devices', L => (Array.isArray(L) ? L : []).forEach(d => { const now = d.state === 'online', was = there.get(d.id); there.set(d.id, now); if (now && was === false && missed.delete(d.id) && mine(d.id)) { last = ''; look(); } }));

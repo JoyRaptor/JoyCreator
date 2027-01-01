@@ -135,3 +135,22 @@ test('what left Recently deleted by itself, and when the rest will', () => {
   assert.strictEqual(R.emptied({ old: { count: 2, bytes: 3e9 }, room: { count: 1, bytes: 2e9 } }), 'Recently deleted cleared 2 old files (3.0 GB) and 1 file to make room (2.0 GB).');
   assert.strictEqual(R.emptied({}), ''); assert.strictEqual(R.left(864e5, 0), '1 day left'); assert.strictEqual(R.left(0, 5), 'goes today'); assert.strictEqual(R.left(864e5 * 3.2, 0), '4 days left');
 });
+test('things gathered from several places go in one deed', () => {
+  const l = [{ path: '/a/1.jpg' }, { path: '/b/2.jpg' }, { dev: 'pc', path: 'C:\\x\\3.jpg' }];
+  assert.deepStrictEqual(R.groups(l).map(g => g.length), [2, 1]);
+  assert.deepStrictEqual(R.absent(l, '/a', 'here').map(f => f.path), ['/b/2.jpg', 'C:\\x\\3.jpg']);
+  const d = R.joined([{ what: 'move', state: 'done', count: 2, undo: 'a', failed: [] }, { what: 'move', state: 'failed', count: 0, failed: [{ why: 'x' }] }, { what: 'move', state: 'done', count: 1, undo: 'b' }]);
+  assert.strictEqual(d.count, 3); assert.strictEqual(d.state, 'done'); assert.deepStrictEqual(d.undo, ['a', 'b']); assert.strictEqual(d.failed.length, 1);
+  assert.strictEqual(R.joined([{ state: 'done', count: 1, undo: 'a' }]).undo, 'a');
+});
+test('a folder that came in at once is one thing among the newest, his own files are not', () => {
+  const l = []; for (let i = 0; i < 40; i++) l.push({ path: `/Holiday/${i}.jpg`, at: 1e9 - i * 900 }); l.splice(5, 0, { path: '/Camera/mine.jpg', at: 1e9 - 4000 });
+  for (let i = 0; i < 8; i++) l.push({ path: `/Camera/${i}.jpg`, at: 9e8 - i * 1000 });
+  const b = R.bunched(l); assert.strictEqual(b.length, 10); assert.strictEqual(b[0].count, 40); assert.strictEqual(b[0].go, '/Holiday'); assert.strictEqual(b[1].path, '/Camera/mine.jpg');
+  const slow = Array.from({ length: 30 }, (_, i) => ({ path: `/Camera/${i}.jpg`, at: 1e9 - i * 36e5 })); assert.strictEqual(R.bunched(slow).length, 30);
+});
+test('a device name breaks only where a word ends', () => {
+  assert.deepStrictEqual(R.worded('SURFACESTUDIO', 84).l, ['SURFACESTUDIO']); assert.ok(R.worded('SURFACESTUDIO', 84).stretch < 80);
+  assert.deepStrictEqual(R.worded('GUN-SAMSUNG', 84).l, ['GUN-', 'SAMSUNG']); assert.strictEqual(R.worded('GUN-SAMSUNG', 84).stretch, 0);
+  assert.deepStrictEqual(R.worded('JoyRoom', 84).l, ['Joy', 'Room']);
+});

@@ -83,7 +83,7 @@ public final class StudioMirror {
     /** Called after every successful project save. Cheap: schedules a mirror a few seconds later. */
     public static void onProjectSaved(Context context, String projectId) {
         final Context app = context.getApplicationContext();
-        if (!JoyFolderHome.isChosen(app)) return;
+        if (!JoyFolderHome.isChosen(app) || StaysInApp.is(app, projectId)) return;
         noteOwed(app, projectId);
         MAIN.post(() -> {
             Runnable old = PENDING.remove(projectId);
@@ -175,7 +175,7 @@ public final class StudioMirror {
      * Folder I/O: never the main thread.
      */
     public static boolean deleteUnsafe(Context context, String projectId) {
-        if (!JoyFolderHome.isChosen(context.getApplicationContext())) return false;
+        if (!JoyFolderHome.isChosen(context.getApplicationContext()) || StaysInApp.is(context, projectId)) return false;
         DELETING.add(projectId);
         if (readyToDelete(context, projectId)) return false;
         DELETING.remove(projectId);
@@ -227,7 +227,7 @@ public final class StudioMirror {
     /** Called when the user deletes a project in the app: its folder copy goes to Trash. */
     public static void onProjectDeleted(Context context, String projectId) {
         final Context app = context.getApplicationContext();
-        if (!JoyFolderHome.isChosen(app)) return;
+        if (!JoyFolderHome.isChosen(app) || StaysInApp.is(app, projectId)) return;
         JoyFolderHome.io().execute(() -> {
             try {
                 JoyFolder jf = JoyFolderHome.open(app);
@@ -393,6 +393,10 @@ public final class StudioMirror {
     private static synchronized Result mirror(Context context, String projectId, Progress progress, boolean forceMedia, boolean looking)
             throws IOException {
         Result res = new Result();
+        if (StaysInApp.is(context, projectId)) {   // a test's: nothing of it goes there, and nothing stays owed
+            noteDone(context.getApplicationContext(), projectId);
+            return res;
+        }
         final long began = android.os.SystemClock.elapsedRealtime();
         JoyFolder jf = JoyFolderHome.open(context);
         SafJoyFs saf = JoyFolderHome.fsOf(jf);

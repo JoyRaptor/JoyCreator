@@ -8344,7 +8344,8 @@ public class ExportManager {
      */
     @NonNull
     private String generateOutputPath(@NonNull FaditorProject project, @NonNull String extension) {
-        boolean toChosen = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(prefsManager.getStorageMode());
+        boolean toChosen = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(prefsManager.getStorageMode())
+                && !com.fadcam.joyfolder.studio.StaysInApp.is(context, project.getId());
         boolean toJoyFolder = toChosen && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri());
         String name = project.getExportSettings() == null ? null
                 : sanitizeFileBaseName(project.getExportSettings().getOutputFileName());

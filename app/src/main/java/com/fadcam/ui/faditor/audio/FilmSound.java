@@ -15,6 +15,10 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.vislab.audio.SoundTurn;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * STU-soundtaken: Studio's turn at the phone's sound. A film that can be heard takes it as it begins, so another app's music ends; a
  * call or another app pauses the film, and it does not begin again by itself. A short tone over it changes nothing. Main thread.
@@ -40,10 +44,13 @@ public final class FilmSound {
 
     /** At rest for this long, others may have the sound. */
     private static final long REST_MS = 1000;
+    /** Files that were never asked whether they hold a sound get this long to answer. No answer counts as a sound. */
+    private static final long ASK_MS = 500;
 
     private final Film film;
     private final SoundTurn turn;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Set<Uri> asked = new HashSet<>();
     private boolean plays, asking;
 
     /** Not in a gap between two clips, where the player says "not playing" too. */
@@ -53,6 +60,8 @@ public final class FilmSound {
             else turn.give();
         }
     };
+
+    private final Runnable take = this::take;
 
     public FilmSound(@NonNull Context c, @NonNull Film film) {
         this.film = film;
@@ -67,7 +76,25 @@ public final class FilmSound {
         if (now == plays || film.recordsVoice()) return;
         plays = now;
         handler.removeCallbacks(give);
-        if (!now) { handler.postDelayed(give, REST_MS); return; }
+        handler.removeCallbacks(take);
+        Timeline t = film.timeline();
+        if (!now) handler.postDelayed(give, REST_MS);
+        else if (t != null && (ask(t.getClips()) | ask(t.getOverlayClips()))) handler.postDelayed(take, ASK_MS);
+        else take();
+    }
+
+    /** True when one of these files is asked for the first time. */
+    private boolean ask(List<Clip> clips) {
+        boolean first = false;
+        for (Clip c : clips) {
+            if (c.isImageClip() || c.isGeneratedSlide() || !asked.add(c.getSourceUri())) continue;
+            film.isSilent(c.getSourceUri());
+            first = true;
+        }
+        return first;
+    }
+
+    private void take() {
         Timeline t = film.timeline();
         if (t == null || !heard(t)) return;
         asking = true;      // play was pressed during a call: it plays
@@ -79,6 +106,7 @@ public final class FilmSound {
     public void giveNow() {
         plays = false;
         handler.removeCallbacks(give);
+        handler.removeCallbacks(take);
         turn.give();
     }
 

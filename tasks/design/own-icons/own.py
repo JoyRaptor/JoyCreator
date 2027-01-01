@@ -55,9 +55,9 @@ CORNER = S('M3.6 8.8 V6 Q3.6 3.6 6 3.6 H8.8', 2.8)
 OUT = S('M9.2 9.2 L4.4 4.4', 2.6) + P('M3 3 H9.4 L3 9.4Z', soft=1)
 # The clapper (owner, 2027-01-01): the top of the plain film clapper as he circled it, kept whole (round upper left,
 # square upper right, three wide slots leaning back that stop short of the lower edge), only swung OPEN.
-# It meets the box in a point at the hinge. The box is sharp along its top and round below (his sketch, same day);
+# Only a thin strip is left under the slots, so the gap stays black right up to the hinge (his retouch). The box is sharp along its top and round below (his sketch, same day);
 # in it our own play, film holes and arrow, letter for letter as he picked them.
-ARM = P('M4 3.1 H5 L7 7.1 H10 L8 3.1 H10 L12 7.1 H15 L13 3.1 H15 L17 7.1 H20 L18 3.1 H22 V8.5 H2 V5.1 A2 2 0 0 1 4 3.1Z', soft=0)
+ARM = P('M4 3.1 H5 L7 7.1 H10 L8 3.1 H10 L12 7.1 H15 L13 3.1 H15 L17 7.1 H20 L18 3.1 H22 V7.65 H2 V5.1 A2 2 0 0 1 4 3.1Z', soft=0)
 CLAP_ARM = turn(at(ARM, 0, 1.1), -10, 2, 9.6)
 BOX = P('M2,9.6L22,9.6L22,19.4Q22,21.5 19.9,21.5L4.1,21.5Q2,21.5 2,19.4L2,9.6Z', soft=0)
 STUDIO_BOX = P('M2,9.6L22,9.6L22,19.4Q22,21.5 19.9,21.5L4.1,21.5Q2,21.5 2,19.4L2,9.6ZM10.1,12L10.1,16.8L14.4,14.4ZM17.9,18.2Q17.5,18.2 17.5,18.6L17.5,19.45Q17.5,19.85 17.9,19.85L19.3,19.85Q19.7,19.85 19.7,19.45L19.7,18.6Q19.7,18.2 19.3,18.2ZM13.5,18.2Q13.1,18.2 13.1,18.6L13.1,19.45Q13.1,19.85 13.5,19.85L14.9,19.85Q15.3,19.85 15.3,19.45L15.3,18.6Q15.3,18.2 14.9,18.2ZM9.1,18.2Q8.7,18.2 8.7,18.6L8.7,19.45Q8.7,19.85 9.1,19.85L10.5,19.85Q10.9,19.85 10.9,19.45L10.9,18.6Q10.9,18.2 10.5,18.2ZM4.7,18.2Q4.3,18.2 4.3,18.6L4.3,19.45Q4.3,19.85 4.7,19.85L6.1,19.85Q6.5,19.85 6.5,19.45L6.5,18.6Q6.5,18.2 6.1,18.2Z', soft=0)

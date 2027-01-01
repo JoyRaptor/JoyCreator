@@ -8,7 +8,8 @@ import java.util.Map;
 /**
  * A film clip's start dragged in or out (STU-startdrag): the clip begins where it did, but its footage has moved under what
  * lies over it, and that goes along. What lay over the part cut away begins at the clip's new start and keeps its length; the
- * place it had is remembered, so a start dragged out again puts it back exactly where it was.
+ * place it had is remembered, so a start dragged out again puts it back exactly where it was. Known limit: carried away by
+ * hand and put back exactly on the clip's start, it cannot be told from one that never left it, and goes to that place too.
  */
 final class StartDrag {
     /** By clip, its start in the footage and its speed, and what lies over it: how far before the clip's start that belongs. */
@@ -38,6 +39,8 @@ final class StartDrag {
         if (to < 0) {
             cut.put(key(clip, now, speed, rider), to);
             to = 0;
+        } else {
+            cut.remove(key(clip, now, speed, rider));   // from an earlier drag, undone since
         }
         return lead + to - at;
     }

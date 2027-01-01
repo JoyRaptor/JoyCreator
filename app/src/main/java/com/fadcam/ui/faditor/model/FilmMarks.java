@@ -125,7 +125,7 @@ public final class FilmMarks {
         quiet = false;
         was.clear();
         layersWere.clear();
-        if (state == null || (state.points.isEmpty() && state.regions.isEmpty())) return;
+        if (state == null || (state.points.isEmpty() && state.regions.isEmpty() && cutAway.isEmpty())) return;
         opened = bracket;
         was.addAll(film(tl));
         for (Clip c : tl.getOverlayClips()) layersWere.add(c.getId());
@@ -153,6 +153,8 @@ public final class FilmMarks {
         for (Lay k : was) {
             Lay n = now.stayed.get(k.id);
             if (!dragged(k, n)) continue;
+            // Still there: what an earlier drag, undone since, remembered of it is over.
+            for (MarkerWorkspace.Region r : state.regions) if (r != null) cutAway.remove(StartDrag.key(k.id, n.in, k.speed, r.id));
             String mine = StartDrag.key(k.id, k.in, k.speed, "");
             for (Map.Entry<String, MarkerWorkspace.Region> e : new ArrayList<>(cutAway.entrySet())) {
                 if (!e.getKey().startsWith(mine) || region(state, e.getValue().id) != null) continue;

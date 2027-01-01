@@ -152,6 +152,8 @@ public class FilmMarksTest {
         startDragged();
         startDraggedOutAgain();
         startDraggedElsewhere();
+        cutsAreNoDrag();
+        rememberedAndUndone();
         System.out.println("FilmMarksTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }
@@ -548,6 +550,107 @@ public class FilmMarksTest {
         trim(0, 2_000, 8_000);
         at("2000-4000", first, "both ends dragged");
         is("R 2000-4000", "both ends dragged: the marks");
+    }
+
+    /** Cuts that leave a clip beginning later in its file are no drag on top of a cut: everything goes once, with its footage. */
+    static void cutsAreNoDrag() {
+        // A split, by the finger (two new clips) and as Joybot does it (the first half keeps the clip's name).
+        for (boolean keeps : new boolean[]{false, true}) {
+            film("ripple", 2);
+            region("R", 6_000, 8_000);
+            TextOverlayItem early = title(1_000, 2_000), late = title(6_000, 8_000), next = title(12_000, 13_000);
+            Map<String, Long> before = tl.beginStructural();
+            if (keeps) {
+                Clip whole = tl.getClip(0), left = new Clip(whole, whole.getId()), right = new Clip(whole);
+                left.setOutPointMs(5_000);
+                right.setInPointMs(5_000);
+                tl.removeClip(0);
+                tl.addClip(0, right);
+                tl.addClip(0, left);
+            } else tl.splitAt(0, 5_000);
+            tl.endStructural(before);
+            String name = keeps ? "a split that keeps the name" : "a split";
+            is("R 6000-8000", name + ": the region");
+            check("1000-2000 6000-8000 12000-13000".equals(at(early) + " " + at(late) + " " + at(next)), name + ": the titles stay");
+        }
+        // Silence, or a stretch, cut from the very beginning: pieces with names of their own, moved by the cut's own map.
+        film("ripple", 2);
+        region("R", 4_000, 6_000);
+        region("After", 12_000, 13_000);
+        TextOverlayItem over = title(4_000, 6_000), next = title(12_000, 13_000);
+        AudioClip in = FilmGapCut.standIn(tl, 0), p = new AudioClip(null, 600_000);
+        p.setInPointMs(2_000);
+        p.setOutPointMs(10_000);
+        FilmGapCut cut = new FilmGapCut(tl, 0, in, Collections.singletonList(p));
+        cut.swapIn();
+        cut.close(Collections.emptyList(), Collections.emptyList());
+        is("R 2000-4000 After 10000-11000", "silence at the beginning: the marks go once");
+        check("2000-4000 10000-11000".equals(at(over) + " " + at(next)), "silence at the beginning: the titles go once (got " + at(over) + " " + at(next) + ")");
+        // Joybot's cut of the first seconds keeps the clip's name: to the film it is the start dragged in, and no other rule moves it too.
+        film("ripple", 2);
+        region("R", 4_000, 6_000);
+        region("After", 12_000, 13_000);
+        over = title(4_000, 6_000);
+        next = title(12_000, 13_000);
+        Map<String, Long> before = tl.beginStructural();
+        Clip whole = tl.getClip(0), rest = new Clip(whole, whole.getId());
+        rest.setInPointMs(2_000);
+        tl.removeClip(0);
+        tl.addClip(0, rest);
+        tl.endStructural(before);
+        is("R 2000-4000 After 10000-11000", "Joybot's cut at the beginning: the marks go once");
+        check("2000-4000 10000-11000".equals(at(over) + " " + at(next)), "Joybot's cut at the beginning: the titles go once (got " + at(over) + " " + at(next) + ")");
+    }
+
+    /** What was remembered for a start must not speak for what stands there now. */
+    static void rememberedAndUndone() {
+        film("ripple", 2);
+        TextOverlayItem t = title(1_000, 2_000);
+        trim(0, 3_000, 10_000);
+        undo();
+        at("1000-2000", t, "the drag undone");
+        trim(0, 500, 10_000);
+        at("500-1500", t, "then a shorter drag");
+        trim(0, 0, 10_000);
+        at("1000-2000", t, "and out");
+        // Undone, set by hand to begin just where the same drag will begin: nothing of it is cut away this time.
+        trim(0, 3_000, 10_000);
+        undo();
+        t.setTimeRange(3_000, 4_000);
+        trim(0, 3_000, 10_000);
+        at("0-1000", t, "set to the new start by hand, then dragged in");
+        trim(0, 0, 10_000);
+        at("3000-4000", t, "and out: where the hand put it, not where it once was");
+        // The only mark of a film, gone with the drag, is back too.
+        film("ripple", 2);
+        region("Only", 500, 1_500);
+        trim(0, 3_000, 10_000);
+        is("", "the only region goes");
+        trim(0, 0, 10_000);
+        is("Only 500-1500", "and is back when the start is dragged out");
+        // A region that went with the same drag before, was brought back by Undo, stayed this time and was then deleted stays deleted.
+        film("ripple", 2);
+        MarkerWorkspace.Region r = region("R", 500, 1_500);
+        trim(0, 3_000, 10_000);
+        is("", "the region goes");
+        undo();
+        is("R 500-1500", "Undo brings it");
+        r = marks.regions.get(0);
+        r.inMs = 4_000;
+        r.outMs = 5_000;
+        trim(0, 3_000, 10_000);
+        is("R 1000-2000", "carried elsewhere it stays");
+        marks.regions.clear();
+        trim(0, 0, 10_000);
+        is("", "deleted by hand it does not come back");
+        // Known limit: put back by hand exactly on the clip's start, it cannot be told from one that never left it.
+        film("ripple", 2);
+        t = title(1_000, 2_000);
+        trim(0, 3_000, 10_000);
+        t.setTimeRange(4_000, 5_000);
+        t.setTimeRange(0, 1_000);
+        trim(0, 0, 10_000);
+        at("1000-2000", t, "known limit: away and back on the start by hand, it goes to the place it was cut from");
     }
 
     /** No marks handed over (a project without its file, Joybot's copy): every pass runs as before. */

@@ -24776,7 +24776,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (int i = 0; i < t.words.size(); i++) afterSnapshot[i] = t.words.get(i).startMs;
             // One undo step for this nudge (§6a: prev/next tap is one press)
             if (!java.util.Arrays.equals(before, afterSnapshot)) {
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, afterSnapshot));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, afterSnapshot), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, before));
             }
         } else {
             // Simple (non-ripple) fallback — shouldn't happen when drawer is mode, but keep for safety
@@ -24790,7 +24790,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             long[] after = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
             if (!java.util.Arrays.equals(before, after)) {
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, after));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, after), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, before));
             }
         }
         refreshWordScrubChrome();
@@ -25119,7 +25119,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             long[] after = new long[t.words.size()];
                             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
                             if (!java.util.Arrays.equals(wordSyncShuttleBeforeStarts, after)) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, wordSyncShuttleBeforeStarts, after));
+                                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, wordSyncShuttleBeforeStarts, after), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, wordSyncShuttleBeforeStarts));
                                 syncTimelineTranscript();
                                 if (editorTimeline != null) editorTimeline.invalidate();
                                 if (transcriptView != null) transcriptView.invalidate();
@@ -25257,10 +25257,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> after = snapshotWords(t);
             String desc = wordEditBlockMode
                     ? getString(R.string.studio_opt_caption_text_one_block) : getString(R.string.studio_opt_caption_text) + toks.length + " word" + (toks.length == 1 ? "" : "s") + ")";
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
+            recordWords(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                     desc,
                     () -> restoreWords(t, after),
-                    () -> restoreWords(t, before)));
+                    () -> restoreWords(t, before)), t, before);
         }
 
         refreshWordScrubChrome();
@@ -25301,6 +25301,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (editorTimeline != null) editorTimeline.invalidate();
         refreshCaptionsAfterTranscriptEdit();
         scheduleAutoSave();
+    }
+
+    /** Words slid or changed, as one step; a struck one takes its cut along (STU-wordedit). {@code was}: the words as they were. */
+    private void recordWords(@NonNull com.fadcam.ui.faditor.undo.EditAction did, @NonNull com.fadcam.ui.faditor.transcript.Transcript t,
+                             @NonNull java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> was) {
+        undoManager.recordAction(project == null ? did
+                : com.fadcam.ui.faditor.transcript.WordCutsFollow.edited(did, t, was, project.getTimeline()));
+        lastTranscriptStrikesSnapshot = captureTranscriptStrikes();   // the next strike is undone to these words, not to a longer list
+        if (soundDesk != null) soundDesk.wordsChanged();
+        refreshTotalTimeDisplay();
     }
 
     @NonNull
@@ -25356,8 +25366,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final long[] startsAfter = wordStarts(tt);
         if (tt != null && !java.util.Arrays.equals(startsBefore, startsAfter)) {
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(
-                    tt, startsBefore, startsAfter));
+            recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(tt, startsBefore, startsAfter), tt, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(tt, startsBefore));
         }
 
         refreshWordScrubChrome();
@@ -25391,7 +25400,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (t == null) return;
                 long[] b = before.clone();
                 long[] a = after.clone();
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, b, a));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, b, a), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, b));
                 syncTimelineTranscript();
                 if (editorTimeline != null) editorTimeline.invalidate();
                 if (transcriptView != null) transcriptView.invalidate();

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 551 points**
+**Total open: 553 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 117 |
+| FadCam freedom | 119 |
 | Library/files/safety | 29 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **551** |
+| **Total** | **553** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -141,7 +141,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole. 12-31: each clip's export there also waits 20 s at its end ("Forcing EOS after missing 4 frames"), most likely for those same four pictures: look for that line in the Note 9 export's log | 3 | Surface, 12-31 | Note 9 sitting |
 | STU-timerhand | MENDED and landed 12-31: a title becomes a timer or counter by hand in its drawer, tab Text (Off, Count down, Count up; this title or the whole film; hours to thousandths), Off gives the words back. Left: made once by hand on a phone; Hours, Frames and Thousandths not pressed; count up and whole film read in the preview only, not in a film; no typed start number (the title's length sets it) unless the owner asks | 1 | walk 7, 12-31 | Surface |
 | STU-transfade | LANDED 1-1 (7e8b99e9f7): under a transition both clips are heard, the first going down, the second up, in film and preview; a project with a transition exports differently from now on. Left: play pressed INSIDE a blend, the second sound comes about a second late on a slow machine (its player is made only then; make it ready while the playhead rests there; SoundWalkBlendPreviewTest is red for it); Note 9 entry stu-transfade and the owner's ear for the crossing (one line, BlendSound.up) | 1 | walk 7, 12-31 | Surface |
-| STU-strikefreeze | Group B. No freeze (53129135228, nine films read picture by picture, here with ffmpeg too): with STRUCK WORDS AND A WEBCAM the exported film's own picture is ONE PICTURE LATE (33 ms) in every kept piece; without webcam, and by Joybot's cuts, right. Likely: BlendModeGlEffect leaves picture place 2 active, the plain export road does not go back to 0; one line, its proof asked. Also to be walked: films in the old layer order with any webcam. The four pictures missing after each cut are the emulator's own decoder (175 of 175 accounted for); Note 9 entry stu-framewrong first | 2 | Surface, 1-1 | Surface |
+| STU-strikefreeze | MENDED and landed 1-1 (10b29a8308, one line in BlendModeGlEffect): with struck words under a webcam, and in films of the old layer order, the finished film's picture was one picture (33 ms) late; now 0 ms at every click (53155605265, without the line 53155569400), today's order unchanged 116 of 116. Left, Note 9: strike three words under a webcam, export, lips and sound after each cut, on a real phone's decoder | 1 | Surface, 1-1 | Surface |
+| STU-webcam2x | Group B: at 2x with a webcam the finished film stands one picture (about 17 ms) behind its webcam, with and without STU-strikefreeze; perhaps the test's own measuring: first find that out | 1 | Surface, 1-1 | Surface |
+| STU-lastpicture | Group B, in the preview, seen in 53154345569: the first film's last picture stands 0.85 to 1.7 s into the second (today's app 2.0 s); cause not known, perhaps only the emulator: a real phone first | 1 | Surface, 1-1 | Surface |
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
@@ -167,7 +169,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-wordneighbour | Group B, by reading: a struck word's cut takes up to 50 ms off the start of the next kept word and 70 ms off the end of the one before, by hand and by Joybot (WordCuts.of). It shall stop at the kept neighbour, at half the gap where two stand close; only new cuts, those in a project stay. Joybot's sentence cut has no rim at all: the same rule where its times come from words | 1 | Surface, 1-1 | Surface |
 | STU-soundums | Group C, by reading: "cut the ums" does film clips only; a podcast on a sound row keeps its ums | 1 | Surface, 1-1 | Surface |
 | STU-healnear | Group B, seen in a walk: within 250 ms of a cut Split turns into Heal, so a second cut close by joins the first again and nothing shorter can be cut out. Heal only within 8 dp at the zoom in hand, at most 250 ms, at least one frame; the button's word follows the pinch. Red written | 1 | Surface, 1-1 | Surface |
-| STU-relinkplays | Group B, lands after STU-giftrack: a lost VIDEO on the film's track replaced: the preview goes black once played into it or the playhead is put on it, until something makes the player anew (53125311295, seen on giftrack; plain asked); the film is right, nothing is lost, Undo and Redo bring it back. Mend written: one helper in applyRelink, only when a main clip was replaced | 1 | Surface, 1-1 | Surface |
 | STU-soundtaken | Group B, by reading: Studio plays on into a ringing phone or over another app; it shall pause when the sound is taken and not begin again by itself; a short tone only dips it; a voice-over being recorded must not be stopped by our own request | 1 | Surface, 1-1 | Surface |
 | STU-lettercost | Group B: a typed letter costs our own code 18 ms in a short title and 48 in one of 500 small capitals (a bare field 5 and 6, 53133214408; the 500 ms seen are the emulator's drawing): the title is laid at its place three times for one letter, once would do. ms from the Note 9 | 1 | Surface, 1-1 | Surface |
 | STU-opensaves | MENDED and landed 1-1 (4243c6bf94): a project opened and left unchanged is not written again, so it does not pass for newer; the lists go by the last edit or the last look on this phone. Left, Note 9: an older project opened and left keeps its date and is there; one thing changed, left, opened again is there; a returning person's first start | 1 | Surface, 12-31 | Surface |
@@ -344,7 +345,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (117)
+## FadCam freedom (119)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -360,6 +361,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-appicons | The owner, 1-1: the icons that disguise the app go ("Drop it."): notes, calculator, clock, weather and the blank one, and the retired FadCam ones with them; the app stands under its own icon only. Step 1 switches whoever has another back to ours at the first start, aliases still in the manifest; step 2 takes aliases and pictures out, once it is read what an update does to a phone that skipped step 1: the app must never vanish from a home screen. Settings row, shortcut grid, Joybot's help and an old settings file too | 2 | Surface, 1-1 | Surface |
 | FR1-pages | Settings pages. All three things left to build are built and landed 12-29 (8563e5023a): the Location row opens our Camera page, the two-camera "More" is ours, and our pages open our own choice and number sheets. Left: twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1660,3 +1662,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-holesread landed 3 to 1. Total 551
 - 2027-01-01 80 icons of our own landed (10da987e56), the clapperboards after the owner's sketch; the two of the hover widget wait for its contract; found: CAP-openclose +1, SH2-iconcredit +1. Total 553
 - 2027-01-01 STU-exportback and STU-gifroom landed and closed, -2 (96d7a91bcc: the preview keeps away from the decoders until the export is over, 6 of 6 on the emulator, full run 53145486797; no phone). ExportOnceMoreReturnTest may be red until its mended test lands (surface/stu-exportholes-oncemore). Total 551
+- 2027-01-01 STU-strikefreeze landed 2 to 1; STU-relinkplays landed and closed, -1; found: STU-webcam2x +1, STU-lastpicture +1; the owner's word: FR1-appicons +2. Total 553

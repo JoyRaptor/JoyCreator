@@ -189,7 +189,9 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private cc.joycreator.stamp.Stamp stamp;
 
 
-    private RecordingState recordingState = RecordingState.NONE;
+    private volatile RecordingState recordingState = RecordingState.NONE;
+    /** Held while the take's notification is changed or taken away. */
+    private final Object noticeLock = new Object();
     private boolean previewOnlyActive = false;
     private boolean pendingPreviewOnlyStart = false;
     private volatile boolean previewSessionConfigInFlight = false;
@@ -1256,7 +1258,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 // run -----------
 
                 // Start foreground service
-                setupRecordingInProgressNotification();
+                showNotice();
 
                 // Notify UI that we're starting. Before the camera is asked: a refusal says "stopped" at once, from another
                 // thread, and "started" arriving after it left every screen on Recording with nothing recording.
@@ -1835,8 +1837,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
         // Stop foreground service and cancel notification early to improve
         // responsiveness
-        stopForeground(true);
-        cancelNotification();
+        endNotice();
 
         // Use a background thread for resource cleanup to avoid blocking the main
         // thread
@@ -2072,7 +2073,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
         stamp.rest();
         
-        setupRecordingResumeNotification();
+        showNotice();
         showRecordingInPausedToast();
         broadcastOnRecordingPaused();
     }
@@ -2102,7 +2103,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         
         stamp.wake();
         
-        setupRecordingInProgressNotification();
+        showNotice();
         showRecordingResumedToast();
         broadcastOnRecordingResumed();
     }
@@ -3671,7 +3672,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
      */
     private void turnedAway() {
         if (recordingState != RecordingState.NONE) return;
-        setupRecordingInProgressNotification();
+        showNotice(true);
         stopForeground(true);
         broadcastOnRecordingStopped(false);
         if (!isStopping) checkIfServiceCanStop();   // else the take being put away ends the service itself
@@ -4016,7 +4017,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     broadcastOnRecordingResumed();
 
                     // Show notification about recording resumed
-                    setupRecordingInProgressNotification();
+                    showNotice();
 
                     // Show toast to user
                     // JoyToast.makeText(OldCameraWork.this,
@@ -4758,145 +4759,141 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         }
     }
 
-    private void setupRecordingInProgressNotification() {
-        if (ActivityCompat.checkSelfPermission(this,
-                android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            FLog.w(TAG, "POST_NOTIFICATIONS permission not granted, skipping notification setup.");
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                try {
-                    // On Tiramisu+, we can start foreground without permission. Create a minimal
-                    // notification.
-                    NotificationCompat.Builder minimalBuilder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                            .setContentTitle(getString(R.string.app_name))
-                            .setSmallIcon(R.drawable.ic_notification_icon);
+    /**
+     * The one road of the take's notification: what it says is read from the take at the moment it is shown, and every change goes
+     * through Android in one row, so the newest is what stays. (Android puts up a "foreground" notification a moment later, a plain
+     * one at once: the first "Starting…" used to come after the full one, and stood over a whole take without a Stop.)
+     * After a take has ended it shows nothing.
+     */
+    private void showNotice() { showNotice(false); }
 
-                    // Check CAMERA and RECORD_AUDIO permissions before declaring service types
-                    int foregroundServiceType = 0;
-                    if (ActivityCompat.checkSelfPermission(this,
-                            Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                        foregroundServiceType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-                    } else {
-                        FLog.w(TAG, "CAMERA permission not granted, starting foreground without CAMERA type");
-                    }
-                    if (ActivityCompat.checkSelfPermission(this,
-                            Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        foregroundServiceType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-                    } else {
-                        FLog.w(TAG, "RECORD_AUDIO permission not granted, starting foreground without MICROPHONE type");
-                    }
-
-                    if (foregroundServiceType == 0) {
-                        FLog.e(TAG, "Neither CAMERA nor RECORD_AUDIO permission granted, cannot start foreground service");
-                        stopSelf(lastStartId);
-                        return;
-                    }
-
-                    startForeground(NOTIFICATION_ID, minimalBuilder.build(), foregroundServiceType);
-                    FLog.d(TAG, "Started foreground without notification permission (Tiramisu+).");
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error starting foreground on Tiramisu+ without permission", e);
-                    stopSelf(lastStartId);
-                }
-            } else {
-                JoyToast.warn(this, getString(R.string.toast_notification_permission), Toast.LENGTH_LONG).show();
-                stopSelf(lastStartId);
-            }
-            return;
-        }
-
-        // STEP 1: Show a simple, fast notification immediately to satisfy the OS
-        // requirement.
-        NotificationCompat.Builder immediateBuilder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_icon)
-                .setContentTitle(getString(R.string.notification_video_recording))
-                .setContentText("Starting…");
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Check CAMERA and RECORD_AUDIO permissions before declaring service types (Android 14+ requirement)
-            int foregroundServiceType = 0;
+    /** {@code turnedAway}: a Start that is not taken still owes Android a notification. */
+    private void showNotice(boolean turnedAway) {
+        synchronized (noticeLock) {
+            RecordingState now = recordingState;
+            if (now == RecordingState.NONE && !turnedAway) return;
+            boolean first = now == RecordingState.STARTING || now == RecordingState.NONE;
             if (ActivityCompat.checkSelfPermission(this,
-                    Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                foregroundServiceType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
-            } else {
-                FLog.w(TAG, "CAMERA permission not granted, starting foreground without CAMERA type");
+                    android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                if (first) startWithoutNotice();        // later there is nothing to see, and nothing to change
+                return;
             }
-            if (ActivityCompat.checkSelfPermission(this,
-                    Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                foregroundServiceType |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-            } else {
-                FLog.w(TAG, "RECORD_AUDIO permission not granted, starting foreground without MICROPHONE type");
-            }
-
-            if (foregroundServiceType == 0) {
+            android.app.Notification n = notice(now);
+            int uses = foregroundUses();
+            if (first && uses == 0) {
                 FLog.e(TAG, "Neither CAMERA nor RECORD_AUDIO permission granted, cannot start foreground service");
                 stopSelf(lastStartId);
                 return;
             }
-
-            startForeground(NOTIFICATION_ID, immediateBuilder.build(), foregroundServiceType);
-        } else {
-            startForeground(NOTIFICATION_ID, immediateBuilder.build());
-        }
-        // STEP 2: Build the full notification with custom icon on background thread
-        // (bitmap decode must NOT block the main/GL thread — this was causing Davey! frames)
-        backgroundHandler.post(() -> {
-            NotificationCompat.Builder fullNotificationBuilder = createBaseNotificationBuilder(); // This method
-                                                                                                  // contains the slow
-                                                                                                  // bitmap operations
-            String notificationText = sharedPreferencesManager.getNotificationText(false);
-            boolean hideStopButton = sharedPreferencesManager.isNotificationStopButtonHidden();
-
-            fullNotificationBuilder.setContentText(notificationText != null ? notificationText
-                    : getString(R.string.notification_video_recording_progress_description));
-
-            if (!hideStopButton) {
-                fullNotificationBuilder.clearActions()
-                        .addAction(new NotificationCompat.Action(
-                                R.drawable.stop_rounded,
-                                getString(R.string.button_stop),
-                                createStopRecordingIntent()));
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NOTIFICATION_ID, n, uses);
+                else startForeground(NOTIFICATION_ID, n);
+            } catch (RuntimeException e) {
+                if (first) throw e;
+                FLog.w(TAG, "Android would not take the notification as the take's own; it is changed as a plain one", e);
+                NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, n);
             }
-
-            // STEP 3: Update the notification with the full content.
-            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, fullNotificationBuilder.build());
-        });
+        }
+        loadNoticeIcon();
     }
 
-    private void setupRecordingResumeNotification() { // Notification shown when PAUSED
-        if (ActivityCompat.checkSelfPermission(this,
-                android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            FLog.w(TAG, "POST_NOTIFICATIONS permission not granted, skipping notification update.");
-            return; // Don't crash if user denied permission after start
+    /** The take is over: its notification goes, and no late change brings it back. */
+    private void endNotice() {
+        synchronized (noticeLock) {
+            stopForeground(true);
+            cancelNotification();
         }
+    }
 
-        // Get custom notification text if set
-        String notificationText = sharedPreferencesManager.getNotificationText(true);
-        boolean hideStopButton = sharedPreferencesManager.isNotificationStopButtonHidden();
+    /** What this take uses, of what it may (Android 14 ends an app that names more). */
+    private int foregroundUses() {
+        int uses = 0;
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            uses |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
+        }
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            uses |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+        }
+        return uses;
+    }
 
-        NotificationCompat.Builder builder = createBaseNotificationBuilder()
-                .setContentText(notificationText != null ? notificationText
-                        : getString(R.string.notification_video_recording_paused_description))
-                .clearActions(); // Remove previous actions
+    /** The person allows no notifications: from Android 13 on a take may run without one, before that it is refused. */
+    private void startWithoutNotice() {
+        FLog.w(TAG, "POST_NOTIFICATIONS permission not granted, skipping notification setup.");
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            JoyToast.warn(this, getString(R.string.toast_notification_permission), Toast.LENGTH_LONG).show();
+            stopSelf(lastStartId);
+            return;
+        }
+        try {
+            int uses = foregroundUses();
+            if (uses == 0) {
+                FLog.e(TAG, "Neither CAMERA nor RECORD_AUDIO permission granted, cannot start foreground service");
+                stopSelf(lastStartId);
+                return;
+            }
+            startForeground(NOTIFICATION_ID, new NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setContentTitle(getString(R.string.app_name))
+                    .setSmallIcon(R.drawable.ic_notification_icon).build(), uses);
+            FLog.d(TAG, "Started foreground without notification permission (Tiramisu+).");
+        } catch (Exception e) {
+            FLog.e(TAG, "Error starting foreground on Tiramisu+ without permission", e);
+            stopSelf(lastStartId);
+        }
+    }
 
-        // Add resume action
-        builder.addAction(new NotificationCompat.Action(
-                R.drawable.play_button_rounded, // Use Play icon for Resume action
-                getString(R.string.button_resume),
-                createResumeRecordingIntent()));
-
-        // Add stop action only if not hidden
-        if (!hideStopButton) {
-            builder.addAction(new NotificationCompat.Action(
-                    R.drawable.stop_rounded,
-                    getString(R.string.button_stop),
+    /** The words and buttons for a take that is {@code now}: Stop on every one, Pause while it films, Resume while it rests. */
+    private android.app.Notification notice(RecordingState now) {
+        NotificationCompat.Builder b = createBaseNotificationBuilder();
+        boolean rests = now == RecordingState.PAUSED;
+        String own = sharedPreferencesManager.getNotificationText(rests);
+        if (now == RecordingState.WAITING_FOR_CAMERA) {
+            String words = getString(R.string.camera_interrupted_description);
+            b.setContentTitle(getString(R.string.camera_interrupted_title)).setContentText(words)
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(words));
+        } else if (own != null) {
+            b.setContentText(own);
+        } else if (rests) {
+            b.setContentText(getString(R.string.notification_video_recording_paused_description));
+        } else if (now == RecordingState.IN_PROGRESS) {
+            b.setContentText(getString(R.string.notification_video_recording_progress_description));
+        } else {
+            b.setContentText("Starting…");
+        }
+        if (now == RecordingState.NONE) return b.build();       // a Start that is not taken: nothing to stop
+        if (rests) {
+            b.addAction(new NotificationCompat.Action(R.drawable.play_button_rounded, getString(R.string.button_resume),
+                    createResumeRecordingIntent()));
+        }
+        if (!sharedPreferencesManager.isNotificationStopButtonHidden()) {       // hidden: no Pause either, by the same choice
+            if (now == RecordingState.IN_PROGRESS) {
+                b.addAction(new NotificationCompat.Action(R.drawable.ic_notification_pause, getString(R.string.button_pause),
+                        createPauseRecordingIntent()));
+            }
+            b.addAction(new NotificationCompat.Action(R.drawable.stop_rounded, getString(R.string.button_stop),
                     createStopRecordingIntent()));
         }
-
-        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-        notificationManager.notify(NOTIFICATION_ID, builder.build()); // Just update existing notification
-        FLog.d(TAG, "Foreground notification updated for PAUSED.");
+        return b.build();
     }
 
+    /** The large picture is slow to draw: it is made in the background, and the notification shown again with it. */
+    private void loadNoticeIcon() {
+        final int icon = getCurrentAppIconResourceId();
+        synchronized (noticeLock) {
+            if (icon == cachedNotificationIconResId || backgroundHandler == null) return;
+        }
+        backgroundHandler.post(() -> {
+            synchronized (noticeLock) {
+                if (icon == cachedNotificationIconResId) return;
+            }
+            android.graphics.Bitmap fresh = loadNotificationLargeIconBitmap(icon);
+            synchronized (noticeLock) {
+                cachedNotificationIconBitmap = fresh;       // none, when it cannot be drawn: it is not tried again and again
+                cachedNotificationIconResId = icon;
+            }
+            if (fresh != null) showNotice();
+        });
+    }
     private NotificationCompat.Builder createBaseNotificationBuilder() {
         // Get custom notification title if set
         String notificationTitle = sharedPreferencesManager.getNotificationTitle();
@@ -4930,14 +4927,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
         // method(createBaseNotificationBuilder_large_icon)-----------
         // Set custom large icon based on currently selected app icon for discretion
-        int largeIconResId = getCurrentAppIconResourceId();
-        if (largeIconResId != cachedNotificationIconResId || cachedNotificationIconBitmap == null) {
-            android.graphics.Bitmap fresh = loadNotificationLargeIconBitmap(largeIconResId);
-            if (cachedNotificationIconBitmap != null) cachedNotificationIconBitmap.recycle();
-            cachedNotificationIconBitmap = fresh;
-            cachedNotificationIconResId = largeIconResId;
-        }
-        if (cachedNotificationIconBitmap != null) {
+        if (cachedNotificationIconBitmap != null && cachedNotificationIconResId == getCurrentAppIconResourceId()) {
             builder.setLargeIcon(cachedNotificationIconBitmap);
         }
         // method(createBaseNotificationBuilder_large_icon)-----------
@@ -5038,6 +5028,11 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 : PendingIntent.FLAG_UPDATE_CURRENT;
         return PendingIntent.getService(this, 1, stopIntent, flags); // Use unique request code (1)
+    }
+
+    private PendingIntent createPauseRecordingIntent() {
+        Intent pause = new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_PAUSE_RECORDING);
+        return PendingIntent.getService(this, 3, pause, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private PendingIntent createResumeRecordingIntent() {
@@ -6062,7 +6057,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 persistRecordingTimelineState();
 
                 // Setup notification
-                setupRecordingInProgressNotification();
+                showNotice();
 
                 // Broadcast that recording has started
                 broadcastOnRecordingStarted();
@@ -6095,11 +6090,11 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         } else if (recordingState == RecordingState.IN_PROGRESS) {
             // This typically means the session was reconfigured
             FLog.d(TAG, "Session reconfigured while recording is in progress");
-            setupRecordingInProgressNotification();
+            showNotice();
         } else if (recordingState == RecordingState.PAUSED) {
             // Handle paused state
             FLog.d(TAG, "Session configured while in PAUSED state");
-            setupRecordingResumeNotification();
+            showNotice();
         }
     }
 
@@ -6978,7 +6973,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         com.fadcam.media.RecorderSays.warn(this, R.string.camera_taken_goes_on);
 
         // Show notification about camera interruption
-        setupCameraInterruptionNotification();
+        showNotice();
 
         // Start camera reconnection attempts
         pendingCameraReconnect = true;
@@ -7090,39 +7085,6 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         blackFrameHandler = null;
 
         FLog.d(TAG, "Stopped rendering black frames");
-    }
-
-    /**
-     * Sets up a notification to inform the user that recording is continuing with
-     * black frames
-     * due to camera interruption.
-     */
-    private void setupCameraInterruptionNotification() {
-        if (ActivityCompat.checkSelfPermission(this,
-                android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            FLog.w(TAG, "POST_NOTIFICATIONS permission not granted, skipping notification update.");
-            return;
-        }
-
-        NotificationCompat.Builder builder = createBaseNotificationBuilder()
-                .setContentTitle(getString(R.string.camera_interrupted_title))
-                .setContentText(getString(R.string.camera_interrupted_description))
-                .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText(getString(R.string.camera_interrupted_description)))
-                .clearActions();
-
-        // Add stop action
-        boolean hideStopButton = sharedPreferencesManager.isNotificationStopButtonHidden();
-        if (!hideStopButton) {
-            builder.addAction(new NotificationCompat.Action(
-                    R.drawable.stop_rounded,
-                    getString(R.string.button_stop),
-                    createStopRecordingIntent()));
-        }
-
-        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-        notificationManager.notify(NOTIFICATION_ID, builder.build());
-        FLog.d(TAG, "Camera interruption notification displayed");
     }
 
     /**

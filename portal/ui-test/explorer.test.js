@@ -98,10 +98,10 @@ test('a job to a folder on another device names the folder', () => {
 });
 
 test('into a folder of another device: what it can take, and a move only where this one can', () => {
-  const mine = [{ path: '/a' }], theirs = [{ path: 'D:\\a', dev: 'pc' }], all = ['move', 'copy'];
+  const mine = [{ path: '/a' }], theirs = [{ path: 'D:\\a', dev: 'pc' }], all = ['move', 'copy', 'bin'];
   assert.ok(R.may(mine, ['copy'], all, 'copy'));
   assert.ok(R.may(mine, ['copy'], all, 'move'));
-  assert.ok(!R.may(mine, ['copy'], ['copy'], 'move'));
+  assert.ok(!R.may(mine, ['copy'], ['copy'], 'move') && !R.may(mine, ['copy'], ['copy', 'move'], 'move'), 'the original has to go into the bin here');
   assert.ok(!R.may(mine, [], all, 'copy'));
   assert.ok(!R.may(theirs, all, all, 'copy'), 'from another device never into a chosen folder');
   assert.ok(!R.may([], ['copy'], all, 'copy'));

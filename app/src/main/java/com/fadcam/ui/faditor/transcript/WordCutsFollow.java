@@ -74,6 +74,15 @@ public final class WordCutsFollow implements EditAction {
         return step;
     }
 
+    /** For Joybot, whose Undo is the whole project: the cuts follow words that were changed just now, with no step of their own. */
+    public static void follow(@NonNull Transcript t, @NonNull List<TranscriptWord> was, @NonNull Timeline tl) {
+        edited(new EditAction() {
+            @Override public void execute() { }
+            @Override public void undo() { }
+            @NonNull @Override public String getDescription() { return ""; }
+        }, t, was, tl);
+    }
+
     private static boolean says(@NonNull List<NamedTranscript> of, @NonNull Transcript t) {
         for (NamedTranscript n : of) if (n.transcript == t) return true;
         return false;

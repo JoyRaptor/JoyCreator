@@ -193,8 +193,10 @@ public class TextBoxView extends FrameLayout {
     private void updateEditorInsets() {
         if (editor == null) return;
         // The caret and hit-testing must follow the glyphs the renderer draws below.
-        if (editor.getTextSize() != Math.max(1f, fontPx)) {
-            editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Math.max(1f, fontPx));
+        // A title set to Fit is drawn larger or smaller than its size.
+        float drawnPx = Math.max(1f, fontPx * TextBoxRenderer.fitted(item, text, fontPx));
+        if (editor.getTextSize() != drawnPx) {
+            editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, drawnPx);
         }
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) editor.getLayoutParams();
         if (lp == null) {
@@ -215,12 +217,15 @@ public class TextBoxView extends FrameLayout {
         // resolved against glyphs drawn a pad lower than where the editor thought they were.
         // Adding the pad on all four sides puts the editor's text box exactly over the
         // renderer's, which is also what keeps the two wrapping at the same character.
-        int i = Math.round(boxInsetPx() + fontPx * TextBoxRenderer.padEm());
-        if (lp.leftMargin != i || lp.topMargin != i
-                || lp.rightMargin != i || lp.bottomMargin != i) {
-            lp.leftMargin = i;
+        int i = Math.round(boxInsetPx() + drawnPx * TextBoxRenderer.padEm());
+        // A point more on either side: the letters now measure as wide as the box, and a box rounded down would push the last word
+        // to a second line.
+        int side = i - 1;
+        if (lp.leftMargin != side || lp.topMargin != i
+                || lp.rightMargin != side || lp.bottomMargin != i) {
+            lp.leftMargin = side;
             lp.topMargin = i;
-            lp.rightMargin = i;
+            lp.rightMargin = side;
             lp.bottomMargin = i;
             editor.setLayoutParams(lp);
         }

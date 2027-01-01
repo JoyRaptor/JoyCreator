@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.fadcam.FLog;
+import com.fadcam.media.FileLine;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -45,12 +46,8 @@ public final class EmptyTake {
     public boolean removeIfEmpty(@NonNull Context c, boolean pictures) {
         File f = file;
         Uri d = doc;
-        file = null;
-        doc = null;
-        String name = f != null ? f.getAbsolutePath() : d != null ? d.toString() : null;
-        SharedPreferences n = notes(c);
-        if (name != null && name.equals(n.getString(OPEN, null))) n.edit().clear().apply();
-        if (pictures) return remove(c, f, d);
+        forget(c);
+        if (pictures) return remove(c, f, d, true);
         boolean gone = false;
         try {
             if (f != null) gone = f.isFile() && f.delete();
@@ -63,6 +60,30 @@ public final class EmptyTake {
         }
         if (gone) FLog.i(TAG, "removed the file of a take that got no picture");
         return gone;
+    }
+
+    /**
+     * For the old camera recorder, whose count missed the pictures it wrote while closing (CAP-shortlost). The count alone
+     * never decides: with {@code pictures} false the file is read too, and it goes only when it holds no picture and at most a
+     * second of sound. While any file is still being written, and in any doubt, it stays.
+     */
+    public boolean removeWhenRead(@NonNull Context c, boolean pictures) {
+        File f = file;
+        Uri d = doc;
+        forget(c);
+        if (!FileLine.allWritten()) {
+            FLog.w(TAG, "a file is still being written: the take's file stays, unread");
+            return false;
+        }
+        return remove(c, f, d, pictures);
+    }
+
+    private void forget(@NonNull Context c) {
+        String name = file != null ? file.getAbsolutePath() : doc != null ? doc.toString() : null;
+        file = null;
+        doc = null;
+        SharedPreferences n = notes(c);
+        if (name != null && name.equals(n.getString(OPEN, null))) n.edit().clear().apply();
     }
 
     /** The app died in the middle of a take: when no film had reached the file yet, it goes. */
@@ -85,26 +106,26 @@ public final class EmptyTake {
         // The process that wrote it still lives (another part of the app is starting): that take is being filmed.
         if (name == null || new File("/proc/" + n.getInt(PID, 0)).exists()) return false;
         n.edit().clear().apply();
-        return name.startsWith("content:") ? remove(c, null, Uri.parse(name)) : remove(c, new File(name), null);
+        return name.startsWith("content:") ? remove(c, null, Uri.parse(name), true) : remove(c, new File(name), null, true);
     }
 
     private static SharedPreferences notes(@NonNull Context c) {
         return c.getSharedPreferences("open_take", Context.MODE_PRIVATE);
     }
 
-    private static boolean remove(@NonNull Context c, @Nullable File f, @Nullable Uri d) {
+    private static boolean remove(@NonNull Context c, @Nullable File f, @Nullable Uri d, boolean pictures) {
         boolean gone = false;
         try {
             if (f != null) {
                 if (!f.isFile()) return false;
                 boolean none;
-                try (FileInputStream in = new FileInputStream(f)) { none = noFilm(in.getChannel()); }
+                try (FileInputStream in = new FileInputStream(f)) { none = nothing(in.getChannel(), pictures); }
                 gone = none && f.delete();
             } else if (d != null) {
                 boolean none = false;
                 try (ParcelFileDescriptor p = c.getContentResolver().openFileDescriptor(d, "r")) {
                     if (p != null && p.getStatSize() >= 0) {        // -1: not a plain file, so its size means nothing
-                        try (FileInputStream in = new FileInputStream(p.getFileDescriptor())) { none = noFilm(in.getChannel()); }
+                        try (FileInputStream in = new FileInputStream(p.getFileDescriptor())) { none = nothing(in.getChannel(), pictures); }
                     }
                 }
                 DocumentFile df = none ? DocumentFile.fromSingleUri(c, d) : null;
@@ -115,6 +136,10 @@ public final class EmptyTake {
         }
         if (gone) FLog.i(TAG, "removed the file of a take that got no film");
         return gone;
+    }
+
+    private static boolean nothing(@NonNull FileChannel in, boolean pictures) throws IOException {
+        return pictures ? noFilm(in) : WhatIsIn.nothingWorthKeeping(in);
     }
 
     /** True only when the whole file was read and it is nothing but a video's opening boxes: no film box, whole or half. */

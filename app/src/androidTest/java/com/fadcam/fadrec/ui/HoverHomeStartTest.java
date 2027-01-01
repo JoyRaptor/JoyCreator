@@ -73,25 +73,25 @@ public class HoverHomeStartTest extends HoverCase {
         @Override public void onActivityDestroyed(@NonNull Activity a) { }
     };
 
-    @Test public void a_nothingElseOld() throws Exception { nothingElse(true); }
+    @Test @Covers("R1") public void a_nothingElseOld() throws Exception { nothingElse(true); }
 
-    @Test public void a_nothingElseOurs() throws Exception { nothingElse(false); }
+    @Test @Covers("R1") public void a_nothingElseOurs() throws Exception { nothingElse(false); }
 
-    @Test public void b_anIconOld() throws Exception { anIcon(true); }
+    @Test @Covers("R1") public void b_anIconOld() throws Exception { anIcon(true); }
 
-    @Test public void b_anIconOurs() throws Exception { anIcon(false); }
+    @Test @Covers("R1") public void b_anIconOurs() throws Exception { anIcon(false); }
 
-    @Test public void c_stopOld() throws Exception { stopInTheGap(true); }
+    @Test @Covers("R1") public void c_stopOld() throws Exception { stopInTheGap(true); }
 
-    @Test public void c_stopOurs() throws Exception { stopInTheGap(false); }
+    @Test @Covers("R1") public void c_stopOurs() throws Exception { stopInTheGap(false); }
 
-    @Test public void d_lockOld() throws Exception { lockInTheGap(true); }
+    @Test @Covers("R1") public void d_lockOld() throws Exception { lockInTheGap(true); }
 
-    @Test public void d_lockOurs() throws Exception { lockInTheGap(false); }
+    @Test @Covers("R1") public void d_lockOurs() throws Exception { lockInTheGap(false); }
 
-    @Test public void e_widgetClosedOld() throws Exception { closedInTheGap(true); }
+    @Test @Covers("R1") public void e_widgetClosedOld() throws Exception { closedInTheGap(true); }
 
-    @Test public void e_widgetClosedOurs() throws Exception { closedInTheGap(false); }
+    @Test @Covers("R1") public void e_widgetClosedOurs() throws Exception { closedInTheGap(false); }
 
     private void nothingElse(boolean old) throws Exception {
         homeAndStart(old);

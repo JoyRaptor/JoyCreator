@@ -322,9 +322,20 @@ public final class StateWalkRegionCutTest {
     private static final String REST = "Long 0-1500; End 500-1500; bookmark 0";
 
     /** The marks and the film they went with reach the disk together: an app that ends a moment after the cut opens with both, not with one. */
-    @Test public void savedTogether() throws Exception {
+    @Test public void savedTogether() throws Exception { saved("walk-region-saved", () -> delete(0), REST, 1, 3000, 3500); }
+
+    /** The same for an edit that leaves its saving to the clock, as one tap on a silence does: the clock waits 3 s. */
+    @Test public void savedTogetherWhenTheClockSaves() throws Exception {
+        saved("walk-region-clock", () -> {
+            Clip first = f.timeline().getClip(0);
+            Look.call(h.a, "timingEdit", "silenceTap", "TEST shorter", (Runnable) () -> first.setOutPointMs(first.getOutPointMs() - 1000));
+        }, null, 2, 6000, 6000);
+    }
+
+    /** {@code rest}: the marks after the edit, null for as they stood before the app ended; the film then has so many pieces and ms. */
+    private void saved(String walk, Edit edit, String rest, int pieces, long least, long most) throws Exception {
         File kept = new File(Look.app().getCacheDir(), "TEST-walk-ended-here");
-        try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-region-saved")) {
+        try (StateWalkMaskHand hand = new StateWalkMaskHand(walk)) {
             h = hand;
             f = new StateWalkFilmHand(h);
             h.open(StateWalkFilmHand.project("region saved"));
@@ -352,8 +363,9 @@ public final class StateWalkRegionCutTest {
             empty(kept);
             kept.delete();
             eye.start();
-            delete(0);
+            edit.run();
             eye.join(70_000);
+            String stood = told();
             h.look.step("1-the-film-follows-at-once", () -> {
                 h.look.info("the marks were written, the film " + (at[1] - at[0]) + " ms after them; the film was written " + writes[0] + " times in 9 s");
                 if (wrong[0] != null) throw new AssertionError(wrong[0]);
@@ -369,8 +381,10 @@ public final class StateWalkRegionCutTest {
                 h.look.shot("2-opened");
                 int films = filmsIn(id);
                 h.look.info("opened as it was 2 s after the cut: " + films + " films, " + told());
-                if (films != 1) throw new AssertionError("the film is uncut and the marks are " + told());
-                are("opened", REST);
+                long ms = new ProjectStorage(Look.app()).load(id).getTimeline().getTotalDurationMs();
+                if (stood.equals(MADE)) throw new AssertionError("the edit moved no mark");
+                if (films != pieces || ms < least - 67 || ms > most + 67) throw new AssertionError("the film is uncut, " + ms + " ms, and the marks are " + told());
+                are("opened", rest == null ? stood : rest);
             });
             h.look.step("3-undo-from-disk-brings-both", () -> {
                 h.undoTo(h.steps() - 1);

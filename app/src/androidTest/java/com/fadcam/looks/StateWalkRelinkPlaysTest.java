@@ -41,6 +41,9 @@ public final class StateWalkRelinkPlaysTest {
 
     private StateWalkMaskHand h;
     private StateWalkEditHand e;
+    private long since;                                        // when the change was made whose picture is waited for; 0: none
+    private final StringBuilder came = new StringBuilder();    // what has stood in the preview since
+    private String stood;
 
     private interface Walk { void go(File found, int steps) throws Exception; }
 
@@ -93,23 +96,62 @@ public final class StateWalkRelinkPlaysTest {
     private void replace(File found, int row, int clip) {
         Uri was = e.s.timeline().getClip(clip).getSourceUri();
         Look.call(h.a, "handleRelinkPick", row, Uri.fromFile(found));
-        h.look.tap(h.look.want(h.a.getString(R.string.faditor_relink_confirm_yes), 8000));
+        View yes = h.look.want(h.a.getString(R.string.faditor_relink_confirm_yes), 8000);
+        timed();
+        h.look.tap(yes);
         for (int i = 0; i < 300 && was.equals(e.s.timeline().getClip(clip).getSourceUri()); i++) Look.sleep(100);
         if (was.equals(e.s.timeline().getClip(clip).getSourceUri())) throw new AssertionError("the walk did not replace it");
     }
 
+    private void timed() { since = SystemClock.uptimeMillis(); came.setLength(0); stood = null; }
+
+    /** The frame due where the playhead stands; at the film's very end that is its last. */
+    private double due() { return Math.min(e.s.head(), e.s.timeline().getTotalDurationMs() - 1); }
+
+    /** One look at the preview, noted when it is another picture than the last: true for the one due. Under a dialog it is no film. */
+    private boolean looked() {
+        long at = SystemClock.uptimeMillis() - since;
+        StateWalkShapeHand.Frame is = StateWalkShapeHand.read(h.glance()), want = e.s.due(due());
+        boolean right = is.is(want, 1.1);
+        String now = right ? "RIGHT" : is.toString();
+        if (!now.equals(stood)) came.append(at).append(" ms ").append(now).append("; ");
+        stood = now;
+        return right;
+    }
+
+    private void lookFor(long ms) {
+        if (since == 0) { Look.sleep(ms); return; }
+        for (long end = SystemClock.uptimeMillis() + ms; SystemClock.uptimeMillis() < end; Look.sleep(100)) looked();
+    }
+
+    /** Says what stood in the preview since the change, until the picture due has stood two seconds, or twenty are over. */
+    private void timeIt(String when) {
+        if (since == 0) return;
+        long right = 0, from = SystemClock.uptimeMillis();
+        while (SystemClock.uptimeMillis() - from < 20000) {
+            long at = SystemClock.uptimeMillis();
+            if (!looked()) right = 0;
+            else if (right == 0) right = at;
+            else if (at - right > 2000 && at - from > 4000) break;
+            Look.sleep(100);
+        }
+        h.look.info("timed, " + when + ", due " + e.s.due(due()) + ": " + came);
+        since = 0;
+    }
+
     private void closeCatalog() {
-        Look.sleep(3000);
+        lookFor(3000);
         for (String name : new String[]{"Done", "Later"}) {   // the catalog, then the offer to gather the files
             View[] on = {null};
             Look.main(() -> on[0] = Look.first(v -> Look.says(v, name, true)));
             if (on[0] != null) h.look.tap(on[0]);
-            Look.sleep(1500);
+            lookFor(1500);
         }
         h.look.info("replaced: clip " + Look.get(h.a, "selectedClipIndex") + " selected, playhead " + e.s.head() + ", " + e.s.told());
     }
 
     private void card(String when, boolean due) throws Exception {
+        since = 0;
         boolean[] up = {false};
         Look.main(() -> { View v = (View) Look.get(h.a, "missingOverlayView"); up[0] = v != null && v.isShown(); });
         h.look.shot(when);
@@ -119,9 +161,10 @@ public final class StateWalkRelinkPlaysTest {
 
     /** What stands on the screen, nothing touched. */
     private void seen(String when) throws Exception {
+        timeIt(when);
         Look.sleep(2000);
         card(when, false);
-        long at = e.s.head();
+        double at = due();
         e.s.isDue(when, e.s.settled(e.s.now(when), when, at, 1.1), at, 1.1);
     }
 
@@ -340,6 +383,7 @@ public final class StateWalkRelinkPlaysTest {
                 Watch w = new Watch();
                 w.start();
                 replace(found, 3, 3);
+                since = 0;   // its picture runs: not timed
                 long at = e.s.head();
                 Look.sleep(1500);
                 h.look.info("measured, with the question before it: " + w.told(0));
@@ -371,6 +415,30 @@ public final class StateWalkRelinkPlaysTest {
         });
     }
 
+    private void loadedAnew(String when) throws Exception {
+        timed();
+        Look.call(h.a, "commitClipSpeedToGaplessEngine", e.s.timeline().getClip(1));
+        seen(when);
+    }
+
+    /** At the film's very end: how long until its last frame is seen, and how long when Studio's own reload does it there and inside the clip. */
+    @Test public void atTheVeryEnd() throws Exception {
+        walk("walk-relink-plays-end", (found, steps) -> {
+            h.playhead(FIRST + LOST);
+            Look.call(h.a, "selectSegment", -1);
+            Look.sleep(1500);
+            h.look.step("lost", () -> card("lost", true));
+            replace(found);
+            h.look.step("untouched", () -> {
+                if (Math.abs(e.s.head() - FIRST - LOST) > 1) throw new AssertionError("the playhead went to " + e.s.head());
+                seen("untouched");
+            });
+            h.look.step("loaded-anew", () -> loadedAnew("loaded-anew"));
+            h.look.step("loaded-anew-inside", () -> { h.playhead(3500); loadedAnew("loaded-anew-inside"); });
+            h.look.step("put-there", () -> { h.playhead(1000); Look.sleep(2000); timed(); h.playhead(FIRST + LOST); seen("put-there"); });
+        });
+    }
+
     /** Nothing selected and the playhead on the lost clip: seen without a touch, then in play; Undo and Redo where it stands. */
     @Test public void nothingSelectedAndOnIt() throws Exception {
         walk("walk-relink-plays-on-it", (found, steps) -> {
@@ -385,7 +453,7 @@ public final class StateWalkRelinkPlaysTest {
             });
             h.look.step("played", () -> playedPast(3600, "played"));
             h.look.step("undo", () -> { h.playhead(2600); h.undoTo(steps); Look.sleep(3000); card("after-undo", true); });
-            h.look.step("redo", () -> { h.redoTo(steps + 1); Look.sleep(3000); seen("after-redo"); });
+            h.look.step("redo", () -> { timed(); h.redoTo(steps + 1); lookFor(3000); seen("after-redo"); });
             h.look.step("saved", () -> saved("on-it-film"));
         });
     }

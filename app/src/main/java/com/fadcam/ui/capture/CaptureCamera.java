@@ -159,6 +159,7 @@ final class CaptureCamera {
                 case Constants.BROADCAST_ON_RECORDING_RESUMED:
                     state = RecordingState.IN_PROGRESS;
                     previewOnly = false;
+                    closingSince = 0L;
                     times(intent);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_PAUSED:
@@ -167,9 +168,11 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
-                    // The recorder that was there before ours is asked after a moment, as ever.
-                    closingSince = !com.fadcam.media.OldRecorder.camera() && intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)
-                            ? android.os.SystemClock.elapsedRealtime() : 0L;
+                    // The recorder that was there before ours is asked after a moment, as ever. A take that never filmed closes nothing,
+                    // and a film still being closed before it goes on.
+                    if (!com.fadcam.media.OldRecorder.camera() && intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)) {
+                        closingSince = android.os.SystemClock.elapsedRealtime();
+                    }
                     break;
                 case Constants.ACTION_RECORDING_COMPLETE:
                     if (closingSince == 0L || intent.hasExtra(Constants.EXTRA_RECORDING_URI_STRING)) return;      // or a photo was kept
@@ -179,8 +182,10 @@ final class CaptureCamera {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
                     state = s instanceof RecordingState ? (RecordingState) s : RecordingState.NONE;
                     previewOnly = intent.getBooleanExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, false);
-                    if (live()) times(intent);
-                    else startedAt = pauseStartedAt = pausedTotal = 0L;
+                    if (live()) {               // also one that began while nobody listened: the film before it is closed
+                        closingSince = 0L;
+                        times(intent);
+                    } else startedAt = pauseStartedAt = pausedTotal = 0L;
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:

@@ -2212,7 +2212,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             // BOT-7: the lobby's own doors, never a project's ideas (no project is open here).
             currentOffer = null;
             if (!busy && createFlow == null && tourStops == null) {
-                showChips(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.firstButtons());
+                showChips(lobbyButtons());
             }
             return;
         }
@@ -2344,6 +2344,25 @@ public final class ChatPane extends android.content.ContextWrapper {
         addBotMessage(host.inRoom() ? "On it — watch it happen beside me."
                 : "On it — I'll close the chat so you can watch it happen.");
         messagesContainer.postDelayed(() -> { if (!isFinishing()) handToRoom(); }, 900L);
+    }
+
+    /**
+     * His first buttons in the lobby. Where the lobby is one page of panels it has no words along its foot: Setup, Bits,
+     * Remote, Detect and Packs are his to open, right after "Create something" (owner, 2027-01-01).
+     */
+    @NonNull
+    private List<Idea> lobbyButtons() {
+        List<Idea> l = com.fadcam.ui.faditor.ai.joybot.LobbyGuide.firstButtons();
+        if (!com.fadcam.ui.lobby.comic.ComicPrefs.on(this)) return l;
+        String[][] places = {{"floor_setup", "setup"}, {"floor_bits", "tools"}, {"floor_remote", "remote"}, {"floor_detect", "finder"}, {"floor_packs", "supplies"}};
+        int[] word = {R.string.lobby_floor_setup, R.string.lobby_floor_bits, R.string.lobby_floor_remote, R.string.lobby_floor_finder, R.string.lobby_floor_packs};
+        int[] hint = {R.string.hover_lobby_floor_setup, R.string.hover_lobby_floor_bits, R.string.hover_lobby_floor_remote, R.string.hover_lobby_floor_detect, R.string.hover_lobby_floor_packs};
+        int at = 1;
+        for (int i = 0; i < places.length; i++) {
+            if (com.fadcam.launch.LaunchGate.hidden(this, places[i][0])) continue;
+            l.add(at++, Idea.of(places[i][0], Idea.Kind.ROUTE, getString(word[i])).flow(places[i][1]).say(getString(word[i])).hint(getString(hint[i])).build());
+        }
+        return l;
     }
 
     private void showChips(@NonNull List<Idea> ideas) {
@@ -3843,6 +3862,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             case "remote": openOverlay("remote"); return;
             case "finder": openOverlay("detect"); return;
             case "supplies": openOverlay("supplies"); return;
+            case "tools": openOverlay("tools"); return;
             case "storyboard":
                 startActivity(com.fadcam.ui.library.StoryBoardActivity.intent(this));
                 finish();

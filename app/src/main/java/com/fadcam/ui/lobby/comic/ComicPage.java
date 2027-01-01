@@ -97,7 +97,6 @@ public final class ComicPage extends FrameLayout {
     private final TextPaint name = new TextPaint(Paint.ANTI_ALIAS_FLAG), small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Matrix matrix = new Matrix();
-    private final Shader dusk = new LinearGradient(0, 0, 0, 1, new int[]{0xDB040409, 0x73040409, 0x00040409}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP);
     private Shader hazeTop, hazeFoot;
     private final Typeface plain, strong;
     private final List<View> spots = new ArrayList<>();
@@ -106,7 +105,7 @@ public final class ComicPage extends FrameLayout {
     private static final class Art {
         Bitmap of;
         BitmapShader shader;
-        LinearGradient corner;
+        LinearGradient corner, dusk;
         int from, to;
     }
 
@@ -163,7 +162,7 @@ public final class ComicPage extends FrameLayout {
         if (top == px) return;
         top = px;
         place();
-        requestLayout();
+        post(this::requestLayout);                         // asked for in the middle of a layout, it would be lost
     }
 
     /** The view that plays the big panel's picture, and the picture in it. It is moved in here. */
@@ -436,6 +435,7 @@ public final class ComicPage extends FrameLayout {
         front = now;
         boolean calm = Motion.reduced(getContext());
         tilt.listen(now && !calm);
+        setImportantForAccessibility(now ? IMPORTANT_FOR_ACCESSIBILITY_AUTO : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         if (now) {
             removeCallbacks(stayed);
             if (into >= 0) comeBack();
@@ -568,6 +568,9 @@ public final class ComicPage extends FrameLayout {
             a.from = r.from;
             a.to = r.to;
             a.corner = new LinearGradient(0, 0, 1, 1, r.from, r.to, Shader.TileMode.CLAMP);
+            int night = blend(blend(r.from, r.to, .5f), 0xFF03030A, .86f) & 0xFFFFFF;
+            a.dusk = new LinearGradient(0, 0, 0, 1, new int[]{0xD8000000 | night, 0xB8000000 | night, 0x50000000 | night, night},
+                    new float[]{0, .46f, .74f, 1}, Shader.TileMode.CLAMP);
         }
         return a;
     }
@@ -605,11 +608,13 @@ public final class ComicPage extends FrameLayout {
         }
         c.drawPath(path, fill);
         if (i == 0) reel(c, b, mx, px, py);
-        float dark = Math.min(b[3], Math.max(74, b[3] * .42f));
-        matrix.setScale(1, dark);
+        // The shade behind the words, in the room's own night: whole as far as the words reach, gone soon after. Plain black
+        // over a warm picture turned to mud.
+        float foot = p.nameY + 24 - b[1];
+        matrix.setScale(1, foot * 1.9f);
         matrix.postTranslate(0, b[1]);
-        dusk.setLocalMatrix(matrix);
-        shade.setShader(dusk);
+        a.dusk.setLocalMatrix(matrix);
+        shade.setShader(a.dusk);
         shade.setAlpha(Math.round(255 * (1 - eq)));
         c.drawPath(path, shade);
 

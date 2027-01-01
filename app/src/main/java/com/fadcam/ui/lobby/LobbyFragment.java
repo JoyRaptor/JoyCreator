@@ -577,6 +577,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (marqueeSettle != null) ui.removeCallbacks(marqueeSettle);
         marquee = null;
         marqueeScroll = null;
+        if (comic != null) footShade(true);
         comic = null;
         comicRooms.clear();
         super.onDestroyView();
@@ -590,8 +591,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** The hero moves only while the lobby is in front, shown, and not under an overlay. */
     private void syncHeroMotion() {
-        if (comic != null) comic.setFront(isResumed() && !isHidden() && (getActivity() == null
-                || getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0));
+        if (comic != null) {
+            comic.setFront(isResumed() && !isHidden() && (getActivity() == null
+                    || getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0));
+            footShade(isHidden());
+        }
         if (heroMotion == null) return;
         boolean covered = getActivity() != null
                 && getActivity().getSupportFragmentManager().getBackStackEntryCount() > 0;
@@ -599,6 +603,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (front) heroMotion.resume();
         else heroMotion.pause();
         if (example != null) example.setFront(front);
+    }
+
+    /** The dark foot every tab has under its dock: the page of panels goes down to the edge, so it is off there. */
+    private void footShade(boolean on) {
+        View shade = getActivity() == null ? null : getActivity().findViewById(R.id.dock_focus_gradient_scrim);
+        if (shade != null) shade.setAlpha(on ? 1 : 0);
     }
 
     // ── the rooms ───────────────────────────────────────────────────────────

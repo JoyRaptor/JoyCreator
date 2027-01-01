@@ -1138,6 +1138,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                         case "avatar":
                             startActivity(new Intent(this, cc.joycreator.avatar.AvatarRoomActivity.class));   // the new room (job 23)
                             break;
+                        case "tools":
+                            com.fadcam.ui.settingshub.SettingsHubFragment.openAt(this, com.fadcam.ui.settingshub.SettingsKey.TORCH);
+                            break;
                         case "supplies":
                             com.fadcam.ui.library.LibraryFragment.open(this, com.fadcam.ui.library.LibraryKind.SUPPLIES, false);
                             break;

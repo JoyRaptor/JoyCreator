@@ -27,6 +27,9 @@ ASSETS = (ROOT / "app/src/main/assets").as_posix()
 stubs = {
     "androidx.annotation.NonNull": "public @interface NonNull {}",
     "androidx.annotation.Nullable": "public @interface Nullable {}",
+    "androidx.annotation.WorkerThread": "public @interface WorkerThread {}",
+    # the film's index is read by Android; these films have no holes (run-cleanalign.py has some)
+    "com.fadcam.ui.faditor.export.AacIndex": "public class AacIndex { public static SoundHoles holes(android.content.Context c,android.net.Uri u){return null;} }",
     "android.content.res.AssetManager": """public class AssetManager {
         public java.io.InputStream open(String name) throws java.io.IOException {
             return new java.io.FileInputStream(new java.io.File("%s", name));
@@ -135,6 +138,7 @@ stubs = {
             FFmpegSession x = FFmpegSession.create(a.toArray(new String[0]), null, l, s);
             new Thread(() -> { FFmpegKitConfig.ffmpegExecute(x); d.accept(x); }).start();
         }
+        public static FFmpegSession executeWithArguments(String[] a){ FFmpegSession x = FFmpegSession.create(a, null, null, null); FFmpegKitConfig.ffmpegExecute(x); return x; }
         public static void cancel(long id){}
     }""",
 }
@@ -159,10 +163,10 @@ with tempfile.TemporaryDirectory() as tmp:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
-    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "StepCosts.java", "VoiceSides.java", "VoiceCleanChains.java", "DfnDsp.java",
+    app = [A / n for n in ("BakedAudioCache.java", "ClosedCopy.java", "CleanSpan.java", "VoiceCleanBake.java", "StepCosts.java", "VoiceSides.java", "VoiceCleanChains.java", "DfnDsp.java",
                            "DfnModel.java", "OrtDfnModel.java", "DeepFilterNet.java", "VoiceRoomNotches.java",
                            "RoomEcho.java", "EchoModel.java", "OrtEchoModel.java")]
-    app += [ROOT / "app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java",
+    app += [ROOT / "app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java", ROOT / "app/src/main/java/com/fadcam/ui/faditor/export/SoundHoles.java",
             ROOT / "app/src/main/java/com/fadcam/utils/SafPaths.java", ROOT / "studiokit/src/main/java/com/fadcam/joyfolder/StorageIds.java"]
     out = temp / "classes"
     out.mkdir()

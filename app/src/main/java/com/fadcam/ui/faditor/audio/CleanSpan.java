@@ -17,7 +17,9 @@ public final class CleanSpan {
     public static final long SPARE_MS = 5000;
     /** An edge this far out is rounding, not a gap anyone hears. */
     private static final long SLACK_MS = 50;
-    private static final Pattern NAME = Pattern.compile("(?:unlevelled-)?([a-z0-9_]+)-(\\d+)-(\\d+)-[0-9a-f]{16}\\.m4a");
+    /** Before the name of a copy whose film has holes in its sound, when they were kept (STU-cleanholes). Older ones have them closed. */
+    static final String IN_TIME = "intime-";
+    private static final Pattern NAME = Pattern.compile("(?:unlevelled-)?(?:intime-)?([a-z0-9_]+)-(\\d+)-(\\d+)-[0-9a-f]{16}\\.m4a");
 
     @NonNull public final String chain;
     public final long startMs, endMs;
@@ -35,6 +37,13 @@ public final class CleanSpan {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** Whether the copy at {@code path} was made with the holes of its film kept. */
+    public static boolean inTime(@Nullable String path) {
+        if (path == null) return false;
+        String n = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        return n.startsWith(IN_TIME) || n.startsWith("unlevelled-" + IN_TIME);
     }
 
     /** Whether a clip playing {@code [inMs, outMs]} of the recording reaches past the copy, into silence. */

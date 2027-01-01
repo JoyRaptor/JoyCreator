@@ -256,6 +256,38 @@ public final class StateWalkReorderStripTest {
         return s.toString();
     }
 
+    /** A GIF is made ready before it goes to the layer, so the clip leaves the track later than the tap: the open drawer follows then too. */
+    @Test public void aGifLiftedLeavesOneClip() throws Exception {
+        java.io.File gif = StateWalkGifLiftTest.gif("walk-reorder-strip-gif", 320, 180, 3, 400);
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-gif")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkShapeHand.films("reorder strip gif", "B4000"));
+            h.playhead(0);
+            Look.call(h.a, "onImageAssetPicked", android.net.Uri.fromFile(gif));
+            for (int i = 0; i < 120 && f.timeline().getClipCount() == 1; i++) Look.sleep(500);
+            if (f.timeline().getClipCount() != 2) throw new AssertionError("NOTHING PROVEN: the GIF is not on the track");
+            Look.sleep(3000);
+            String all = h.a.getString(R.string.studio_reorder_all_clips), why = h.a.getString(R.string.studio_toast_reorder_needs_two_clips);
+            f.tapClip(0, 700);
+            h.press(h.a.findViewById(R.id.tool_move));
+            Look.sleep(900);
+            h.look.step("gif-and-film", () -> { h.look.shot("two"); reorderAll(h, false, all); });
+            int steps = h.steps();
+            h.look.step("gif-lifted", () -> {
+                h.look.tap(h.a.findViewById(R.id.move_layer_up));
+                for (int i = 0; i < 60 && f.timeline().getClipCount() == 2; i++) Look.sleep(500);
+                Look.sleep(2000);
+                h.look.shot("lifted");
+                if (f.timeline().getClipCount() != 1) throw new AssertionError("NOTHING PROVEN: the GIF is still on the track");
+                drawerStays(h);
+                arrows(h, false, false);
+                reorderAll(h, true, why);
+            });
+            h.look.step("undone", () -> { h.undoTo(steps); Look.sleep(1000); h.look.shot("undone"); reorderAll(h, false, all); });
+            h.end();
+        } finally { gif.delete(); }
+    }
+
     /** The phone turned while the window is open, and the window opened on a turned phone. */
     @Test public void turned() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-turned")) {

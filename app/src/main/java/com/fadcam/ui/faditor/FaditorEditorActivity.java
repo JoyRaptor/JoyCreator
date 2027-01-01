@@ -6883,6 +6883,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         resolvableCache.clear();
         unreadableSources.clear();   // a file put back in place is read again
         Timeline tl = project.getTimeline();
+        final java.util.List<Clip> had = new java.util.ArrayList<>(tl.getClips());
         int sameFile = 0;
 
         if (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex)) {
@@ -6978,7 +6979,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setMissingSegments(computeMissingSegmentIndices());
         }
         syncTimelineOverlays();
-        playerAnew();   // once, whatever was replaced: a layer's film or a sound takes the film's clips of the same file along
+        // Once, whatever was replaced: a layer's film or a sound can take clips of the film along. When it took none, the film plays on.
+        if (!had.equals(tl.getClips())) playerAnew();
 
         // Continue relinking if more are missing
         if (countMissingMedia() > 0 && relinkCatalogSheet != null) {

@@ -325,6 +325,11 @@ pub trait Host: Send + Sync {
         let _ = id;
         not_here()
     }
+    /// The Kodi of this computer, whether it is open or not; `None`: this device has none to ask. It is spoken to only on
+    /// this computer itself.
+    fn kodi(&self) -> Option<crate::Kodi> {
+        None
+    }
     /// Look for these words on a site, in the window that shows it (true) or in a new one (false). May take seconds.
     fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
         let _ = (site, words);

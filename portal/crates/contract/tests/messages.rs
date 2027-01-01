@@ -698,6 +698,25 @@ fn a_list_of_brushes_is_not_the_end_and_what_is_in_use_is() {
 }
 
 #[test]
+fn films_need_the_right_to_control_and_end_where_they_end() {
+    use joyportal_contract::{Rights, messages::{FilmAct, FilmAsk, FilmPicture, FilmSaid}, wire::{Bytes, Line, Private}};
+    let req = samples::REQ;
+    assert_eq!(Kind::FilmAsk.since(), 25);
+    assert!(Kind::FilmAsk.allowed_by(Rights::MINE) && !Kind::FilmAsk.allowed_by(Rights::CAREFUL));
+    let said = |act| Message::from(FilmSaid { req, act, said: Private::new("{}").unwrap() });
+    assert!(!said(FilmAct::Watch).is_last() && said(FilmAct::Find).is_last() && said(FilmAct::Play).is_last());
+    assert!(said(FilmAct::Pictures).encode().is_err(), "pictures answer themselves");
+    let piece = |left, end| {
+        let (name, bytes) = (Line::new("00ff").unwrap(), Bytes::new(Vec::new()).unwrap());
+        Message::from(FilmPicture { req, name, left, end, bytes }).is_last()
+    };
+    assert!(piece(0, true) && !piece(0, false) && !piece(1, true));
+    let ask = |act| Message::from(FilmAsk { req, act, at_ms: 5, what: Private::new("secret").unwrap() });
+    assert!(ask(FilmAct::Seek).encode().is_ok() && ask(FilmAct::Find).encode().is_err());
+    assert!(!format!("{:?}", ask(FilmAct::Seek)).contains("secret"), "never in a log");
+}
+
+#[test]
 fn the_key_bar_is_new_and_needs_the_right_to_control() {
     use joyportal_contract::{Lane, Right, Rights};
     let without = Rights::MINE.with(Right::Control, false);

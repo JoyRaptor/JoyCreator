@@ -539,6 +539,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::BarSaid(m) => crate::bar::said_came(inner, peer, &m),
         Message::WebFind(m) => crate::websearch::asked(inner, talk, m),
         Message::WebFound(m) => crate::websearch::came(inner, peer, &m),
+        Message::FilmAsk(m) => crate::films::asked(inner, talk, m),
+        Message::FilmSaid(m) => crate::films::said_came(inner, peer, &m),
+        Message::FilmPicture(m) => crate::films::picture_came(inner, peer, &m),
         Message::BrushAsk(m) => crate::brushes::asked(inner, talk, m),
         Message::BrushSaid(m) => crate::brushes::said_came(inner, peer, &m),
         Message::BrushPicture(m) => crate::brushes::picture_came(inner, peer, &m),
@@ -660,6 +663,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             crate::power::cancelled(inner, peer, m.req);
             crate::texts::cancelled(inner, peer, m.req);
             crate::bar::cancelled(inner, peer, m.req);
+            crate::films::cancelled(inner, peer, m.req);
             inner
                 .state()
                 .remote
@@ -687,6 +691,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::bar::ended(inner, m.req, Some(m.why))
                 && !crate::brushes::ended(inner, m.req, Some(m.why))
                 && !crate::websearch::ended(inner, m.req, Some(m.why))
+                && !crate::films::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
                 && !crate::feel::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
@@ -719,6 +724,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::bar::ended(inner, req, None)
                 && !crate::brushes::ended(inner, req, None)
                 && !crate::websearch::ended(inner, req, None)
+                && !crate::films::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
                 && !crate::feel::ended(inner, req)
                 && !crate::dropping::ended(inner, req)

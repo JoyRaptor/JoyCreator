@@ -18,6 +18,7 @@ pub mod grab;
 mod image;
 pub mod installed;
 pub mod input;
+pub mod kodi;
 pub mod loopback;
 pub mod media;
 pub mod programs;

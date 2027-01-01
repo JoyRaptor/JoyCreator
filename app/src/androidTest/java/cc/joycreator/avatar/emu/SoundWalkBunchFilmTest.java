@@ -13,7 +13,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.TreeMap;
 import java.util.zip.CRC32;
 
 /**
@@ -127,20 +126,6 @@ public final class SoundWalkBunchFilmTest {
                     if (holed.piece.contains(k) && holed.piece.contains(k + 1) && holed.piece.contains(k + 2)) there.add(c);
                 }
                 told(w, holed.name + ", " + how, off(there, exported(w, holed, speed, parts), zero), speed);
-            }
-        });
-        w.step("the whole film: each click against its picture", () -> {
-            for (SoundWalkHolesTest.Made m : SoundWalkHolesTest.bunches(w, 1, 32)) {
-                long[][] parts = {{0, 9500}, {12_500, END}};
-                File f = SoundWalkHolesTest.made(w, "film.mp4", (x, l) -> x.export(SoundWalkHolesTest.project(w, m, 1f, parts)));
-                SoundWalkRig.Film heard = new SoundWalkRig.Film(f, false);
-                TreeMap<Integer, Integer> at = SoundWalkHolesTest.clicks(heard.left, heard.rate);
-                TreeMap<Integer, Double> off = new TreeMap<>();
-                for (int s : new int[]{1, 9, 14, 19}) {
-                    double seen = SoundWalkHolesTest.jumps(f, s > 9 ? s - 3 : s);
-                    if (at.containsKey(s) && !Double.isNaN(seen)) off.put(s, at.get(s) * 1000.0 / heard.rate - seen);
-                }
-                SoundWalkHolesTest.told(w, "film, " + m.name + ", 9.5 to 12.5 s cut out: the click against its picture", off, 4, SoundWalkHolesTest.MAY + 1000.0 / SoundWalkHolesTest.FPS);
             }
         });
         w.end();

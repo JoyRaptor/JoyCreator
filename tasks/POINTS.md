@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 529 points**
+**Total open: 534 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 149 |
+| Studio | 154 |
 | JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **529** |
+| **Total** | **534** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (149)
+## Studio (154)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -154,7 +154,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cleanholes | LANDED 1-1, both parts (2fcd5d671a, d037c30968): a new Clean keeps the holes, 0 ms off; sound cleaned before says at opening and at Export that it runs early, "Put it right" mends every such clip in one Undo step (or "Export anyway"). Left: its waiting box is Android's plain one, not our card; English only; Studio Voice copies and cleaned .wav stretches are not covered; Note 9: a Clean of a recording with holes, and "Put it right" on an old project, how long it takes, the voice at the END | 1 | Surface, 1-1 | Surface |
 | STU-holesread | GROUP B, by reading: also wrong where a film's sound has holes: the waveform, scrubbing with lips and word sync (PcmSidecar), HeardReader, Studio Voice, one of Joybot's ways of listening; unsure: reversed copies, quick edit, the words of films stamped in bunches. All from the one shared place of STU-exportholes, waveform and scrubbing first, after STU-cleanholes. REVERSED pieces are wrong, measured with FFmpeg on a PC: 20 s with 171 ms holes come out 18.3 s long, sound up to 1.7 s early at the end: right behind STU-cleanholes. Quick edit's filters keep the holes. Studio Voice copies and cleaned stretches kept as .wav are not put right either | 3 | Surface, 1-1 | Surface |
 | STU-exportholes | LANDED 1-1 (2fcd5d671a): where a recorder lost bits of sound the export lays the silence where it is missing, so the voice stays with the picture: +21 ms at 1, 9 and 19 s, as a film without holes (before -149, -832, -1685), at 1.5x and 0.5x, muted, small films, blends and echo too; films without holes sound as before. Preview still up to 171 ms early with many small holes, not growing. Left, Note 9: a real old recording exported, the voice against the picture at its end; the owner's ear | 1 | Surface, 1-1 | Surface |
-| STU-bunchcut | Films whose sound is stamped in bunches (our old recorders) are up to one bunch off at a CUT, 129 to 156 ms in the tests, with or without holes. Behind STU-exportholes | 1 | Surface, 1-1 | Surface |
+| STU-bunchcut | GROUP A: in films whose microphone was read in big blocks (cameras until 25b1c9c61e, 32 pieces at one time, reckoned up to about 640 ms; screen and webcam until e6f16fc16e, eights, measured up to 128 ms, mean 67) the EXPORT loses a clip's first sound after nearly every cut and its voice stays early to the clip's end. Recorded since 12-24: no fault. Mend: the times of a bunch put right (AacIndex, a reader round Media3's in CleanSoundSource), a true hole never filled, other films byte for byte as before; then the preview measured, then Clean and Studio Voice | 3 | Surface, 1-1 | Surface |
 | STU-missingback | A lost file put back outside the app keeps its MISSING card until the catalog is opened, a relink or an export: onResume does not ask again (by reading) | 1 | Surface, 1-1 | Surface |
 | STU-strikeundo | GROUP A. SEEN 1-1 in a run: strike words, another clip becomes the chosen one, Undo: the words are back on the page but still cut out of the film. Striking by hand with another clip chosen is apart the same way. The step keeps its clip and cuts; rest: on opening such a clip's words, one line with Put back and Keep | 2 | Surface, 1-1 | Surface |
 | STU-botstrike | By reading: Joybot's word strike and restore change only the strikes and say the words are skipped; the film would still play them. Bench check first; group A if it shows | 1 | Surface, 1-1 | Surface |
@@ -162,6 +162,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-botretime | By reading, group B, after STU-wordedit: Joybot's retime_words moves struck words without their cut and makes bold words plain. Same file mends it (WordCutsFollow); red first | 1 | Surface, 1-1 | Surface |
 | STU-wordneighbour | Group B, by reading: a struck word's cut takes up to 50 ms off the start of the next kept word and 70 ms off the end of the one before, by hand and by Joybot (WordCuts.of). It shall stop at the kept neighbour, at half the gap where two stand close; only new cuts, those in a project stay. Joybot's sentence cut has no rim at all: the same rule where its times come from words | 1 | Surface, 1-1 | Surface |
 | STU-soundums | Group C, by reading: "cut the ums" does film clips only; a podcast on a sound row keeps its ums | 1 | Surface, 1-1 | Surface |
+| STU-healnear | Group B, seen in a walk: within 250 ms of a cut Split turns into Heal, so a second cut close by joins the first again and nothing shorter can be cut out. Heal only within 8 dp at the zoom in hand, at most 250 ms, at least one frame; the button's word follows the pinch. Red written | 1 | Surface, 1-1 | Surface |
 | STU-relinkplays | Group B, lands after STU-giftrack: a lost VIDEO on the film's track replaced: the preview goes black once played into it or the playhead is put on it, until something makes the player anew (53125311295, seen on giftrack; plain asked); the film is right, nothing is lost, Undo and Redo bring it back. Mend written: one helper in applyRelink, only when a main clip was replaced | 1 | Surface, 1-1 | Surface |
 | STU-docpage | Group B: a document whose text is shorter than its box: the preview colours the page only as far as the words go, the film fills the box. The preview shall fill the box as the film does (DocDrawer.draw against paintRange); the prompter and JoyBrush's board must not get a fill they never had | 1 | Surface, 1-1 | Surface |
 | STU-soundtaken | Group B, by reading: Studio plays on into a ringing phone or over another app; it shall pause when the sound is taken and not begin again by itself; a short tone only dips it; a voice-over being recorded must not be stopped by our own request | 1 | Surface, 1-1 | Surface |
@@ -174,6 +175,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-longtitle | LANDED 1-1, both steps (afa3bbcbaa): no fonts kept in the text. A letter typed in the MIDDLE of 500 small capitals costs the editor 1.2 ms (155 before, emulator); no letter is lost (53142114160). In the whole app typing at the END was not quicker (529 to 510, 492 to 501 ms), the middle was not measured there; short titles the same. Left: the Note 9, the whole app's time a letter at the end and in the middle; Greek small capitals by reading only | 1 | Surface, 1-1 | Surface |
 | STU-endadd | MENDED and landed 1-1 (4443d6155a) with STU-botsound: a small video or one-picture sprite added at the film's very end is in the exported film, one Undo takes back both; Joybot's too, his small video with its sound. Left, Note 9: a small video at the very end, export, watch to the end, one Undo; the same with a sprite; Joybot's with sound, by ear. (One begun before the end and reaching past it is cut there, as ruled; an older app drops the mark at its next save) | 1 | Surface, 12-31 | Surface |
 | STU-joybotcuts | MEASURED 1-1: ONE cut by Joybot inside a clip is enough: titles and sounds later in the same clip stand off their word by the length cut out (five cuts: 4.7 s); bookmarks and the next clip are right, cuts by hand (struck words, Clean) and "cut the fillers" too. Mend written: the same map as Clean. Right after STU-startdrag | 2 | Surface, 1-1 | Surface |
+| STU-botlanes | GROUP A, by reading: Joybot moves a second microphone as a whole and never cuts it, so a talk of two people falls apart by everything he cut out. Words the person names are cut in the other microphones too, and he says so; ums and quiet places stay where another microphone speaks, as Clean does; music stays whole. One Undo; red first, behind STU-botstrike | 2 | Surface, 1-1 | Surface |
 | STU-botwebcam | Joybot's cut leaves a webcam filmed with the screen uncut, so it is out of step (by reading); on the joybotcuts branch, its own commit | 1 | Surface, 1-1 | Surface |
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
@@ -403,8 +405,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-screentail | The same in the old screen recorder's own film (ScreenRecordingPipeline 1016 to 1100). After CAP-oldsound | 1 | Surface, 1-1 | Surface |
 | CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound. RED 1-1 (53119713819), 22 of 24, both screen recorders: the old one goes on saying it records and drops the press in silence; ours keeps it and FILMS BY SURPRISE, after Stop, with the phone locked and after 10 s, and an error while stopping is uncaught | 3 | Surface, 1-1 | Surface |
 | CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
-| CAP-twoclosing | Group A, directly behind CAP-leaveclose: Record by finger films at once beside a film that still closes (so it shall stay); when the second, short take is stopped and Capture left before the first is closed, the first closes on with nothing holding the app and may be lost. The list of closing films, the wake lock and the notification must live outside both services, by reading 30 to 40 lines. Red on surface/cap-twoclosing. NEW WITH CAP-leaveclose (before it, Record was refused while a film closed): NO PHONE BUILD carries the one without the other. Written, 8bd60bfb38, cases and full run asked | 2 | Surface, 1-1 | Surface |
+| CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | GROUP A, seen in a picture of 53133133558: the banner says "Recording saved" while the middle of Capture still says "Saving your recording". Saved is said only when the film is closed: banner, notification, widget, Joybot, for our camera, the screen recorders and the webcam's film; which of them say it too soon today is being looked up. Behind CAP-lostfilm, on top of it | 1 | Surface, 1-1 | Surface |
+| CAP-screenslowclose | GROUP A, by reading: a screen film whose storage needs over 30 s to close: the recorder stops waiting, says "saved", and its service and notification (ScreenRecordingService) end while the last pieces are written. Red first; held by CAP-twoclosing's list | 1 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
@@ -1638,3 +1641,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-cleanholes part 2 landed (1 stays for the Note 9); new JB-newersays +2. Total 529
 - 2027-01-01 CAP-stillscreen landed, 1 stays for the Note 9. Total 529
 - 2027-01-01 STU-longtitle 2 to 1, landed; new CAP-savedtoosoon +1. Total 529
+- 2027-01-01 CAP-twoclosing landed, 2 to 1; found: CAP-screenslowclose +1, STU-botlanes +2, STU-healnear +1, STU-bunchcut 1 to 3. Total 534

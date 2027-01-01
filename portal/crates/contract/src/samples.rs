@@ -264,6 +264,8 @@ pub fn all() -> Vec<Message> {
         BrushAsk { req, act: BrushAct::Pick, which: good(Private::new("[\"Clay\"]")) }.into(),
         BrushSaid { req, act: BrushAct::Now, said: good(Private::new("{}")) }.into(),
         BrushPicture { req, which: good(Private::new("Clay")), png: good(Bytes::new(*b"\x89PNG")) }.into(),
+        WebFind { req, site: good(Line::new("youtube")), words: good(Private::new("Garfield")) }.into(),
+        WebFound { req, here: true, error: good(Line::new("")) }.into(),
         MachineMark { mark: [7; 32] }.into(),
         Standing { who: me, own: false, age_ms: 1500 }.into(),
         Vouch {

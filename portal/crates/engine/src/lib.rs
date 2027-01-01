@@ -3,6 +3,7 @@
 mod bar;
 mod bell;
 mod brushes;
+mod websearch;
 mod clips;
 mod colors;
 mod listen;

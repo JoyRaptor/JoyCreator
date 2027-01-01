@@ -125,6 +125,7 @@ pub(crate) struct Inner {
     pub bars: Mutex<crate::bar::Bars>,
     pub far: Mutex<crate::filesfar::Far>,
     pub brushes: Mutex<crate::brushes::Brushes>,
+    pub searches: Mutex<crate::websearch::Searches>,
     pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
     /// Signs what this device says of another, so that others can pass it on.
@@ -316,6 +317,7 @@ pub(crate) fn start(
         bars: Mutex::new(bars),
         far: Mutex::default(),
         brushes: Mutex::default(),
+        searches: Mutex::default(),
         bar_bell: Default::default(),
         intro: Mutex::new(intro),
         plays: Mutex::new(plays),

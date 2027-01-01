@@ -98,7 +98,7 @@ fn framed_pid(frame: HWND) -> Option<u32> {
     (state.1 != 0).then_some(state.1)
 }
 
-fn fills_monitor(hwnd: HWND) -> bool {
+pub(crate) fn fills_monitor(hwnd: HWND) -> bool {
     let mut win = RECT::default();
     let mut info = MONITORINFO {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,

@@ -419,6 +419,8 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0222 | BrushAsk | Talk | Control | 8300 | req id · act BrushAct · which private text ≤ 8192. Since 1.25. Own devices only. `act` is not Now; see "Brushes" |
 | 0x0223 | BrushSaid | Talk | answer | 64100 | req id · act BrushAct · said private text ≤ 64_000. Since 1.25. All does not end the request, the others do |
 | 0x0224 | BrushPicture | Talk | answer | 33300 | req id · which private text ≤ 256 · png bytes ≤ 32768. Since 1.25. Does not end the request |
+| 0x0225 | WebFind | Talk | Control | 600 | req id · site text ≤ 32 · words private text ≤ 400. Since 1.25. See "Searching a site" |
+| 0x0226 | WebFound | Talk | answer | 300 | req id · here yes/no · error text ≤ 256. Since 1.25 |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -489,7 +491,14 @@ together by name.
 
 `PictureGot`, `KeyAsk` and `WatchWishes` are taken only for a watch that runs. None of these ends the request.
 
-### Joybot's AI (since 1.19)
+#### Searching a site (since 1.25)
+
+`WebFind` names a site the computer knows (`youtube`) and what to look for, never an address: the computer makes the
+address itself and escapes the words. It brings the window that shows the site forward, leaves its full screen and goes to
+the results in the same tab (`here` yes), or opens them in its usual browser (`here` no). `error` says in plain words why
+it did neither. A locked computer does nothing.
+
+## Joybot's AI (since 1.19)
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|

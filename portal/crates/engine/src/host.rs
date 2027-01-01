@@ -325,6 +325,11 @@ pub trait Host: Send + Sync {
         let _ = id;
         not_here()
     }
+    /// Look for these words on a site, in the window that shows it (true) or in a new one (false). May take seconds.
+    fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
+        let _ = (site, words);
+        not_here()
+    }
     /// Start a program: by its store name when there is one, else by its file. May take long.
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         let _ = (path, store);

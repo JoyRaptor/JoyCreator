@@ -304,7 +304,9 @@
       if (!show) return;
       const list = this.folders.map(f => {
         let b = was.get(f.path);
-        if (!b) { b = el('fx-pile', `<button type="button" class="fx-pb" data-go="${X(f.path)}"><span class="fx-stack">${this.ico(f, 52)}</span></button><b></b>${this.path ? '<button type="button" class="ck" data-ring aria-pressed="false"></button>' : ''}`); b.dataset.pile = f.path; }
+        if (!b) { b = el('fx-pile', `<button type="button" class="fx-pb" data-go="${X(f.path)}"><span class="fx-stack">${this.ico(f, 52)}</span></button><b></b>`); b.dataset.pile = f.path; }
+        // The same folder can stand on the first page and inside another: only there it can be chosen.
+        const ck = b.querySelector('.ck'); if (this.path && !ck) b.insertAdjacentHTML('beforeend', '<button type="button" class="ck" data-ring aria-pressed="false"></button>'); else if (!this.path && ck) { ck.remove(); b.classList.remove('got'); }
         b.f = this.path ? f : null; b.querySelector('b').textContent = f.name; b.title = f.name; this.ring(b); if (!b.asked) { b.asked = true; f.newest ? this.stack(b, f.newest) : this.see.observe(b); } return b;
       });
       // On the phone's first page what his devices keep the same stands in the same row. The small sign says so and opens its page;

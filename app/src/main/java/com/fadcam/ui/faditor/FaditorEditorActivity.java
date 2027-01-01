@@ -5089,23 +5089,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onReorderModeChanged(boolean entering) {
-                // Hide/show bottom toolbar during reorder mode
-                // Skip timeline_scroll (first HorizontalScrollView) — target the bottom toolbar
-                HorizontalScrollView toolbar = null;
-                LinearLayout controlsSection = findViewById(R.id.controls_section);
-                if (controlsSection != null) {
-                    for (int i = 0; i < controlsSection.getChildCount(); i++) {
-                        View child = controlsSection.getChildAt(i);
-                        if (child instanceof HorizontalScrollView
-                                && child.getId() != R.id.timeline_scroll) {
-                            toolbar = (HorizontalScrollView) child;
-                            break;
-                        }
-                    }
-                }
-                if (toolbar != null) {
-                    toolbar.setVisibility(entering ? View.GONE : View.VISIBLE);
-                }
+                // Out of sight, not gone: the timeline above keeps its height, so nothing jumps (STU-reorderstrip).
+                View tools = findViewById(R.id.faditor_tools_overlay);
+                if (tools != null) tools.setVisibility(entering ? View.INVISIBLE : View.VISIBLE);
             }
 
             @Override
@@ -19108,6 +19094,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (compSession != null) compSession.goOnFromHere();   // before a drawer is built anew
         if (textSession != null) textSession.goOnFromHere();
         refreshEditorAfterUndoRedo();
+        refreshMoveDrawer();   // another number of clips: other buttons can be used
         showTextDrawerAgainIfChanged(titleWas);
         resumeOpenDrawers();
     }

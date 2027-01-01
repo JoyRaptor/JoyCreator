@@ -81,6 +81,9 @@ Until then (`link::pick` and `link::spares` do all of this):
   the connection where something is held already; when nothing is, over the newest that is greeted.
 - An answer goes over the connection the question came over. A transfer stays on its connection. It moves only by a new
   `FileOffer` when that connection has ended, and then what still comes over the old one does not count.
+- **What one may do there is told over each connection by itself** (`HelloBack`, `YouMay`), so an older word can come
+  after a newer one over another. The newest connection that said it decides, and when it ends the next one
+  (`link::may_there`). The door over there decides in any case.
 - When a connection ends while the sender held something over it, the sender presses again over the other one what is
   still held, and begins a new stream. If the old one died without a word, that is noticed after 15 seconds at most.
 

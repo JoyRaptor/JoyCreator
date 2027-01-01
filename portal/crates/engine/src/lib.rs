@@ -178,6 +178,20 @@ impl Engine {
         link.is_ok_and(|l| self.inner.converse(l).is_some())
     }
 
+    /// For tests only: as `send_as_is`, over the newest or the oldest connection. Nothing to say: that one breaks off.
+    #[doc(hidden)]
+    pub fn over_one(&self, to: [u8; 32], newest: bool, m: Option<&joyportal_contract::Message>) -> bool {
+        let talks = self.inner.talks(joyportal_contract::DeviceId(to));
+        let Some(talk) = (if newest { talks.last() } else { talks.first() }) else { return false };
+        match m {
+            Some(m) => talk.send(m).is_ok(),
+            None => {
+                talk.link().close();
+                true
+            }
+        }
+    }
+
     /// For tests only: how many connections there are with a device.
     #[doc(hidden)]
     pub fn lines(&self, to: [u8; 32]) -> usize {

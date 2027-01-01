@@ -22,7 +22,7 @@ use joyportal_contract::{
     pairing::Card,
     wire::Line,
 };
-use joyportal_link::{Heard, Link, Network, Talk, lock, pick, spares};
+use joyportal_link::{Heard, Link, Network, Talk, lock, may_there, pick, spares};
 use joyportal_trust::{Place, Trouble, Trust};
 use portal_net::{Courier, IrohNetwork, NetOptions, Options, RelayChoice};
 use serde_json::{Value, json};
@@ -738,6 +738,7 @@ impl Inner {
                     crate::bar::let_go(self, peer);
                 }
                 crate::remote::closed(self, talk);
+                self.may_again(peer);
                 crate::watch::closed(self, talk);
                 self.pens.closed(peer);
                 crate::media::closed(self, talk);
@@ -768,30 +769,71 @@ impl Inner {
             _ => None,
         };
         if let Some(rights) = may {
-            self.state().you_may.insert(peer, rights);
-            crate::joybot::knows_us(self, peer);
-            crate::think::told(self, peer, rights);
-            crate::remote::watch_focus(self, talk, rights);
-            if rights.is_mine() {
-                crate::folders::meet(self, peer);
-                crate::lockfar::meet(self, peer);
-            } else {
-                crate::folders::closed(self, talk);
-            }
-            if matches!(a.message(), Message::YouMay(_)) {
-                if !rights.has(Right::Control) {
-                    crate::bar::let_go(self, peer);
+            match self.may_now(peer) {
+                Some((other, news)) if !Arc::ptr_eq(&other, talk) => {
+                    if !rights.is_mine() {
+                        // Another connection decides; what ran over this one is refused there all the same.
+                        crate::folders::closed(self, talk);
+                    }
+                    if news && let Some(rights) = other.may() {
+                        self.told_may(&other, rights, true);
+                    }
                 }
-                crate::bar::again(self, peer);
-                crate::films::again(self, peer);
-                crate::walls::told(self, peer);
-                crate::power::told(self, peer);
-                crate::whereabouts::pass(self);
-                crate::pads::pass(self);
-                crate::clips::offer_all(self, talk);
+                _ => self.told_may(talk, rights, matches!(a.message(), Message::YouMay(_))),
             }
             return;
         }
+        self.act_on(talk, a);
+    }
+
+    /// Keep what this device lets us do there. Gives the connection that says it, and whether it was news.
+    fn may_now(&self, peer: DeviceId) -> Option<(Arc<Talk>, bool)> {
+        let mut state = self.state();
+        let (talk, rights) = {
+            let (t, r) = may_there(state.talks.iter().filter(|t| t.peer() == peer))?;
+            (t.clone(), r)
+        };
+        let news = state.you_may.insert(peer, rights) != Some(rights);
+        Some((talk, news))
+    }
+
+    /// A connection ended, perhaps the one that decided: what another one last said counts now.
+    fn may_again(self: &Arc<Self>, peer: DeviceId) {
+        if let Some((talk, true)) = self.may_now(peer)
+            && let Some(rights) = talk.may()
+        {
+            self.told_may(&talk, rights, true);
+        }
+    }
+
+    /// Act on what a device lets us do there. `changed`: it is not its greeting.
+    fn told_may(self: &Arc<Self>, talk: &Arc<Talk>, rights: Rights, changed: bool) {
+        let peer = talk.peer();
+        crate::joybot::knows_us(self, peer);
+        crate::think::told(self, peer, rights);
+        crate::remote::watch_focus(self, talk, rights);
+        if rights.is_mine() {
+            crate::folders::meet(self, peer);
+            crate::lockfar::meet(self, peer);
+        } else {
+            crate::folders::closed(self, talk);
+        }
+        if changed {
+            if !rights.has(Right::Control) {
+                crate::bar::let_go(self, peer);
+            }
+            crate::bar::again(self, peer);
+            crate::films::again(self, peer);
+            crate::walls::told(self, peer);
+            crate::power::told(self, peer);
+            crate::whereabouts::pass(self);
+            crate::pads::pass(self);
+            crate::clips::offer_all(self, talk);
+        }
+    }
+
+    fn act_on(self: &Arc<Self>, talk: &Arc<Talk>, a: Allowed) {
+        let peer = talk.peer();
         match a.message() {
             Message::Going(g) => {
                 let name = self.peer(&peer).map(|p| p.name.as_str().to_owned());

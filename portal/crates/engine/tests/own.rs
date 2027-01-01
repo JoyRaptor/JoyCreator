@@ -7,8 +7,8 @@ use std::{sync::Arc, time::Duration};
 
 use common::*;
 use joyportal_contract::{
-    DeviceId, Message,
-    messages::{DeviceKind, Gone, Introduce, MachineMark, Parted, Standing},
+    DeviceId, Message, Rights,
+    messages::{DeviceKind, Gone, Introduce, MachineMark, Parted, Standing, YouMay},
     wire::{Line, List},
 };
 use joyportal_engine::{Kind, Machine};
@@ -1169,4 +1169,36 @@ fn paired_by_hand_while_new_connections_keep_coming_between_the_two() {
         assert_eq!([&na, &nb].map(|n| (count(n, "paired"), count(n, "error"))), [(1, 0), (1, 0)]);
         assert_eq!((by(&na, "Phone"), by(&nb, "Desk")), (Value::Null, Value::Null), "it is by his own hand now");
     }
+}
+
+#[test]
+fn an_older_word_over_an_older_connection_changes_nothing() {
+    let all = ["Desk", "Phone"].map(Device::new);
+    let (na, nb) = (all[0].start(), all[1].start());
+    join(&na, "Desk", &nb, "Phone");
+    let (at_b, at_a) = (bytes(&here(&na, "Phone")), here(&nb, "Desk"));
+    // While pairing is open no connection is given up, so there are two to speak over.
+    na.ok("pair_open", json!({}));
+    nb.ok("pair_open", json!({}));
+    let no: Message = YouMay { rights: Rights::CAREFUL }.into();
+    let stays = |want: bool| (0..10).for_each(|_| {
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(may(&nb, &at_a), want);
+    });
+    assert!(na.engine.call_again(at_b));
+    until("two of them", || (nb.engine.lines(bytes(&at_a)) == 2).then_some(()));
+    settle();
+    stays(true);
+    // The older one says what was true a while ago.
+    assert!(na.engine.over_one(at_b, false, Some(&no)));
+    stays(true);
+    // The newest is believed.
+    assert!(na.engine.over_one(at_b, true, Some(&no)));
+    until("the newest one's word", || (!may(&nb, &at_a)).then_some(()));
+    stays(false);
+    assert!(na.engine.call_again(at_b));
+    until("the greeting of the next one", || may(&nb, &at_a).then_some(()));
+    // It breaks off: what the one before it said last counts again.
+    assert!(na.engine.over_one(at_b, true, None));
+    until("the word of the one that is left", || (!may(&nb, &at_a)).then_some(()));
 }

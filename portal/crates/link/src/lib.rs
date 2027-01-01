@@ -226,6 +226,8 @@ struct Watch {
     rights: Option<Rights>,
     /// What we last told them they may do.
     told: Option<Rights>,
+    /// What they last said over this connection that we may do there.
+    may: Option<Rights>,
     /// Whether we said we rest, and whether they did.
     i_rest: bool,
     they_rest: bool,
@@ -366,6 +368,18 @@ pub fn spares<'a>(
         .collect()
 }
 
+/// What ONE device lets us do there, and the connection that says so. Give all connections with it, oldest first.
+///
+/// A change is told over each connection by itself, so an older word can come over one after a newer word over another.
+/// The newest connection that said anything decides: as long as it stands, its last word becomes the true one. One that
+/// is being given up may never say it, so it counts only when there is no other.
+pub fn may_there<'a>(
+    talks: impl DoubleEndedIterator<Item = &'a Arc<Talk>> + Clone,
+) -> Option<(&'a Arc<Talk>, Rights)> {
+    let said = || talks.clone().rev().filter_map(|t| Some((t, t.may()?)));
+    said().find(|(t, _)| !t.retiring()).or_else(|| said().next())
+}
+
 /// A conversation with one device. All methods take `&self`: one thread may listen while others send.
 ///
 /// Lock order, always: the conversation first, then the door. `watch` is held only for a moment, with no other lock
@@ -435,6 +449,11 @@ impl Talk {
     /// The link below.
     pub fn link(&self) -> &Arc<dyn Link> {
         &self.link
+    }
+
+    /// What they last said over this connection that we may do there; see [`may_there`].
+    pub fn may(&self) -> Option<Rights> {
+        lock(&self.watch).may
     }
 
     /// Whether ordinary messages may be sent.
@@ -850,6 +869,11 @@ impl Talk {
             return false;
         }
         let (mut goodbye, mut broken) = (false, None);
+        match ok.message() {
+            Message::HelloBack(h) => lock(&self.watch).may = Some(h.you_may),
+            Message::YouMay(y) => lock(&self.watch).may = Some(y.rights),
+            _ => {}
+        }
         match ok.message() {
             Message::Hello(_) => self.greet_back(&ok),
             Message::Ping(p) => {

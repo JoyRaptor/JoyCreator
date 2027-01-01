@@ -354,7 +354,7 @@
   room.changed = () => touch();
   // Changed on the whole screen, and afterwards exactly where he was: small stays small, and from the home it goes back into its cell.
   room.editing = (yes, d) => {
-    if (yes) { if (!ed) ed = { full, run: rT ? run : null }; menu = null; if (!ed.run) { run = d.id || d.ready ? keyOf(d) : 'new'; if (still) r = 1; } rT = 1; toggle(1); } else if (ed) {
+    if (yes) { if (!ed) ed = { full, run: rT ? run : null }; menu = null; if (!ed.run) { run = d.id || d.ready ? keyOf(d) : 'new'; if (still) r = 1; } rT = 1; toggle(1); env.relay(); } else if (ed) {
       const was = ed;
       ed = null;
       if (!was.run) { rT = 0; if (still) gone(); }

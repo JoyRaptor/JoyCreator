@@ -375,6 +375,7 @@
     }
     function fill() {
       if (!b) return;
+      dw.style.setProperty('--kin', `url(#kin-${k.theme()})`);
       const o = !b.grp && !b.fresh && chosen(), as = o ? 'look' + S.sel : 'lib', d = S.pad;
       dw.querySelectorAll('[data-rw]').forEach(e => { scrolls[e.dataset.rw] = land() && e.classList.contains('lib') ? e.scrollTop : e.scrollLeft; });
       const was = b.as; b.as = as;
@@ -390,6 +391,7 @@
         const [, n, v] = cv.parentNode.dataset.act.split(':'), color = o.look && o.look.color, C = color ? { color } : {};
         if (n === 'corner') { k.cornered(cv, v, 52, 44); return; }
         if (KEYS.test(o.t)) { const sh = n === 'shape' ? v : l.shape, r = sh === 'round'; k.sample(cv, { t: 'btn', s: [], look: { ...C, shape: sh, style: n === 'style' ? v : 'double' } }, r ? 44 : 54, r ? 44 : 42); return; }
+        if (o.t === 'half') { k.sample(cv, { t: 'half', s: [], side: 't', look: { ...C, style: v } }, 84, 84); cv.style.marginBottom = '-54px'; cv.style.clipPath = 'inset(0 0 50px 0)'; return; }
         const flat = o.t === 'hbar', tall = /^(bar|vol)$/.test(o.t);
         k.sample(cv, { ...o, wide: 0, l: '', job: '', n: null, tk: null, tp: null, len: null, turn: null, ...(n === 'kind' ? { kind: v, nest: 1 } : {}), look: { ...C, ...(n === 'kind' || v === 'own' ? {} : { style: v }) } }, flat ? 74 : tall ? 32 : o.t === 'touch' ? 64 : 48, flat ? 40 : tall ? 50 : o.t === 'touch' ? 44 : 48);
       });
@@ -437,7 +439,7 @@
       close() { b = null; q = null; cancelAnimationFrame(raf); raf = 0; dw.innerHTML = hd.innerHTML = ov.innerHTML = ''; },
       // Everything but the drawer is written anew.
       put(ph, html) { if (bp.parentNode !== ph) { ph.innerHTML = ''; ph.append(bp, dw, hd); dw.classList.add('new'); requestAnimationFrame(() => requestAnimationFrame(() => dw.classList.remove('new'))); } bp.innerHTML = html; },
-      drawn() { if (!b) return; if (S.sel < 0) b.grp = null; if (S.sel >= S.pad.parts.length) S.sel = -1; if (!q || !q.G) shown(); else { frame(); aim(); } },
+      drawn() { if (!b) return; if (S.sel < 0) b.grp = null; if (S.sel >= S.pad.parts.length) S.sel = -1; if (!q || !q.G) shown(); else { frame(); aim(); } const n = b.name && $('#tname'); if (n && R.activeElement !== n) { n.focus(); n.select(); } },
       name(v) { if (b) b.name = v; },
       aimed() { if (b) { b.saw = -1; aim(); frame(); } },
       move(e) { if (!q || q.id !== e.pointerId) return; q.x = e.clientX; q.y = e.clientY; if (!q.moved && Math.hypot(q.x - q.x0, q.y - q.y0) > 6) q.moved = 1; if (q.move && (q.moved || q.on)) q.move(); },

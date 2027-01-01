@@ -56,7 +56,7 @@ public final class StateWalkTwoMicsCasesTest extends StateWalkTwoMics {
     }
 
     /** One second of a tone, one of silence, for ten minutes, as a phone's recorder writes it. */
-    private static void tenMinutes(File out) throws Exception {
+    static void tenMinutes(File out) throws Exception {
         int rate = 48000;
         MediaFormat f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1);
         f.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);

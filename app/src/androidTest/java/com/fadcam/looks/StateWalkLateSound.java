@@ -133,6 +133,16 @@ abstract class StateWalkLateSound {
 
     /** The pictures of a film as they are, and a sound beside them: silence, and 6 ms of a high tone at each of {@link #CLICKS}. */
     private static void withClicks(File picture, File out) throws Exception {
+        withSound(picture, out, s -> {
+            for (int at : CLICKS) if (s >= at / 1000.0 && s < at / 1000.0 + 0.006) return 26000 * Math.sin(2 * Math.PI * 3000 * (s - at / 1000.0));
+            return 0;
+        });
+    }
+
+    /** What is heard at this second of the recording, -32767 to 32767. */
+    interface Sound { double at(double second); }
+
+    static void withSound(File picture, File out, Sound heard) throws Exception {
         MediaExtractor x = new MediaExtractor();
         x.setDataSource(picture.getPath());
         x.selectTrack(0);
@@ -153,11 +163,7 @@ abstract class StateWalkLateSound {
                     ByteBuffer b = c.getInputBuffer(in);
                     long from = n;
                     for (; b.remaining() >= 2 && n < all; n++) {
-                        double v = 0;
-                        for (int at : CLICKS) {
-                            double since = n / (double) RATE - at / 1000.0;
-                            if (since >= 0 && since < 0.006) v = 26000 * Math.sin(2 * Math.PI * 3000 * since);
-                        }
+                        double v = heard.at(n / (double) RATE);
                         b.put((byte) (int) v).put((byte) ((int) v >> 8));
                     }
                     fed = n >= all;

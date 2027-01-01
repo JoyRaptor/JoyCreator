@@ -30,7 +30,7 @@ public final class StateWalkLookPlayTest {
     }
 
     /** Where the player is: its clip's place in the film, how long it has been in it, and how long it has run on past its end (late over the cut). */
-    private static final class Player {
+    static final class Player {
         int in;
         long at, since, over;
         /** The time in its own film of the last frame the player handed to the screen; -1 when nobody listens. */
@@ -41,7 +41,7 @@ public final class StateWalkLookPlayTest {
      * The film a picture shows and which of its frames, by the place of its square: A's runs to the right in the middle, B's to the left at
      * the top. The colours do not serve, Vintage takes them out.
      */
-    private static final class Shown {
+    static final class Shown {
         final char film;
         final int frame;
 
@@ -69,11 +69,11 @@ public final class StateWalkLookPlayTest {
         }
     }
 
-    private static androidx.media3.exoplayer.ExoPlayer exo(FaditorPlayerManager m) {
+    static androidx.media3.exoplayer.ExoPlayer exo(FaditorPlayerManager m) {
         return (androidx.media3.exoplayer.ExoPlayer) Look.get(Look.get(m, "gaplessEngine"), "player");
     }
 
-    private static Player player(StateWalkMaskHand h, StateWalkEditHand e) {
+    static Player player(StateWalkMaskHand h, StateWalkEditHand e) {
         FaditorPlayerManager m = (FaditorPlayerManager) Look.get(h.a, "playerManager");
         Player p = new Player();
         Look.main(() -> {

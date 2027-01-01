@@ -78,7 +78,9 @@ public class LateSoundTest {
         StringBuilder bad = new StringBuilder();
         whole("in the file", inside.get(sound), sounds, bad);
         whole("Media3", ours, sounds, bad);
-        whole("Android", s, sounds, bad);
+        // Android's own reader finds no sound in a film whose first two parts have none (run 53098484461): a fault of the reader, which no
+        // writing here can mend, so it is only written down. That no film of ours begins so is asked of real takes, in ShortTakeTest.
+        if (soundless < 2) whole("Android", s, sounds, bad);
         if (p.size() != pictures.size() || inside.get(picture).size() != pictures.size()) bad.append("pictures; ");
         assertEquals(says, "", bad.toString());
     }

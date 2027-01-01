@@ -25,7 +25,7 @@
 
   const films = {}, knows = new Set(), refused = new Set();
   let watched = '', drag = null, drawn = '', shownArt = null, seek = null, ticking = 0;
-  const here = () => H.on().id, kodi = d => !!d && root.PadBook.program(d.programs && d.programs[0]) === 'kodi';
+  const here = () => H.on().id, kodi = d => !!d && /^(kodi|jellyfin)/.test(root.PadBook.program(d.programs && d.programs[0]) || '');
   const open = () => room.shown() && !room.page() && !room.building() && !room.S.shut && !room.S.away && !room.S.off && kodi(room.cur());
   const film = () => films[here()];
 

@@ -58,6 +58,21 @@ IC.stop='<rect x="6" y="6" width="12" height="12" rx="2"/>';
 NEW.camera = '<path class="s" d="M4.500 7.500h3l1.600-2.500h5.800l1.600 2.500h3A1.500 1.500 0 0 1 21 9v8.500a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500V9a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="13" r="3.300"/>';
 if (typeof IC !== "undefined") for (const k in NEW) if (!IC[k]) IC[k] = NEW[k];
 if (typeof SH !== "undefined") SH.round = SH.round || ((x, y, w, h) => { const P = new Path2D(); P.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, TAU); return P; });
+// Shapes that say what a key is for, on the pads of players. They are not in the theme's list: a part asks for one by name.
+// `prev` and `next` are two wings round the play key, hollow on its side; an eight-sided stop; a ticket for a shelf of films or songs; a
+// speech bubble for what is said; `frame`, four corners, for the whole screen; `field` for finding something.
+const OWN_SHAPES = { round: 1, prev: 1, next: 1, octo: 1, ticket: 1, bubble: 1, frame: 1, field: 1 };
+const wing = (x, y, w, h, left) => {
+  const d = Math.min(h * .23, w * .3), R = (h * h / 4 + d * d) / (2 * d), A = Math.asin(Math.min(1, h / 2 / R)), k = Math.min(h * .3, w * .34), L = [[0, 0, 5], ...Array.from({ length: 9 }, (_, i) => { const a = A - A * 2 * i / 8; return [d - R + Math.cos(a) * R, h / 2 - Math.sin(a) * R, 0]; }).slice(1, -1), [0, h, 5], [w - k, h, 7], [w, h / 2, 7], [w - k, 0, 7]];
+  return poly(L.map(([u, v, r]) => [left ? x + w - u : x + u, y + v, r]));
+};
+if (typeof SH !== "undefined") Object.assign(SH, {
+  prev: (x, y, w, h) => wing(x, y, w, h, 1), next: (x, y, w, h) => wing(x, y, w, h, 0),
+  octo: (x, y, w, h) => { const k = Math.min(w, h) * .27; return poly([[x + k, y, 3], [x + w - k, y, 3], [x + w, y + k, 3], [x + w, y + h - k, 3], [x + w - k, y + h, 3], [x + k, y + h, 3], [x, y + h - k, 3], [x, y + k, 3]]); },
+  ticket: (x, y, w, h) => { const P = new Path2D(), r = Math.min(10, h * .16), q = Math.min(7, h * .1), m = y + h / 2; P.moveTo(x + r, y); P.arcTo(x + w, y, x + w, m, r); P.lineTo(x + w, m - q); P.arc(x + w, m, q, -TAU / 4, TAU / 4, true); P.arcTo(x + w, y + h, x, y + h, r); P.arcTo(x, y + h, x, m, r); P.lineTo(x, m + q); P.arc(x, m, q, TAU / 4, -TAU / 4, true); P.arcTo(x, y, x + w, y, r); P.closePath(); return P; },
+  bubble: (x, y, w, h) => { const P = new Path2D(), t = Math.min(8, h * .11), b = y + h - t, r = Math.min(18, (h - t) * .34, w * .34), u = x + r + 2; P.moveTo(x + r, y); P.arcTo(x + w, y, x + w, b, r); P.arcTo(x + w, b, x, b, r); P.lineTo(u + t * 1.5, b); P.lineTo(u, y + h); P.lineTo(u, b); P.arcTo(x, b, x, y, r); P.arcTo(x, y, x + w, y, r); P.closePath(); return P; },
+  frame: (x, y, w, h) => SH.soft(x, y, w, h), field: (x, y, w, h) => SH.pill(x, y, w, h)
+});
 
 // ---------- where things stand
 // Hollow things are touched on their band only, so whatever stands inside them keeps working.
@@ -240,6 +255,31 @@ const spun = t => { const a = Math.cos(t), s = Math.sin(t), R = roll; roll = [..
 rolled(.35, .5);
 function globe(c,x,y,R,C,ring_=1,own=0){const G_=own&&gr(c,x-R,y-R,x+R,y+R,own);const at=v=>[0,3,6].map(i=>roll[i]*v[0]+roll[i+1]*v[1]+roll[i+2]*v[2]);c.save();if(ring_){c.lineWidth=1;c.strokeStyle='#ffffff66';c.beginPath();c.arc(x,y,R,0,TAU);c.stroke()}const L=[new Path2D(),new Path2D(),new Path2D()];for(const[a,b]of GEO.E){const u=at(a),v=at(b),z=(u[2]+v[2])/2;if(z>-.05){const P=L[z>.62?2:z>.3?1:0];P.moveTo(x+u[0]*R*.97,y+u[1]*R*.97);P.lineTo(x+v[0]*R*.97,y+v[1]*R*.97)}}c.lineCap='round';c.lineWidth=Math.max(.8,R*.014);L.forEach((P,i)=>{c.strokeStyle=G_?G_([.34,.62,1][i]):`rgba(255,255,255,${[.28,.55,.9][i]})`;c.stroke(P)});for(const v of GEO.V.map(at))if(v[2]>.05){c.globalAlpha=.25+v[2]*.75;c.fillStyle=C[0];c.beginPath();c.arc(x+v[0]*R*.97,y+v[1]*R*.97,Math.max(1.4,R*.02*(1+v[2]*1.5)),0,TAU);c.fill()}c.restore()}
 const KEY = /^(btn|mod|scr|shift|mb)$/;
+// The keys of a player. Play is a lens: dark in the middle, light gathering in rings toward its rim. Its wings are lit from below.
+// Where the theme fills its keys, or lets them glow, these do too.
+function play(c, ic, C, x, y, w, h, k = 0, fin = '') {
+  const X = x + w / 2, Y = y + h / 2, R = Math.min(w, h) / 2 - 3, g = gr(c, X - R, Y - R, X + R, Y + R, C), P = new Path2D(), full = fin === 'full'; P.arc(X, Y, R, 0, TAU);
+  c.save(); under(c, P); halo(c, P, g, .75 + .25 * k);
+  if (full) { c.fillStyle = g(.9 + .1 * k); c.fill(P); } else {
+    c.fillStyle = 'rgba(6,4,14,.6)'; c.fill(P);
+    for (let i = 0; i < 5; i++) { const a = R * (1 - i * .15), b = R * (.85 - i * .15); c.beginPath(); c.arc(X, Y, a, 0, TAU); c.arc(X, Y, Math.max(0, b), 0, TAU, true); c.fillStyle = g((.4 - i * .072) + .3 * k); c.fill(); }
+  }
+  c.lineWidth = Math.max(1.8, R * .045); c.strokeStyle = g(1); c.stroke(P);
+  const s = c.createLinearGradient(X, Y - R, X, Y - R * .35); s.addColorStop(0, `rgba(255,255,255,${.5 + .3 * k})`); s.addColorStop(1, 'rgba(255,255,255,0)'); c.lineWidth = 1.3; c.strokeStyle = s; c.beginPath(); c.arc(X, Y, R - Math.max(3.5, R * .08), -2.7, -.44); c.stroke(); c.restore();
+  icon(c, ic, X + R * .02, Y, R * .92, full ? '#0b0714' : '#fff');
+}
+function flank(c, ic, left, C, x, y, w, h, k = 0, fin = '') {
+  const P = SH[left ? 'prev' : 'next'](x + 2, y + 2, w - 4, h - 4), g = gr(c, x, y, x + w, y + h, C), full = fin === 'full', d = Math.min(h * .23, w * .3);
+  c.save(); c.lineJoin = 'round'; under(c, P);
+  if (full) { c.fillStyle = g(.86 + .14 * k); c.fill(P); } else {
+    const b = c.createLinearGradient(0, y, 0, y + h), r = c.createLinearGradient(0, y + h * .2, 0, y + h * .8); b.addColorStop(0, 'rgba(255,255,255,.03)'); b.addColorStop(1, 'rgba(255,255,255,.1)'); c.fillStyle = b; c.fill(P);
+    if (k) { halo(c, P, g, k); c.fillStyle = g(.34 * k); c.fill(P); }
+    c.lineWidth = 1.2; c.strokeStyle = W1(.3 * (.2 + LV.edge)); c.stroke(P);
+    // the light from below: his colors, gone by the upper third
+    const [A, B] = left ? [C[0], C[1]] : [C[1], C[2] || C[1]]; r.addColorStop(0, col(A, k)); r.addColorStop(.55, col(A, .9)); r.addColorStop(1, col(B, 1)); c.lineWidth = 2.3; c.strokeStyle = r; c.stroke(P);
+  }
+  c.restore(); icon(c, ic, x + w / 2 + (left ? -1 : 1) * d * .3, y + h / 2, Math.min(w * .46, h * .44, 40), full ? '#0b0714' : '#fff');
+}
 // Draws one part into the box (x, y, w, h). `o` is the part with where it stands (v, a, dx, dy, m, nest, full, short, held); `E`:
 // {C: the pad's colors, own: its own colors or null, shape, fin, style, name, ic, hot, on, sub, subic, many, open, labels, none}.
 // The word on a key keeps clear of its sides: in its own size, a little smaller, then narrower letters, then its short form (`short`, only
@@ -260,10 +300,16 @@ function part(c, E, o, x, y, w, h) {
   const more_ = () => { if (!E.many) return; const e = h > 100 ? 15 : h < 72 ? 7.5 : 9.5, X = x + w - e - (E.shape === 'hex' ? h * .24 : E.shape === 'slant' ? 7 : 0), Y = y + h - e; c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); const z = h > 100 ? 6.5 : 5; c.moveTo(X, Y - z); c.lineTo(X, Y); c.lineTo(X - z, Y); c.closePath(); c.fill(); };
   const lab = (cx, cy, t = name) => t && T(c, t, cx, cy, w < 50 ? 11.5 : 12.5, k ? '#fff' : FAINT_, 'center', k ? 1 : 0, w + 44);
   const O = o.look || {}, style = E.style;
-  if (E.corner && KEY.test(o.t)) { const q = E.corner, k_ = q.k || 0; if (k_) { c.save(); c.translate(q.X, q.Y); c.scale(k_, k_); } cornerBtn(c, q.kind, fin, q.q, k_ ? 0 : q.X, k_ ? 0 : q.Y, q.O, { ic: E.ic, ...(E.ic ? {} : { t: name }), s: 22, hot: k, on: lit }); if (k_) c.restore(); }
+  if (E.corner && KEY.test(o.t)) { const q = E.corner, k_ = q.k || 0; if (k_) { c.save(); c.translate(q.X, q.Y); c.scale(k_, k_); } cornerBtn(c, q.kind, /^(prev|next|back10|on10)$/.test(E.ic) && /^(double|outline)$/.test(fin) ? 'edge' : fin, q.q, k_ ? 0 : q.X, k_ ? 0 : q.Y, q.O, { ic: E.ic, ...(E.ic ? {} : { t: name }), s: 22, hot: k, on: lit }); if (k_) c.restore(); }
   else if (o.t === 'btn' || o.t === 'shift' || o.t === 'mb') {
     const t = name, ic = E.ic, i = 3, X = x + i, Y = y + i, w_ = w - 2 * i, h_ = h - 2 * i, sh = E.shape;
-    btn(c, sh, fin, X, Y, w_, h_, { hot: k, on: lit, p: C });
+    if (ic && (sh === 'prev' || sh === 'next')) { flank(c, ic, sh === 'prev', C, x, y, w, h, k, fin); more_(); PAL = was; c.restore(); return; }
+    if (ic === 'playpause' && sh === 'round') { play(c, ic, C, x, y, w, h, k, fin); more_(); PAL = was; c.restore(); return; }
+    if (sh === 'frame' && fin !== 'full') {
+      const P = SH.soft(X, Y, w_, h_), g = gr(c, X, Y, X + w_, Y + h_, P_ || C), a = Math.min(w_, h_) * .3; c.save(); under(c, P); c.fillStyle = k ? g(.3 * k) : 'rgba(255,255,255,.04)'; c.fill(P);
+      c.beginPath(); for (const [u, v] of [[X - 4, Y - 4], [X + w_ - a, Y - 4], [X - 4, Y + h_ - a], [X + w_ - a, Y + h_ - a]]) c.rect(u, v, a + 4, a + 4); c.clip(); if (k) halo(c, P, g, k); c.lineWidth = 2.2; c.strokeStyle = g(1); c.stroke(P); c.restore();
+    } else btn(c, sh, fin, X, Y, w_, h_, { hot: k, on: lit, p: C });
+    if (sh === 'field' && fin !== 'full') { c.save(); c.lineWidth = 1.7; c.strokeStyle = gr(c, X, Y, X + w_, Y + h_, P_ || C)(.95); c.stroke(SH.pill(X, Y, w_, h_)); c.restore(); }
     const dark = fin === 'full' || fin === 'flat' && Math.max(k, lit) > .5, s = clamp(Math.min(w_ * .36, h_ * .36), 18, 44), big = h_ > 96 ? 15 : 13, ik = dark ? '#0b0714' : ink(), txt = dark ? '#0b0714' : '#fff';
     c.font = bold(SMALL.archivo(13.5));
     const tw = t ? c.measureText(t).width : 0, two = t && !E.short && t.split(' ').length === 2, room_ = w_ - (sh === 'hex' ? 12 + h_ * .12 : sh === 'pill' && h_ > w_ * .7 && h_ < w_ * 1.3 ? 20 : 12.5), W_ = ic && t && E.short !== '' && h_ >= 46 && word(c, t, E.short, room_, h_ < 54 ? 11.5 : big);
@@ -361,6 +407,6 @@ function apart(d, ring_) {
   return { ...d, parts: parts.concat(more), stale: 1 };
 }
 
-const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, halfM, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR };
+const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, halfM, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR, OWN_SHAPES, play, flank };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.PadParts = api;
 })(typeof window === 'undefined' ? globalThis : window);

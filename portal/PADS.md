@@ -81,6 +81,12 @@ brought forward or opened from here.
 - AutoX brings nothing forward.
 - "Opens by itself with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
 
+**What a player's keys look like.** Each kind has its own shape on every player (`OWN_SHAPES` in `padparts.js`): play is a round lens,
+back and next its two wings, stop has eight sides, the whole screen four corners, what is said a speech bubble, a shelf of films or songs a
+ticket, finding a lit field. Round the joystick of a theater, from the upper left: about it, options, and under the thumb back and home.
+- *Jellyfin:* its own program on the computer, keys from its `resources/inputmaps/keyboard.json`. Not tried there yet. In a browser it knows
+  only arrows, Enter, back and the media keys, so the pad is not offered there.
+
 **Films** (Kodi's pad, `padfilm.js`; asked of the engine, not built there yet). The page asks only while the pad is seen. An error to the first
 `film` means an older computer: the pad is then a plain remote. Kodi answers programs on its own computer by JSON-RPC without any setting.
 - `film {to, watch:true|false}` gives the event `film {to, title, sub, at, length, playing, wide, logo}` at once and whenever one of them changes

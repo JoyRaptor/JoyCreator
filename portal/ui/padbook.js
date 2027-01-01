@@ -224,19 +224,20 @@
       'ctrl+g': ['Group', 'folder'], 'ctrl+alt+g': ['Clip', 'clip2'], 'ctrl+/': ['Lock', 'lock2'], 'ctrl+,': ['Hide', 'eye'], 'ctrl+e': ['Merge', 'merge'], 'ctrl+l': ['Levels', 'levels'], 'ctrl+m': ['Curves', 'curves'], 'ctrl+u': ['Hue', 'hue'], 'ctrl+b': ['Balance', 'balance'], 'ctrl+shift+x': ['Liquify', 'liquify'], 'ctrl+i': ['Invert', 'invert'], 'ctrl+shift+u': ['Gray', 'bw'], 'ctrl+shift+l': ['Auto', 'wand'], 'ctrl+alt+f': ['Last filter', 'again'], tab: ['Panels', 'panels'],
       'ctrl+1': ['100%', 'one'], f: ['Full', 'full'], 'ctrl+r': ['Rulers', 'rulers'], 'ctrl+;': ['Guides', 'guides'], "ctrl+'": ['Grid', 'grid'], 'ctrl+tab': ['Next file', 'docs'], 'ctrl+s': ['Save', 'save'], enter: ['Done', 'check'], esc: ['Cancel', 'close'] },
     youtube: { k: ['Play', 'playpause'], j: ['10 s back', 'back10'], l: ['10 s on', 'on10'], f: ['Full screen', 'full'], c: ['Captions', 'captions'], m: ['Mute', 'mute'], 'shift+n': ['Next', 'next'], 'shift+.': ['Faster'], 'shift+,': ['Slower'], left: ['5 s back'], right: ['5 s on'], up: ['Louder'], down: ['Quieter'] },
+    jellyfin: { enter: ['OK'], backspace: ['Back', 'back'], h: ['Home', 'home'], pageup: ['Jump back', 'undo'], pagedown: ['Jump on', 'redo'], space: ['Play', 'playpause'], x: ['Stop', 'stop'], l: ['Subtitles', 'captions'], a: ['Sound', 'note'], f11: ['Full screen', 'full'], 'ctrl+f': ['Search', 'find'], w: ['Watched', 'eye'] },
     kodi: { enter: ['OK'], backspace: ['Back', 'back'], esc: ['Home', 'home'], i: ['Info', 'info'], c: ['Options', 'more'], space: ['Play', 'playpause'], x: ['Stop', 'stop'], tab: ['To the film', 'full'], t: ['Subtitles', 'captions'], 'ctrl+e': ['Movies', 'film'], 'ctrl+m': ['Music', 'note'], s: ['Power', 'power'], up: ['Up'], down: ['Down'], left: ['Left'], right: ['Right'] },
     zbrush: { q: ['Draw', 'pen'], w: ['Move', 'move'], f: ['Focus', 'focus'], 'shift+f': ['Wires', 'cube'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+d': ['Divide', 'grid9'], d: ['Finer', 'finer'], 'shift+d': ['Coarser', 'coarser'], e: ['Scale', 'scale'], r: ['Rotate', 'turn'], x: ['Mirror', 'mirror'], l: ['Lazy mouse', 'lazy'], b: ['Brushes', 'brushes'], p: ['Perspective', 'cube'], 'shift+p': ['Floor', 'grid4'], tab: ['Clean screen', 'frame'], space: ['Quick menu', 'menu9'], c: ['Pick color', 'drop'], v: ['Swap colors', 'swap'] },
     blender: { tab: ['Edit mode', 'points'], g: ['Move', 'move'], r: ['Rotate', 'turn'], s: ['Scale', 'scale'], z: ['Shading', 'shade'], e: ['Extrude', 'extrude'], i: ['Inset', 'inset'], k: ['Knife', 'knife'], 'ctrl+b': ['Bevel', 'bevel'], 'ctrl+r': ['Loop cut', 'loop'], 'shift+a': ['Add', 'cubeplus'], 'shift+d': ['Duplicate', 'twin'], h: ['Hide', 'hide'], 'alt+h': ['Show all', 'eye'], numdot: ['Focus', 'focus'], num5: ['Flat view'], num1: ['Front'], num3: ['Side'], num7: ['Top', 'top'], a: ['All', 'all'], 1: ['Points', 'points'], 2: ['Edges', 'edges'], 3: ['Faces', 'faces'], ctrl: ['Other way', 'flip'], '[': ['Smaller'], ']': ['Bigger'] }
   };
   // Said shorter where a pad lies small and the whole word does not fit on its key.
   const BRIEF = { 'To the film': 'Watch', Movies: 'Films', 'New ink layer': 'Ink', 'Full screen': 'Full', Snapshot: 'Snap', 'Repeat A\u2013B': 'A\u2013B', 'Pick color': 'Color', '10 s back': '\u221210 s', '10 s on': '+10 s', Captions: 'CC', 'Last filter': 'Again', Duplicate: 'Dupe', 'Loop cut': 'Loop', 'Next file': 'Files', 'Letter size': 'Size', 'Next key': 'Next', Shading: 'Shade', Subtitles: '', Sound: '' };
-  const NAMES = { touchpad: 'Touchpad', vlc: 'VLC', kodi: 'Kodi', 'media center': 'Media Center', afterfx: 'After Effects', zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
+  const NAMES = { touchpad: 'Touchpad', vlc: 'VLC', kodi: 'Kodi', jellyfin: 'Jellyfin', 'media center': 'Media Center', afterfx: 'After Effects', zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
 
   // ---------- the ready pads. No key here was checked in its program yet, so every part is marked until it was tried once.
   const P = (t, x, y, w, h, s = [], more) => ({ t, x, y, w, h, s, ...more }), two = (a, b, l) => ({ up: [a], down: [b], l });
   // Four round a round thing: they fill the corners it leaves empty.
   const AT4 = (x, y, w, h, L, more, W = .33, H = .15) => L.map((s, i) => s && P('btn', i % 2 ? x + w - W : x, i > 1 ? y + h - H : y, W, H, [s], { look: { shape: 'corner' }, ...(/z$/.test(s) ? { rep: 8 } : {}), ...more })).filter(Boolean);
-  const PLAY = () => [P('btn', .02, .1, .28, .22, ['media back']), P('btn', .33, .07, .34, .28, ['media play']), P('btn', .7, .1, .28, .22, ['media next']), P('hbar', .02, .46, .96, .14, [], two('media louder', 'media quieter', 'Volume'))];
+  const PLAY = () => [P('btn', .04, .13, .32, .17, ['media back'], { look: { shape: 'prev' } }), P('btn', .31, .05, .38, .33, ['media play'], { lit: 1, look: { shape: 'round' } }), P('btn', .64, .13, .32, .17, ['media next'], { look: { shape: 'next' } }), P('hbar', .02, .46, .96, .14, [], two('media louder', 'media quieter', 'Volume'))];
   // Keys of one family share a shape and a color, so that the eye finds the family before it reads a word.
   const KIN = (shape, color) => ({ look: { shape, color } }), GROW = KIN('soft', 'miami'), CUT = KIN('cut', 'sunset'), PICK = KIN('hex', 'ocean'), VIEW = KIN('pill', 'lagoon');
   // ---------- the same parts for both ways a pad lies: a part is one part, with a place in the tall layout and one in the wide.
@@ -251,20 +252,22 @@
   const scrub = (x, y, w, h, s, job, more) => P('scr', x, y, w, h, s, { job, ...more }), tint = (color, shape = 'squircle') => ({ look: { shape, color } });
   const SEA = tint('ocean'), LAG = tint('lagoon'), MIA = tint('miami'), SUN = tint('sunset'), DOTS = { look: { style: 'dots' } }, SOUND = { ...two('media louder', 'media quieter', 'Volume'), s: ['media mute'] };
   // Four keys that hug a round thing, each a part of its own.
+  // What a player's keys look like: each kind its own, the same on every player (padparts.js draws them).
+  const KEY_ = (shape, color) => ({ look: { shape, ...(color ? { color } : {}) } }), PREV = KEY_('prev'), NEXT = KEY_('next'), GO = { lit: 1, ...KEY_('round') }, STOP = KEY_('octo', 'sunset'), FULL = KEY_('frame', 'ocean'), TALK = KEY_('bubble', 'lagoon'), SHELF = KEY_('ticket', 'miami'), MODE = KEY_('leaf', 'lagoon'), FIND = KEY_('field', 'miami');
   const HUG = (x, y, w, h, L, more) => L.map((s, i) => P('btn', i % 2 ? x + w - .12 : x, i > 1 ? y + h - .12 : y, .12, .12, [s], { look: { shape: 'corner' }, ...(/z$/.test(s) ? { rep: 8 } : {}), ...more }));
   const at = (p, x, y, w, h) => ({ ...p, x, y, w, h });
   // A player: the way along the song lies, the volume stands. More keys come from the player itself.
   // `find`: one wide key more, the lowest of all, next to the keyboard it opens.
   function player(way, along, three, sound, keys, find) {
-    const b = s => P('btn', 0, 0, 0, 0, s), [l, m, n] = three.map(b), W = P('hbar', 0, 0, 0, 0, [], { job: 'Time', ...along, l: way }), V_ = P('vol', 0, 0, 0, 0, sound.s, { up: sound.up, down: sound.down, l: sound.l });
+    const b = s => P('btn', 0, 0, 0, 0, s), [l, m, n] = three.map((s, i) => ({ ...b(s), ...[PREV, GO, NEXT][i] })), W = P('hbar', 0, 0, 0, 0, [], { job: 'Time', ...along, l: way }), V_ = P('vol', 0, 0, 0, 0, sound.s, { up: sound.up, down: sound.down, l: sound.l });
     const low = find ? [.57, .15, .138] : [.61, .2, .18];
-    return join([at(l, 0, .05, .235, .24), at(m, .26, 0, .27, .34), at(n, .555, .05, .235, .24), at(V_, .83, 0, .17, .56), at(W, 0, .4, .79, .13), ...keys.map((k, i) => at(k, i % 2 ? .51 : 0, low[0] + low[1] * (i >> 1), .49, low[2]))].concat(find ? [at(find, 0, .875, 1, .125)] : []),
-      [at(l, 0, .07, .15, .42), at(m, .165, 0, .17, .56), at(n, .35, .07, .15, .42), at(W, 0, .66, .5, .32), at(V_, .53, 0, .11, 1), ...(find ? [...keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .345 : 0, .16, .32)), at(find, .67, .69, .33, .31)] : keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .515 : 0, .16, .485)))]);
+    return join([at(l, 0, .085, .273, .15), at(m, .225, 0, .34, .32), at(n, .517, .085, .273, .15), at(V_, .83, 0, .17, .56), at(W, 0, .4, .79, .13), ...keys.map((k, i) => at(k, i % 2 ? .51 : 0, low[0] + low[1] * (i >> 1), .49, low[2]))].concat(find ? [at(find, 0, .875, 1, .125)] : []),
+      [at(l, 0, .11, .175, .35), at(m, .145, .01, .21, .55), at(n, .325, .11, .175, .35), at(W, 0, .66, .5, .32), at(V_, .53, 0, .11, 1), ...(find ? [...keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .345 : 0, .16, .32)), at(find, .67, .69, .33, .31)] : keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .515 : 0, .16, .485)))]);
   }
   const VLC = (() => {
     const jog = (x, y, w, h) => [P('half', x, y, w, h, [], { side: 'o', l: 'Time', job: 'Time', sec: 3, look: { style: 'glow' }, ...two('shift+right', 'shift+left', 'Time') }), P('btn', x + w * .22, y + h * .22, w * .56, h * .56, ['media play'], { lit: 1, look: { shape: 'round' } }), ...HUG(x, y, w, h, ['media back', 'media next', 'alt+left', 'alt+right'])];
     const vol = (x, y, w, h) => P('vol', x, y, w, h, SOUND.s, { up: SOUND.up, down: SOUND.down, l: SOUND.l }), speed = (x, y, w, h) => P('hbar', x, y, w, h, [], { ...two(']', '[', 'Speed'), look: { style: 'ticks' } });
-    const L = [['e'], 0, ['shift+s'], 1, 2, ['f']], key = (i, x, y, w, h) => i === 1 ? none(x, y, w, h, 'Repeat A\u2013B', 'ab', PICK) : i === 3 ? scrub(x, y, w, h, [], 'Any shortcut', { ic: 'captions', sec: .05, ...VIEW, ...two('h', 'g', 'Subtitles') }) : i === 4 ? scrub(x, y, w, h, [], 'Any shortcut', { ic: 'note', sec: .05, ...VIEW, ...two('k', 'j', 'Sound') }) : P('btn', x, y, w, h, L[i], i === 0 ? PICK : i === 2 ? GROW : {});
+    const L = [['e'], 0, ['shift+s'], 1, 2, ['f']], key = (i, x, y, w, h) => i === 1 ? none(x, y, w, h, 'Repeat A\u2013B', 'ab', MODE) : i === 3 ? scrub(x, y, w, h, [], 'Any shortcut', { ic: 'captions', sec: .05, ...TALK, ...two('h', 'g', 'Subtitles') }) : i === 4 ? scrub(x, y, w, h, [], 'Any shortcut', { ic: 'note', sec: .05, ...VIEW, ...two('k', 'j', 'Sound') }) : P('btn', x, y, w, h, L[i], i === 0 ? PICK : i === 2 ? GROW : FULL);
     return join([...jog(0, 0, .8, .47), vol(.83, .01, .17, .45), speed(0, .5, 1, .12), ...[0, 1, 2, 3, 4, 5].map(i => key(i, .34 * (i % 3), i > 2 ? .835 : .655, .32, .16))],
       [...jog(0, 0, .52, 1), vol(.535, 0, .1, 1), ...[0, 1, 2, 3, 4, 5].map(i => key(i, .65 + .119 * (i % 3), i > 2 ? .34 : 0, .112, .32)), speed(.65, .7, .35, .3)]);
   })();
@@ -351,21 +354,29 @@
     return { tabs: ['Paint', 'Select', 'Layers', 'Adjust', 'Type', 'View'], parts: join(tall, wide).concat(every), own: { ...Object.fromEntries(['brush', 'marquee', 'layer', 'hue', 'text', 'eye'].map((ic, i) => ['tab.' + i, ic])), ...Object.fromEntries(Object.entries(say).flatMap(([t, l]) => l.split(',').map(q => [t + '.' + q.split(' ')[0], q.split(' ').slice(1).join(' ')]))) } };
   })();
   // The remote of a home theater: a joystick whose tap is OK, what a thumb wants next at its corners, then the film, then the places.
-  const KODI = (() => {
-    const ring = (x, y, w, h) => [P('stick', x, y, w, h, ['enter'], { rush: 1, up: ['up'], down: ['down'], left: ['left'], right: ['right'] }), ...HUG(x, y, w, h, ['backspace', 'i', 'esc', 'c'])];
-    const vol = (x, y, w, h) => P('vol', x, y, w, h, SOUND.s, { up: SOUND.up, down: SOUND.down, l: SOUND.l }), K = [['media back', { l: 'Last', ic: 'prev' }], ['space'], ['media next'], ['x'], ['t', LAG], ['tab', SEA], ['ctrl+e', MIA], ['ctrl+m', MIA], ['s', SUN]];
-    const nine = (x, y, w, h, kw, kh) => K.map(([s, more], i) => P('btn', x + (w - kw) / 2 * (i % 3), y + (h - kh) / 2 * Math.floor(i / 3), kw, kh, [s], more || {}));
-    return join([...ring(0, 0, .8, .5), vol(.83, .01, .17, .48), ...nine(0, .54, 1, .455, .32, .14)], [...ring(0, 0, .5, 1), vol(.52, 0, .1, 1), ...nine(.645, 0, .355, 1, .112, .32)]);
-  })();
+  // Corners, from the upper left: [about it, its options, back, home]. Back and Home lie under the thumb.
+  const theater = (corners, keys, one) => {
+    const ring = (x, y, w, h) => [P('stick', x, y, w, h, ['enter'], { rush: 1, up: ['up'], down: ['down'], left: ['left'], right: ['right'] }), ...HUG(x, y, w, h, corners)];
+    const vol = (x, y, w, h) => P('vol', x, y, w, h, SOUND.s, { up: SOUND.up, down: SOUND.down, l: SOUND.l }), B_ = (q, x, y, w, h) => P('btn', x, y, w, h, [q[0]], q[1]);
+    const go = (c, y, r, w, h, a, b) => [P('btn', a, y + (r - h) / 2, w, h, ['media back'], PREV), P('btn', c - .17, y, .34, r, ['space'], GO), P('btn', b - w, y + (r - h) / 2, w, h, ['media next'], NEXT)];
+    const six = (x, y, w, h, kw, kh) => keys.map((q, i) => B_(q, x + (w - kw) / 2 * (i % 3), y + (h - kh) * Math.floor(i / 3), kw, kh));
+    const small = [P('btn', .607, .065, .133, .28, ['media back'], PREV), P('btn', .7135, .01, .175, .39, ['space'], GO), P('btn', .863, .065, .133, .28, ['media next'], NEXT)];
+    return join([...ring(0, 0, .8, .5), vol(.83, .01, .17, .48), ...go(.5, .525, .19, .3, .13, .055, .945), ...six(0, .735, 1, .26, .32, .125)], [...ring(0, 0, .48, 1), vol(.495, 0, .09, 1), ...small, ...six(.607, .435, .389, .565, .122, .27)]);
+  };
+  const OFF = KEY_('round', 'sunset');
+  const KODI = theater(['i', 'c', 'backspace', 'esc'], [['x', STOP], ['t', TALK], ['tab', FULL], ['ctrl+e', SHELF], ['ctrl+m', SHELF], ['s', OFF]]);
+  // The same remote for Jellyfin's own program on the computer, by the keys it says it has (resources/inputmaps/keyboard.json).
+  const JELLY = theater(['pageup', 'pagedown', 'backspace', 'h'], [['x', STOP], ['l', TALK], ['a', KEY_('pill', 'lagoon')], ['f11', FULL], ['ctrl+f', FIND], ['w', SHELF]]);
   const READY = {
     // A touchpad is a pad like any other, and the one for everything that has none of its own.
     touchpad: { programs: [], parts: [P('touch', .02, .02, .96, .8), P('mb', .02, .85, .37, .13, [], { button: 'left' }), P('mb', .41, .85, .18, .13, [], { button: 'middle' }), P('mb', .61, .85, .37, .13, [], { button: 'right' })] },
     krita: { parts: [P('dial', .02, .02, .46, .36, [], two(']', '[', 'Size')), P('bar', .53, .02, .17, .5, [], two('o', 'i', 'Strength')), P('btn', .76, .02, .22, .15, ['ctrl+z'], { rep: 8, s2: ['ctrl+s'] }), P('btn', .76, .19, .22, .15, ['ctrl+shift+z'], { rep: 8, s2: ['1'] }), P('btn', .76, .36, .22, .15, ['p'], { s2: ['m'], ...PICK }), P('btn', .02, .42, .22, .14, ['b'], GROW), P('btn', .27, .42, .22, .14, ['e'], { s2: ['delete'], ...CUT }), P('btn', .02, .6, .47, .14, ['insert', 'b'], { l: 'New ink layer', ic: 'layerplus', hold: ['ctrl+j'], ...GROW }), P('shift', .02, .82, .47, .15), P('ring', .55, .58, .43, .4, [], { l: 'Tools', items: [['t'], ['ctrl+t'], ['ctrl+r'], ['f'], ['g'], ['c']] })].map((p, i) => { const [x, y, w, h] = [[0, 0, .27, .68], [.29, 0, .09, 1], [.765, 0, .11, .31], [.765, .345, .11, .31], [.765, .69, .11, .31], [0, .72, .125, .28], [.14, .72, .125, .28], [.89, 0, .11, .48], [.89, .52, .11, .48], [.4, .02, .34, .98]][i]; return { ...p, wide: { x, y, w, h } }; }) },
     photoshop: PHOTOSHOP,
-    youtube: { sites: ['YouTube'], programs: [], parts: player('Along the video', { ...two('right', 'left'), sec: 5 }, [['j'], ['k'], ['l']], { ...two('up', 'down', 'Volume'), s: ['m'] }, [P('btn', 0, 0, 0, 0, ['shift+n']), scrub(0, 0, 0, 0, [], 'Speed', { ic: 'clock', l: 'Speed', ...two('shift+.', 'shift+,', 'Speed') }), P('btn', 0, 0, 0, 0, ['c']), P('btn', 0, 0, 0, 0, ['f'])], P('btn', 0, 0, 0, 0, [], { does: 'search', l: 'Search', ic: 'find' })) },
-    'media center': { parts: player('Along the song', two('ctrl+right', 'ctrl+left'), [['media back'], ['media play'], ['media next']], SOUND, [P('btn', 0, 0, 0, 0, ['ctrl+r']), none(0, 0, 0, 0, 'Repeat', 'again'), P('btn', 0, 0, 0, 0, ['ctrl+s']), P('btn', 0, 0, 0, 0, ['f11'])]) },
+    youtube: { sites: ['YouTube'], programs: [], parts: player('Along the video', { ...two('right', 'left'), sec: 5 }, [['j'], ['k'], ['l']], { ...two('up', 'down', 'Volume'), s: ['m'] }, [P('btn', 0, 0, 0, 0, ['shift+n'], SHELF), scrub(0, 0, 0, 0, [], 'Speed', { ...KEY_('hex', 'ocean'), ic: 'clock', l: 'Speed', ...two('shift+.', 'shift+,', 'Speed') }), P('btn', 0, 0, 0, 0, ['c'], TALK), P('btn', 0, 0, 0, 0, ['f'], FULL)], P('btn', 0, 0, 0, 0, [], { ...FIND, does: 'search', l: 'Search', ic: 'find' })) },
+    'media center': { parts: player('Along the song', two('ctrl+right', 'ctrl+left'), [['media back'], ['media play'], ['media next']], SOUND, [P('btn', 0, 0, 0, 0, ['ctrl+r'], MODE), none(0, 0, 0, 0, 'Repeat', 'again', MODE), P('btn', 0, 0, 0, 0, ['ctrl+s'], STOP), P('btn', 0, 0, 0, 0, ['f11'], FULL)]) },
     vlc: { parts: VLC },
     kodi: { parts: KODI },
+    jellyfin: { programs: ['jellyfin media player', 'jellyfinmediaplayer', 'jellyfin desktop', 'jellyfin-desktop', 'jellyfin'], parts: JELLY },
     afterfx: { parts: AFTER },
     zbrush: ZBRUSH,
     blender: BLENDER
@@ -403,7 +414,7 @@
   // A ready pad for a program or site, as a new one of his own.
   // Every ready pad there ever was, as a short print of its parts. A saved pad with one of these was never changed by him, only pressed,
   // so it takes the newest layout. Who changes a ready pad adds its new print here; a test asks for it.
-  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', kodi: '12gy38s', afterfx: '2iw0pl 621m3d'};
+  const MADE = {jellyfin: 'wx6age', krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p 1bs3v0g', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq cd61x0', vlc: '1pdr8js ixeyro', kodi: '12gy38s gkmmw9', afterfx: '2iw0pl 621m3d'};
   // A pad made from a ready one that was saved without its places being written down (another device, an older version): its round things
   // still stand exactly where the ready pad has them, all in one place, and are laid out as there. bake() moves every one of them or says `fit`.
   function unlaid(d, key) {

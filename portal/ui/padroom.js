@@ -53,7 +53,7 @@
   const self = () => /^(joy-?portal|cc\.joycreator)/i.test(B.program(front.app)), NAMED = { explorer: 'File Explorer', chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox', code: 'VS Code', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', cmd: 'Command Prompt', windowsterminal: 'Terminal', applicationframehost: 'Windows app' };
   const frontName = () => { if (self()) return ''; const a = apps.find(a => a.front && a.site) || apps.find(a => B.program(a.id) === B.program(front.app)), k = B.program(front.app); return (a && (a.site || a.name)) || B.NAMES[k] || NAMED[k] || k.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase()); };
   // The program's own picture where the computer sent one; else a sign of ours for what it is for, in its colors.
-  const SIGNS = { touchpad: ['pad', '#3b2f63', '#7a5cff'], krita: ['brush', '#ff5fa8', '#5b6cff'], photoshop: ['rows', '#0a2f55', '#31a8ff'], youtube: ['play', '#ff2d2d', '#b80f2a'], zbrush: ['drop', '#4a4a52', '#d9722e'], blender: ['cube', '#e87d0d', '#24579b'], vlc: ['play', '#ff9a3d', '#e0561b'], 'media center': ['note', '#1f7f8f', '#3f7dff'], afterfx: ['frame', '#2b1a5e', '#8b5cff'] };
+  const SIGNS = { touchpad: ['pad', '#3b2f63', '#7a5cff'], krita: ['brush', '#ff5fa8', '#5b6cff'], photoshop: ['rows', '#0a2f55', '#31a8ff'], youtube: ['play', '#ff2d2d', '#b80f2a'], zbrush: ['drop', '#4a4a52', '#d9722e'], blender: ['cube', '#e87d0d', '#24579b'], vlc: ['film', '#ff9a3d', '#e0561b'], 'media center': ['note', '#1f7f8f', '#3f7dff'], afterfx: ['frame', '#2b1a5e', '#8b5cff'] };
   const sign = (a, name) => {
     if (a && a.icon) return `<img class="app" src="data:image/png;base64,${X(a.icon)}" alt="">`;
     const k = Object.keys(SIGNS).find(k => k === String(name || '').toLowerCase()), [i, c1, c2] = SIGNS[k] || ['squares', '#3a3354', '#241e38'];
@@ -61,20 +61,18 @@
   };
 
   // The same for the home, which draws it itself: a picture, or a sign's name, or nothing.
-  // The pictures of programs that are closed now are kept on the phone.
-  let faces = {};
-  try { faces = JSON.parse(localStorage.getItem('portalIcons')) || {}; } catch (e) { /* they come again */ }
-  function pictured(id, png) {
+  // The pictures of the programs that pads are for are kept on the phone, for each computer its own: there at once, and while it is away.
+  let shelf = {};
+  try { shelf = JSON.parse(localStorage.getItem('portalFaces')) || {}; localStorage.removeItem('portalIcons'); } catch (e) { /* they come again */ }
+  const facesOf = id => shelf[id] || {};
+  function pictured(id, png, from = on.id) {
     const k = B.program(id);
-    if (!k || !png || faces[k] === png || png.length > 60000 || !list.some(d => d.programs.some(p => B.program(p) === k)) && !B.READY[k]) return;
-    faces[k] = png;
-    const all_ = Object.keys(faces);
-    if (all_.length > 40) delete faces[all_[0]];
-    keep('portalIcons', faces);
-    api.changed();
+    if (!from || !list.some(d => d.programs.some(p => B.program(p) === k)) && !B.READY[k] || !B.shelve(shelf, from, k, png)) return;
+    keep('portalFaces', shelf);
+    if (from === on.id) api.changed();
   }
   const pics = {}, iconOf_ = d => {
-    const a = appOf(d), k = book(d), png = a && a.icon || faces[d.programs.map(B.program).find(p => faces[p])];
+    const a = appOf(d), k = book(d), its = facesOf(on.id), png = its[d.programs.map(B.program).find(p => its[p])] || a && !a.site && a.icon;
     if (png) { const p = pics[png] = pics[png] || new Image(); if (!p.src) { p.onload = () => api.changed(); p.src = 'data:image/png;base64,' + png; } return { pic: p }; }
     return SIGNS[k] ? { sign: SIGNS[k][0] } : null;
   };
@@ -503,7 +501,7 @@
   }
   portal.on('pads', l => { took(l); loaded = Promise.resolve(); });
   portal.on('key_heard', m => { if (!S.rec || !S.rec.hear || m.to !== on.id) return; if (m.keys) pressed(B.pageKeys(m.keys)); else { S.rec = { k: S.rec.k }; draw(); } });
-  const known = l => { apps = l; l.forEach(a => { if (!a.site) pictured(a.id, a.icon); }); api.changed(); };
+  const known = l => { apps = l; l.forEach(a => { if (!a.site && !facesOf(on.id)[B.program(a.id)]) pictured(a.id, a.icon); }); api.changed(); };
   portal.on('apps', d => { if (d.to && d.to !== on.id) return; known(d.apps || []); if (S.mode !== 'edit' && !fingers) draw(); });
   const look4 = () => portal.cmd('apps', { to: on.id }).then(r => { if (r && r.apps) { known(r.apps); if (S.mode !== 'edit' && !fingers) draw(); } }).catch(() => { /* the names are enough */ });
 

@@ -30,7 +30,7 @@
   const room = root.PadRoom, stage = document.getElementById('stage'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const inn = (q, x, y, m = 0) => !!q && x >= q[0] - m && x <= q[0] + q[2] + m && y >= q[1] - m && y <= q[1] + q[3] + m;
   const ADD = { id: 'add', add: 1 }, AUTO = { id: 'auto', auto: 1 };
-  let env = { computer: () => '', relay() {}, on: () => false, standing: () => ({ is: '' }), forward() {}, open() {}, opening: () => false, opens: () => false };
+  let env = { computer: () => '', relay() {}, on: () => false, standing: () => ({ is: '' }), forward() {}, open() {}, opening: () => false, lacks: () => false, opens: () => false };
   let full = 0, f = 0;                             // the whole screen, and how far it is on its way there
   let run = null, r = 0, rT = 0, opened = 0, tapped = null;       // 'auto' or a pad's key; how far it has come out of its cell; when it was tapped
   let menu = null, drag = null, held = null, scr = 0, vel = 0, land = false, box = [14, 134, 384, 196], sign = null, plans = '', order = '', PS = small(2, 196), PF = whole(2, 412, false);
@@ -202,7 +202,7 @@
   }
   // In place of a pad: a line, and one button.
   const nothing = () => { const n = room.frontName(); return n ? ['No pad for ' + n + ' yet', 'Make one', () => room.add(1)] : ['No program is in front on ' + env.computer(), '', null]; };
-  const closed = d => env.opening(d) ? ['Opening ' + d.name, '', null] : [d.name + ' is not open on ' + env.computer(), env.opens() ? 'Open' : '', () => env.open(d)];
+  const closed = d => env.opening(d) ? ['Opening ' + d.name, '', null] : env.lacks(d) ? [d.name + ' is not installed on ' + env.computer(), '', null] : [d.name + ' is not open on ' + env.computer(), env.opens() ? 'Open' : '', () => env.open(d)];
   function instead(c, b, a, says) {
     if (!says) return;
     const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;

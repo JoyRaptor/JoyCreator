@@ -163,6 +163,26 @@
     return steps.length > 0 && steps.every(o => 'media' in o);
   }
 
+  // What a computer said of a pad's programs: the first one that is there, '' when none is, null when it did not say (yet).
+  // `told`: [{app, name}], name '' for one that is not installed.
+  function installed(d, told) {
+    const of = d.programs.map(p => (told || []).find(t => program(t.app) === program(p))), there = of.find(t => t && t.name);
+    return there ? program(there.app) : of.length && of.every(Boolean) ? '' : null;
+  }
+  // Puts a program's picture on the shelf of its computer. The shelf holds 40 for each of 4 computers, and little enough for the phone's
+  // store; the oldest go first. False: nothing is new.
+  function shelve(shelf, from, k, png) {
+    if (!k || !png || png.length > 60000 || (shelf[from] || {})[k] === png) return false;
+    const mine = { ...shelf[from] };
+    delete mine[k]; mine[k] = png;
+    delete shelf[from]; shelf[from] = mine;
+    for (const l = Object.keys(mine); l.length > 40;) delete mine[l.shift()];
+    for (const l = Object.keys(shelf); l.length > 4;) delete shelf[l.shift()];
+    const size = () => JSON.stringify(shelf).length;
+    while (size() > 1500000) { const c = Object.keys(shelf)[0], p = Object.keys(shelf[c])[0]; delete shelf[c][p]; if (!Object.keys(shelf[c]).length) delete shelf[c]; }
+    return true;
+  }
+
   // ---------- the order in which he sees them, kept on this phone as a list of names. A pad that is new goes to the end. A ready
   // one that became his own (it gets an id at the first press) stays where it was. One that is gone keeps its place, for Undo.
   const keyOf = d => d.id || 'ready:' + d.ready;
@@ -447,7 +467,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

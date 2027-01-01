@@ -298,7 +298,9 @@ public class BakedAudioCache {
     @NonNull
     private static File target(@NonNull File out, @NonNull Request r) {
         com.fadcam.ui.faditor.export.SoundHoles h = r.holes;
-        return r.stretch || r.previewFromMs >= 0 || h == null || h.of(r.startMs, r.endMs).none() ? out : filled(out, r);
+        if (r.stretch || r.previewFromMs >= 0) return out;
+        // cleaned once more from a copy that has them kept: that one has no holes left, and the new one is right as well
+        return CleanSpan.inTime(r.sourceUri.getPath()) || h != null && !h.of(r.startMs, r.endMs).none() ? filled(out, r) : out;
     }
 
     /** 16 hex characters of the key's SHA-1: stable, file-safe, and unique enough per project. */

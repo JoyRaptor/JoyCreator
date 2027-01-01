@@ -269,6 +269,20 @@ public class CleanAudioAlignTest {
         check(filled.equals(fresh) && runs[0] == 2 && runs[1] == before && !old.exists(), "pressed, no copy yet: cleaned, under the same name of its own");
         places(fresh, "cleaned anew");
         check(fresh.getName().matches("intime-fix-0-60000-[0-9a-f]{16}\\.m4a"), "the new name still says which stretch it holds (CleanSpan): " + fresh.getName());
+        again(bakes, project, fresh);
+    }
+
+    /** Fix pressed on a clip that plays such a copy already: made from that copy, which has no holes, and right as it is. */
+    static void again(Object bakes, File project, File copy) throws Exception {
+        java.lang.reflect.Field index = field("com.fadcam.ui.faditor.export.AacIndex", "give"), path = field("android.net.Uri", "path");
+        Object had = index.get(null), was = path.get(null);
+        index.set(null, null);
+        path.set(null, copy.getPath());
+        File twice = (File) pressed(bakes, project, request.newInstance(Class.forName("android.net.Uri").getConstructor().newInstance(), 0L, 60000L, "afftdn"))[0];
+        check(twice != null && twice.getName().startsWith("intime-afftdn-"), "cleaned once more from such a copy: the name still says it is right: " + twice);
+        places(twice, "cleaned once more");
+        index.set(null, had);
+        path.set(null, was);
     }
 
     static void places(File copy, String what) throws Exception {

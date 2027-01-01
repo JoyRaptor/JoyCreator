@@ -39,6 +39,13 @@ public final class CleanSpan {
         }
     }
 
+    /** Whether the copy at {@code path} was made with the holes of its film kept. */
+    public static boolean inTime(@Nullable String path) {
+        if (path == null) return false;
+        String n = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        return n.startsWith(IN_TIME) || n.startsWith("unlevelled-" + IN_TIME);
+    }
+
     /** Whether a clip playing {@code [inMs, outMs]} of the recording reaches past the copy, into silence. */
     public boolean misses(long inMs, long outMs) { return inMs < startMs - SLACK_MS || outMs > endMs + SLACK_MS; }
 

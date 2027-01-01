@@ -228,8 +228,8 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
             log.append("the look took ").append(took).append(" ms; the drawing thread was held for at most ").append(most)
                 .append(" ms, while only drawing the page for ").append(idle).append(" ms\n");
             check(!looking(), "the answer comes");
-            // one tile is the smallest step; on this machine's graphics, which are computed, one took up to 272 ms. Without the steps it was seconds.
-            check(most <= Math.max(idle + 100, 500), "the drawing thread is held for a tile or so at a time, not for the look");
+            // the old way held it for 1400 to 1900 ms on this machine
+            check(most <= 300, "the drawing thread is held for a tile or so at a time, not for the look");
             check(said[0] || took < 900, "the Select button says that it is looking");
             check(seen("Select — looking for that colour") == null, "and no longer, once it is answered");
             shot("3-sky");

@@ -4,6 +4,7 @@ import com.fadcam.joyfolder.FileJoyFs
 import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Versions
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeFalse
 import org.junit.Before
@@ -63,6 +64,10 @@ class TwoPhonesTest {
         jf = JoyFolder.open(FileJoyFs(folder))
         assertEquals("Dino.joybrush", save())
     }
+
+    /** The screen that has the drawing open in a case; gone with it, also when the case fails. */
+    private val screen = Any()
+    @After fun itCloses() = DrawingLibrary.held(screen, null)
 
     private fun save() = DrawingLibrary.mirrorFile(app, jf, dir, file, "jb-dino")
     private fun look() { jf.index.scan(jf.fs); DrawingLibrary.takeNews(app, jf, dir) }
@@ -126,7 +131,6 @@ class TwoPhonesTest {
 
     @Test fun openedWhileOursIsBeingKept_bothAreKept() {
         aRenameHereReplaces()
-        val screen = Any()
         put(inFolder, drawing("the other phone's evening"))
         whileItKeepsOurs { DrawingLibrary.held(screen, file) }   // it opens, and reads "start"
         look()
@@ -141,7 +145,6 @@ class TwoPhonesTest {
 
     @Test fun openedWhileOursIsBeingKept_notReplacedByANewerAppsEither() {
         aRenameHereReplaces()
-        val screen = Any()
         put(inFolder, drawing("the other phone's evening", version = 999))
         whileItKeepsOurs { DrawingLibrary.held(screen, file) }
         look()
@@ -153,7 +156,6 @@ class TwoPhonesTest {
         aRenameHereReplaces()
         for (n in 1..Versions.KEEP) Versions.add(jf, "Dino.joybrush", 1_791_000_000_000L + n * 60_000L, drawing("older $n").inputStream())
         val older = Versions.list(jf.fs, "Dino.joybrush").map { it.rel }
-        val screen = Any()
         put(inFolder, drawing("the other phone's evening"))
         whileItKeepsOurs { DrawingLibrary.held(screen, file) }
         look()

@@ -206,6 +206,9 @@ fn watched_event(inner: &Inner, peer: DeviceId, on: bool, hidden: bool) {
     );
 }
 
+/// How long after a sign-in the screen may still refuse.
+const AFTER_LOCK: Duration = Duration::from_secs(4);
+
 fn serve(
     inner: &Arc<Inner>,
     talk: &Arc<Talk>,
@@ -220,17 +223,40 @@ fn serve(
     } else {
         2_500_000
     };
-    let mut live = match source.open(ask.screen, ask.max_width, fps, start) {
-        Ok(live) => live,
-        Err(why) => {
-            if why == joyportal_screen::SAID_NO {
-                return fail(talk, req, Fail::NotAllowed);
-            }
+    let peer = talk.peer();
+    let mut locked_at: Option<Instant> = None;
+    let mut live = loop {
+        let why = match source.open(ask.screen, ask.max_width, fps, start) {
+            Ok(live) => break live,
+            Err(why) => why,
+        };
+        if why == joyportal_screen::SAID_NO {
+            return fail(talk, req, Fail::NotAllowed);
+        }
+        // Locked: Windows gives no picture now. The device hears that it is locked by itself (`lockfar`), and the
+        // picture comes once somebody signs in; right after that it may still take a moment.
+        if inner.host.screen_locked() == Some(true) {
+            locked_at = Some(Instant::now());
+        }
+        if locked_at.is_none_or(|at| at.elapsed() > AFTER_LOCK) {
             inner.error(&why);
             return fail(talk, req, Fail::Unable);
         }
+        thread::sleep(Duration::from_millis(300));
+        let (stop, ended_here) = {
+            let t = lock(told);
+            (t.stop, t.ended_here)
+        };
+        if inner.stopping() || !inner.talks(peer).iter().any(|t| Arc::ptr_eq(t, talk)) {
+            return;
+        }
+        if ended_here || stop == Some(true) {
+            return fail(talk, req, Fail::Stopped);
+        }
+        if stop.is_some() {
+            return;
+        }
     };
-    let peer = talk.peer();
     watched_event(inner, peer, true, false);
     live.request_key();
     let epoch = Instant::now();

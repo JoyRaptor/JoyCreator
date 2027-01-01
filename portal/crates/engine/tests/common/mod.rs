@@ -145,6 +145,8 @@ pub struct FakeScreens {
     pub closed: AtomicUsize,
     pub hidden: AtomicBool,
     pub take_back: AtomicBool,
+    /// No picture can be had, as of a locked screen.
+    pub dark: AtomicBool,
 }
 
 pub fn made_up(n: usize, len: usize) -> Vec<u8> {
@@ -178,6 +180,9 @@ impl ScreenSource for Fakes {
         _fps: u32,
         _bitrate: u32,
     ) -> Result<Box<dyn LiveSource>, String> {
+        if self.0.dark.load(Ordering::SeqCst) {
+            return Err("Windows gives no picture now.".into());
+        }
         let info = self.screens().into_iter().find(|s| s.screen == screen);
         let info = info.ok_or("There is no screen with that number.")?;
         let width = max_width.min(info.width);

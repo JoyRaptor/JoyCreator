@@ -377,3 +377,40 @@ fn a_message_reaches_only_an_own_computer_and_its_answer_comes_back() {
     phone.ok("text_replied", json!({"req": asked["req"], "ok": true}));
     assert_eq!(desk.event("text_replied", |_| true)["ok"], true);
 }
+
+#[test]
+fn a_locked_computer_shows_its_screen_once_somebody_signs_in() {
+    let s = set();
+    *s.computer.shell.locked.lock().unwrap() = Some(true);
+    s.screens.dark.store(true, Ordering::SeqCst);
+    let (desk, phone) = (s.computer.start(), s.phone.start());
+    pair(&desk, &phone);
+    mine(&desk, &phone);
+    let to = phone.other();
+    let args = json!({"to": to, "screen": 0, "width": 1440, "fps": 60});
+
+    // It hears that the computer is locked, and the watch is not given up.
+    let watch = phone.ok("watch", args.clone())["watch"].clone();
+    phone.event("lock", |d| d["state"] == "off");
+    std::thread::sleep(std::time::Duration::from_secs(5));
+    // Signed in: the picture needs another moment, and comes by itself.
+    *s.computer.shell.locked.lock().unwrap() = Some(false);
+    std::thread::sleep(std::time::Duration::from_millis(900));
+    s.screens.dark.store(false, Ordering::SeqCst);
+    state(&phone, &watch, "started");
+    phone.ok("watch_stop", json!({"watch": watch}));
+    state(&phone, &watch, "ended");
+
+    // Not locked and still no picture: said at once.
+    s.screens.dark.store(true, Ordering::SeqCst);
+    let watch = phone.ok("watch", args.clone())["watch"].clone();
+    let over = state(&phone, &watch, "ended");
+    assert_eq!(over["why"], "that computer cannot show its screen");
+
+    // Given up by the phone while it waits.
+    *s.computer.shell.locked.lock().unwrap() = Some(true);
+    let watch = phone.ok("watch", args)["watch"].clone();
+    phone.event("lock", |d| d["state"] == "off");
+    phone.ok("watch_stop", json!({"watch": watch}));
+    state(&phone, &watch, "ended");
+}

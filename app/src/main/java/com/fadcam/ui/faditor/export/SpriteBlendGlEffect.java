@@ -284,6 +284,7 @@ final class SpriteBlendGlEffect implements GlEffect {
                 // resolve). The preview's placeholder is a preview affordance, not a pixel.
                 if (p == null && characterFor() == null && (sheet == null || r == null
                         || cell == com.fadcam.ui.faditor.sprite.SpriteFrameResolver.NO_CELL)) {
+                    if (sheet == null || r == null) LeftOut.sprite(appContext, item);
                     return frames.empty(frameW, frameH);
                 }
                 float cx = item.animatedCenterX(timelineMs) * frameW;
@@ -761,6 +762,7 @@ final class SpriteBlendGlEffect implements GlEffect {
                 }
                 if (p == null && frame.characterFor() == null && (sheet == null || r == null
                         || cell == com.fadcam.ui.faditor.sprite.SpriteFrameResolver.NO_CELL)) {
+                    if (sheet == null || r == null) LeftOut.sprite(appContext, item);
                     return null;
                 }
                 float aspect = r != null ? r.cellAspect() : 1f;

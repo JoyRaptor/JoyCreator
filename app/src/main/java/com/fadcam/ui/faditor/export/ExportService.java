@@ -364,6 +364,17 @@ public class ExportService extends Service {
         return context.getSharedPreferences("faditor_export", Context.MODE_MULTI_PROCESS);
     }
 
+    /**
+     * STU-exportfolder: this process lives on between exports and has read each settings file once, so a folder chosen in the app
+     * since then was not known here: the film was made without its documents, and in the old place.
+     */
+    @SuppressWarnings("deprecation")
+    private void rereadSettings() {
+        // MODE_MULTI_PROCESS is deprecated, and the one way to have Android read a changed settings file again in a living process.
+        for (String file : new String[] {"joy_folder", com.fadcam.Constants.PREFS_NAME, "caption_styles"}) getSharedPreferences(file, Context.MODE_MULTI_PROCESS);
+        com.fadcam.ui.faditor.transcript.CaptionStyleStore.forget();
+    }
+
     /** STU-1n: what the last export started really is (see {@link ExportLiveness#verdict}). */
     @NonNull
     public static ExportLiveness.Verdict lastExportVerdict(@NonNull Context context) {
@@ -661,6 +672,7 @@ public class ExportService extends Service {
     /** Start {@code project} now (nothing else is running). */
     private void startExportForProject(@NonNull QueuedExport request) {
         FaditorProject project = request.project;
+        rereadSettings();
         com.fadcam.vislab.room.VisLabSession.get(this).carry(request.looks);
         boolean audioOnly = request.audioOnly;
         String loudnessTargetName = request.loudnessTargetName;

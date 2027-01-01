@@ -715,6 +715,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                 FLog.w(TAG, "document not drawn (file gone or no folder): " + d.rel);
                 loggedDocMissing = true;
             }
+            LeftOut.document(d);
             return false;
         }
         long local = Math.max(0L, timelineMs - o.getStartMs());
@@ -1337,7 +1338,10 @@ public class CompositeExportOverlay extends BitmapOverlay {
                 // a character draws from its own file, so it exports even when its standing picture is
                 // missing, as the preview draws it (X6 M7); other missing art: preview shows the placeholder, export omits
                 final cc.joycreator.avatar.studio.ItemPuppet fCharacter = characterPuppetFor(o);
-                if ((sheet == null || r == null) && fCharacter == null) continue;
+                if ((sheet == null || r == null) && fCharacter == null) {
+                    LeftOut.sprite(context, o);
+                    continue;
+                }
                 com.fadcam.ui.faditor.avatar.AvatarItemPuppet puppet = puppetFor(o);
                 int cell = sheet == null ? com.fadcam.ui.faditor.sprite.SpriteFrameResolver.NO_CELL
                         : com.fadcam.ui.faditor.sprite.SpriteFrameResolver.resolveCellAt(sheet, o, timelineMs);

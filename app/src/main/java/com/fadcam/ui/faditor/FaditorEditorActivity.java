@@ -5091,23 +5091,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onReorderModeChanged(boolean entering) {
-                // Hide/show bottom toolbar during reorder mode
-                // Skip timeline_scroll (first HorizontalScrollView) — target the bottom toolbar
-                HorizontalScrollView toolbar = null;
-                LinearLayout controlsSection = findViewById(R.id.controls_section);
-                if (controlsSection != null) {
-                    for (int i = 0; i < controlsSection.getChildCount(); i++) {
-                        View child = controlsSection.getChildAt(i);
-                        if (child instanceof HorizontalScrollView
-                                && child.getId() != R.id.timeline_scroll) {
-                            toolbar = (HorizontalScrollView) child;
-                            break;
-                        }
-                    }
-                }
-                if (toolbar != null) {
-                    toolbar.setVisibility(entering ? View.GONE : View.VISIBLE);
-                }
+                // Out of sight, not gone: the timeline above keeps its height, so nothing jumps (STU-reorderstrip).
+                View tools = findViewById(R.id.faditor_tools_overlay);
+                if (tools != null) tools.setVisibility(entering ? View.INVISIBLE : View.VISIBLE);
             }
 
             @Override
@@ -6098,6 +6084,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Project is already set from saved data, refresh time display
         refreshTotalTimeDisplay();
         repairEarlyBakes();
+        earlyClean.opened();
         if (stretchCards != null) stretchCards.opened();
         stepBack.edited();
         updateEditorTitle();
@@ -9527,6 +9514,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         };
     }
+
+    /** STU-cleanholes: cleaned sound that runs early: one line, and one button that puts it right. */
+    private final com.fadcam.ui.faditor.tools.sound.EarlyCleanLine earlyClean = new com.fadcam.ui.faditor.tools.sound.EarlyCleanLine(this,
+            new com.fadcam.ui.faditor.tools.sound.EarlyCleanLine.Host() {
+        @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+        @Override public void record(@NonNull EditActions.LambdaAction step) { undoManager.recordAction(step); }
+        @Override public void copiesChanged(@NonNull List<com.fadcam.ui.faditor.model.AudioParams> of) {
+            // after the swap, its undo and its redo: EarlyCleanLine records the one step for them all
+            for (com.fadcam.ui.faditor.model.AudioParams p : of) {
+                if (p instanceof AudioClip) com.fadcam.ui.faditor.audio.SourceWaveform.refresh(FaditorEditorActivity.this, (AudioClip) p, () -> {
+                    if (editorTimeline != null) editorTimeline.invalidate();
+                });
+                else if (((Clip) p).isOverlayClip()) { if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx(); }
+                else if (playerManager != null) playerManager.refreshCleanSound((Clip) p);
+            }
+            syncTimelineOverlays();
+            if (editorTimeline != null) editorTimeline.invalidate();
+            prepareAudioPlayer();
+            scheduleAutoSave();
+        }
+    });
 
     /** The same refresh a history step gets: layers moved in time, sound lanes included. */
     private void showLayerTimes(@NonNull Runnable change) {
@@ -14289,6 +14297,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return;
                 }
 
+                // The Reorder window lies over the timeline: Back is its Cancel.
+                if (editorTimeline != null && editorTimeline.cancelReorder()) return;
+
                 // An open top drawer closes on back before the editor does.
                 if (volumeDrawerOpen) {
                     hideVolumeDrawer();
@@ -18429,9 +18440,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         // Pre-flight check for missing media
-        if (stopForMissingMedia(() -> startOutOfProcessExport(audioOnly))) return;
+        if (stopForMissingMedia(() -> exportAfterEarlyClean(audioOnly))) return;
 
-        startOutOfProcessExport(audioOnly);
+        exportAfterEarlyClean(audioOnly);
+    }
+
+    /** STU-cleanholes: cleaned sound that runs early is said before the film is made. What was asked for is kept meanwhile. */
+    private void exportAfterEarlyClean(boolean audioOnly) {
+        final java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions = pendingMarkerExportRegions;
+        final boolean stems = pendingStemExport;
+        final long from = pendingRangeStartMs, to = pendingRangeEndMs;
+        pendingMarkerExportRegions = null;
+        pendingStemExport = false;
+        pendingRangeStartMs = pendingRangeEndMs = -1L;
+        earlyClean.beforeExport(() -> {
+            pendingMarkerExportRegions = regions;
+            pendingStemExport = stems;
+            pendingRangeStartMs = from;
+            pendingRangeEndMs = to;
+            startOutOfProcessExport(audioOnly);
+        });
     }
 
     /** Actually start the actual export start (called after user confirms) */
@@ -19227,6 +19255,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (compSession != null) compSession.goOnFromHere();   // before a drawer is built anew
         if (textSession != null) textSession.goOnFromHere();
         refreshEditorAfterUndoRedo();
+        refreshMoveDrawer();   // another number of clips: other buttons can be used
         showTextDrawerAgainIfChanged(titleWas);
         resumeOpenDrawers();
     }
@@ -46514,12 +46543,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
                 ctx -> buildTextTransformTab(item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        drawer.setAlsoOnClose(endOf(compSession));   // the mask of one visit is one Undo step
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.DOCUMENT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
@@ -46567,12 +46598,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24, ctx -> buildTextTransformTab(item)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> buildTextFxTab(ctx, item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        drawer.setAlsoOnClose(endOf(compSession));   // the mask of one visit is one Undo step
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.CARD, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
     }

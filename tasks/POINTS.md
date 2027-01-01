@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 531 points**
+**Total open: 527 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 113 |
+| FadCam freedom | 109 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **531** |
+| **Total** | **527** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -337,7 +337,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (113)
+## FadCam freedom (109)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -380,7 +380,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-savednotice | MENDED and landed 12-31: after a screen take "Screen recording saved." stands above the Library's rows (it lay on Recordings, Screen and Search, and a tap on Screen pressed its "Show in Library"). Left: a phone; with many films the notice lies over film cards for its 8 s; the take walks with the new clock limits (pill 3 s, the app's own time 1 s) and the screen walk not run yet; once a Stop tap became a long press and was swallowed | 1 | Surface Capture walk, 12-31 | worker |
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length. 12-31: a film of 43 s held 33.4 s though every sound out of the encoder was written, so it is lost BEFORE the encoder; CAP-shortlost does not cure it. CAUSE FOUND 1-1: the old recorder empties its sound encoder only while drawing a picture; with few pictures the sound waits and is thrown away at Stop (1 s takes keep 0.3 s, 8.5 s takes 1.1 to 1.5). The mend, under 60 lines, is being built (surface/cap-oldsound) | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
-| CAP-stillafter | OUR recorder, emulator, every run that walked it (older head af4a7c6bb0): after a take Capture's picture stands still, another lens is refused and the photo button does nothing. See it again on the newest head first. Before our recorder becomes the default | 3 | Surface, Capture walk 2 | Surface |
 | CAP-startstuck | MENDED and landed 1-1, with CAP-notifpause and CAP-pauseclock: every camera take's notification, two cameras too, has Stop, Pause while filming and Resume while paused, and Capture's clock is right after a pause made from outside (53050525393, 53068199594). Left, a phone: the three buttons with the app behind | 1 | Surface, 1-1 | Surface |
 | CAP-motionmark | MENDED and landed 12-31: one number for the mark, the start and the going on, so movement that reaches the mark films at every setting. Left: a phone in a still, dim room at 96 to 100 (a noisy picture can keep a take going that ended by itself before; it comes set to 80), and a slow wave just to the mark | 1 | Surface, Capture walk 2 | Surface |
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
@@ -394,14 +393,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-lengthback | BUILT and landed 1-1: asked once at opening, Put it back / Leave it, one Undo, bookmarks and regions move along (full run 53094241059). A piece of a split clip whose end was deleted is not offered. Left, a phone: an hour's film in a project opened for the first time after the update, is the screen still for longer than usual | 1 | 12-31, with CAP-lengthlie | Surface |
 | CAP-shortlost | MENDED in the recorder IN USE and landed 1-1: a film goes only if, read to its end, it holds no picture and at most a second of sound (before: 9 of 10 such takes deleted, after: 0 of 10). Left: ours the same way (piece 2, surface/cap-shortlost-ours) and, on a phone, five quick takes | 1 | Surface, 12-31 | Surface |
 | CAP-oursshort | OUR recorder: a take that waited and is carried on begins with its first picture, so what is said 0.8 to 2 s before is not in it while the clock counts it (emulator). The clock should begin at the first picture; under 0.3 s on a phone: closed | 1 | Surface, 1-1 | Surface |
-| CAP-leaveclose | GROUP A. Recorder IN USE: at Stop the service gives up its foreground notice while the film is still closing (0.4 to 1.2 s, about 11 s in some emulator runs); leave the app then and Android may end it: a long film loses about its last 2 s, a take ended before its first part is written is gone whole (by reading, red running). The notice "Saving your recording" stays until the film is closed; old screen and two-camera takes the same. Design for more: tasks/specs/CAP_HANDOVER.md | 2 | Surface, 1-1 | Surface |
+| CAP-leaveclose | LANDED 1-1 (75a7b169bf, with CAP-stillafter): after Stop the app is held, with "Saving your recording", until the film is closed (today's app lost 4 of 4 films when it was ended meanwhile, the mend kept 10 of 10 and 14 of 14); a start from Remote or another phone waits its turn, is called off by Stop, lock or a dark screen, and is told. Limits: no camera picture while a film closes and up to 6 s more; a film that never closes, 2 min; 12 translations read by nobody. Left, Note 9: Stop and home at once; the screen off at once; the notification while it saves; Remote's Record after Stop, then Stop, then lock; how long until the picture is back; Record by finger right after Stop, twice; the app swiped away while it saves | 1 | Surface, 1-1 | Surface |
 | CAP-stillscreen | GROUP A. A screen take WITHOUT sound writes its pictures only at the next whole picture, 36 s on a still screen (seen after the sound broke); Stop writes all, an app killed before loses them. Ask the encoder for a whole picture after 2 s, or let it repeat the last frame | 1 | Surface, 1-1 | Surface |
 | CAP-webcamtail | At Stop the webcam's film beside a screen film does not wait for the last pictures inside its encoder (by reading; a few on a quick phone, more on a slow one). Red counts pictures given and written; the mend waits 3 s at most. After CAP-leaveclose | 1 | Surface, 1-1 | Surface |
 | CAP-poweroff | A phone switched off or crashing in mid-take may lose the last 5 to 30 s, as the film is never pressed onto the storage (fsync), by reading. Measure its cost on the Note 9 first | 1 | Surface, 1-1 | Surface |
 | CAP-screentail | The same in the old screen recorder's own film (ScreenRecordingPipeline 1016 to 1100). After CAP-oldsound | 1 | Surface, 1-1 | Surface |
 | CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound. RED 1-1 (53119713819), 22 of 24, both screen recorders: the old one goes on saying it records and drops the press in silence; ours keeps it and FILMS BY SURPRISE, after Stop, with the phone locked and after 10 s, and an error while stopping is uncaught | 3 | Surface, 1-1 | Surface |
 | CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
-| CAP-twoclosing | Group A, directly behind CAP-leaveclose: Record by finger films at once beside a film that still closes (so it shall stay); when the second, short take is stopped and Capture left before the first is closed, the first closes on with nothing holding the app and may be lost. The list of closing films, the wake lock and the notification must live outside both services, by reading 30 to 40 lines. Red on surface/cap-twoclosing | 2 | Surface, 1-1 | Surface |
+| CAP-twoclosing | Group A, directly behind CAP-leaveclose: Record by finger films at once beside a film that still closes (so it shall stay); when the second, short take is stopped and Capture left before the first is closed, the first closes on with nothing holding the app and may be lost. The list of closing films, the wake lock and the notification must live outside both services, by reading 30 to 40 lines. Red on surface/cap-twoclosing. NEW WITH CAP-leaveclose (before it, Record was refused while a film closed): NO PHONE BUILD carries the one without the other. Written, 8bd60bfb38, cases and full run asked | 2 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
@@ -1630,3 +1629,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-giftrack landed, 3 to 1; found: CAP-homestart +2, STU-docpage +1, STU-soundtaken +1, STU-lettercost +1. Total 534
 - 2027-01-01 JB-undohidden landed (cfc6176b13) and closed -1 (not seen: layers inside animation frames); new STU-gifroom +1. Total 534
 - 2027-01-01 STU-exportholes landed, 3 to 1, and STU-cleanholes part 1, 2 to 1. Total 531
+- 2027-01-01 CAP-leaveclose and CAP-stillafter landed; 1 stays for the Note 9. Total 527

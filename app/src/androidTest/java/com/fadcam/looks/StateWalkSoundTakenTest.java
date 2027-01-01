@@ -62,10 +62,19 @@ public final class StateWalkSoundTakenTest {
         }
     }
 
-    /** "film": two clips with their own sound. "photo": a sound over a photo. "tail": a sound that goes on past the film's end. "silent": a film without a sound. */
+    /** "film": two clips with their own sound. "photo": a sound over a photo. "tail": a sound that goes on past the film's end. "silent": a film without a sound.
+     * "muted": its clips and a sound beside them are muted. "to-nothing": turned down all the way. "muted-row": a sound on a muted row, over a photo.
+     * "small": a small film with a sound, over a photo.
+     */
     private static FaditorProject project(String kind) throws Exception {
         FaditorProject p = StateWalkPipWaitsTest.still("taken " + kind);
         if (kind.equals("photo")) sound(p);
+        else if (kind.equals("small")) StateWalkPipWaitsTest.small(p, 'S', "first", 0.5f, 0, StateWalkShapeHand.LONG, 1);
+        else if (kind.equals("muted-row")) {
+            sound(p);
+            for (AudioClip a : p.getTimeline().getAudioClips()) a.setLayerId("quiet");
+            p.getTimeline().getOrCreateTrackFlags("quiet").muted = true;
+        }
         else if (kind.equals("tail")) {
             p.getTimeline().getClip(0).setOutPointMs(1000);
             sound(p);
@@ -73,7 +82,13 @@ public final class StateWalkSoundTakenTest {
             p.getTimeline().removeClip(0);
             for (int i = 0; i < 2; i++) {
                 Clip c = kind.equals("silent") ? StateWalkShapeHand.clip('A', StateWalkShapeHand.LONG) : new Clip(tone(), StateWalkShapeHand.LONG);
+                c.setAudioMuted(kind.equals("muted"));
+                if (kind.equals("to-nothing")) c.setVolumeLevel(0);
                 p.getTimeline().addClip(c);
+            }
+            if (kind.equals("muted") || kind.equals("to-nothing")) {
+                sound(p);
+                for (AudioClip a : p.getTimeline().getAudioClips()) if (kind.equals("muted")) a.setMuted(true); else a.setVolumeLevel(0);
             }
         }
         return p;
@@ -172,7 +187,7 @@ public final class StateWalkSoundTakenTest {
     /** Only the sound still plays, past the film's end. */
     @Test public void pastTheFilmsEnd() throws Exception { taken("tail", 1600); }
 
-    /** A short tone; a project paused by hand before the call; and who gets the sound from whom when a project begins. */
+    /** A short tone; a project paused by hand before the call. */
     @Test public void whatChangesNothing() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-sound-taken-not")) {
             new StateWalkEditHand(h).s.ownFilms();
@@ -193,13 +208,22 @@ public final class StateWalkSoundTakenTest {
             Look.sleep(300);
             stands(h, "paused-by-hand-after-the-call", 2000);
 
-            for (String kind : new String[]{"film", "silent"}) try (Other music = other(GOOD)) {
+            h.end();
+        }
+    }
+
+    /** What is heard takes the sound from another app; what is not leaves it there, whatever its files hold. */
+    @Test public void onlyWhatIsHeardTakesIt() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-sound-taken-heard")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            for (String kind : new String[]{"film", "small", "photo", "silent", "muted", "to-nothing", "muted-row"}) try (Other music = other(GOOD)) {
+                boolean heard = kind.equals("film") || kind.equals("small") || kind.equals("photo");
                 playing(h, kind, 800);
                 Look.sleep(500);
                 h.look.step("another-apps-music-and-the-" + kind, () -> {
                     h.look.info("another app's music, and the " + kind + " plays: the other was told " + music.told);
-                    if (kind.equals("film") && music.told.isEmpty()) throw new AssertionError("both play at once: the other app was told nothing");
-                    if (kind.equals("silent") && !music.told.isEmpty()) throw new AssertionError("a film without a sound stopped the other app's music: " + music.told);
+                    if (heard && music.told.isEmpty()) throw new AssertionError("both play at once: the other app was told nothing");
+                    if (!heard && !music.told.isEmpty()) throw new AssertionError("nothing in it is heard, and it stopped the other app's music: " + music.told);
                 });
                 StateWalkPipWaitsTest.press(h);
                 Look.sleep(1500);

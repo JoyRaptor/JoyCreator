@@ -1,0 +1,102 @@
+package com.fadcam.ui.faditor.audio;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.ui.faditor.audio.bus.AudioGroups;
+import com.fadcam.ui.faditor.compositor.LayerPreviewController;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.vislab.audio.SoundTurn;
+
+/**
+ * STU-soundtaken: Studio's turn at the phone's sound. A film that can be heard takes it as it begins, so another app's music ends; a
+ * call or another app pauses the film, and it does not begin again by itself. A short tone over it changes nothing. Main thread.
+ */
+public final class FilmSound {
+
+    /** The film in the editor. */
+    public interface Film {
+        /** It plays, loads to play on, or is about to start. */
+        boolean isOn();
+
+        /** A voice is being recorded: nothing here may stop that. */
+        boolean recordsVoice();
+
+        @Nullable Timeline timeline();
+
+        /** This file is known to have no sound. Not asked yet: false. It answers at once. */
+        boolean isSilent(@NonNull Uri file);
+
+        /** As the play button pauses. */
+        void pause();
+    }
+
+    /** At rest for this long, others may have the sound. */
+    private static final long REST_MS = 1000;
+
+    private final Film film;
+    private final SoundTurn turn;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean plays, asking;
+
+    /** Not in a gap between two clips, where the player says "not playing" too. */
+    private final Runnable give = new Runnable() {
+        @Override public void run() {
+            if (film.isOn()) handler.postDelayed(this, REST_MS);
+            else turn.give();
+        }
+    };
+
+    public FilmSound(@NonNull Context c, @NonNull Film film) {
+        this.film = film;
+        turn = new SoundTurn(c, new SoundTurn.Listener() {
+            @Override public void hush(boolean on) { if (on && !asking) film.pause(); }
+            @Override public void lost() { film.pause(); }
+        });
+    }
+
+    /** The play button's own state changed. */
+    public void plays(boolean now) {
+        if (now == plays || film.recordsVoice()) return;
+        plays = now;
+        handler.removeCallbacks(give);
+        if (!now) { handler.postDelayed(give, REST_MS); return; }
+        Timeline t = film.timeline();
+        if (t == null || !heard(t)) return;
+        asking = true;      // play was pressed during a call: it plays
+        turn.take();
+        asking = false;
+    }
+
+    /** The sound goes back at once: Studio is left, or a voice is recorded, which nothing Studio asked for may stop. */
+    public void giveNow() {
+        plays = false;
+        handler.removeCallbacks(give);
+        turn.give();
+    }
+
+    /** Something in it can be heard: not muted, nor its row, nor turned to nothing, nor a file without a sound. */
+    private boolean heard(@NonNull Timeline t) {
+        AudioGroups groups = t.getAudioGroups();
+        for (AudioClip a : t.getAudioClips()) {
+            if (!a.isMuted() && (a.hasVolumeKeyframes() || a.getVolumeLevel() > 0) && !LayerPreviewController.isAudioClipTrackMuted(t, a)
+                    && groups.gainFor(AudioGroups.laneSource(a.getLayerId())) > 0) return true;
+        }
+        if (groups.gainFor(AudioGroups.FILM) <= 0) return false;
+        for (Clip c : t.getClips()) if (heard(t, c)) return true;
+        for (Clip c : t.getOverlayClips()) if (c.isOverlayAudioEnabled() && heard(t, c)) return true;
+        return false;
+    }
+
+    private boolean heard(Timeline t, Clip c) {
+        return !c.isImageClip() && !c.isGeneratedSlide() && !c.isAudioMuted() && (c.hasVolumeKeyframes() || c.getVolumeLevel() > 0)
+                && !LayerPreviewController.isVideoClipTrackMuted(t, c) && !film.isSilent(c.getSourceUri());
+    }
+}

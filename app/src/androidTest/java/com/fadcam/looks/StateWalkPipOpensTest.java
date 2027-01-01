@@ -64,7 +64,7 @@ public final class StateWalkPipOpensTest {
 
     /** The small one, from here to there. */
     private static Clip small(String as, long from, long to) throws Exception {
-        Clip c = as.startsWith("film") ? StateWalkShapeHand.clip('A', to - from) : picture();
+        Clip c = as.startsWith("film") ? StateWalkShapeHand.clip('A', (int) (to - from)) : picture();
         c.setAudioMuted(true);
         c.setOutPointMs(to - from);
         c.setLayerId("small");

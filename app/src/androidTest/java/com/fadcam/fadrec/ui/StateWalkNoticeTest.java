@@ -173,14 +173,14 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
         shell("appops set " + rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         prefs.setMenuAutoPauseEnabled(false);           // opening the widget's menu is no pause here
         rig.fan = com.fadcam.fadrec.ui.fan.FanLook.fan(rig.app);        // the menu a person gets who chose nothing
-        screenTake();
-        sleep(8000);
-        press(word(R.string.button_resume));
-        until("the notification offers Pause again", 15_000, () -> inShade(word(R.string.button_pause)) != null);
-        closeShade();
-        sleep(4000);
-        rig.start();
+        rig.start();        // before the take: one switched on in the middle of a take is a matter of its own (CAP-widgetmid)
         try {
+            screenTake();
+            sleep(8000);
+            press(word(R.string.button_resume));
+            until("the notification offers Pause again", 15_000, () -> inShade(word(R.string.button_pause)) != null);
+            closeShade();
+            sleep(4000);
             rig.press(C.PAUSE);
             float filmed = (SystemClock.elapsedRealtime() - prefs.sharedPreferences.getLong("screen_recording_start_time", 0)) / 1000f;
             rig.shot(shot("widget"));

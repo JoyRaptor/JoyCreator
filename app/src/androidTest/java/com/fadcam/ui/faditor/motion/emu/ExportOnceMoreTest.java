@@ -158,6 +158,36 @@ public class ExportOnceMoreTest {
         assertEquals("nothing is left to carry on", 0, jobsOnTheList());
     }
 
+    // ── the folder the person chose ───────────────────────────────────
+
+    /**
+     * There the film is written straight into the folder, and a half one is taken out of it on a thread of its own. The
+     * encoder stops in both tries, so no film ever arrives: the folder must be as it was, and never hold two half films.
+     */
+    @Test public void noHalfFilmStaysInTheChosenFolder() throws Exception {
+        org.junit.Assume.assumeTrue("SKIPPED: no Joy Creator folder is chosen here",
+                com.fadcam.joyfolder.android.JoyFolderHome.isReachable(app));
+        java.util.Set<String> before = halfInTheFolder();
+        export(STOPS_AT, false);
+        int most = 0;
+        for (long end = SystemClock.uptimeMillis() + 240_000L; SystemClock.uptimeMillis() < end && count(ERROR) == 0; Thread.sleep(150)) {
+            java.util.Set<String> now = halfInTheFolder();
+            now.removeAll(before);
+            most = Math.max(most, now.size());
+        }
+        assertEquals("told", 1, count(ERROR));
+        assertEquals("one second try", 1, count(ONCE_MORE));
+        waitUntil("the folder is as it was", 15, () -> halfInTheFolder().equals(before));
+        MotionEmu.log("once-more folder: at most " + most + " half film(s) at once");
+        assertEquals("the half film was written in the folder, and the first one was gone before the second", 1, most);
+    }
+
+    private java.util.Set<String> halfInTheFolder() throws Exception {
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        for (com.fadcam.joyfolder.JoyFs.Entry e : com.fadcam.joyfolder.android.JoyFolderHome.open(app).fs.list(com.fadcam.joyfolder.JoyFolder.WRITING)) names.add(e.name);
+        return names;
+    }
+
     // ── cancelled ─────────────────────────────────────────────────────
 
     @Test public void cancelledInTheRestStaysCancelled() throws Exception {
@@ -270,6 +300,73 @@ public class ExportOnceMoreTest {
         assertEquals("and says which try", "Trying once more…", title());
         shot("opened-in-second-try");
         waitFor(COMPLETED, 120);
+    }
+
+    // ── a long film's parts ───────────────────────────────────────────
+
+    /** Its part has a second try of its own; the whole film does not begin again for it. */
+    @Test public void aPartThatAlwaysStopsIsTriedTwiceAndTold() throws Exception {
+        threeParts();
+        String since = now();
+        exportParts("0:9");
+        Intent failed = waitFor(ERROR, 180);
+        Thread.sleep(6000);
+        assertEquals("tries of the part", 2, stopsOfPart(0, since));
+        assertEquals("the film does not begin again", 0, count(ONCE_MORE));
+        assertEquals("told once", 1, count(ERROR));
+        assertEquals("ExportEncoderGaveUp", failed.getStringExtra("error_class"));
+        String shown = ExportSnapshotFailTest.screenText();
+        assertTrue("its words (got: " + shown + ")", shown.contains("The phone stopped twice while making this film"));
+        assertTrue("Retry is offered (got: " + shown + ")", ExportSnapshotFailTest.hasLine(shown, "Retry"));
+    }
+
+    /**
+     * The part's own second try is only for a part that stops while other work runs. After one part used it, the parts go
+     * one at a time, and with the sound done the last one stops alone, tried once: then the film begins again, its finished
+     * parts are kept, and that part has the one try left.
+     */
+    @Test public void aPartThatStopsAloneHasItsSecondTryInTheFilmsSecondTry() throws Exception {
+        threeParts();
+        String since = now();
+        exportParts("0:1,2:9");
+        Intent failed = waitFor(ERROR, 300);
+        Thread.sleep(6000);
+        assertEquals("the first part", 1, stopsOfPart(0, since));
+        assertEquals("the last part: twice is the most", 2, stopsOfPart(2, since));
+        assertTrue("the film begins again at most once", count(ONCE_MORE) <= 1);
+        MotionEmu.log("once-more parts: the film began again " + count(ONCE_MORE) + " time(s)");
+        assertEquals("told once", 1, count(ERROR));
+        assertEquals("ExportEncoderGaveUp", failed.getStringExtra("error_class"));
+        assertEquals("this case is for the road outside the part's own second try", 1, count(ONCE_MORE));
+    }
+
+    private void threeParts() throws Exception {
+        sc.close();
+        project = new FaditorProject("TEST once more in parts");
+        for (int i = 0; i < 3; i++) project.getTimeline().addClip(new Clip(Uri.fromFile(film), FILM_MS));
+        assertTrue("the project saves", new ProjectStorage(app).save(project));
+        launch();
+    }
+
+    private void exportParts(String which) throws Exception {
+        synchronized (told) { told.clear(); }
+        Intent door = new Intent().setClassName(app, "com.fadcam.ui.faditor.export.ExportDebugActivity")
+                .putExtra("project_id", project.getId()).putExtra("keep_awake", false)
+                .putExtra("encoder_fails", STOPS_AT).putExtra("encoder_fails_parts", which).putExtra("part_ms", FILM_MS);
+        main(() -> { ed.startActivity(door); return null; });
+    }
+
+    private static String now() { return new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date()); }
+
+    /** How many encoders that stop were given to this part, from the app's own log. */
+    private static int stopsOfPart(int part, String since) throws Exception {
+        Process p = new ProcessBuilder("logcat", "-d", "-v", "time", "-T", since, "-s", "StoppingEncoder").redirectErrorStream(true).start();
+        int n = 0;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+            for (String l; (l = r.readLine()) != null; ) if (l.endsWith("a stopping encoder for part " + part)) n++;
+        }
+        MotionEmu.log("once-more part " + part + " stopped " + n + " time(s)");
+        return n;
     }
 
     // ── what stays as it was ──────────────────────────────────────────

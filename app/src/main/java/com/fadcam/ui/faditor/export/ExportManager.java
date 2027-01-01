@@ -290,8 +290,8 @@ public class ExportManager {
     @Nullable
     static volatile Boolean decRateForTiming = null;
 
-    /** Tests only (ExportService's debug_encoder_fails extra, debug builds): the picture the video encoder stops at; 0 = never. */
-    static volatile int encoderStopsAtForTest = 0;
+    /** Tests only (ExportService's debug_part_ms extra, debug builds): a film of two such lengths is made in parts of it; 0 = as ever. */
+    static volatile long partMsForTest = 0L;
 
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
@@ -338,6 +338,15 @@ public class ExportManager {
     /** What a failed export had written, as {@link #discardStaging} left it ({@link #halfFileGone}). */
     @Nullable private volatile DirectFolderOutput dropped;
     @Nullable private volatile String discardedPath;
+
+    /** STU-exportretry, set before the export starts: the part that stopped the first try has one try left, not two; -1 = none. */
+    int partTriedBefore = -1;
+    /** The part of a long film that stopped this export, or -1; and whether that part has had its two tries. */
+    private int failedPart = -1;
+    private boolean failedPartTwice = false;
+
+    int failedPart() { return failedPart; }
+    boolean failedPartTwice() { return failedPartTwice; }
 
     /** STU-exportretry: is the failed export's half-written file gone? Waits for the folder; never on the main thread. */
     boolean halfFileGone(long waitMs) {
@@ -1643,13 +1652,14 @@ public class ExportManager {
     @NonNull
     private List<int[]> computeChunkRanges(@NonNull Timeline timeline) {
         List<int[]> ranges = new ArrayList<>();
+        final long target = partMsForTest > 0L ? partMsForTest : CHUNK_TARGET_MS;
         int n = timeline.getClipCount();
         int start = 0;
         long acc = 0L;
         for (int i = 0; i < n; i++) {
             long dur = Math.max(1L, timeline.getClip(i).getTrimmedDurationMs());
             boolean isLast = (i == n - 1);
-            boolean atTarget = acc + dur >= CHUNK_TARGET_MS;
+            boolean atTarget = acc + dur >= target;
             // Never cut right after clip i if a transition straddles seam i→i+1.
             boolean seamClean = isLast || findTransitionAtSeam(timeline, i) == null;
             if (!isLast && !(atTarget && seamClean && i > start)) {
@@ -1669,7 +1679,7 @@ public class ExportManager {
             for (int i = last[0]; i < last[1]; i++) {
                 lastDur += Math.max(1L, timeline.getClip(i).getTrimmedDurationMs());
             }
-            if (lastDur < 60_000L) {
+            if (lastDur < target / 5L) {   // 60 s
                 int[] prev = ranges.get(ranges.size() - 2);
                 ranges.set(ranges.size() - 2, new int[]{prev[0], last[1]});
                 ranges.remove(ranges.size() - 1);
@@ -2153,6 +2163,7 @@ public class ExportManager {
         ChunkRun run = new ChunkRun(project, finalOutputPath, manifest, ranges,
                 audioOnlyRange);
         if (rangeStartMs >= 0 && rangeEndMs > rangeStartMs) run.limitTo(rangeStartMs, rangeEndMs);
+        if (partTriedBefore >= 0) run.retried.add(partTriedBefore);
         chunkRun = run;
         chunkWorkers.clear();
         long room = stillNeeded(run);
@@ -2402,7 +2413,7 @@ public class ExportManager {
 
     /** Is this export made in parts (which look at the room themselves, once they know which parts exist)? */
     static boolean madeInParts(@NonNull FaditorProject project, boolean audioOnly, boolean ranged) {
-        return !audioOnly && (ranged || project.getTimeline().getTotalDurationMs() >= CHUNKED_THRESHOLD_MS);
+        return !audioOnly && (ranged || project.getTimeline().getTotalDurationMs() >= (partMsForTest > 0L ? 2L * partMsForTest : CHUNKED_THRESHOLD_MS));
     }
 
     private long stillNeeded(@NonNull ChunkRun run) {
@@ -3001,6 +3012,8 @@ public class ExportManager {
                            @NonNull List<int[]> ranges, int step,
                            @NonNull Throwable error) {
         ChunkRun failedRun = chunkRun;
+        failedPart = failedRun != null && step < ranges.size() ? step : -1;
+        failedPartTwice = failedPart >= 0 && failedRun.retried.contains(step);
         boolean full = ExportSpace.NoRoom.in(told(error, 0L, true)) != null;
         long needed = full && failedRun != null ? stillNeeded(failedRun) : 0L;
         boolean kept = false;
@@ -6679,7 +6692,7 @@ public class ExportManager {
         VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
-        return new OnTimeEncoders(context, b.build(), soundBitrate, mixDown);
+        return new OnTimeEncoders(context, b.build(), soundBitrate, mixDown, chunkVideoOnly ? chunkClipStart : -1);
     }
 
     /**

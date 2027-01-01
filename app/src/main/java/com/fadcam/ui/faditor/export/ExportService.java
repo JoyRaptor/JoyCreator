@@ -101,6 +101,9 @@ public class ExportService extends Service {
     /** Debug builds, tests: int, the picture the video encoder stops at; with {@link #EXTRA_DEBUG_ENCODER_FAILS_ONCE} in the first try only. */
     public static final String EXTRA_DEBUG_ENCODER_FAILS = "debug_encoder_fails";
     public static final String EXTRA_DEBUG_ENCODER_FAILS_ONCE = "debug_encoder_fails_once";
+    /** With it, for a film made in parts: String, which parts and how often ({@link StoppingEncoder#ask}); long, the parts' length. */
+    public static final String EXTRA_DEBUG_ENCODER_FAILS_PARTS = "debug_encoder_fails_parts";
+    public static final String EXTRA_DEBUG_PART_MS = "debug_part_ms";
     /** Optional extension-free output basename for this export job. */
     public static final String EXTRA_OUTPUT_FILE_NAME = "output_file_name";
     /** Boolean: export only the composed audio mix to an {@code .m4a} (no video track). */
@@ -160,6 +163,7 @@ public class ExportService extends Service {
 
         /** STU-exportretry: this is its second try; and whether that goes on from the rest (the editor knows it runs). */
         boolean onceMore, afterRest;
+        int triedPart = -1;
 
         QueuedExport(@NonNull FaditorProject project, boolean audioOnly,
                      @Nullable String loudnessTargetName, @Nullable Long frameTimeMs,
@@ -418,6 +422,7 @@ public class ExportService extends Service {
     private boolean startRedelivered = false;
     /** STU-exportretry: the same of a second try, and of one that goes on from the rest in this very process. */
     private boolean startOnceMore = false, startAfterRest = false;
+    private int startTriedPart = -1;
     /** The running export is a second try. */
     private boolean onceMore = false;
     /** How long the phone rests before the second try; the editor lets the preview's decoders go in it. */
@@ -460,8 +465,10 @@ public class ExportService extends Service {
             // from a first start when the project file turns out to be gone.
             startRedelivered = (flags & (START_FLAG_REDELIVERY | START_FLAG_RETRY)) != 0;
             startOnceMore = intent.getBooleanExtra(ExportCarryOn.ONCE_MORE, false);
-            ExportManager.encoderStopsAtForTest = startOnceMore && intent.getBooleanExtra(EXTRA_DEBUG_ENCODER_FAILS_ONCE, false)
-                    ? 0 : intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0);
+            startTriedPart = intent.getIntExtra(ExportCarryOn.ONCE_MORE_PART, -1);
+            StoppingEncoder.ask(startOnceMore && intent.getBooleanExtra(EXTRA_DEBUG_ENCODER_FAILS_ONCE, false)
+                    ? 0 : intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0), intent.getStringExtra(EXTRA_DEBUG_ENCODER_FAILS_PARTS));
+            ExportManager.partMsForTest = com.fadcam.BuildConfig.DEBUG ? intent.getLongExtra(EXTRA_DEBUG_PART_MS, 0L) : 0L;
             startExportInternal(intent.getStringExtra(EXTRA_PROJECT_SNAPSHOT_PATH),
                     intent.getBooleanExtra(EXTRA_AUDIO_ONLY, false), loudName,
                     singleFrame ? intent.getLongExtra(EXTRA_FRAME_TIME_MS, -1L) : null,
@@ -637,6 +644,7 @@ public class ExportService extends Service {
         request.looks = looks;
         request.onceMore = startOnceMore;
         request.afterRest = startAfterRest;
+        request.triedPart = startTriedPart;
         if (isExporting) {
             // Was: "already in progress" and the request (its snapshot already deleted above)
             // silently vanished. Now it waits its turn.
@@ -684,6 +692,7 @@ public class ExportService extends Service {
         // E15: refuse in plain words when the phone clearly cannot hold the export, before any
         // work (a long export used to run for an hour and then die on a full phone).
         exportManager = new ExportManager(this, SharedPreferencesManager.getInstance(this));
+        exportManager.partTriedBefore = request.triedPart;
         String noRoom = noRoomMessage(project, audioOnly, frameTimeMs, range);
         if (noRoom != null) {
             failExportBeforeStart(noRoom, ExportFailureCause.NO_ROOM_CLASS);
@@ -840,6 +849,8 @@ public class ExportService extends Service {
             public void onExportError(@NonNull Exception error) {
                 final boolean stopped = EncoderStopped.in(error);
                 if (stopped && tryOnceMore(request, error)) return;
+                // A long film's part that had its own second try has stopped twice as well
+                final boolean twice = onceMore || exportManager != null && exportManager.failedPartTwice();
                 terminal = true;
                 finalizing = false;
                 FLog.e(TAG, "Export failed", error);
@@ -847,7 +858,7 @@ public class ExportService extends Service {
                 ExportSpace.NoRoom full = ExportSpace.NoRoom.in(error);
                 String message = full != null ? noRoomWords(full) : error.getMessage();
                 String errorClass = full != null ? ExportFailureCause.NO_ROOM_CLASS
-                        : stopped ? onceMore ? ExportFailureCause.ENCODER_GAVE_UP_CLASS : ExportFailureCause.ENCODER_STOPPED_CLASS
+                        : stopped ? twice ? ExportFailureCause.ENCODER_GAVE_UP_CLASS : ExportFailureCause.ENCODER_STOPPED_CLASS
                         : error.getClass().getName();
                 recordTerminalResult("error", null, message, errorClass);
                 leaveForegroundUnlessQueued();
@@ -1056,7 +1067,8 @@ public class ExportService extends Service {
      */
     private boolean tryOnceMore(@NonNull QueuedExport request, @NonNull Exception error) {
         if (terminal && preparing) return true;   // the first try's fault told twice: the rest goes on
-        if (terminal || exportManager == null || !ExportCarryOn.onceMore(this, request.snapshotPath)) return false;
+        if (terminal || exportManager == null || exportManager.failedPartTwice()   // twice is the most, for a part too
+                || !ExportCarryOn.onceMore(this, request.snapshotPath, exportManager.failedPart())) return false;
         FLog.w(TAG, "The video encoder stopped; the export is made once more after a rest", error);
         final int gen = exportGeneration;
         final ExportManager first = exportManager;
@@ -1078,10 +1090,10 @@ public class ExportService extends Service {
                 preparing = false;
                 isExporting = false;
                 Intent job = gone ? ExportCarryOn.takeOne(this, request.snapshotPath) : null;
-                if (job == null) {
-                    ExportFailureCause why = gone ? ExportFailureCause.ENCODER_STOPPED : ExportFailureCause.HALF_FILE_STAYS;
-                    failExportBeforeStart(why.userMessage, gone ? ExportFailureCause.ENCODER_STOPPED_CLASS
-                            : ExportFailureCause.HALF_FILE_STAYS_CLASS);
+                ExportFailureCause why = HalfFile.whyNoSecondTry(gone, job != null);
+                if (why != null) {
+                    failExportBeforeStart(why.userMessage, why == ExportFailureCause.HALF_FILE_STAYS
+                            ? ExportFailureCause.HALF_FILE_STAYS_CLASS : ExportFailureCause.ENCODER_STOPPED_CLASS);
                     return;
                 }
                 FLog.i(TAG, "The second try begins; the first one's file is gone");

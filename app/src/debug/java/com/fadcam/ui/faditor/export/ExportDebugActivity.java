@@ -277,6 +277,9 @@ public class ExportDebugActivity extends Activity {
         // STU-exportretry: the video encoder stops at this picture, in both tries or (encoder_fails_once) in the first only
         if (in.hasExtra("encoder_fails")) si.putExtra(ExportService.EXTRA_DEBUG_ENCODER_FAILS, in.getIntExtra("encoder_fails", 0));
         if (in.getBooleanExtra("encoder_fails_once", false)) si.putExtra(ExportService.EXTRA_DEBUG_ENCODER_FAILS_ONCE, true);
+        // for a film made in parts: part_ms = their length, encoder_fails_parts = "0:1,2:9" (StoppingEncoder.ask)
+        if (in.hasExtra("encoder_fails_parts")) si.putExtra(ExportService.EXTRA_DEBUG_ENCODER_FAILS_PARTS, in.getStringExtra("encoder_fails_parts"));
+        if (in.hasExtra("part_ms")) si.putExtra(ExportService.EXTRA_DEBUG_PART_MS, in.getLongExtra("part_ms", 0L));
         si.putExtra(ExportService.EXTRA_DEBUG_LANE_COMPOSITOR,
                 in.getBooleanExtra("motion_lane_compositor", false));
         si.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER,

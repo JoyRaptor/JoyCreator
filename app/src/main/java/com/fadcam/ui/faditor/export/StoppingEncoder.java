@@ -20,11 +20,34 @@ import java.nio.ByteBuffer;
  * IllegalStateException (a video encoder's ERROR_CODE_ENCODING_FAILED).
  */
 final class StoppingEncoder implements Codec {
+    /** The picture it stops at (0 = never), and for a film made in parts: the part's first clip, and how many more times it stops there. */
+    private static int askedFor;
+    private static java.util.Map<Integer, Integer> inParts;
+
+    /** @param parts null = every video encoder; else "0:1,2:9": once in the part that begins with clip 0, nine times in clip 2's */
+    static synchronized void ask(int stopsAt, @Nullable String parts) {
+        askedFor = com.fadcam.BuildConfig.DEBUG ? stopsAt : 0;
+        inParts = parts == null ? null : new java.util.HashMap<>();
+        if (parts != null) for (String p : parts.split(",")) inParts.put(Integer.parseInt(p.split(":")[0]), Integer.parseInt(p.split(":")[1]));
+    }
+
+    /** {@code real}, or one that will stop if a test asked for it. @param part the part's first clip, -1 = a film made in one piece */
+    static synchronized Codec maybe(@NonNull Codec real, int part) {
+        if (askedFor <= 0) return real;
+        if (inParts != null) {
+            Integer left = inParts.get(part);
+            if (left == null || left <= 0) return real;
+            inParts.put(part, left - 1);
+        }
+        FLog.w("StoppingEncoder", "a stopping encoder for part " + part);
+        return new StoppingEncoder(real, askedFor);
+    }
+
     private final Codec real;
     private final int stopsAt;
     private int given;
 
-    StoppingEncoder(@NonNull Codec real, int stopsAt) {
+    private StoppingEncoder(@NonNull Codec real, int stopsAt) {
         this.real = real;
         this.stopsAt = stopsAt;
     }

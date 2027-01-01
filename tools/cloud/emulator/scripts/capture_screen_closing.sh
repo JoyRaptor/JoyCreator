@@ -43,7 +43,16 @@ def inside(f):
         t = [float(x) for x in re.findall(r"^-?[0-9.]+", r, re.M)]
         out.append((len(t), max(t) if t else 0.0))
     return out
-def case(name, recorder, end_at):
+def listed(): return j.PKG in "".join(re.findall(r"(?m)^\s*\* Recent #.*$", j.sh("dumpsys activity recents", 60)))
+def swipe_away():
+    """As a finger does it: the list of recent apps, the app's card thrown upwards. The first card may be another app's."""
+    w, h = [int(x) for x in re.findall(r"(\d+)x(\d+)", j.sh("wm size"))[-1]]
+    j.key("KEYCODE_APP_SWITCH"); time.sleep(3)
+    for i in range(3):
+        if not listed(): break
+        j.sh("input swipe %d %d %d %d 150" % (w // 2, h * 6 // 10, w // 2, h // 20)); time.sleep(2)
+    return not listed()
+def case(name, recorder, end_at, swiped=False):
     """24 s are filmed; from 14 s on the storage stands still for 70 s. end_at: so long after Stop Android ends the app; None: it lives on."""
     print("######## " + name, flush=True)
     j.sh("am force-stop " + j.PKG); time.sleep(2)
@@ -58,6 +67,14 @@ def case(name, recorder, end_at):
     j.key("KEYCODE_HOME"); time.sleep(3)
     j.say("INFO", "%s: 3 s after Stop, the app left: Android's number for it %s (900 and more: first to go); the recorder's service there: %s; the recorder done: %s"
           % (name, adj(), service(), "recorder is done" in log()))
+    if swiped:
+        j.check(listed(), name + ": the app is in the list of recent apps")
+        was = pid()
+        j.check(swipe_away(), name + ": it is swiped out of the list")
+        j.key("KEYCODE_HOME"); time.sleep(2)
+        j.check("slow-screen: written" not in log(), name + ": the last pieces were still being written then")
+        now = pid()
+        j.say("INFO", "%s: after the swipe: %s, number %s, service there %s" % (name, "the same process" if now == was else "ANDROID ENDED THE APP", adj(), service()))
     if end_at is None:
         gave = wait("recorder is done", 60); at = time.time() - stop
         time.sleep(3)
@@ -83,6 +100,7 @@ def case(name, recorder, end_at):
     j.sh("logcat -d > /sdcard/l.txt"); j.adb("pull", "/sdcard/l.txt", "%s/log_%s.txt" % (j.OUT, re.sub("[^a-z0-9]+", "_", name.lower())), timeout=120)
 time.sleep(1)
 for r in ("old", "ours"):
+    case(r + ", swiped away", r, None, True)
     case(r + ", lives on", r, None)
     case(r + ", ended while the recorder waits", r, 15)
     case(r + ", ended after it let go", r, 40)

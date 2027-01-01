@@ -186,3 +186,9 @@ test('a name without room keeps what tells it from its neighbours', () => {
   assert.match(m('Grandmas birthday song final mix', 20), /^Grandmas.*final mix$/);
   assert.match(m('2026 summer trip to the lake house', 20), /^2026.*house$/, 'a year at the front is no number to end at');
 });
+
+test('a tile without a name does not stop the list, and a folder tile has its name', () => {
+  assert.equal(R.middle(undefined, 100, () => 8), '');
+  const src = fs.readFileSync(path.join(__dirname, '../windows/ui/explorer.js'), 'utf8');
+  assert.match(src.slice(src.indexOf('    bunch(f) {'), src.indexOf('    ring(t) {')), /t\.stem = /);
+});

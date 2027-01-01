@@ -72,6 +72,7 @@
   // A name with no room gives up its middle, never the part that tells it from its neighbours: its end, or the last long number in it
   // (the time of a screenshot, after which the name of the app comes, the same on all). `wide` is how wide one letter is.
   function middle(name, room, wide) {
+    if (!name) return '';   // one tile without a name must never stop the list
     const l = [...name], w = q => q.reduce((n, c) => n + wide(c), 0); if (w(l) <= room) return name;
     const m = [...name.matchAll(/\d{4,}/g)].pop(), from = m ? [...name.slice(0, m.index)].length : 0, till = from + (m ? m[0].length : 0), key = from >= 4, put = (h, t, e) => [...l.slice(0, h), '…', ...l.slice(e - t, e), ...(e < l.length ? ['…'] : [])];
     const end = key && w(put(4, l.length - from, l.length)) > room ? till : l.length, want = key ? end - from : Infinity, n = room * l.length / w(l), least = n < 9 ? 0 : Math.min(4, Math.floor(n / 5)); let h = key ? 0 : 1, t = 1;
@@ -357,7 +358,7 @@
     }
     bunch(f) {
       let t = this.tiles.get(f.path); if (t && t.was === f.newest[0].path) { t.querySelector('time').textContent = `${f.count}${this.more ? '+' : ''} files`; return t; }
-      t = el('fx-t fx-bunch', `<button type="button" class="fx-tb" data-go="${X(f.go)}"><span class="fx-v"><span class="fx-stack">${this.ico({ dir: true }, 64)}</span><time>${f.count}${this.more ? '+' : ''} files</time></span><span class="fx-n"><span>${X(f.name)}</span></span></button>`); t.was = f.newest[0].path; t.title = f.name; this.tiles.set(f.path, t); this.stack(t, f.newest); return t;
+      t = el('fx-t fx-bunch', `<button type="button" class="fx-tb" data-go="${X(f.go)}"><span class="fx-v"><span class="fx-stack">${this.ico({ dir: true }, 64)}</span><time>${f.count}${this.more ? '+' : ''} files</time></span><span class="fx-n"><span>${X(f.name)}</span></span></button>`); t.was = f.newest[0].path; t.stem = t.title = f.name; this.tiles.set(f.path, t); this.stack(t, f.newest); return t;
     }
     ring(t) { if (!t.f) return; const on = this.picked.has(key(t.f)), r = t.querySelector('.ck'); t.classList.toggle('got', on); r.setAttribute('aria-pressed', on); r.setAttribute('aria-label', `Choose ${t.f.name}`); r.textContent = on ? '✓' : ''; }
     shown() { return this.path || this.q != null ? this.items : bunched(this.items); }

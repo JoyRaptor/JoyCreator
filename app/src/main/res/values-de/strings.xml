@@ -2844,6 +2844,7 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="record_next_dark">Keine Aufnahme. Der Bildschirm ging aus, während deine letzte Aufnahme gespeichert wurde.</string>
     <string name="record_lost">Deine Aufnahme von %1$s konnte nicht gespeichert werden. Die App oder das Telefon ging aus, bevor etwas davon im Speicher ankam.</string>
     <string name="record_lost_long">Deine Aufnahme von %1$s (%2$s) konnte nicht gespeichert werden. Die App oder das Telefon ging aus, bevor sie im Speicher ankam.</string>
+    <string name="record_maybe_saved">Es ist nicht sicher, ob diese Aufnahme gespeichert wurde. Sieh in deiner Library nach, bevor du wieder filmst.</string>
     <string name="record_refused_still_saving">Keine Aufnahme. Deine letzte Aufnahme wird noch gespeichert. Versuche es gleich noch einmal.</string>
     <string name="record_stopped_write_problem">Die Aufnahme konnte nicht weiter gespeichert werden und wurde gestoppt. Alles bis dahin bleibt erhalten.</string>
     <string name="faditor_m12_select_clip_first">Wähle zuerst einen Clip auf der Hauptspur</string>

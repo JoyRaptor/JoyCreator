@@ -279,11 +279,12 @@ public final class Mirrored {
                         there = SyncRecord.byName(jf.index.items());
                     }
                     long noticed = missingSince(kind, t.key);
-                    SyncRecord.Fate fate = fate(record, place, shelf.copiedAt(t), there);
+                    SyncRecord.Fate fate = fate(record, place, shelf.copiedAt(jf, t), there);
                     if (fate == null) {
                         if (record.completeTo <= noticed) wait.add(t.key);
                         continue;
                     }
+                    if (shelf.changedSinceCopy(jf, t)) continue;   // newer work wins over a deletion of what it was: written again
                     wait.add(t.key);
                     if (b == null) b = before(jf, shelf, t);
                     String says = b != null ? b.says : shelf.says(t);

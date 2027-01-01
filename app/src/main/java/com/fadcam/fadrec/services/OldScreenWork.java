@@ -1393,6 +1393,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
+        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this);
         if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
@@ -1476,13 +1477,16 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
                     // Show completion notification with action to view recording
                     // For SAF mode, pass null (notification still opens Records tab)
-                    showCompletionNotification(outputFile);
-                    // LIB-x1/x2: the Library shows it at once, and an open screen of the app gets Watch /
-                    // Show in Library.
-                    com.fadcam.ui.library.LibraryArrivals.recorded(OldScreenWork.this,
-                            outputFile != null ? outputFile.getAbsolutePath()
-                                    : safRecordingUri != null ? safRecordingUri.toString() : null,
-                            getString(R.string.library_recording_saved));
+                    final File saved = outputFile;
+                    final String link = outputFile != null ? outputFile.getAbsolutePath() : safRecordingUri.toString();
+                    film.closed(true, () -> {
+                        showCompletionNotification(saved);
+                        // LIB-x1/x2: the Library shows it at once, and an open screen of the app gets Watch /
+                        // Show in Library.
+                        com.fadcam.ui.library.LibraryArrivals.recorded(OldScreenWork.this, link, getString(R.string.library_recording_saved));
+                    });
+                } else {
+                    film.closed(false, null);
                 }
 
                 // Clear SAF URI
@@ -1501,6 +1505,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             
         } catch (Exception e) {
             FLog.e(TAG, "Error stopping screen recording", e);
+            film.closed(false, null);
             sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.NONE.name());
             recordingState = ScreenRecordingState.NONE;
             releaseProjectionIfIdle();

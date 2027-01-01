@@ -5,8 +5,10 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * The live strip's brain (SHELL-20): which long-running job the one persistent strip shows.
@@ -25,7 +27,8 @@ public final class LiveJobs {
     /** Declaration order is priority order: the first running kind leads the strip. */
     public enum Kind { RECORDING, EXPORT, TRANSCRIBE, AI }
 
-    public enum State { RUNNING, PAUSED, DONE, FAILED }
+    /** SAVING: it is over and its film is still being closed. The strip shows nothing then. */
+    public enum State { RUNNING, PAUSED, SAVING, DONE, FAILED }
 
     /** How long "done" stays on the strip. */
     public static final long DONE_LINGER_MS = 6000L;
@@ -50,6 +53,10 @@ public final class LiveJobs {
 
     private final EnumMap<Kind, Job> jobs = new EnumMap<>(Kind.class);
     private final List<Listener> listeners = new ArrayList<>();
+    /** The films still being closed. */
+    private final Set<Object> closing = new HashSet<>();
+    /** One of them could not be closed, or nobody knows. */
+    private boolean lost;
 
     /** A job began. Starting one that is already live keeps its original start time. */
     public synchronized void start(@NonNull Kind k, long nowMs) {
@@ -98,9 +105,31 @@ public final class LiveJobs {
         else if (isLive(k)) dismiss(k);
     }
 
-    /** A finished job turned out to hold nothing: stop calling it saved. A newer one still running is left alone. */
+    /** A job ended and its film is being closed: it is not done before {@link #closed} is told with what this gives. */
+    @NonNull
+    public synchronized Object saving(@NonNull Kind k) {
+        if (closing.isEmpty()) lost = false;
+        Object film = new Object();
+        closing.add(film);
+        Job old = live(k);
+        if (old != null) put(k, new Job(k, State.SAVING, -1, old.sinceMs, 0));
+        return film;
+    }
+
+    /** That film is closed, {@code well} or not. Done once the last one is and all went well; a newer job that runs is left alone. */
+    public synchronized void closed(@NonNull Kind k, @NonNull Object film, boolean well, long nowMs) {
+        closing.remove(film);
+        lost |= !well;
+        Job j = jobs.get(k);
+        if (!closing.isEmpty() || j == null || j.state != State.SAVING) return;
+        if (lost) dismiss(k);
+        else put(k, new Job(k, State.DONE, 100, j.sinceMs, nowMs));
+    }
+
+    /** A finished job turned out to hold nothing: stop calling it saved. A newer one is left alone. */
     public synchronized void notKept(@NonNull Kind k) {
-        if (!isLive(k)) dismiss(k);
+        Job j = jobs.get(k);
+        if (j != null && j.state == State.DONE) dismiss(k);
     }
 
     /** Whether {@code k} is running or paused right now (STU-1n: the strip's export watch). */

@@ -407,6 +407,153 @@ public final class CutsE2E {
         }
     }
 
+    // The other microphones of a talk (STU-botlanes).
+
+    /** What the bench hears: a name with "mic" is somebody talking, half of it quiet; "gone" can't be read; all else is music. */
+    private static void ears() {
+        com.fadcam.ui.faditor.ai.actions.EarsDoor.put(new com.fadcam.ui.faditor.ai.actions.EarsDoor.Hears() {
+            @Override public int[] levels(String s, long from, long to) { return new int[0]; }
+            @Override public File clean(String s, String chain) { return new File("none"); }
+            @Override public List<long[]> notQuiet(String s, long from, long to) throws Exception {
+                if (s.contains("gone")) throw new java.io.FileNotFoundException(s);
+                List<long[]> l = new ArrayList<>();
+                if (!s.contains("mic")) l.add(new long[]{from, to});
+                else for (long t = from; t < to; t += 1000) l.add(new long[]{t, Math.min(to, t + 500)});
+                return l;
+            }
+        });
+    }
+
+    private static AudioClip mic(Timeline tl, String name, float speed, long from, long to) {
+        AudioClip s = new AudioClip(name, android.net.Uri.parse("file:///bench/media/" + name + ".mp3"), to - from);
+        s.setLabel(name);
+        s.setInPointMs(0);
+        s.setOutPointMs(to - from);
+        s.setSpeed(speed);
+        s.setOffsetMs(Math.round(from / speed));
+        s.setLayerId(name);
+        tl.addAudioClip(s);
+        return s;
+    }
+
+    /** How far a microphone's moments are at worst from the film's own; a moment that is gone in the one and there in the other is told. */
+    private static String step(Timeline tl, String name, long from, long to) {
+        long worst = 0;
+        int seen = 0;
+        StringBuilder odd = new StringBuilder();
+        for (long t = from + 50; t < Math.min(to, LONG); t += 100) {
+            long film = -1, heard = -1;
+            for (int i = 0; i < tl.getClipCount(); i++) {
+                Clip c = tl.getClip(i);
+                if (String.valueOf(c.getSourceUri()).endsWith("/a.mp4") && t >= c.getInPointMs() && t < c.getOutPointMs()) film = tl.getClipStartMs(i) + Math.round((t - c.getInPointMs()) / (double) c.getSpeedMultiplier());
+            }
+            for (AudioClip a : tl.getAudioClips()) {
+                if (name.equals(a.getLayerId()) && t - from >= a.getInPointMs() && t - from < a.getOutPointMs()) heard = a.sourceToTimelineMs(t - from);
+            }
+            if (film < 0 != heard < 0) odd.append(' ').append(t).append(film < 0 ? " is still heard;" : " is not heard;");
+            else if (film >= 0) { worst = Math.max(worst, Math.abs(film - heard)); seen++; }
+        }
+        return (odd.length() > 0 ? odd.toString() : "") + (worst > 2 ? " up to " + worst + " ms off" : "") + (seen < 50 ? " only " + seen + " moments" : "");
+    }
+
+    private static DirectRunner.Result cut(List<Idea.Step> steps) {
+        AIChatState.drainSteps(PID);
+        AIChatState.liveWriteRequest = "mics";
+        DirectRunner.Result r = DirectRunner.run(ctx, PID, steps, "Joybot: cut", null, null);
+        AIChatState.liveWriteRequest = "";
+        return r;
+    }
+
+    private static List<Idea.Step> leaving(String id) {
+        Map<String, Object> m = new TreeMap<>(script(cuts(false)).get(0).args);
+        m.put("leaveAsIs", Arrays.asList(id));
+        return Collections.singletonList(new Idea.Step("apply_edit_script", m));
+    }
+
+    private static String pieces(Timeline tl, String lane) {
+        StringBuilder b = new StringBuilder();
+        for (AudioClip x : tl.getAudioClips()) if (lane.equals(x.getLayerId())) b.append(x.getOffsetMs()).append('-').append(x.getEndOnTimelineMs()).append(' ');
+        return b.toString().trim();
+    }
+
+    private static void mics() {
+        for (float speed : new float[]{1f, 1.5f, 2f}) {
+            for (boolean one : new boolean[]{true, false}) {
+                String name = "two microphones at speed " + speed + (one ? "" : ", one by one");
+                fresh(speed);
+                FaditorProject p = st.load(PID);
+                Timeline tl = p.getTimeline();
+                mic(tl, "mic one", speed, 0, 44_000);
+                mic(tl, "mic late", speed, 4300, 60_000);
+                mic(tl, "mic muted", speed, 0, 39_000).setMuted(true);
+                mic(tl, "music", 1f, 0, 30_000);
+                st.save(p);
+                String was = DoItE2E.json();
+                DirectRunner.Result r = cut(one ? script(cuts(false)) : each(cuts(false)));
+                tl = st.load(PID).getTimeline();
+                check(name + ": he could", r.error == null && r.changed, r.error);
+                long off = 0;
+                for (String m : new String[]{"mic one", "mic muted", "mic late"}) {
+                    String is = step(tl, m, m.endsWith("late") ? 4300 : 0, m.endsWith("late") ? 60_000 : m.endsWith("one") ? 44_000 : 39_000);
+                    check(name + ": " + m + " is in step", is.isEmpty(), is);
+                }
+                check(name + ": the music is whole", "0-30000".equals(pieces(tl, "music")), pieces(tl, "music"));
+                check(name + ": one Undo", DirectRunner.undo(ctx, PID) && was.equals(DoItE2E.json()), "not all is back");
+            }
+        }
+        fresh();
+        FaditorProject p = st.load(PID);
+        mic(p.getTimeline(), "mic one", 1f, 0, 44_000);
+        mic(p.getTimeline(), "music", 1f, 0, 30_000);
+        st.save(p);
+        String said = new com.fadcam.ui.faditor.ai.AIToolExecutor(ctx, PID, null).executeTool("apply_edit_script", new org.json.JSONObject(script(cuts(false)).get(0).args));
+        System.out.println("     he says: " + said);
+        check("he names the microphone he cut and the music he left", said.contains("in step: the sound “mic one”") && said.contains("music or room sound: the sound “music”"), said);
+
+        for (String bad : new String[]{"locked", "gone"}) {
+            fresh();
+            p = st.load(PID);
+            mic(p.getTimeline(), "mic one", 1f, 0, 44_000);
+            mic(p.getTimeline(), "mic " + bad, 1f, 0, 44_000).setLocked(bad.equals("locked"));
+            AudioClip bed = mic(p.getTimeline(), "music", 1f, 0, 30_000);
+            bed.setLocked(true);                                     // music isn't cut, so its lock stops nothing
+            st.save(p);
+            String was = DoItE2E.json();
+            DirectRunner.Result r = cut(script(cuts(false)));
+            System.out.println("     " + bad + ": " + r.error);
+            check("a microphone that is " + bad + " stops the cut and is named", r.error != null && r.error.contains("mic " + bad) && r.error.contains("leaveAsIs"), r.error);
+            check("a microphone that is " + bad + ": nothing was changed", was.equals(DoItE2E.json()), "something was");
+            r = cut(leaving("mic " + bad));
+            Timeline tl = st.load(PID).getTimeline();
+            check("a microphone that is " + bad + ", left as it is: the rest is cut", r.error == null && r.changed && step(tl, "mic one", 0, 44_000).isEmpty()
+                    && "0-44000".equals(pieces(tl, "mic " + bad)), r.error + " " + step(tl, "mic one", 0, 44_000) + " / " + pieces(tl, "mic " + bad));
+        }
+
+        fresh();
+        p = st.load(PID);
+        AudioClip own = mic(p.getTimeline(), "mic free", 1f, 0, 44_000);
+        own.setFreeOfFilm(true);
+        st.save(p);
+        cut(script(cuts(false)));
+        check("a sound whose stitch to the film is open stays whole", "0-44000".equals(pieces(st.load(PID).getTimeline(), "mic free")), pieces(st.load(PID).getTimeline(), "mic free"));
+
+        fresh();
+        p = st.load(PID);
+        Clip cam = new Clip(android.net.Uri.parse("file:///bench/media/mic cam.mp4"), LONG);
+        cam.setInPointMs(0);
+        cam.setOutPointMs(LONG);
+        cam.setLayerId("video");
+        cam.setAudioMuted(false);
+        cam.setOverlayAudioEnabled(true);
+        p.getTimeline().addOverlayClip(cam);
+        st.save(p);
+        cut(script(cuts(false)));
+        Timeline tl = st.load(PID).getTimeline();
+        StringBuilder off = new StringBuilder();
+        for (Clip c : tl.getOverlayClips()) if (c.getOverlayStartMs() != word(tl, "a", c.getInPointMs())) off.append(c.getInPointMs()).append(" at ").append(c.getOverlayStartMs()).append("; ");
+        check("a floating video that talks is cut and in step", tl.getOverlayClips().size() == 6 && off.length() == 0, tl.getOverlayClips().size() + " pieces; " + off);
+    }
+
     public static void main(String[] a) throws Exception {
         File root = new File("tools/jvm-harness/out-joybot-runs/cuts");
         MarkerUndoE2E.wipe(root);
@@ -414,6 +561,8 @@ public final class CutsE2E {
         DoItE2E.ctx = ctx;
         DoItE2E.st = st = new ProjectStorage(ctx);
         HistoryE2E.ctx = ctx;
+        ears();
+        mics();
         for (boolean beginning : new boolean[]{false, true}) {
             String how = beginning ? ", the first from the beginning" : "";
             struck("by hand, five words struck" + how, cuts(beginning));

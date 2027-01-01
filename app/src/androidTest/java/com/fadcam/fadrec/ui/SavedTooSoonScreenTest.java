@@ -94,4 +94,21 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
         written(40_000);
         nothingKept();
     }
+
+    /** The storage stands still for longer than the recorder waits, and then it writes everything: nothing of the film may go. */
+    @Test public void o_stuckAndThenItWritesEverything() throws Exception {
+        prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+        prefs.setScreenRecordingMuted(false);
+        toScreen();
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isScreenRecordingInProgress() && line(work(ScreenRecordingService.class), 6) != null);
+        standsStill(line(work(ScreenRecordingService.class), 6), -1);
+        until("filming", 30_000, () -> clock() >= 6);
+        said.clear();
+        int clock = clock();
+        stopped = SystemClock.elapsedRealtime();
+        hit(R.id.capture_record);
+        stoodStill("the screen");
+        whole("the screen, stuck", mineToo(), clock);
+    }
 }

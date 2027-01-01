@@ -185,6 +185,7 @@ for s in $SUITES; do
             harness joybot-hunt "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --hunt
             harness joybot-history "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --history
             harness joybot-filmmarks "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --filmmarks
+            harness joybot-cuts "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --cuts
             harness joybot-effects "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --effects
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android app-unit studio joyfolder joybot)" ;;

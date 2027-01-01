@@ -38,6 +38,7 @@ public final class RemoteStatus {
         long up = m.uptimeMs() / 1000;
         return new JSONObject()
                 .put("isRecording", filming)
+                .put("startWaits", com.fadcam.services.RecordingService.takeWaits())
                 .put("isPaused", filming && m.isPaused())
                 .put("batteryDetails", battery(c))
                 .put("storage", used(storage()))

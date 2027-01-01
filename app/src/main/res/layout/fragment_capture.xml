@@ -88,6 +88,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
+            <!-- No picture while the last film is being closed -->
+            <TextView
+                android:id="@+id/capture_saving"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/s_ground"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/record_saving"
+                android:textColor="@color/s_ink_dim"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <!-- Every touch on the picture lands here: tap focus, pinch zoom, slide brightness, double-tap full. -->
             <View
                 android:id="@+id/capture_touch"

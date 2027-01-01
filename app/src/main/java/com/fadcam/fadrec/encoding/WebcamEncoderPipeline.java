@@ -393,6 +393,7 @@ public class WebcamEncoderPipeline {
     private long soundRunUpUs;
     /** Pictures were left out in a pause: what follows them can be shown only from the next whole one on. */
     private boolean needsWhole;
+    private final com.fadcam.media.WholeDue due = new com.fadcam.media.WholeDue();
     /** The encoder was told to take no pictures: the take is paused. */
     private boolean resting;
 
@@ -454,6 +455,7 @@ public class WebcamEncoderPipeline {
                         } finally {
                             file.lock.unlock();
                         }
+                        if (due.picture(at, whole, false)) askForWhole();
                     }
                     videoEncoder.releaseOutputBuffer(idx, false);
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -504,7 +506,9 @@ public class WebcamEncoderPipeline {
     }
 
     private void writeSound(ByteBuffer data, MediaCodec.BufferInfo info) {
-        if (muxerStarted) muxer.writeSampleData(audioTrackIndex, data, info);
+        if (!muxerStarted) return;
+        muxer.writeSampleData(audioTrackIndex, data, info);
+        due.sound(info.presentationTimeUs);
     }
 
     private void soundStopped(RuntimeException why) {

@@ -19,6 +19,9 @@ if not ORT.is_file() or ORT.stat().st_size == 0:
 stubs = {
     "androidx.annotation.NonNull": "public @interface NonNull {}",
     "androidx.annotation.Nullable": "public @interface Nullable {}",
+    "androidx.annotation.WorkerThread": "public @interface WorkerThread {}",
+    # the film's index is read by Android; these films have no holes (run-cleanalign.py has some)
+    "com.fadcam.ui.faditor.export.AacIndex": "public class AacIndex { public static SoundHoles holes(android.content.Context c,android.net.Uri u){return null;} }",
     "android.content.Context": """public class Context {
         public static final int MODE_PRIVATE=0;
         public Context getApplicationContext(){return this;}
@@ -74,6 +77,7 @@ stubs = {
             }catch(Exception e){s.code=1;s.log=e.toString();}
             return s;
         }
+        public static FFmpegSession executeWithArguments(String[] a){throw new IllegalStateException("no old copy is filled here");}
         public static void cancel(long id){}
         public static void executeAsync(String c,Consumer<FFmpegSession> done, Consumer<Log> log,Consumer<Statistics> stats){
             new Thread(()->done.accept(execute(c))).start();

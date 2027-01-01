@@ -133,14 +133,14 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
     private static final int START_STICKY = Service.START_STICKY, START_NOT_STICKY = Service.START_NOT_STICKY;
 
-    private void stopSelf(int id) { host.stopSelf(id); }
+    private void stopSelf(int id) { host.end(id); }
 
     private void startForeground(int id, android.app.Notification n) { host.startForeground(id, n); }
 
     @androidx.annotation.RequiresApi(29)
     private void startForeground(int id, android.app.Notification n, int type) { host.startForeground(id, n, type); }
 
-    private void stopForeground(boolean remove) { host.stopForeground(remove); }
+    private void stopForeground(boolean remove) { host.endNotice(remove); }
 
 
     private static final int NOTIFICATION_ID = 1;
@@ -1816,6 +1816,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         // First update the state to prevent any new operations
         final boolean began = recordingState != RecordingState.STARTING;
         final EmptyTake ending = emptyTake;     // this take's own file, whatever starts next
+        if (ending != null) ending.ended(this, getEffectiveTimelineMs());
         puttingAway = true;
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
@@ -2010,6 +2011,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
                     // Clear any pending recording start flag
                     pendingStartRecording = false;
+                    host.closed();
 
                     // Send broadcast to notify that recording is complete so RecordsFragment can
                     // refresh
@@ -2029,9 +2031,11 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             } catch (Exception e) {
                 FLog.e(TAG, "Error in stopRecording cleanup thread", e);
                 mainHandler.post(() -> {
+                    checkIfServiceCanStop();        // else it stays, with the camera and the wake lock
                     isStopping = false;
                     puttingAway = false;
                     pendingStartRecording = false;
+                    host.closed();
 
                     // Send broadcast even on error so RecordsFragment can refresh and clear any
                     // temp states
@@ -4797,11 +4801,14 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         loadNoticeIcon();
     }
 
-    /** The take is over: its notification goes, and no late change brings it back. */
+    /** The take is over and its film not yet closed: from here on the service keeps the notification, and no late change brings the take's back. */
     private void endNotice() {
         synchronized (noticeLock) {
-            stopForeground(true);
-            cancelNotification();
+            NotificationCompat.Builder b = createBaseNotificationBuilder();
+            String own = sharedPreferencesManager.getNotificationText(false);      // somebody who chose other words keeps them
+            if (own != null) b.setContentText(own);
+            else if (sharedPreferencesManager.getNotificationTitle() == null) b.setContentTitle(getString(R.string.record_saving));
+            host.closing(b.build());
         }
     }
 
@@ -5003,12 +5010,6 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     }
     // method(loadNotificationLargeIconBitmap)-----------
     // method(getCurrentAppIconResourceId)-----------
-
-    private void cancelNotification() {
-        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-        notificationManager.cancel(NOTIFICATION_ID);
-        FLog.d(TAG, "Cancelled notification.");
-    }
 
     private PendingIntent createOpenAppIntent() {
         Intent openAppIntent = new Intent(this, MainActivity.class);
@@ -6659,6 +6660,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                         && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_ONLY);
                 if (isStreamOnlySaf) {
                     streamOnlySafUris.add(safUri.toString());
+                    emptyTake.notMissed(this);
                     FLog.i(TAG, "📺 STREAM_ONLY (SAF): Tracking temp URI for cleanup: " + safUri);
                 }
                 // -----
@@ -6728,6 +6730,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 // Track initial segment file for streaming
                 emptyTake = new EmptyTake();
                 emptyTake.made(this, outputFile, null);
+                if (isStreamOnly) emptyTake.notMissed(this);
                 currentSegmentFile = outputFile;
                 currentSegmentPath = outputFile.getAbsolutePath();
                 currentSegmentUriString = Uri.fromFile(outputFile).toString();

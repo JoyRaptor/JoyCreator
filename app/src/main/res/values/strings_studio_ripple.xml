@@ -13,6 +13,13 @@
     <string name="studio_ripple_longer">%1$s s longer</string>
     <!-- "Moved 3 layers with the clips · 1.0 s shorter" -->
     <string name="studio_ripple_line">%1$s · %2$s</string>
+    <!-- STU-regioncut: a region (a named stretch of the timeline) whose film was cut away. %1$s in the list below is its name. -->
+    <plurals name="studio_regions_gone">
+        <item quantity="one">Region %2$s went with its film</item>
+        <item quantity="other">%1$d regions went with their film: %2$s</item>
+    </plurals>
+    <string name="studio_regions_gone_name">\u201C%1$s\u201D</string>
+    <string name="studio_regions_gone_between">,\u0020</string>
     <string name="studio_ripple_leave">Leave them</string>
     <string name="studio_ripple_move">Move them</string>
     <string name="studio_ripple_undo_label">Layers after a length change</string>

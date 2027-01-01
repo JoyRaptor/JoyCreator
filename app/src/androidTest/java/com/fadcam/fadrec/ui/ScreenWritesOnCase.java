@@ -88,7 +88,7 @@ abstract class ScreenWritesOnCase extends SavedTooSoonCase {
     /** Held awake for a film, by Android's own list. The screen is not held: only its processor. */
     boolean heldAwake() {
         for (String l : shell("dumpsys power").split("\n")) {
-            if (!l.contains("FadCam:ScreenFilmCloses")) continue;
+            if (!l.contains("'FadCam:ScreenFilmCloses'")) continue;       // without the marks it is Android's history, which also has what was let go
             assertTrue("more than the processor is held: " + l, l.contains("PARTIAL_WAKE_LOCK"));
             return true;
         }

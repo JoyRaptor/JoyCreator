@@ -216,6 +216,27 @@ on-device proof only under the phone lock, on folders the test made.
 3. **Where it lives:** the designer proposed to him that the Library grows into it on the phone and that it is
    the Files page on the PC. Not answered yet; the engine is the same either way.
 
+## The owner's answers (12-31)
+1. **Where it lives:** with the Library on the phone, not a room of its own. Portal cannot do without it, and any
+   room that asks for a file should be able to use it.
+2. **Joy Portal with folder sync may become a product of its own** as well as part of Joy Creator. So the explorer
+   must stand without Joy Creator: flexible and secure.
+3. **Google Play:** "shoot for the moon": Joy Creator itself asks Google for full access first. Only if they refuse,
+   ask again for less. A Joy Portal app of its own is the backup. The build from the website has everything together.
+   He was told Joy Creator will likely be refused, and wants to ask all the same.
+4. **Deleting outside the Joy folder:** YES. "It's a file explorer. Of course it should be able to work." It deletes
+   wherever it can see. Ours to build around it: into Recently deleted with one Undo, and one warning when the thing
+   lies in a folder kept the same on his devices.
+
+What Google's page says (support.google.com, answer 10467955, read 12-31), for whoever writes the request: file
+managers, search on the device, backup, document management and phone transfer are named as permitted uses, only
+where that is the app's main purpose and its store text says so. Named as NOT permitted: reaching media files, and
+any screen where a person selects single files. So the request, also Joy Creator's, must rest on managing files; the
+choosers must never be the reason given. A refusal does not count against the account and an app already out stays
+out, but refusals repeated without a change can lead to a suspension, which does (answer 9899234, read 12-31): ask
+once, well; appeal; then take the permission out before sending again. Changed or undeclared use can cost the app or the developer account. The present Play build
+removes the permission (`app/src/play/AndroidManifest.xml`).
+
 ## Where it stands (12-29)
 **Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
 `files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through

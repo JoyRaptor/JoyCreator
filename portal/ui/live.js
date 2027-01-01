@@ -534,7 +534,7 @@
     if (h > 56) {
       const r = [['send', 'Send files', 'send', () => window.PortalLive.left('send', d.id)]];
       if (its) r.push(['clock', 'Just now', 'fresh', () => page('fresh')]);
-      if (its || window.PortalKeeps) r.push(['folder', 'Folders', 'all', () => page('files')]);
+      if (its || window.PortalKeeps || window.PortalFiles) r.push(['folder', 'Folders', 'all', () => page('files')]);
       r.forEach(([ic, label, name, act], i) => iconed(c, ic, label, x + w * (i + .5) / r.length, y + h - 52, act, name));
       const n = (window.tabDots || {})[2], i = r.findIndex(q => q[2] === 'all');
       if (n && i >= 0) tabDot(c, 2, x + w * (i + .5) / r.length + 15, y + h - 44, n);

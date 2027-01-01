@@ -75,7 +75,7 @@ impl Index {
             ..Index::default()
         };
         let mut dir_of: HashMap<PathBuf, u32> = HashMap::new();
-        let (left_out, cut) = list::walk(disk, places.all(), &mut |within, dir, seen| {
+        let (left_out, cut) = list::walk(disk, places, &mut |within, dir, seen| {
             let n = *dir_of.entry(dir.to_path_buf()).or_insert_with(|| {
                 index.dirs.push(Dir {
                     path: dir.to_path_buf(),

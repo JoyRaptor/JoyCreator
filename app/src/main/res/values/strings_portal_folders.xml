@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="portal_folders_title">Keep a folder the same</string>
+    <string name="portal_files_words">To show and look after your files here, Android wants you to turn on "All files access" for Joy Creator. You do it once.\n\nYour files stay on this phone.</string>
     <string name="portal_folders_words">For this, Android wants you to turn on "All files access" for Joy Creator. You do it once.\n\nJoy Portal shares only the folders you choose, and only with devices you said are yours.</string>
     <string name="portal_folders_open">Open the setting</string>
 </resources>

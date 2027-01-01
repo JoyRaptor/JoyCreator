@@ -640,6 +640,7 @@ impl Inner {
     /// `background {on}`.
     pub(crate) fn rest(&self, on: bool) {
         if self.resting.swap(on, Ordering::SeqCst) != on {
+            crate::explore::rest(self, on);
             let talks = self.state().talks.clone();
             for talk in talks {
                 talk.rest(on);

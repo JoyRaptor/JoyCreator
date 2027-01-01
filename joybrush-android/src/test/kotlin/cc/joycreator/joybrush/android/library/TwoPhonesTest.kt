@@ -129,7 +129,22 @@ class TwoPhonesTest {
         DrawingLibrary.held(this, null)
     }
 
-    @Test fun openedWhileOursIsBeingKept_bothAreKept() {
+    /** The drawing with both devices' work, each whole and in a file of its own: [ours] in its place, the other's beside it. */
+    private fun bothAreThere(ours: String) {
+        assertEquals("ours is in the app", ours, paintIn(File(dir, file)))
+        assertEquals("and in the folder", ours, paintIn(inFolder))
+        assertTrue("the other phone's work is still somewhere", keptSomewhere("the other phone's evening"))
+        val beside = others().single()
+        assertEquals("the other phone's evening", paintIn(beside))
+        assertTrue(beside.name, beside.name.startsWith("Dino (other device "))
+        assertNotEquals("a drawing of its own", "jb-dino", idIn(beside))
+        look()
+        look()
+        assertEquals("looked at again it stays so", ours, paintIn(File(dir, file)))
+        assertEquals("the other phone's evening", paintIn(others().single()))
+    }
+
+    @Test fun openedWhileOursIsBeingKept_drawnOnAndLeft_bothAreThere() {
         aRenameHereReplaces()
         put(inFolder, drawing("the other phone's evening"))
         whileItKeepsOurs { DrawingLibrary.held(screen, file) }   // it opens, and reads "start"
@@ -138,9 +153,22 @@ class TwoPhonesTest {
         put(File(dir, file), drawing("start, and a line"))
         save()
         DrawingLibrary.held(screen, null)
-        assertTrue("the other phone's work is still somewhere", keptSomewhere("the other phone's evening"))
+        look()
+        bothAreThere("start, and a line")
         assertEquals("the file is not changed under the open drawing", "start", under)
-        assertEquals("start, and a line", paintIn(inFolder))
+    }
+
+    /** Leaving saves the drawing whatever was done: a file with a later date and other bytes, which says the same. */
+    @Test fun openedWhileOursIsBeingKept_nothingDrawnAndLeft_theOthersComesInBesideIt() {
+        aRenameHereReplaces()
+        put(inFolder, drawing("the other phone's evening"))
+        whileItKeepsOurs { DrawingLibrary.held(screen, file) }
+        look()
+        put(File(dir, file), drawing("start", version = 2))
+        save()
+        DrawingLibrary.held(screen, null)
+        look()
+        bothAreThere("start")
     }
 
     @Test fun openedWhileOursIsBeingKept_notReplacedByANewerAppsEither() {

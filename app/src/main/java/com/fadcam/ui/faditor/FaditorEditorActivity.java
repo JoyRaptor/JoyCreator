@@ -20098,13 +20098,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Guard for {@link #resolveSequenceOpenEnds()}, which re-enters through this method. */
     private boolean resolvingOpenEnds;
 
+    /** Marks are saved that went with a film edit which is not: the film follows once the edit is done, not after the clock's 3 s. */
+    private boolean filmOwedToMarks;
+
     /** STU-regioncut: an edit, an Undo or a Redo took bookmarks and regions along with their film: they are saved and shown. */
     private void keepMarksWithFilm() {
         com.fadcam.ui.faditor.model.FilmMarks marks = project.getTimeline().marks();
         if (project.getTimeline().hasOpenStructural() || marks.state() != markerState || !marks.changed()) return;
         boolean gone = marks.noteGone();
         marks.set(markerState);   // (should the save fail, it says so once)
-        applyMarkerState(markerState);
+        if (project.isLoadedFromNewerVersion() || loadSkipDialogPending) {   // the film as cut is not saved: nor are they
+            if (editorTimeline != null) editorTimeline.setMarkerWorkspace(markerState);
+        } else {
+            applyMarkerState(markerState);
+            if (!filmOwedToMarks) autoSaveHandler.post(() -> { if (filmOwedToMarks) autoSaveRunnable.run(); });
+            filmOwedToMarks = true;
+        }
         if (gone) com.fadcam.ui.faditor.tools.RegionsGone.say(this, marks);
     }
 
@@ -56812,6 +56821,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!forceUndoHistory && project != null) requestGlPreviewResync();
         swingOnIntoAddedTime();
         if (project != null && projectStorage != null) {
+            filmOwedToMarks = false;
             autoSaveHandler.removeCallbacks(autoSaveRunnable);
             // Load-failure SHAPE fix: while the "some parts couldn't be loaded" dialog is
             // unresolved, refuse to save — a save here would rotate the current file into

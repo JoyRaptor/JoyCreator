@@ -119,13 +119,35 @@ public final class PipsAlong {
         List<AudioClip> all = sounds();
         Set<Clip> go = new LinkedHashSet<>();
         // The rest of the same recording closes up with it whatever the layers do.
-        for (AudioClip a : with) if (has(a)) for (AudioClip w : Seams.whole(all, a)) go.add(mine.get(w));
+        for (AudioClip a : with) {
+            if (has(a)) for (AudioClip w : Seams.whole(all, a)) go.add(mine.get(w));
+            else if (!tl.getAudioClips().contains(a)) {   // the film clip's own stand-in
+                Clip webcam = filmedWith(tl, a);
+                if (webcam != null) go.add(webcam);
+            }
+        }
         Map<Clip, List<Clip>> now = new LinkedHashMap<>();
         for (Clip c : go) {
             List<Clip> pieces = without(c, spans);
             if (pieces != null) now.put(c, pieces);
         }
         return swap(tl, now);
+    }
+
+    /** How far a webcam may start from its film clip and still be in step with it; further off, somebody put it there. */
+    private static final long IN_STEP_MS = 40;
+
+    /** The webcam that is one recording with this film clip: silent or heard, it is cut where the film is (STU-cleanwebcam). */
+    @Nullable
+    private static Clip filmedWith(@NonNull Timeline tl, @NonNull AudioClip standIn) {
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip film = tl.getClip(i);
+            if (tl.getClipStartMs(i) != standIn.getOffsetMs() || film.getInPointMs() != standIn.getInPointMs()) continue;
+            Clip pip = tl.findLinkedClip(film);
+            return pip == null || !tl.getOverlayClips().contains(pip) || pip.hasLoopExtension()
+                    || Math.abs(pip.getOverlayStartMs() - standIn.getOffsetMs()) > IN_STEP_MS ? null : pip;
+        }
+        return null;
     }
 
     /** {@code pip}, filmed with a film clip, without the stretches taken out of that clip: silent or heard, it is one recording with it. */

@@ -94,7 +94,7 @@ public final class WordCutsTest {
     private static void holds(String what, Transcript t, long in, long out, List<long[]> now) {
         List<long[]> is = WordCuts.of(t, in, out, now), was = asItWas(t, in, out, now);
         for (TranscriptWord k : t.words) {
-            if (k.struck) continue;
+            if (k.struck || k.endMs <= k.startMs) continue;
             for (long ms = Math.max(in, k.startMs); ms < Math.min(out, k.endMs); ms++) {
                 if (cut(is, ms, ms + 1) == 0 || cut(now, ms, ms + 1) > 0) continue;
                 boolean said = false;
@@ -172,7 +172,7 @@ public final class WordCutsTest {
             }
             holds("case " + n, t, in, out, now);
             boolean free = true;
-            for (TranscriptWord w : t.words) for (TranscriptWord k : t.words) free &= !w.struck || k.struck || k.endMs + 140 <= w.startMs || k.startMs >= w.endMs + 100;
+            for (TranscriptWord w : t.words) for (TranscriptWord k : t.words) free &= !w.struck || k.endMs <= in || k.startMs >= out || k.struck && k.startMs >= in && k.endMs <= out || k.endMs + 140 <= w.startMs || k.startMs >= w.endMs + 100;
             if (free) check("free case " + n, t, in, out, now, null);
         }
         System.out.println("WordCutsTest: " + pass + " passed, " + fail + " failed");

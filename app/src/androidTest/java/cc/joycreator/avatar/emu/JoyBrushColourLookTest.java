@@ -206,6 +206,94 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         end();
     }
 
+    /** That colour asked for there, as a tap asks for it; [0] is set to the outline's box, or to an empty one for none. */
+    private double[][] ask(float[] at) throws Exception {
+        double[][] box = {null};
+        Object canvas = get(jb, "canvas");
+        kotlin.jvm.functions.Function2<Object, Object, kotlin.Unit> done = (loop, why) -> {
+            double[] r = loop == null ? new double[0] : new double[]{1e9, 1e9, -1e9, -1e9};
+            if (loop != null) for (Object p : (List<?>) loop) try {
+                double x = (Double) call(p, "getX"), y = (Double) call(p, "getY");
+                r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
+            } catch (Exception e) { throw new AssertionError(e); }
+            box[0] = r;
+            return kotlin.Unit.INSTANCE;
+        };
+        Emu.ins().runOnMainSync(() -> {
+            try { call(canvas, "paintLike", at[0], at[1], .1f, done); } catch (Exception e) { throw new AssertionError(e); }
+        });
+        return box;
+    }
+
+    /** One stroke at that height, and how long the drawing thread was held at most while it was drawn. */
+    private long stroke(double y) throws Exception {
+        AtomicLong on = new AtomicLong(1);
+        Thread pen = new Thread(() -> { try { path(20, 0, .3, y, .7, y); } finally { on.set(0); } });
+        pen.start();
+        long most = held(() -> on.get() > 0);
+        pen.join();
+        return most;
+    }
+
+    /** A brush of that kind in the hand; null is the one that was there. */
+    private void takes(String medium) throws Exception {
+        brush();
+        if (medium == null) return;
+        Object[] found = {null};
+        for (Object b : (Iterable<?>) get(jb, "brushes")) {
+            Object m = call(b, "getMedia");
+            if (found[0] == null && m != null && medium.equals(call(m, "getMedium"))) found[0] = b;
+        }
+        check(found[0] != null, "there is a brush for " + medium);
+        log.append(medium).append(": ").append(call(found[0], "getName")).append('\n');
+        Emu.ins().runOnMainSync(() -> { try { call(jb, "chooseDrawerBrush", found[0], false); } catch (Exception e) { throw new AssertionError(e); } });
+        Emu.sleep(3000);
+    }
+
+    /** The pen is not kept waiting by a look, and no look sees half of a stroke: all of the picture it answers for is of one moment. */
+    @Test
+    public void aStrokeMeanwhileOrJustBefore() throws Exception {
+        begin("jb-colour-look-stroke");
+        broad();
+        makesLines(false);
+        colour(LEAF);
+        String[] kinds = {null, "dry", "paste", "wet", "wet"};
+        for (int i = 0; i < kinds.length; i++) {
+            String kind = kinds[i], name = kind == null ? "paint" : i == 4 ? "wet, in the layer" : kind;
+            double y = .4 + .035 * i;
+            int i0 = i;
+            boolean sheet = i != 4;
+            step(name, () -> {
+                takes(kind);
+                if (!sheet) Emu.ins().runOnMainSync(() -> { try { call(get(jb, "canvas"), "setWetSheet", false); } catch (Exception e) { throw new AssertionError(e); } });
+                long plain = stroke(y);
+                still();
+                Emu.sleep(5000);
+                double[][] before = ask(SKY);
+                check(until(120_000, () -> before[0] != null), name + ": the sky is found in peace");
+                float[] there = doc(.5, y + .015);
+                double[][] during = ask(SKY);
+                long most = stroke(y + .015);
+                double[][] after = ask(there);
+                check(until(120_000, () -> during[0] != null && after[0] != null), name + ": both looks are answered");
+                still();
+                Emu.sleep(5000);
+                double[][] peace = ask(there);
+                check(until(120_000, () -> peace[0] != null), name + ": and one more in peace");
+                log.append(name).append(": held ").append(plain).append(" ms by a stroke alone, ").append(most).append(" ms by one while it looks; during ")
+                    .append(java.util.Arrays.toString(during[0])).append(", just after ").append(java.util.Arrays.toString(after[0]))
+                    .append(", in peace ").append(java.util.Arrays.toString(peace[0])).append('\n');
+                check(most <= Math.max(plain + 100, 300), name + ": the pen does not wait for the look");
+                check(during[0].length == 0 || java.util.Arrays.equals(during[0], before[0]), name + ": the look the stroke came into is thrown away, or was done before it");
+                check(after[0].length == 4, name + ": a tap on the stroke just after it is answered");
+                // (a wash goes on changing until it is dry)
+                if (i0 < 3) check(java.util.Arrays.equals(after[0], peace[0]), name + ": with all of the stroke, as when asked in peace");
+                if (i0 == 0) check(after[0].length == 4 && after[0][2] - after[0][0] > 1000, name + ": from end to end");
+                shot("s" + (i0 + 1));
+            });
+        }
+        end();
+    }
     @Test
     public void theCanvasIsFreeWhileItLooks() throws Exception {
         android.content.Intent go = begin("jb-colour-look");

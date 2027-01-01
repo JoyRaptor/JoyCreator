@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.R;
 import com.fadcam.media.FileLine;
+import com.fadcam.media.FragmentFileWriter;
 import com.fadcam.media.RecorderSays;
 import com.fadcam.ui.livestrip.LiveJobs;
 import com.fadcam.ui.livestrip.LiveStrip;
@@ -24,6 +25,7 @@ public final class ClosingFilm {
     private final Context app;
     private final Object job = LiveStrip.JOBS.saving(LiveJobs.Kind.RECORDING);
     private final Runnable unsure = this::unsure;
+    private final int failures = FragmentFileWriter.failures();
     private boolean over;
 
     /** Stop was pressed. */
@@ -43,7 +45,12 @@ public final class ClosingFilm {
             synchronized (this) {
                 if (!over) MAIN.postDelayed(() -> look(upTo, saved), LOOK_MS);
             }
-        } else if (end(true) && saved != null) saved.run();
+        } else {
+            boolean whole = FragmentFileWriter.failures() == failures;      // its last pieces may not have fitted any more
+            if (!end(whole)) return;
+            if (!whole) RecorderSays.warn(app, R.string.record_stopped_write_problem);
+            else if (saved != null) saved.run();
+        }
     }
 
     private void unsure() {

@@ -175,7 +175,45 @@ public final class SavedTooSoonTest extends LeftAndBackCase {
         assertEquals("once", 1, Collections.frequency(RecorderSays.saidForTest, id));
     }
 
+    /** The last pieces do not fit any more: the film is kept and shorter, and that is said, once, and not that it is saved. */
+    @Test public void h_theLastPiecesDoNotFit() throws Exception {
+        begin();
+        FileLine line = line(work(), 6);
+        assertNotNull("the film's own file line", line);
+        line.then(() -> FragmentFileWriter.fullAfterForTest = 1);
+        RecorderSays.saidForTest.clear();
+        stop(0);
+        written(40_000);
+        shortened();
+        mineToo();
+    }
+
+    @Test public void i_theLastPiecesOfTheScreenDoNotFit() throws Exception {
+        screen();
+        FileLine line = line(work(ScreenRecordingService.class), 6);
+        assertNotNull("the film's own file line", line);
+        line.then(() -> FragmentFileWriter.fullAfterForTest = 1);
+        RecorderSays.saidForTest.clear();
+        stopped = SystemClock.elapsedRealtime();
+        hit(R.id.capture_record);
+        until("the take is over", 40_000, () -> !prefs.isScreenRecordingInProgress());
+        written(40_000);
+        shortened();
+        mineToo();
+    }
+
     // ----
+
+    private void shortened() {
+        sleep(4000);
+        int told = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_write_problem);
+        boolean card = says(word(R.string.library_recording_saved)) != null;
+        Log.i(TAG, "SHORTENED | told " + told + " | saved " + said + " | the card " + card + " | files " + fresh());
+        rig.shot(shot("shortened"));
+        assertEquals("called saved", "[]", said.toString());
+        assertTrue("the card says it is saved", !card);
+        assertEquals("told that it is shorter", 1, told);
+    }
 
     private int stop(int slow) throws Exception {
         said.clear();

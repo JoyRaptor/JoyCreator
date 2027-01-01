@@ -59,13 +59,8 @@ final class CaptureCamera {
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
 
-    /** The last take is over and its film is still being closed: the recorder has the camera, and shows nothing with it. */
-    boolean closing;
-    long closingSince;
-    /** That film takes very long: the picture and photos are free again, Record is not yet. */
-    boolean filmLeft;
-    /** Two minutes and more: Record works again, and the words say so. */
-    boolean filmLong;
+    /** Since when our recorder has been closing the last take's film (elapsed clock), 0 when it is not: till then it gives no picture. */
+    private long closingSince;
 
     /** The take that is running, or being started, films with both cameras. */
     boolean both;
@@ -172,14 +167,13 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
-                    closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
-                    filmLeft = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LEFT, false);
-                    filmLong = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LONG, false);
+                    // The recorder that was there before ours is asked after a moment, as ever.
+                    closingSince = !com.fadcam.media.OldRecorder.camera() && intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)
+                            ? android.os.SystemClock.elapsedRealtime() : 0L;
                     break;
                 case Constants.ACTION_RECORDING_COMPLETE:
-                    if (!intent.hasExtra(RecordingService.EXTRA_CLOSING)) return;       // a photo was kept, or another recorder's
-                    closing(false);
-                    filmLeft = filmLong = false;
+                    if (closingSince == 0L || intent.hasExtra(Constants.EXTRA_RECORDING_URI_STRING)) return;      // or a photo was kept
+                    closingSince = 0L;
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
@@ -187,9 +181,6 @@ final class CaptureCamera {
                     previewOnly = intent.getBooleanExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, false);
                     if (live()) times(intent);
                     else startedAt = pauseStartedAt = pausedTotal = 0L;
-                    closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
-                    filmLeft = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LEFT, false);
-                    filmLong = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LONG, false);
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
@@ -216,24 +207,23 @@ final class CaptureCamera {
         }
     };
 
+    /** Asked now for its picture, our recorder would show the last one of the film for good. One that is gone has nothing to close. */
+    boolean closing(@NonNull Context c) {
+        if (closingSince > 0L && !serviceRunning(c)) closingSince = 0L;
+        return closingSince > 0L;
+    }
+
+    /** It has been at it for so long that before, the picture would have been asked for already. */
+    boolean closingFor(@NonNull Context c, long ms) {
+        return closing(c) && android.os.SystemClock.elapsedRealtime() - closingSince > ms;
+    }
+
     private void ended() {
         if (live()) torchOn = false;             // the recorder puts the light out with the camera
         state = RecordingState.NONE;
         both = false;
         waitingToStart = null;
         startedAt = pauseStartedAt = pausedTotal = 0L;
-    }
-
-    private void closing(boolean is) {
-        if (is && !closing) closingSince = android.os.SystemClock.elapsedRealtime();
-        closing = is;
-    }
-
-    int leftWords() { return filmLong ? R.string.capture_ui_saving_long : R.string.capture_ui_still_saving; }
-
-    /** A recorder that went without a word has closed its film, or never will: nobody waits for it. */
-    void lookAtClosing(@NonNull Context c) {
-        if ((closing || filmLeft) && !serviceRunning(c)) closing = filmLeft = filmLong = false;
     }
 
     /** A phone that runs one camera at a time has just said so (the recorder told the person): film with the big one. */
@@ -334,7 +324,6 @@ final class CaptureCamera {
         if (!serviceRunning(c)) {
             previewOnly = false;
             ended();
-            closing = filmLeft = filmLong = false;
             listener.onCameraChanged();
             return;
         }
@@ -383,7 +372,6 @@ final class CaptureCamera {
         Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
         i.putExtra(Constants.INTENT_EXTRA_INITIAL_TORCH_STATE, torchOn);
         i.putExtra("SURFACE", s != null && s.isValid() ? s : null);
-        filmLeft = filmLong = false;            // another recorder takes this one; turned away, it says so again
         state = RecordingState.STARTING;
         startAskedAt = android.os.SystemClock.elapsedRealtime();
         send(c, i);

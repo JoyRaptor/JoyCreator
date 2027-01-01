@@ -52,7 +52,7 @@ public class GLRecordingPipeline implements CameraFilm {
     private final WatermarkInfoProvider watermarkInfoProvider;
     private FilmPainter glRenderer;
     private MediaCodec videoEncoder;
-    private volatile FilmFile mediaMuxer;
+    private FilmFile mediaMuxer;
     private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
     /** Told once when the recording file can no longer be written (work-loss audit F5). */
     private volatile Runnable writeFailureListener;
@@ -142,10 +142,7 @@ public class GLRecordingPipeline implements CameraFilm {
     private boolean audioRecordingEnabled = false;
     private volatile boolean audioThreadRunning = false;
     private final Object audioLock = new Object();
-    private volatile android.media.AudioManager audioManager;
-    private final Object soundBack = new Object();
-    /** Its film is being closed while another take runs: Remote's page is that one's. */
-    private volatile boolean leftBehind;
+    private android.media.AudioManager audioManager;
     private android.media.AudioManager.OnAudioFocusChangeListener audioFocusListener;
     private int originalAudioMode = -1; // Store original mode to restore on stop
     private boolean originalSpeakerphoneOn = false; // Store original speakerphone state to restore on stop
@@ -1641,7 +1638,7 @@ public class GLRecordingPipeline implements CameraFilm {
         if (track == audioTrackIndex && soundRunUpUs > 0) info.presentationTimeUs = Math.max(0, info.presentationTimeUs - soundRunUpUs);
         segmentBytesWritten += info.size;       // sound too: without it a file grew past the size it may have
         mediaMuxer.writeSampleData(track, data, info);
-        if (!leftBehind) com.fadcam.streaming.RemoteStreamManager.getInstance().onSample(track, data, info);
+        com.fadcam.streaming.RemoteStreamManager.getInstance().onSample(track, data, info);
     }
 
     /**
@@ -1974,7 +1971,6 @@ public class GLRecordingPipeline implements CameraFilm {
 
         // BULLETPROOF: Stop and release the media muxer with emergency finalization
         if (mediaMuxer != null && muxerStarted) {
-            EngineWait.closing();
             emergencyFinalizeMuxer();
         }
 
@@ -2032,8 +2028,40 @@ public class GLRecordingPipeline implements CameraFilm {
             audioRecord = null;
         }
 
-        putSoundBack();
-
+        // Release audio focus to allow other apps to use audio
+        if (audioManager != null) {
+            try {
+                // Restore original audio mode and speakerphone state
+                if (originalAudioMode != -1) {
+                    audioManager.setMode(originalAudioMode);
+                    FLog.i(TAG, "AudioManager mode restored to: " + originalAudioMode);
+                }
+                audioManager.setSpeakerphoneOn(originalSpeakerphoneOn);
+                // Stop BT SCO if it was started
+                if (isBtSco) {
+                    try {
+                        audioManager.stopBluetoothSco();
+                        audioManager.setBluetoothScoOn(false);
+                        FLog.i(TAG, "BT SCO stopped and released");
+                    } catch (Exception e) {
+                        FLog.w(TAG, "Error stopping BT SCO", e);
+                    }
+                }
+                FLog.i(TAG, "Speakerphone restored to: " + originalSpeakerphoneOn);
+                
+                // Release audio focus
+                if (audioFocusListener != null) {
+                    audioManager.abandonAudioFocus(audioFocusListener);
+                }
+            } catch (Exception e) {
+                FLog.e(TAG, "Error releasing audio resources", e);
+            }
+            audioManager = null;
+            audioFocusListener = null;
+            originalAudioMode = -1;
+            originalSpeakerphoneOn = false;
+        }
+        
         // Join audio thread if still running (should have exited after EOS)
         if (audioThread != null) {
             try {
@@ -2497,53 +2525,6 @@ public class GLRecordingPipeline implements CameraFilm {
         if (handler != null) {
             handler.post(renderRunnable);
         }
-    }
-
-    /** Another take begins while this one's film still is not closed. */
-    @Override public void leaveBehind() {
-        leftBehind = true;
-        FilmFile f = mediaMuxer;
-        if (f != null) f.offRemote();
-        putSoundBack();
-    }
-
-    /** The phone's sound as it was before the take; once, whoever comes first. */
-    private void putSoundBack() {
-        final android.media.AudioManager am;
-        synchronized (soundBack) {
-            am = audioManager;
-            audioManager = null;
-        }
-        if (am == null) return;
-        try {
-            // Restore original audio mode and speakerphone state
-            if (originalAudioMode != -1) {
-                am.setMode(originalAudioMode);
-                FLog.i(TAG, "AudioManager mode restored to: " + originalAudioMode);
-            }
-            am.setSpeakerphoneOn(originalSpeakerphoneOn);
-            // Stop BT SCO if it was started
-            if (isBtSco) {
-                try {
-                    am.stopBluetoothSco();
-                    am.setBluetoothScoOn(false);
-                    FLog.i(TAG, "BT SCO stopped and released");
-                } catch (Exception e) {
-                    FLog.w(TAG, "Error stopping BT SCO", e);
-                }
-            }
-            FLog.i(TAG, "Speakerphone restored to: " + originalSpeakerphoneOn);
-            
-            // Release audio focus
-            if (audioFocusListener != null) {
-                am.abandonAudioFocus(audioFocusListener);
-            }
-        } catch (Exception e) {
-            FLog.e(TAG, "Error releasing audio resources", e);
-        }
-        audioFocusListener = null;
-        originalAudioMode = -1;
-        originalSpeakerphoneOn = false;
     }
 
     @Override public void stopPreviewOnlyRendering() {

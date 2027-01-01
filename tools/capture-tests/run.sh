@@ -6,20 +6,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-# The switch that makes closing a film slow (tests only) stands off in the app: it is declared without a value, one place reads it, and
-# both recorders go through that place. Only the debug build's take probe can turn it on, when a script on an emulator asks for it.
-slow=$(grep -rhE 'closesLateForTestMs|EngineWait\.closing\(' app/src/main --include=*.java | sed 's/^ *//; s/\r$//' | LC_ALL=C sort; grep -rlE 'closesLateForTestMs' app/src --include=*.java | grep -vE '^app/src/(main|test|androidTest)/')
-want='EngineWait.closing();
-Thread.sleep(closesLateForTestMs);
-if (closesLateForTestMs <= 0) return;
-if (was) EngineWait.closing();      // a take; the picture between takes has no film to close
-public static volatile long closesLateForTestMs;
-app/src/debug/java/com/fadcam/services/FieldTakeProbe.java'
-if [ "$slow" != "$want" ]; then
-  echo "FAIL the app itself touches the tests' slow closing of a film:"; echo "$slow"; exit 1
-fi
-echo "ok   a film's slow closing is off in the app"
-
 # The switch that holds the pictures back until a take is closed (tests only) stands off in the app: it is declared without a value,
 # the old recorder heeds it, and nothing outside the emulator's tests names it.
 late=$(grep -rhE 'picturesLateForTest' app/src/main --include=*.java | sed 's/^ *//; s/\r$//' | LC_ALL=C sort; grep -rlE 'picturesLateForTest' app/src --include=*.java | grep -vE '^app/src/(main|androidTest)/' || true)

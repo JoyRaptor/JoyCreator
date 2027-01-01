@@ -109,7 +109,7 @@ public class StateWalkStaysInAppTest {
         until("the normal one is copied", () -> says(there(), normal.getName()));
         TreeSet<String> before = there();
         assertTrue("the marked one is deleted", storage.delete(marked.getId()));
-        assertFalse("from the app too", storage.projectDir(marked.getId()).exists());
+        assertFalse("from the app too", storage.projectFolder(marked.getId()).exists());
         Emu.sleep(COPIED_BY_THEN);
         same("a marked project was deleted", before);
         nowhere(marked);
@@ -156,17 +156,17 @@ public class StateWalkStaysInAppTest {
         FaditorProject p = project("no mark");
         assertTrue("the mark cannot be written", TestProject.mark(app, p.getId()).mkdirs());
         refused("a project without a mark", () -> TestProject.save(app, p, TEST));
-        assertFalse("nothing was saved", storage.projectDir(p.getId()).exists());
+        assertFalse("nothing was saved", storage.projectFolder(p.getId()).exists());
         assertTrue(TestProject.mark(app, p.getId()).delete());
 
         FaditorProject other = project("another name");
         refused("a name that is not the test's", () -> TestProject.save(app, other, "TEST other"));
-        assertFalse("nothing was saved", storage.projectDir(other.getId()).exists());
+        assertFalse("nothing was saved", storage.projectFolder(other.getId()).exists());
 
         // a mark that proves nothing takes nothing away
         try (FileOutputStream o = new FileOutputStream(TestProject.mark(app, old.getId()))) { o.write((old.getId() + "\nTEST other").getBytes("UTF-8")); }
         List<String> left = TestProject.clear(app);
-        assertTrue("left where it is, and said: " + left, left.size() == 1 && left.get(0).startsWith(old.getId()) && storage.projectDir(old.getId()).exists());
+        assertTrue("left where it is, and said: " + left, left.size() == 1 && left.get(0).startsWith(old.getId()) && storage.projectFolder(old.getId()).exists());
         assertTrue(TestProject.mark(app, old.getId()).delete());
     }
 

@@ -5003,6 +5003,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // release instead of at pull-up.
                 if (project == null) return;
                 if (segmentIndex < 0 || segmentIndex >= project.getTimeline().getClipCount()) return;
+                if (gifLiftFirst(segmentIndex, () -> onClipCarriedToLayer(segmentIndex, atMs, laneId, trimToMs, newLane))) return;
                 selectSegment(segmentIndex);
                 String id = moveSelectedClipToLayer();
                 if (id == null) return;
@@ -5055,6 +5056,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // mid-drag); this is the authority, and it is idempotent, so calling it here costs
                 // nothing when the drop was already clean.
                 enforceLaneInvariantUndoably();
+                gifOnLayer(id);
                 syncTimelineOverlays();
                 if (editorTimeline != null) editorTimeline.invalidate();
                 saveProjectNow();
@@ -9078,6 +9080,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return demoted.getId();
     }
 
+    /** A GIF lifted off the film lets the film show through (STU-giflift). */
+    @Nullable private com.fadcam.ui.faditor.util.GifLift gifLift;
+
+    /** Whether the clip is a GIF not ready for a layer yet: it is made ready behind a card with Cancel, and then {@code again} runs. */
+    private boolean gifLiftFirst(int index, @NonNull Runnable again) {
+        if (project == null || projectStorage == null) return false;
+        if (gifLift == null) gifLift = new com.fadcam.ui.faditor.util.GifLift(this, assetImportExecutor, projectStorage);
+        return gifLift.first(() -> project, index, again);
+    }
+
+    /** The lifted clip {@code id}, if it is such a GIF, becomes a sprite where it lies. Part of the move's one Undo step. */
+    private void gifOnLayer(@Nullable String id) {
+        Runnable[] step = gifLift == null || project == null ? null
+                : gifLift.onLayer(project, id, () -> exportManager == null ? null : exportManager.filmSize(project));
+        if (step == null) return;
+        EditActions.LambdaAction swap = new EditActions.LambdaAction(getString(R.string.faditor_m12_undo_to_layer),
+                () -> { step[0].run(); syncTimelineOverlays(); saveProjectNow(); },
+                () -> { step[1].run(); syncTimelineOverlays(); });
+        swap.execute();
+        undoManager.amendOrRecord(swap);
+    }
+
     /**
      * Drop the SELECTED FLOATING CLIP into the main track at the spine position matching its own
      * time, pushing later clips right. ONE undo step.
@@ -11751,7 +11775,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // CLIP keeps the promote/demote pair, which is symmetric and meaningful for a clip.
         moveLayerUp.setOnClickListener(v -> {
             if (nudgeSelectedObjectLane(true)) return;
-            moveSelectedClipToLayer();
+            if (gifLiftFirst(selectedClipIndex, () -> gifOnLayer(moveSelectedClipToLayer()))) return;
+            gifOnLayer(moveSelectedClipToLayer());
         });
         moveLayerDown.setOnClickListener(v -> {
             if (nudgeSelectedObjectLane(false)) return;

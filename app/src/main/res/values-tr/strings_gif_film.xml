@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">GIF hazırlanıyor</string>
+    <string name="gif_film_stands">Bu GIF burada hareket edemeyecek kadar büyük. Onun yerine ilk resmi eklendi.</string>
+    <string name="gif_film_unreadable">Bu GIF okunamıyor.</string>
+    <string name="gif_film_none_added">Hiçbir şey eklenmedi.</string>
+    <string name="gif_film_none_replaced">Hiçbir şey değiştirilmedi.</string>
+    <string name="gif_film_left_out">GIF dışarıda bırakıldı. Geri kalan her şey eklendi.</string>
+    <string name="gif_film_export_phase">GIF hazırlanıyor, %1$d%%</string>
+    <string name="gif_film_export_stands">Bu filmde hareket etmiyor: %1$s (GIF oynatılamadı)</string>
+    <string name="gif_lift_stays">Bu GIF katmanda arka planını koruyor.</string>
+    <string name="gif_lift_too_big">Bu GIF, katmanda arka planı kaldırılamayacak kadar büyük.</string>
+</resources>

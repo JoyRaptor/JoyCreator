@@ -35,7 +35,7 @@ import java.util.List;
 public final class StateWalkGifLiftTest {
     private static final int[] COLOURS = {0xFFE02020, 0xFF20C040, 0xFFE0C020};
     private static final int EACH = 400, W = StateWalkMaskHand.W, H = StateWalkMaskHand.H;
-    private static final long[] AT = {200, 600, 1000, 1400};
+    private static final long[] AT = {300, 600, 1000, 1400};
 
     private StateWalkMaskHand h;
     private StateWalkFilmHand f;
@@ -53,6 +53,18 @@ public final class StateWalkGifLiftTest {
         File out = new File(Look.app().getCacheDir(), name + ".gif");
         Files.write(out.toPath(), GifEncoder.encode(frames, each, w, high, 0));
         return out;
+    }
+
+    /**
+     * The emulator's own decoder loses pictures on their way to an export, above all the first ones after a start or a cut (the eighth was the
+     * last, run 53162311250): no moment compared with the finished film may be one of those.
+     */
+    static void lateEnough(StateWalkMaskHand h, long[] at) {
+        Timeline t = h.project().getTimeline();
+        long least = Long.MAX_VALUE;
+        for (long ms : at) for (int i = 0; i < t.getClipCount(); i++) if (t.getClipStartMs(i) <= ms) least = Math.min(least, ms - t.getClipStartMs(i));
+        h.look.info("the finished film is looked at no sooner than " + least + " ms after a start or a cut: the emulator's decoder may lose the first eight pictures there, and now and then a later one");
+        if (least < 300) throw new AssertionError("a moment only " + least + " ms after a start or a cut tells nothing here");
     }
 
     private static int apart(int a, int b) {
@@ -196,6 +208,7 @@ public final class StateWalkGifLiftTest {
                 due("done again", h.preview(at[1], "redone"), 1, bare[1]);
             });
             h.look.step("finished-film", () -> {
+                lateEnough(h, at);
                 h.filmIsThePreview(h.export(), "lifted", at, seen);
             });
             h.look.step("opened-again", () -> {

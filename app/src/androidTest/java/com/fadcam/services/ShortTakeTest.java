@@ -70,8 +70,21 @@ public class ShortTakeTest {
     /** The camera's first picture reaches the film late, while the microphone already hears: 2.5 s, as at a carry-on. */
     @Test public void firstPictureLateOld() throws Exception { firstPictureLate(true); }
 
-    /** The encoder gives nothing for 2.5 s with three pictures waiting in it, and then works as always. */
+    /** The encoder gives nothing for 2.5 s with two pictures waiting in it, and then works as always. */
     @Test public void encoderWakesLateOld() throws Exception { encoderWakesLate(true); }
+
+    /** CAP-oldsound: a picture only every 1.1 s, and nothing else is wrong. The sound goes on beside it all the same. */
+    @Test public void slowPicturesOld() throws Exception {
+        t.rig.recorder.want(true);
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 1100;
+        double filmed = take(8500);
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, "slow pictures: filmed " + filmed + " s, kept " + all);
+        assertEquals("the app filmed " + filmed + " s and kept " + all, 1, all.size());
+        goesOnLikeAnyOther("slow pictures", all.get(0));
+        inOrder(t.rig.take());
+    }
 
     /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */
     @Test public void noPictureEndsInTimeOld() throws Exception { noPictureEndsInTime(true); }
@@ -123,7 +136,7 @@ public class ShortTakeTest {
 
     private void encoderWakesLate(boolean old) throws Exception {
         t.rig.recorder.want(old);
-        EngineWait.slowForTestMs = 1100;        // at 0, 1.1 and 2.2 s: a fifth one would hold the drawing for good, as nothing empties
+        EngineWait.slowForTestMs = 1600;        // at 0 and 1.6 s: with three in it the next one found the encoder full and stood four seconds
         begin();
         long from = drawn();
         SystemClock.sleep(2500);
@@ -134,8 +147,11 @@ public class ShortTakeTest {
     }
 
     private void goesOnLikeAnyOther(String what, double filmed) throws Exception {
-        TakeTrouble.Piece p = film(what, filmed);
-        assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
+        goesOnLikeAnyOther(what, film(what, filmed));
+    }
+
+    private static void goesOnLikeAnyOther(String what, TakeTrouble.Piece p) {
+        assertTrue(what + ": sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
         assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
         assertTrue("the sound ends before the picture: " + p, p.soundTo > p.pictureTo - 1);
     }

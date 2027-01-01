@@ -178,7 +178,7 @@ class DrawingRecovery(private val opened: File) {
          * Which file [file] names: device and inode, or null when that cannot be told (then the recovery copies, as before).
          * Android: Os.stat. A JVM (the unit tests): the file key, which Windows does not give.
          */
-        internal fun identity(file: File): String? {
+        fun identity(file: File): String? {
             try {
                 val st = android.system.Os.stat(file.path)
                 return "${st.st_dev}:${st.st_ino}"

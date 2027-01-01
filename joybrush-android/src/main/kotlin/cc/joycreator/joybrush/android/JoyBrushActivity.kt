@@ -4591,9 +4591,13 @@ open class JoyBrushActivity : Activity() {
         }
     }
 
-    /** The working file as this screen's last save left it, by size and date (the file thread's own). */
+    /**
+     * The working file as this screen's last save left it (the file thread's own): which file it is, its size and date.
+     * Size and date alone took another app's file for this one's when both were written in the same second.
+     */
     private var savedStamp: String? = null
-    private fun stampOf(file: File) = "${file.length()}|${file.lastModified()}"
+    private fun stampOf(file: File) =
+        "${cc.joycreator.joybrush.androidkit.io.DrawingRecovery.identity(file)}|${file.length()}|${file.lastModified()}"
 
     /** Startup did not put the drawing on the canvas. Leaves the file alone and asks the person; see [drawingUnopened]. */
     private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false, newer: Boolean = false) {

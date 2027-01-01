@@ -130,9 +130,17 @@ handle scrubs, `iflost` is on: a computer that loses the phone in the middle giv
 - **Old pads:** a pad with the old 3D handle is shown with its outer ring and its two corner keys as parts of their own (`apart()`). They are
   added at the end, so every number a part had stays. The saved form is left alone until the first press or change stores the new one.
 
-- **How a part is made,** kept on the part (`own`) and passed on unharmed: `n` notches, `tk` thickness, `tp` taper, `len` and `turn` (half circles, in
-  radians), `sn` clicks in degrees, `kind` of a ball (globe, xyz, cube, gyro, stars, dots) or of the handle (still, turn). Only `len` and `turn` are drawn so
-  far. A value that makes no sense looks like none.
+- **How a part is made,** kept on the part (`own`) and passed on unharmed; a value that makes no sense looks like none (`made()`). Without them a
+  part is drawn exactly as before (`barO`, `ringO` in `kit.js` hand over to `bar` and `ring`).
+  - `n` notches (0 smooth, 2 to 100; a ring 4 to 120), `tk` thickness (.15 to 3; a ring 3.5), `tp` taper (-1 to 1), `len` and `turn` (half circles, in
+    radians). A bar or half circle with notches stands on one of them. A ring shows its notches only in the style of ticks.
+  - `sn` clicks (1 to 90 degrees) of a ring, a dial or a ball in use: only whole ones count, each is felt, and what is left over waits.
+  - `kind` of a ball: `globe`, `xyz`, `cube`, `gyro`, `stars`, `dots` (`BALLS` in `kit.js`); of the handle: `still` or `turn`, which is the xyz ball. They
+    all turn with one view and drag the mouse there alike; the rings of the gyro and the sides of the cube are looks, with no job of their own.
+- **The letters of an xyz ball:** pulled, a letter moves along that direction, and the ball stays still. Its job is his own keys (`items` of the part: X
+  out, X in, Y out, Y in, Z out, Z in; one step for each 14 px) or, where the program has a plug that moves along it, that (as the arrow of the 3D
+  handle, with the same question first). The letters lie as that program names its directions. One without a job is dim: tapped it offers to
+  set one, dragged the ball turns. Pictures: only what turns is drawn again, at most once a frame (`spin()`).
 
 - **A pad saved without places written down:** one made from a ready pad (`unlaid()`: its round things stand exactly where the ready pad has
   them) is laid out as the ready one, whatever was changed on its keys. A ball is touched inside the circle that is drawn, never on its box.
@@ -262,6 +270,21 @@ amount is typed or the mouse moved, and "Try it": a small change on the computer
 happened" (and "Too little", "Too far" with the mouse), and is then given up again. What he taught comes before a plug that came with
 Portal and has `taught: 1`. It is kept in the phone's page (`portalTaught`), so **the other devices do not have it yet**: that needs a
 place in the engine, a file for each program beside the pads. Programs where the pointer must drag a handle of their own cannot be taught.
+
+## Changing a pad where it stands, on the phone (2026-12-31, `padbuild.js`)
+
+- Holding the pad's name or icon for 420 ms, or Customize in the home, opens it. It always goes to the whole screen; the green check goes back
+  to exactly where he was: small stays small, from the home it returns into its cell. Add opens an empty pad, for the program in front when that has
+  none yet. An empty one is not saved.
+- The pad has the size it is used in. The drawer lies over its lower part (on its side: its right part), drops away while something is moved or
+  sized, and the pad is pushed up when what is chosen would lie under it. An empty spot pushes the pad by hand.
+- Whole screen and Small are changed separately. One part keeps one job and one look in both; taken away in one it stays in the other. A small layout
+  that was only worked out is written down at the first change in it. A bar turned over in one layout becomes a part of its own there.
+- Every part is free: place and size are its own, nothing jumps into a ring. Held for 380 ms a ring, or anything in it, is taken with all around it.
+- The magnet (kept on the phone as `portalMagnet`): tap on or off, hold for Fine 4 pt and 5°, Medium 8 and 15°, Coarse 16 and 45°.
+- A part of a kind this editor does not know is a box: it is moved, sized and deleted, and its data is left alone.
+- While a finger moves something only the moved parts are shifted (CSS `translate`); they are drawn again when it lifts.
+- "More" opens the older sheet with everything else a part can do: hold, double tap, conditions, letters. The PC's page keeps the older editor.
 
 ## The editor, as the owner described it (2026-12-26)
 

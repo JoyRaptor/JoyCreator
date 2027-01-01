@@ -788,12 +788,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // A new player (a project opened, Undo and Redo) draws a plain film here first: the composite can take seconds to
         // draw it. onRenderedFirstFrame comes back here.
         if (fxView != null && !ownDrawn && active != null && looksTheSameHere(active)) return;
-        held = fxView != null && ownDrawn ? videoHost() : null;
+        boolean due = topVideoAt(currentTimeMs) != null;   // its first picture can come after its end (STU-pipstays)
+        held = due && fxView != null && ownDrawn ? videoHost() : null;
         // A keyed PiP too (12-25): the composite keys it itself (Pip.of). In its own tier it lost its
         // effects, its blend and everything the composite draws over it.
         keyedWanted = false;
         keyedRouted = false;
-        applyHostVisibility(true);
+        applyHostVisibility(due);
         player.setVideoSurface(s);
         fxRouted = true;
         fxRoutedPlayer = player;

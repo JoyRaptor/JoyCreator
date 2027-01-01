@@ -12,6 +12,9 @@ import static org.junit.Assert.assertTrue;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -20,6 +23,7 @@ import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.media.FileLine;
 import com.fadcam.services.RecordingService;
+import com.fadcam.ui.dialogkit.JoyBanner;
 
 import org.junit.FixMethodOrder;
 import org.junit.Test;
@@ -87,13 +91,13 @@ public final class StillPictureTest extends StateWalkMoreHands {
         back("a second Stop");
     }
 
-    /** Record while the film still closes: the recorder turns that press away and says so (as it always has). The picture comes back all the same, and a press films. */
+    /** Record while the film still closes: the recorder turns that press away and says why. The picture comes back all the same, and a press films. */
     @Test public void f_recordAgainRightAfter() throws Exception {
         cameraRoom();
         film(12_000);
         sleep(1500);
         hit(R.id.capture_record);
-        sleep(2000);
+        until("it says that the last film is still being saved", 5000, () -> banner().contains(rig.app.getString(R.string.record_refused_still_saving)));
         assertTrue("the film was closed too soon for this case", closes());
         says();
         back("Record pressed while it closed");
@@ -132,6 +136,20 @@ public final class StillPictureTest extends StateWalkMoreHands {
         }
         stopped = SystemClock.elapsedRealtime();
         stopByFinger();
+    }
+
+    /** All the words of the banner that is up. */
+    private static String banner() {
+        return main(() -> {
+            StringBuilder out = new StringBuilder();
+            read(JoyBanner.showing(), out);
+            return out.toString();
+        });
+    }
+
+    private static void read(View v, StringBuilder out) {
+        if (v instanceof TextView) out.append(((TextView) v).getText()).append('\n');
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) read(((ViewGroup) v).getChildAt(i), out);
     }
 
     private boolean closes() { return main(() -> (Boolean) SlowFilmCaptureOpenTest.get(work, "puttingAway")); }

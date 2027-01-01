@@ -41,10 +41,10 @@ public final class StateWalkPipPhotoTest {
     /** The tone in the small film, by its making: 5000 high. */
     private static final double TONE = 5000 / Math.sqrt(2);
 
-    private interface Until { boolean is(Moment m); }
+    interface Until { boolean is(Moment m); }
 
     /** In how many looks from {@code from} to {@code to} (wall) it is so. */
-    private static int looks(Watch w, long from, long to, Until is) {
+    static int looks(Watch w, long from, long to, Until is) {
         int n = 0;
         for (Moment m : w.moments) if (m.wall >= from && m.wall <= to && is.is(m)) n++;
         return n;
@@ -146,7 +146,7 @@ public final class StateWalkPipPhotoTest {
     }
 
     /** From 400 ms after {@code from} until {@code to} nothing plays and nothing is heard. */
-    private static void silent(StateWalkMaskHand h, Watch w, String name, Clip c, long from, long to) {
+    static void silent(StateWalkMaskHand h, Watch w, String name, Clip c, long from, long to) {
         h.look.step(name, () -> {
             int before = looks(w, 0, from, m -> m.loud.containsKey(c)), all = looks(w, from + 400, to, m -> true),
                     on = looks(w, from + 400, to, m -> m.off.containsKey(c)), heard = looks(w, from + 400, to, m -> m.loud.containsKey(c));
@@ -207,7 +207,7 @@ public final class StateWalkPipPhotoTest {
                 View now = h.look.want("Export now", 15_000);
                 Look.main(now::performClick);
                 at[0] = SystemClock.uptimeMillis();
-                Look.sleep(4000);
+                for (long t = at[0]; SystemClock.uptimeMillis() - t < 20_000 && looks(x, at[0] + 2000, Long.MAX_VALUE, m -> true) < 30; ) Look.sleep(200);
                 at[1] = SystemClock.uptimeMillis();
             });
             Clip e = StateWalkPipWaitsTest.its(h, 0);

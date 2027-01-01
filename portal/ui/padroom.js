@@ -675,7 +675,7 @@
       S.mode = 'use';
       if (d.plug) { if (anyOf(d.plug)) mine[d.plug.program] = d.plug; else delete mine[d.plug.program]; delete d.plug; try { localStorage.setItem('portalTaught', JSON.stringify(mine)); } catch (e) { /* for this run */ } }
       if (S.before === JSON.stringify(B.toPad(d))) return;
-      const key = keyOf(d), save = async e => { await store(e); draw(); };
+      const key = keyOf(d), fresh = !d.id && !d.ready, save = async e => { const r = await store(e); draw(); if (fresh) api.came(r.id); };
       if (d.id) list = list.map(e => e.id === d.id ? d : e); else if (d.ready) ready = ready.map(e => keyOf(e) === key ? d : e);
       try { await save(d); } catch (x) {
         if (x.pad) { const newer = B.fromPad(x.pad); if (newer) list = list.map(e => e.id === newer.id ? newer : e); toast(x.message, 'Keep mine', () => { save({ ...d, version: newer ? newer.version : d.version }).catch(bad); }); } else if (here_) again(x.message); else { S.mode = 'edit'; S.pad = d; S.hint = x.message; draw(); }
@@ -1267,7 +1267,7 @@
   const api = window.PadRoom = {
     left() {}, orb() {}, first: null,
     // controls.js: something about the pads is not as it was.
-    changed() {}, became() {},
+    changed() {}, became() {}, came() {},
     // controls.js: a pad begins to be changed where it stands, or that is over.
     editing() {}, light() {},
     // live.js: how loud the computer is, 0 to 1, and [where, how long] for the player of a pad; null when it did not say.

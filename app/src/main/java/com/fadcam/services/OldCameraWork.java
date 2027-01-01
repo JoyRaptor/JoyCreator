@@ -1174,7 +1174,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 // Show toast on UI thread
                 mainHandler.post(() -> {
                     JoyToast.warn(getApplicationContext(),
-                            R.string.camera_resources_cooldown,
+                            puttingAway ? R.string.record_refused_still_saving : R.string.camera_resources_cooldown,
                             Toast.LENGTH_LONG).show();
                 });
                 turnedAway();   // stays up while FFmpeg might still be running

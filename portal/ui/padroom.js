@@ -1042,7 +1042,9 @@
     clearTimeout(q.t); q.way = way;
     if (!way || !(q.p[way] || []).length) return;
     q.ran = 1;
-    const go = first => { does(q, way); q.t = setTimeout(go, Math.max(first === true ? 260 : 0, 480 - 410 * Math.min(1, Math.max(0, (Math.hypot(q.u, q.v) - .3) / .65)))); };
+    // To the side a film jumps, and each quick repeat jumps further than the last: there a lean is one jump (padfilm.js says when).
+    let many = /left|right/.test(way) && api.hands.calm ? api.hands.calm() : Infinity;
+    const go = first => { does(q, way); if (--many < 1) return; q.t = setTimeout(go, Math.max(first === true ? 260 : 0, 480 - 410 * Math.min(1, Math.max(0, (Math.hypot(q.u, q.v) - .3) / .65)))); };
     go(true);
   }
   // A cross repeats, as an arrow key on a keyboard does.

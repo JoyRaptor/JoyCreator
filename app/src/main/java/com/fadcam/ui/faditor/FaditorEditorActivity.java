@@ -9500,6 +9500,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
         @Override public void record(@NonNull EditActions.LambdaAction step) { undoManager.recordAction(step); }
         @Override public void copiesChanged(@NonNull List<com.fadcam.ui.faditor.model.AudioParams> of) {
+            // after the swap, its undo and its redo: EarlyCleanLine records the one step for them all
             for (com.fadcam.ui.faditor.model.AudioParams p : of) {
                 if (p instanceof AudioClip) com.fadcam.ui.faditor.audio.SourceWaveform.refresh(FaditorEditorActivity.this, (AudioClip) p, () -> {
                     if (editorTimeline != null) editorTimeline.invalidate();

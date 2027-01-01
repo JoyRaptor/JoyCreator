@@ -89,7 +89,7 @@ public class JoyBrushWalkMaskTest extends JoyBrushWalkHand {
             layers(false);
             page[1] = page("7-copied");
             is(at("7-copied", MASKED)[0], ground(MASKED), 8, "the copy has the mask too");
-            is(at("7-copied", CLIPPED)[0], SEA, 8, "the clipped band is still on top");
+            is(at("7-copied", CLIPPED)[0], ROSE, 8, "the copy lies over the layer and what is clipped to it");
             check(names().size() == names[0].size() + 1, "there is one layer more: " + names());
             names[1] = names();
             option("=Freeze layer");
@@ -124,6 +124,12 @@ public class JoyBrushWalkMaskTest extends JoyBrushWalkHand {
             layers(false);
             page("14-shown");
             is(at("14-shown", HIDDEN)[0], SUN, 8, "the hidden band is still whole");
+        });
+        step("a flat picture again", () -> {                                                // (the export before was the layered file, and that is remembered)
+            joybot("Files");
+            press("Export…");
+            press("○  Flat picture");
+            for (int i = 0; i < 2 && seen("Choose a format") != null; i++) { back(); Emu.sleep(2000); }
         });
         step("exported", () -> exported("15-canvas"));
         end();

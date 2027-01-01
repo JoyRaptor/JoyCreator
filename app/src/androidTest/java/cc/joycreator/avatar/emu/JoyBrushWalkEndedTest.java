@@ -61,7 +61,7 @@ public class JoyBrushWalkEndedTest extends JoyBrushWalkHand {
             turned(UiAutomation.ROTATION_FREEZE_0);
             page[1] = page("4-upright");
             is(at("4-upright", ROSY)[0], ROSE, 8, "the first band is there");
-            changed(page[0], page[1], .002, "and the stroke made on its side");        // (most of it lies beside the upright screen)
+            changed(page[0], page[1], .002, "and the stroke made on its side");        // (0.4 % in the first run: most of it lies beside the upright screen)
             undo();
             same(page[0], page("5-undo"), 6, "one Undo takes that stroke back");
             redo();

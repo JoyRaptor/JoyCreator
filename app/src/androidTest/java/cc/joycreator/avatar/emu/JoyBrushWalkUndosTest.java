@@ -69,11 +69,7 @@ public class JoyBrushWalkUndosTest extends JoyBrushWalkHand {
         double[] t = top;
         shot("crop-ready");
         act(() -> drag(t[0] / w, t[1] / h, t[0] / w, t[1] / h + by));
-        if (Emu.find("=Done", 1000) == null) {                                              // (the note with Done goes by itself; asked for again, it comes back)
-            joybot("Files");
-            press("Crop or resize the page");
-        }
-        Emu.clickText("=Done", 10_000);
+        press("=Done");                                                                     // (Android's reader does not see the note; the views have it)
         still();
     }
 

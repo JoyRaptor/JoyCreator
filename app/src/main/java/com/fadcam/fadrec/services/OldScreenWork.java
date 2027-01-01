@@ -346,6 +346,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         
         if (recordingState != ScreenRecordingState.NONE) {
             FLog.w(TAG, "Recording already in progress, ignoring start request");
+            if (recordingState == ScreenRecordingState.STOPPING) com.fadcam.media.RecorderSays.warn(this, R.string.record_refused_still_saving);
             return;
         }
         
@@ -1029,6 +1030,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         VirtualDisplay display = watched.giveUpDisplay();
         try {
             stopDualStreamWebcam();
+            watched.hurry();        // nothing is filmed until this one is put away
             watched.stopRecording();
         } catch (RuntimeException e) {
             FLog.w(TAG, "The take without pictures did not stop cleanly", e);
@@ -1376,6 +1378,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingState == ScreenRecordingState.STOPPING) return;
 
         recordingState = ScreenRecordingState.STOPPING;
+        updateNotification();       // the last pictures may take a moment; the widget goes on showing Stop until the film is closed
 
         Handler h = backgroundHandler;
         if (h != null) h.post(this::stopScreenRecording);
@@ -1812,6 +1815,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     /** While it films Android counts the time in the notification's head. That clock cannot stand still, so a pause has it here. */
     private String getNotificationText() {
+        if (recordingState == ScreenRecordingState.STOPPING) return getString(R.string.sound_still_saving);
         if (recordingState != ScreenRecordingState.PAUSED) return getString(R.string.notification_video_recording_progress_description);
         return getString(R.string.livestrip_recording_paused,
                 android.text.format.DateUtils.formatElapsedTime((pauseStartTime - recordingStartTime) / 1000));
@@ -1888,6 +1892,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         projectionGone = true;      // a take that ends now has no service left to stay ready in
         
         // Stop recording if still in progress
+        ScreenFilm film = recordingPipeline;
+        if (film != null) film.hurry();     // the main thread waits here
         if (recordingState != ScreenRecordingState.NONE) {
             stopScreenRecording();
         }

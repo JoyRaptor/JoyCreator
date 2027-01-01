@@ -201,7 +201,9 @@ public final class GifFilmTest {
             fail("it did not stop");
         } catch (CancellationException stopped) { }
         for (int i = 0; i < 2; i++) assertTrue("touched though it was stopped", first.getClip(i).isImageClip());
+        assertTrue("no room counted for a film still to be made", room(second) > 0);
         assertTrue(GifTrack.forExport(c, first, null, null).isEmpty());
+        assertEquals("room counted for a film that is there", 0, room(second));
         File film = new File(first.getClip(0).getSourceUri().getPath());
         long made = film.lastModified();
         assertEquals("one film for both pieces", first.getClip(0).getSourceUri(), first.getClip(1).getSourceUri());
@@ -213,7 +215,18 @@ public final class GifFilmTest {
         assertEquals("made anew", 0, again[0]);
         assertEquals(Uri.fromFile(film), second.getClip(0).getSourceUri());
         assertEquals(made, film.lastModified());
+
+        // STU-gifroom: one that cannot be read is not there, for the room as for the export
+        Files.write(film.toPath(), new byte[5000]);
+        Timeline third = new Timeline();
+        third.addClip(asBefore(is, 0, 90_000));
+        assertTrue("a broken film was taken for one", room(third) > 0);
+        assertTrue(GifTrack.forExport(c, third, null, null).isEmpty());
+        assertEquals(Uri.fromFile(film), third.getClip(0).getSourceUri());
+        assertTrue("the broken film was used", size(film)[0] > 0);
     }
+
+    private long room(Timeline t) { return GifTrack.bytes(c, GifTrack.on(c, t), null); }
 
     /** A GIF cut short in the middle still gives its film or its first picture, never nothing. */
     @Test public void oneCutShort() throws Exception {

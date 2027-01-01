@@ -8,19 +8,30 @@ import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.export.ExportRange;
 import com.fadcam.ui.faditor.markers.MarkerWorkspace;
+import com.fadcam.ui.faditor.markers.MarkerWorkspaceStore;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 
 /**
@@ -254,6 +265,175 @@ public final class StateWalkRegionCutTest {
         }
     }
 
+    // ── on the disk ──────────────────────────────────────────────────────
+
+    private File dir() { return new ProjectStorage(Look.app()).projectDir(h.project().getId()); }
+
+    private static byte[] bytes(File f) throws Exception { return f.exists() ? Files.readAllBytes(f.toPath()) : new byte[0]; }
+
+    private static int filmsIn(String project) {
+        int n = 0;
+        Timeline t = new ProjectStorage(Look.app()).load(project).getTimeline();
+        for (int i = 0; i < t.getClipCount(); i++) if (String.valueOf(t.getClip(i).getSourceUri()).contains("TEST_walk_film")) n++;
+        return n;
+    }
+
+    private static String told(MarkerWorkspace.State s) {
+        StringBuilder b = new StringBuilder();
+        for (MarkerWorkspace.Region r : s.sortedRegions()) b.append(r.name).append(' ').append(r.inMs).append('-').append(r.outMs).append("; ");
+        for (MarkerWorkspace.Point k : s.sortedPoints()) b.append("bookmark ").append(k.timeMs);
+        return b.toString();
+    }
+
+    /** What the timeline itself draws. */
+    private String drawn() {
+        String[] s = {null};
+        Look.main(() -> s[0] = told((MarkerWorkspace.State) Look.get(Look.get(h.a, "editorTimeline"), "markerWorkspace")));
+        return s[0];
+    }
+
+    private static void copy(File from, File to) throws Exception {
+        if (from.isDirectory()) {
+            if (!to.isDirectory() && !to.mkdirs()) throw new AssertionError("no folder " + to);
+            for (String n : from.list()) if (!n.endsWith(".tmp") && !n.endsWith(".new")) copy(new File(from, n), new File(to, n));
+        } else if (from.exists()) Files.copy(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void empty(File d) {
+        File[] l = d.listFiles();
+        if (l != null) for (File f : l) { if (f.isDirectory()) empty(f); f.delete(); }
+    }
+
+    private void openById(String project) throws Exception {
+        Method m = StateWalkMaskHand.class.getDeclaredMethod("open", String.class);
+        m.setAccessible(true);
+        m.invoke(h, project);
+    }
+
+    private void leave() {
+        FaditorEditorActivity was = h.a;
+        Look.main(was::finish);
+        for (int i = 0; i < 100 && !was.isDestroyed(); i++) Look.sleep(100);
+        if (!was.isDestroyed()) throw new AssertionError("Studio did not close");
+        Look.sleep(1500);
+    }
+
+    /** What both tests cut: film A with the marks over it. */
+    private static final String REST = "Long 0-1500; End 500-1500; bookmark 0";
+
+    /** The marks and the film they went with reach the disk together: an app that ends a moment after the cut opens with both, not with one. */
+    @Test public void savedTogether() throws Exception {
+        File kept = new File(Look.app().getCacheDir(), "TEST-walk-ended-here");
+        try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-region-saved")) {
+            h = hand;
+            f = new StateWalkFilmHand(h);
+            h.open(StateWalkFilmHand.project("region saved"));
+            make();
+            Look.sleep(7000);                                       // what came before is saved by the clock
+            String id = h.project().getId();
+            File dir = dir(), marks = MarkerWorkspaceStore.fileFor(dir), film = new File(dir, ProjectStorage.PROJECT_FILE);
+            byte[] marksWere = bytes(marks), filmWas = bytes(film);
+            long[] at = {0, 0};
+            int[] writes = {0};
+            String[] wrong = {null};
+            Thread eye = new Thread(() -> {
+                try {
+                    byte[] last = filmWas;
+                    for (long end = System.currentTimeMillis() + 60_000; System.currentTimeMillis() < end; Look.sleep(20)) {
+                        long now = System.currentTimeMillis();
+                        if (at[0] == 0 && !Arrays.equals(bytes(marks), marksWere)) at[0] = now;
+                        byte[] is = bytes(film);
+                        if (is.length > 0 && !Arrays.equals(is, last)) { last = is; writes[0]++; if (at[1] == 0) at[1] = now; }
+                        if (at[0] != 0 && !kept.isDirectory() && now - at[0] >= 2000) copy(dir, kept);       // the app ends here
+                        if (at[0] != 0 && now - at[0] > 9000) return;
+                    }
+                } catch (Throwable t) { wrong[0] = String.valueOf(t); }
+            });
+            empty(kept);
+            kept.delete();
+            eye.start();
+            delete(0);
+            eye.join(70_000);
+            h.look.step("1-the-film-follows-at-once", () -> {
+                h.look.info("the marks were written, the film " + (at[1] - at[0]) + " ms after them; the film was written " + writes[0] + " times in 9 s");
+                if (wrong[0] != null) throw new AssertionError(wrong[0]);
+                if (at[0] == 0 || at[1] == 0) throw new AssertionError("marks written: " + (at[0] != 0) + ", film written: " + (at[1] != 0));
+                if (at[1] - at[0] > 2000) throw new AssertionError("for " + (at[1] - at[0]) + " ms the disk held the old film and the moved marks");
+            });
+            h.look.step("1-written-once", () -> { if (writes[0] != 1) throw new AssertionError("one cut, " + writes[0] + " saves of the film"); });
+            leave();
+            empty(dir);
+            copy(kept, dir);
+            openById(id);
+            h.look.step("2-ended-then-opened-they-fit", () -> {
+                h.look.shot("2-opened");
+                int films = filmsIn(id);
+                h.look.info("opened as it was 2 s after the cut: " + films + " films, " + told());
+                if (films != 1) throw new AssertionError("the film is uncut and the marks are " + told());
+                are("opened", REST);
+            });
+            h.look.step("3-undo-from-disk-brings-both", () -> {
+                h.undoTo(h.steps() - 1);
+                Look.sleep(1500);
+                are("undone from disk", MADE);
+                if (f.clips() != 2) throw new AssertionError(f.clips() + " clips");
+                Look.sleep(5000);
+                String onDisk = told(MarkerWorkspaceStore.load(dir(), new ArrayList<>()));
+                if (filmsIn(id) != 2 || !onDisk.equals(told())) throw new AssertionError("on the disk " + filmsIn(id) + " films and " + onDisk);
+            });
+            h.end();
+        } finally {
+            empty(kept);
+            kept.delete();
+        }
+    }
+
+    /** A newer app's project is not saved here: cut in it, the marks go with the film on the screen and stay in their file as they were. */
+    @Test public void aNewerAppsMarksStayInTheirFile() throws Exception {
+        ProjectStorage storage = new ProjectStorage(Look.app());
+        FaditorProject p = StateWalkFilmHand.project("region newer");
+        try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-region-newer")) {
+            h = hand;
+            f = new StateWalkFilmHand(h);
+            h.open(p);
+            make();
+            Look.sleep(5000);
+            leave();
+            String id = p.getId();
+            File film = new File(storage.projectDir(id), ProjectStorage.PROJECT_FILE), marks = MarkerWorkspaceStore.fileFor(storage.projectDir(id));
+            JSONObject json = new JSONObject(new String(bytes(film), StandardCharsets.UTF_8)).put("schemaVersion", 9999);
+            Files.write(film.toPath(), json.toString().getBytes(StandardCharsets.UTF_8));
+            for (int visit = 1; visit <= 2; visit++) {
+                String at = visit + "-";
+                openById(id);
+                if (!h.project().isLoadedFromNewerVersion()) throw new AssertionError("NOT TRIED: the project did not open as a newer app's");
+                h.look.tap(h.look.want("Got it", 10_000));
+                Look.sleep(1500);
+                byte[] marksWere = bytes(marks), filmWas = bytes(film);
+                h.look.step(at + "opened", () -> are("opened", MADE));
+                h.look.step(at + "on-the-screen-with-the-film", () -> {
+                    delete(0);
+                    Look.sleep(5000);
+                    h.look.shot(at + "cut");
+                    are("cut", REST);
+                    if (!drawn().equals(told())) throw new AssertionError("the timeline draws " + drawn() + ", the marks are " + told());
+                });
+                h.look.step(at + "their-file-stays", () -> {
+                    if (!Arrays.equals(bytes(film), filmWas)) throw new AssertionError("the newer app's project was written");
+                    if (!Arrays.equals(bytes(marks), marksWere)) throw new AssertionError("the film is not saved, the marks are: " + told(MarkerWorkspaceStore.load(storage.projectDir(id), new ArrayList<>())));
+                });
+                h.look.step(at + "one-undo", () -> {
+                    h.undoTo(h.steps() - 1);
+                    are("undone", MADE);
+                    if (!drawn().equals(told())) throw new AssertionError("the timeline draws " + drawn());
+                    h.redoTo(h.steps() + 1);
+                    are("done again", REST);
+                });
+                leave();
+            }
+            h.end();
+        }
+    }
     /** A struck word is skipped, not taken out of the clip: nothing on the timeline moves, the marks no more than the layers. */
     @Test public void aStruckWordMovesNothing() throws Exception {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-region-word")) {

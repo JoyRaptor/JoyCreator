@@ -248,6 +248,8 @@ public class EmptyTakeTest {
                 }
             });
             File second = new File(app.getCacheDir(), "TEST_take_2.mp4");
+            com.fadcam.media.FileLine others = new com.fadcam.media.FileLine();
+            java.util.concurrent.CountDownLatch filming = new java.util.concurrent.CountDownLatch(1);
             try {
                 EmptyTake t = new EmptyTake();
                 t.made(app, f, null);
@@ -255,6 +257,13 @@ public class EmptyTakeTest {
                 assertFalse(t.removeWhenRead(app, true));
                 EmptyTake next = new EmptyTake();
                 next.made(app, second, null);
+                others.then(() -> {       // the next take writes until after the first is judged
+                    try {
+                        filming.await();
+                    } catch (InterruptedException e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
                 assertEquals(second.getAbsolutePath(), EmptyTake.notes(app).getString("file", null));
                 assertEquals(f.getAbsolutePath(), EmptyTake.late(app).getString("file", null));
                 assertEquals(7000, EmptyTake.late(app).getLong("ms", 0));
@@ -264,6 +273,9 @@ public class EmptyTakeTest {
             }
             assertTrue(line.settle(5000));
             SystemClock.sleep(2500);
+            assertFalse("the next take was not writing any more", com.fadcam.media.FileLine.allWritten());
+            filming.countDown();
+            assertTrue(others.settle(5000));
             assertEquals(ends, !ends.equals("whole") && !ends.equals("thrown away"), EmptyTake.late(app).contains("file"));
             EmptyTake.late(app).edit().putInt("pid", NOBODY).commit();
             assertEquals(ends, ends.equals("empty") ? R.string.record_lost : 0, EmptyTake.next(app, EmptyTake.late(app)));

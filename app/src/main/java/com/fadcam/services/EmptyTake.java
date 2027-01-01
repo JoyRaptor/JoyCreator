@@ -114,8 +114,9 @@ public final class EmptyTake {
         SharedPreferences l = late(c);
         l.edit().putString(OPEN, name).putInt(PID, n.getInt(PID, 0)).putLong(AT, n.getLong(AT, 0)).putLong(MS, n.getLong(MS, 0))
                 .putBoolean(MORE, n.getBoolean(MORE, false)).apply();
+        long upTo = FileLine.asked();      // the next take may be writing all the while
         Thread t = new Thread(() -> {
-            while (!FileLine.allWritten()) SystemClock.sleep(1000);
+            while (!FileLine.written(upTo)) SystemClock.sleep(1000);
             if (name.equals(l.getString(OPEN, null)) && length(c, name) != 0) l.edit().clear().apply();
         }, "late-take");
         t.setDaemon(true);

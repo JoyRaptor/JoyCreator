@@ -34,10 +34,12 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class FolderChangeTest extends EdgeChecks {
     private static final String X = "JoyTest", Y = "OtherJoy", NOT_HERE = "Can\u2019t use this folder";
+    /** The app gives back Android's permission to an old folder that no project names any more; the later steps go there without the picker. */
+    private static final String NAMES_BOTH = "primary%3A" + X + " primary%3A" + Y;
 
     private FaditorProject project(String name) {
         FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app, name);
-        p.getAvatarRigs().add(AvatarRig.create("Start"));
+        p.getAvatarRigs().add(AvatarRig.create(name.equals("FolderC") ? NAMES_BOTH : "Start"));
         check(new ProjectStorage(app).save(p), name + " is made");
         return p;
     }
@@ -178,9 +180,10 @@ public class FolderChangeTest extends EdgeChecks {
             JsonObject block = theirs.getAsJsonObject("joyFolder");
             if (!block.has("saves")) block.add("saves", new JsonObject());
             block.getAsJsonObject("saves").addProperty("another", 1);
-            File f = new File(out, "theirs.joyproject");
+            File f = new File(app.getExternalFilesDir(null), "theirs.joyproject");   // where the shell may read
             Files.write(f.toPath(), theirs.toString().getBytes(StandardCharsets.UTF_8));
             Emu.shell("cp " + f.getPath() + " /sdcard/" + X + "/FolderA.joyproject");
+            f.delete();
             check(says(X, "FolderA.joyproject", "TheirsMeanwhile"), "the other device's work is in the first folder");
         });
         step("back to the first folder", () -> {
@@ -200,7 +203,8 @@ public class FolderChangeTest extends EdgeChecks {
             try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {
                 Emu.sleep(5000);
                 shot("4-left");
-                String seen = String.valueOf(ui(() -> ((TextView) get(Emu.resumed(), "detail")).getText()));
+                android.app.Activity screen = Emu.resumed();
+                String seen = String.valueOf(ui(() -> ((TextView) get(screen, "detail")).getText()));
                 check(seen.contains(left + " projects still have to be copied"), "the folder's screen says how many are left: " + seen);
             }
             nextStart();
@@ -257,8 +261,9 @@ public class FolderChangeTest extends EdgeChecks {
                 check(in(X, "FolderA.joyproject"), "the old folder is as it was");
                 try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {
                     Emu.sleep(3000);
+                    android.app.Activity screen = Emu.resumed();
                     Emu.ins().runOnMainSync(() -> {
-                        try { call(Emu.resumed(), "startSync", true); } catch (Exception e) { throw new AssertionError(e); }
+                        try { call(screen, "startSync", true); } catch (Exception e) { throw new AssertionError(e); }
                     });
                     check(Emu.find("That storage is full", 120_000) != null, "one plain sentence says so");
                     check(Emu.find("Done.", 500) == null, "and not that it is done");

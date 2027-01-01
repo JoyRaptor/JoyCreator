@@ -6979,6 +6979,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setMissingSegments(computeMissingSegmentIndices());
         }
         syncTimelineOverlays();
+        refreshTotalTimeDisplay();   // the file found may be shorter, a sound or a small film past the film's end too
+        if (editorTimeline.getPlayheadPositionMs() > totalEffectiveMs()) restAtFilmsEnd();
         // Once, whatever was replaced: a layer's film or a sound can take clips of the film along. When it took none, the film plays on.
         // Compared by the object: Clip has no equals of its own.
         if (!had.equals(tl.getClips())) playerAnew();

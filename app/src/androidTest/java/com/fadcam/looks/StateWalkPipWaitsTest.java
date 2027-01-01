@@ -107,7 +107,7 @@ public final class StateWalkPipWaitsTest {
     }
 
     /** It plays this part of a film as Studio's own recorders write it: 30 pictures a second, a whole one every two seconds. */
-    private static void recorded(Clip c, long in, long out) throws Exception {
+    static void recorded(Clip c, long in, long out) throws Exception {
         c.setSourceUri(Uri.fromFile(StateWalkPipHoldsTest.block(30, 2, 8)));
         c.setSourceDurationMs(8000);
         c.setOutPointMs(out);

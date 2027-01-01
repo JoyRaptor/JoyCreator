@@ -86,6 +86,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
     private final java.util.WeakHashMap<ExoPlayer, Long> pausedAsked = new java.util.WeakHashMap<>();
     /** Playing: when each overlay player is sent on, and when it waits for the playhead. Weak, as above. */
     private final java.util.WeakHashMap<ExoPlayer, PlayingSeek> playingSeeks = new java.util.WeakHashMap<>();
+    /** MEASURING BRANCH ONLY, never landed: the rule of today's app, word for word, beside the new one. */
+    static volatile boolean TODAY;
 
     public interface Callback {
         /** Pixel rect of the visible video content inside this layer's bounds. */
@@ -488,7 +490,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         boolean changed = refreshPausedFxFrame != enabled;
         refreshPausedFxFrame = enabled;
         // Not while the film plays: one that waits for the playhead is not paused, and its surface is the same (STU-pipwaits).
-        if (changed && !masterPlaying && fxRouted && player == fxRoutedPlayer) refreshPausedFxFrame();
+        if (changed && (TODAY || !masterPlaying) && fxRouted && player == fxRoutedPlayer) refreshPausedFxFrame();
     }
 
     /** Route the PiP into {@code s}, or pass null to hand it back to this view's own surface. */
@@ -1140,6 +1142,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * fetch as it settles rather than one per tick.</p>
      */
     private void syncPlayerTo(@NonNull ExoPlayer p, @NonNull Clip clip) {
+        if (TODAY) { syncAsToday(p, clip); return; }
         long want = clip.overlaySourceMsAt(currentTimeMs);
         long pos = p.getCurrentPosition();
         // The player plays at the PiP's own speed, so it keeps step with the frame it should show.
@@ -1174,6 +1177,37 @@ public class OverlayVideoPreviewView extends FrameLayout {
             }
         }
         if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
+    }
+
+    private void syncAsToday(@NonNull ExoPlayer p, @NonNull Clip clip) {
+        long want = clip.overlaySourceMsAt(currentTimeMs);
+        long pos = p.getCurrentPosition();
+        float speed = Math.max(0.1f, clip.getSpeedMultiplier());
+        if (p.getPlaybackParameters().speed != speed) {
+            p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
+        }
+        if (masterPlaying) {
+            if (!SeekParameters.CLOSEST_SYNC.equals(p.getSeekParameters())) {
+                p.setSeekParameters(SeekParameters.CLOSEST_SYNC);
+            }
+            if (!p.isPlaying()) {
+                p.seekTo(want);
+                p.play();
+            } else if (Math.abs(pos - want) > DRIFT_RESYNC_MS) {
+                p.seekTo(want);
+            }
+            pausedAsked.remove(p);
+        } else {
+            if (p.getPlayWhenReady()) p.pause();
+            if (!SeekParameters.EXACT.equals(p.getSeekParameters())) {
+                p.setSeekParameters(SeekParameters.EXACT);
+            }
+            Long asked = pausedAsked.get(p);
+            if (PausedSeek.shouldSeek(pos, want, asked == null ? PausedSeek.NEVER : asked)) {
+                p.seekTo(want);
+                pausedAsked.put(p, want);
+            }
+        }
     }
 
     // ── The live tier below the top-most PiP ─────────────────────────────────────────────────

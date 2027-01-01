@@ -105,6 +105,16 @@ final class PipSoundTier {
                 continue;
             }
             long want = clip.overlaySourceMsAt(nowMs);
+            if (OverlayVideoPreviewView.TODAY) {
+                if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
+                if (!p.isPlaying()) {
+                    p.seekTo(want);
+                    p.play();
+                } else if (Math.abs(p.getCurrentPosition() - want) > driftMs) {
+                    p.seekTo(want);
+                }
+                continue;
+            }
             // Sent on every tick while it loaded, it never came to sound (STU-pipwaits).
             if (v.seek == null) v.seek = new PlayingSeek(driftMs);
             int state = p.getPlaybackState();
@@ -125,7 +135,7 @@ final class PipSoundTier {
                 ExoPlayer p = new ExoPlayer.Builder(context, rf).build();
                 p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
-                p.setSeekParameters(SeekParameters.EXACT);
+                p.setSeekParameters(OverlayVideoPreviewView.TODAY ? SeekParameters.CLOSEST_SYNC : SeekParameters.EXACT);
                 p.setVolume(0f);
                 p.addListener(new Player.Listener() {
                     @Override public void onPlayerError(@NonNull PlaybackException error) {

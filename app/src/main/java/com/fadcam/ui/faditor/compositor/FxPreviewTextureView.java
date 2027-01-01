@@ -2115,6 +2115,18 @@ public class FxPreviewTextureView extends TextureView
         drawnWait = new DrawnWait(plansSet + 1, then);
     }
 
+    /** The overlay layer, which shows its small pictures itself until this view has drawn them. */
+    @Nullable private volatile DrawnWait stillsWait;
+
+    /**
+     * Main thread, before the next {@link #setCompositePlan}: runs {@code then} once, on the main thread, when a frame of that plan
+     * or a later one has drawn a still picture and gone to the screen. Never, if none does: this device cannot draw them, and what
+     * shows them meanwhile stays. A null forgets the last one asked for (STU-openlook).
+     */
+    void whenStillsDrawn(@Nullable Runnable then) {
+        stillsWait = then == null ? null : new DrawnWait(plansSet + 1, then);
+    }
+
     /**
      * Any thread: {@code waiting} is answered, unless another has taken its place. At the front of the queue: this view's new
      * picture has by then asked for the next screen frame, and Android keeps back whatever is posted behind that until it is
@@ -2492,7 +2504,7 @@ public class FxPreviewTextureView extends TextureView
         long frameStartNs = System.nanoTime();
         drawPacer.onDrawStart();   // this draw reads the newest state (STU-6a)
         final PipWait waiting = pipWait;
-        boolean waitedDrawn = false;
+        boolean waitedDrawn = false, stillDrawn = false;
         try {
             EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
             // Retired stills are freed HERE, before any upload can touch them — see stillTrash.
@@ -2670,6 +2682,7 @@ public class FxPreviewTextureView extends TextureView
                         cur = drawRung(r, cur, vw, vh);
                         if (waiting != null && cur != before && r.pip.still == null
                                 && waiting.clipId().equals(r.pip.clipId)) waitedDrawn = true;
+                        if (cur != before && r.pip.still != null) stillDrawn = true;
                     } else if (layersReady && r.layerIndex >= 0
                             && r.layerIndex < cp.layers.size() && r.layerIndex < compiled.size()) {
                         cur = drawOneLayer(cp.layers.get(r.layerIndex),
@@ -2728,6 +2741,14 @@ public class FxPreviewTextureView extends TextureView
                     if (pipWait != waiting) return;   // forgotten, or another film is waited for
                     pipWait = null;
                     waiting.then().run();
+                });
+            }
+            DrawnWait forStills = stillsWait;
+            if (forStills != null && stillDrawn && swapped && cp.number >= forStills.plan()) {
+                main.postAtFrontOfQueue(() -> {     // as answerDrawn
+                    if (stillsWait != forStills) return;
+                    stillsWait = null;
+                    forStills.then().run();
                 });
             }
             // Read after the plan: whoever waits for a plan asked before it was published.

@@ -10,5 +10,8 @@ public final class EngineWait {
     /** Tests only: the drawing part comes up this much later, or takes this much longer for every picture. */
     public static volatile long lateForTestMs, slowForTestMs;
 
+    /** Tests only: the encoder gives its pictures only once the take is being closed. */
+    public static volatile boolean picturesLateForTest;
+
     private EngineWait() { }
 }

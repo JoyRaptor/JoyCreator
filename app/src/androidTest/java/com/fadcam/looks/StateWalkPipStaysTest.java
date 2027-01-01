@@ -29,9 +29,11 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class StateWalkPipStaysTest {
     /** So short that no player has a picture of it in time. */
     private static final long LONG = 5000, FROM = 1000, TO = 1250;
+    /** Played to its end before that picture comes: while it still played, the next moment took the small film away again. */
+    private static final long SOON = 1600;
 
-    private static FaditorProject project(String name, boolean small) throws Exception {
-        FaditorProject p = StateWalkMaskHand.film(name, LONG);
+    private static FaditorProject project(String name, long ms, boolean small) throws Exception {
+        FaditorProject p = StateWalkMaskHand.film(name, ms);
         Clip under = p.getTimeline().getClip(0);
         under.getEffectStack().setSaturation(0.7f);
         if (!FxGradeMigration.migrate(under.getEffectStack(), under.getOrCreateFx())) throw new AssertionError("no card was made");
@@ -56,8 +58,8 @@ public final class StateWalkPipStaysTest {
      * The project opened anew, this done, and the preview once all has come to rest, 10 s after the small film's player had its first
      * picture. That one must come when the small film is over, or nothing was tried.
      */
-    private static void isGone(StateWalkMaskHand h, String name, Bitmap bare, Does does) throws Exception {
-        h.open(project("pip stays " + name, true));
+    private static void isGone(StateWalkMaskHand h, String name, long ms, long rests, Bitmap bare, Does does) throws Exception {
+        h.open(project("pip stays " + name, ms, true));
         h.letGo();
         h.playhead(0);
         View layer = (View) Look.get(h.a, "overlayVideoLayer");
@@ -81,10 +83,10 @@ public final class StateWalkPipStaysTest {
         Look.sleep(10_000);
         long now = (Long) Look.get(layer, "currentTimeMs");
         h.look.info(name + ": the player's first picture came with the playhead at " + came.get() + " ms, it rests at " + now);
-        if (came.get() <= TO || now <= TO) throw new AssertionError("NOT TRIED: the small film was still due");
+        if (came.get() < rests - 50 || now < rests - 50) throw new AssertionError("NOT TRIED: the picture came before the playhead rested at " + rests);
         Bitmap is = h.glance();
         h.save(is, name);
-        h.playhead(now - 400);
+        h.playhead(now - 200);
         Bitmap touched = h.glance();
         h.save(touched, name + "-playhead-moved");
         h.look.info(name + ": once the playhead is moved it differs on " + StateWalkMaskHand.off(touched, bare));
@@ -94,13 +96,13 @@ public final class StateWalkPipStaysTest {
     @Test public void itIsGoneAfterItsEnd() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-stays")) {
             new StateWalkEditHand(h).s.ownFilms();
-            h.open(project("pip stays bare", false));
+            h.open(project("pip stays bare", LONG, false));
             Bitmap bare = h.preview(4000, "bare");
-            h.look.step("played-past", () -> isGone(h, "played-past", bare, () -> {
+            h.look.step("played-past", () -> isGone(h, "played-past", SOON, SOON, bare, () -> {
                 View play = h.a.findViewById(R.id.btn_play_pause);
                 Look.main(play::performClick);
             }));
-            h.look.step("stepped-over", () -> isGone(h, "stepped-over", bare, () -> {
+            h.look.step("stepped-over", () -> isGone(h, "stepped-over", LONG, 4000, bare, () -> {
                 Look.call(h.a, "seekMarkerPosition", FROM + 100);
                 Look.sleep(50);
                 Look.call(h.a, "seekMarkerPosition", 4000L);

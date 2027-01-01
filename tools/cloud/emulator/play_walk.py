@@ -535,7 +535,12 @@ def icons():
     if not j.check(launcher_ways() == ["com.fadcam.MainActivity.NotesIcon"], "the older version stands under Notes: %s" % launcher_ways()):
         return
     go("com.fadcam.MainActivity", "--ez open_shortcuts_widgets true")
-    j.check(reach("JoyBrush", None, .4, .25), "the JoyBrush button is tapped on the page")
+    # a tap while the page still builds itself is lost, and the rest would be done to the button that was chosen before
+    chosen = False
+    for _ in range(4):
+        chosen = chosen or (reach("JoyBrush", None, .4, .25) and "Name: JoyBrush" in words())
+    if not j.check(chosen, "the JoyBrush button is chosen on the page"):
+        return
     j.check(reach("Picture", "home_page_picture", .85, .6), "its picture is opened")
     j.check(reach("Notes", None, .85, .6), "it gets the Notes picture")
     step("old_button")

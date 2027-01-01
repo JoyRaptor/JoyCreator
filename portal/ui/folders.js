@@ -275,7 +275,7 @@
     for (const q of cap.slice(0, 5)) out += `<div class="fo-q"><p><b>${esc(base(q.path))}</b> has the same name as another file but for its capitals. Give it another name.</p></div>`;
     if (f.now.is === 'not_found') out += `<div class="fo-q"><h3>The folder is not there any more</h3><p>It was moved, renamed or deleted in another app. Nothing is deleted on your other devices.</p>${btn('moved', 'Show me where it is now', 'fo-go')}</div>`;
     // Chosen on another device. Deletions count here again only by a tap on this one.
-    if (f.asked && !f.moves) { const q = onlyHere(f, s.here); out += `<div class="fo-q"><h3>Shall it take part again?</h3><p>You chose that on another device. Until now this ${esc(s.here || 'device')} only received. Then what is deleted elsewhere is deleted here too.${f.extra ? ` ${esc(q.head)}. ${esc(q.says)}` : ''}</p>${btn('receive', f.extra ? q.yes : 'Yes, take part', 'fo-go', 'go')}${btn('careful', q.no)}</div>`; }
+    if (f.asked && !f.moves) { const q = onlyHere(f, s.here); out += `<div class="fo-q"><h3>Shall it take part again?</h3><p>Until now this ${esc(s.here || 'device')} only received. If it takes part, what is deleted elsewhere is deleted here too.${f.extra ? ` ${esc(q.head)}. ${esc(q.says)}` : ''}</p>${btn('receive', f.extra ? q.yes : 'Yes, take part', 'fo-go', 'go')}${btn('careful', q.no)}</div>`; }
     if (f.now.is === 'trouble') out += '<div class="fo-q"><p>Something is wrong with this folder. It keeps trying by itself.</p></div>';
     return out;
   }
@@ -781,7 +781,8 @@
     o.on('folder_set_by', m => { load(); const f = m.device === 'here' && m.want === 'off' && data.folders.find(x => x.id === m.id); if (f && K) K.put(`${f.name} is no longer kept here. Its files stay`, colorOf(m.by), [], true); });
     o.on('folder_map', askMap);
     const colorOf = id => (o.look().devices.find(d => d.id === id) || {}).color || null;
-    const off = (id, name) => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here.${r && r.path ? ` What has arrived stays in ${r.path}.` : ''}`, () => cmd('folder_set', { id, device: 'here', want: 'on' }).then(load, oops)); return load(); }, oops);
+    // Undo: as it was, so one that only received does so again and has nothing to ask.
+    const off = (id, name, back = (data.folders.find(x => x.id === id) || {}).receives ? 'receive' : 'on') => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here.${r && r.path ? ` What has arrived stays in ${r.path}.` : ''}`, () => cmd('folder_set', { id, device: 'here', want: back }).then(load, oops)); return load(); }, oops);
     o.on('folder', load);
     o.on('folder_offer', load);
     o.on('folder_version', load);

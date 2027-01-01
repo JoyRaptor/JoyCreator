@@ -158,7 +158,9 @@ fn folder_after_start(name: &str, apart: bool, again: bool) {
     fs::rename(a.at.join("P"), a.at.join("Holiday")).unwrap();
     ms(2500);
     if apart { c = cable(&a, &b, 0); }
-    ms(5000);
+    // not a fixed time: on a busy machine five seconds were too short
+    let t = Instant::now();
+    while t.elapsed() < wait(30) && !b.hub.diary(&f, None, 9).iter().any(|h| h.renamed == 60) { ms(50); }
     println!("{name}: asked {:?} {:?}; phone:\n{}", st(&a, &f).vanished.first().map(|v| v.files), st(&b, &f).vanished.first().map(|v| v.files), list(&b, &f));
     let h = b.hub.diary(&f, None, 9);
     drop(c);

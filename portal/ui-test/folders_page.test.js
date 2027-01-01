@@ -81,7 +81,19 @@ test('the dot counts what waits for his tap, also folders that ask before they c
   await p.keep.load();
   assert.equal(p.keep.count(), 2);
 });
-test('chosen on another device to take part again: this one says so and asks, with both answers', async () => {
+test('taken off here and back by Undo it is as it was: one that only received only receives', async () => {
+  for (const [receives, back] of [[true, 'receive'], [false, 'on']]) {
+    const K = notes(), p = page({ folders: [kept({ receives, landed: { from: 'a', at_ms: 5 } })], map: map([]) });
+    await p.keep.load(); await later();
+    K.up.press[1][1]();
+    await p.rest();
+    p.tap('undo');
+    await p.rest();
+    assert.deepEqual(sets(p).map(s => s.want), ['off', back]);
+    delete global.PortalKnow;
+  }
+});
+test('switched on again, here or from another device, where it only received: it asks, with both answers', async () => {
   const p = page({ folders: [kept({ receives: true, asked: true, extra: 2 })], map: map([]) });
   await p.keep.load();
   assert.match(p.keep.html(), /Shall it take part again\?/);

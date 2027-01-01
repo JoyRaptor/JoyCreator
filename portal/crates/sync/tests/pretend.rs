@@ -70,7 +70,7 @@ impl World {
     fn now(&mut self) -> i64 { let mut b = self.book.borrow_mut(); b.clock += 2; (b.clock + self.drift) * 1_000_000_000 + 7_000_000 }
     fn free(&self, p: &str) -> bool { let k = key(p); !self.fs.files.contains_key(&k) && !self.fs.dirs.contains_key(&k) && up(p).is_none_or(|u| self.fs.dirs.contains_key(&key(&u))) }
     fn did(&mut self, p: &str, what: u64, to: Option<String>) { let long = self.saved.0.index.contains_key(&key(p)); self.fs.did.push((p.into(), what, to, long)); self.fs.touched.insert(key(p)); }
-    /// Something of the engine's lies there again: what went from there before is not missing any more.
+    /// Something lies there again: what went from there before is not missing any more.
     fn filled(&mut self, p: &str) { self.fs.did.retain(|d| key(&d.0) != key(p)); }
     /// Android: the lowest number that nothing has just now.
     fn ino(&mut self) -> u64 { if self.reuse { let used: BTreeSet<u64> = self.fs.files.values().map(|f| f.1.ino).chain(self.fs.taken.values().map(|n| n.ino)).collect(); return (1..).find(|i| !used.contains(i)).unwrap(); } self.inos += 1; self.inos }
@@ -267,6 +267,7 @@ impl Disk for World {
             let (t, now, ino) = (self.fresh(), self.now(), self.ino());
             let m = self.time(now);
             self.fs.files.insert(key(old), (old.clone(), Node { ino, what: t, mtime: m }));
+            self.filled(old); // from here on it is that person's file: who takes that one away is what counts
             { let mut b = self.book.borrow_mut(); b.replaced.insert(o.what); b.twice.insert(o.what); }
             self.undo.clear();
             self.say(format!("SOMEBODY SAVES {old} IN THE GAP: {} -> {t}", o.what));
@@ -696,6 +697,11 @@ fn wrong_record(e: &Engine<World>) -> Option<String> {
     for (k, t) in said.iter().flat_map(|s| s.1.iter().map(move |t| (s.0, t))) { if !w.fs.touched.contains(k) && !away.contains(k) && !t.to.as_ref().is_some_and(|to| w.fs.folk.contains(&key(to))) { return Some(format!("{} is said to have gone to {:?}, and nobody did that", t.path, t.to)); } }
     None
 }
+
+/// The program was just replacing a file when somebody saved one of their own under that name, and later deleted that one. This is
+/// their deletion, so the record says nothing of it. Until the checker knew that, it called these a missing line.
+#[test]
+fn what_a_person_saved_in_the_gap_and_deleted_is_theirs() { for s in [4722858099587577353, 1414354366554830211] { world(s, Flaw(0), false, false, true).unwrap(); } }
 
 #[test]
 fn pretend_world() { many(false) }

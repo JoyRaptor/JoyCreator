@@ -516,6 +516,61 @@ fn what_only_received_takes_part_again_by_a_tap_on_that_device_alone() {
     until("now deletions count", || (!y.join("note.md").exists()).then_some(()));
 }
 
+/// It only received, was switched off there, and is switched on again on that very device: what is only there goes to nobody
+/// before he said yes to that. The folder asks, as it does when that was chosen on another device.
+#[test]
+fn what_only_received_asks_also_when_it_is_switched_on_again_there() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    let y = to.join("Art");
+    arrives(&y.join("note.md"), "one");
+    let set = |want: &str| done(&nb, "folder_set", json!({"id": id, "device": "here", "want": want}));
+    set("receive");
+    until("it only receives", || (state(&nb, &id)["receives"] == true).then_some(()));
+    fs::write(y.join("only here.md"), "mine").unwrap();
+    until("it is counted", || (state(&nb, &id)["extra"] == 1).then_some(()));
+    let quiet = |n: &Node| {
+        until("it asks", || {
+            assert!(!x.join("only here.md").exists(), "it went out without a question");
+            (keeps(n, &id) && state(n, &id)["asked"] == true && state(n, &id)["extra"].as_u64() > Some(0)).then_some(())
+        });
+        a_while();
+        assert!(state(n, &id)["receives"] == true && !x.join("only here.md").exists() && !x.join("later.md").exists());
+    };
+    set("off");
+    until("it is let go", || (!keeps(&nb, &id)).then_some(()));
+    set("on");
+    quiet(&nb);
+    // Also with what he put there while it was off.
+    set("off");
+    until("it is let go", || (!keeps(&nb, &id)).then_some(()));
+    fs::write(y.join("later.md"), "mine too").unwrap();
+    set("on");
+    quiet(&nb);
+    // Nor after a start in between.
+    drop(nb);
+    let nb = b.start();
+    nb.other();
+    quiet(&nb);
+    // No: it stays as it was, and asks no more.
+    done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "receive"}));
+    until("it asks no more", || (state(&nb, &id)["asked"] == false).then_some(()));
+    a_while();
+    assert!(!x.join("only here.md").exists());
+    // Yes.
+    done(&nb, "folder_receive", json!({"id": id, "on": false}));
+    arrives(&x.join("only here.md"), "mine");
+    arrives(&x.join("later.md"), "mine too");
+    assert_eq!(state(&nb, &id)["asked"], false);
+}
+
 #[test]
 fn a_new_app_goes_on_with_the_folder_that_lies_there_and_is_never_bolder_than_the_old_one() {
     let (a, b) = (Device::new("Desk"), Device::new("Laptop"));

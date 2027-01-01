@@ -4541,6 +4541,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="record_next_dark">Pas d\'enregistrement. L\'écran s\'est éteint pendant la sauvegarde de ton dernier enregistrement.</string>
     <string name="record_lost">Ton enregistrement de %1$s n\'a pas pu être sauvegardé. L\'application ou le téléphone s\'est arrêté avant que quoi que ce soit n\'arrive dans le stockage.</string>
     <string name="record_lost_long">Ton enregistrement de %1$s (%2$s) n\'a pas pu être sauvegardé. L\'application ou le téléphone s\'est arrêté avant qu\'il n\'arrive dans le stockage.</string>
+    <string name="record_maybe_saved">Il n\'est pas certain que cet enregistrement ait été sauvegardé. Regarde dans ta Library avant de filmer à nouveau.</string>
     <string name="record_refused_still_saving">Pas d\'enregistrement. Ton dernier enregistrement est encore en cours de sauvegarde. Réessaie dans un instant.</string>
     <string name="record_stopped_write_problem">L\'enregistrement n\'a plus pu être sauvegardé, il s\'est donc arrêté. Tout ce qui a été enregistré jusque-là est conservé.</string>
     <string name="faditor_m12_select_clip_first">Sélectionne d\'abord un clip sur la piste principale</string>

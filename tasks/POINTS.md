@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 492 points**
+**Total open: 491 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 97 |
+| FadCam freedom | 96 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **492** |
+| **Total** | **491** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -313,7 +313,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (97)
+## FadCam freedom (96)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -367,7 +367,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
 | CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | MENDED and landed 1-1: each part read by its own clock, and a clip is shortened only when two readers agree and a copy of the project could be kept; told on the screen, one Undo, also after reopening (53062025833, 53062012893). Left, a phone: a real long recording in a project, opened twice, keeps its length; the FFprobe part, which does not run on the emulator | 1 | Surface, 12-31 | Surface |
-| CAP-lengthback | A project whose clip was ALREADY cut short by the old fault is asked once, when opened: "The end of a film in this project was cut off by a mistake of the app. 15 s can come back." Put it back / Leave it; one Undo; reusing the STU-1tl question | 2 | 12-31, with CAP-lengthlie | Surface |
+| CAP-lengthback | BUILT and landed 1-1: asked once at opening, Put it back / Leave it, one Undo, bookmarks and regions move along (full run 53094241059). A piece of a split clip whose end was deleted is not offered. Left, a phone: an hour's film in a project opened for the first time after the update, is the screen still for longer than usual | 1 | 12-31, with CAP-lengthlie | Surface |
 | CAP-shortlost | MENDED in the recorder IN USE and landed 1-1: a film goes only if, read to its end, it holds no picture and at most a second of sound (before: 9 of 10 such takes deleted, after: 0 of 10). Left: ours the same way (piece 2, surface/cap-shortlost-ours) and, on a phone, five quick takes | 1 | Surface, 12-31 | Surface |
 | CAP-oursshort | OUR recorder: a take that waited and is carried on begins with its first picture, so what is said 0.8 to 2 s before is not in it while the clock counts it (emulator). The clock should begin at the first picture; under 0.3 s on a phone: closed | 1 | Surface, 1-1 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
@@ -1571,3 +1571,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-titleedge 2 to 1; new JB-croppaste +1, JB-cropbackdrop +1. Total 486
 - 2027-01-01 STU-maskaids 3 to 1, STU-masksmall folded; new STU-pipstays +2, CAP-oursshort +1, JB-maskaids +1, JB-maskselect +3. Total 490
 - 2027-01-01 VOX-1g: stays awake, landed (1 stays for a phone); new STU-joybotcuts +1, STU-gifpaste +1. Total 492
+- 2027-01-01 CAP-lengthback 2 to 1. Total 491

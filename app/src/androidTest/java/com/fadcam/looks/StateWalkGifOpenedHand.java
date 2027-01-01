@@ -27,7 +27,7 @@ import java.util.TreeMap;
 abstract class StateWalkGifOpenedHand {
     static final int[] COLOURS = {0xFFE02020, 0xFF20C040, 0xFF2040E0};
     static final int EACH = 400;
-    static final long[] AT = {200, 600, 1000, 4200};
+    static final long[] AT = {300, 600, 1000, 4200};
     /** What becoming a film may change on a clip. */
     static final List<String> ITS_FILM = Arrays.asList("sourceUri", "imageClip", "gif", "inPointMs", "outPointMs", "sourceDurationMs",
             "audioMuted", "loopMode", "loopBeforeMs", "loopAfterMs");

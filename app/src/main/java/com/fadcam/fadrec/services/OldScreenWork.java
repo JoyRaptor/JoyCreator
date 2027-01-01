@@ -1415,6 +1415,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 }
             }
 
+            ScreenRecordingService.mayBreak("take");
             // Stop recording pipeline
             if (recordingPipeline != null) {
                 try {
@@ -1487,6 +1488,12 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             
         } catch (Exception e) {
             host.broke("the take", e instanceof RuntimeException ? (RuntimeException) e : new RuntimeException(e));
+            try {       // what was filmed until then is kept
+                if (recordingPipeline != null) recordingPipeline.stopRecording();
+                cleanupPipeline();
+            } catch (RuntimeException again) {
+                host.broke("closing the film after that", again);
+            }
             mainHandler.post(() -> {
                 tellItIsOver();
                 leave();

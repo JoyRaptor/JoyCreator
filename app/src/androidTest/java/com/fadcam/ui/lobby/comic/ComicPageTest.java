@@ -271,6 +271,47 @@ public class ComicPageTest {
         p.setColor(0xFF000000);
         new Canvas(paper).drawRect(100, 400, 500, 412, p);
         assertTrue("a line on paper", !ComicCollage.nothingOn(paper));
+        assertTrue("paper has its own light", !ComicCollage.wantsLight(paper));
+        assertTrue("a figure in colour needs none", !ComicCollage.wantsLight(sheet));
+        Bitmap black = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        new Canvas(black).drawColor(0xFF000000);
+        assertTrue("a black film", ComicCollage.nothingOn(black) && !ComicCollage.wantsLight(black));
+    }
+
+    /** A sprite drawn in dark lines on clear paper, as on the owner's phone: the room's colours stand behind it, and it is seen. */
+    @Test
+    public void aDarkDrawingHasLightBehindIt() throws Exception {
+        Bitmap sheet = darkFigure();
+        assertTrue("it is a picture", !ComicCollage.nothingOn(sheet));
+        assertTrue("and wants light", ComicCollage.wantsLight(sheet));
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        ComicRoom r = all.get(5);
+        r.own = true;
+        r.standIn = 0;
+        r.last = "Walk";
+        r.picture = sheet;
+        ins.runOnMainSync(() -> page.setRooms(all));
+        Bitmap got = pose(-1, 0, 0, 0);
+        keep("dark_drawing", got);
+        float[] m = corner(5);
+        float lit = android.graphics.Color.luminance(got.getPixel(Math.round(m[0]) - 187, Math.round(m[1]) - 79));
+        assertTrue("the drawing stands in the dark: " + lit, lit > .06f);
+    }
+
+    private static Bitmap darkFigure() {
+        Bitmap sheet = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(sheet);
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setColor(0xFF26222C);
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(10);
+        c.drawRect(190, 120, 322, 230, p);
+        c.drawRect(210, 230, 302, 420, p);
+        c.drawLine(302, 250, 360, 220, p);
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        c.drawRect(225, 160, 237, 180, p);
+        c.drawRect(275, 160, 287, 180, p);
+        return sheet;
     }
 
     /** Somebody's second day: a few black lines on white paper, a nearly black film, and one thing in the Library. */

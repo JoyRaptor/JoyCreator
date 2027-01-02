@@ -142,14 +142,31 @@ public final class ComicCollage {
     }
 
     /** A picture with nothing to see on it, such as an empty sheet of sprites: the room's own sign says more than a dark hole. */
-    public static boolean nothingOn(@NonNull Bitmap b) {
-        if (android.os.Build.VERSION.SDK_INT >= 26 && b.getConfig() == Bitmap.Config.HARDWARE) return false;
-        int n = 24, seen = 0;
+    public static boolean nothingOn(@NonNull Bitmap b) { return on(b) == NOTHING; }
+
+    /** Dark lines on clear paper, such as a sprite drawn in black: on a dark page nobody sees them unless there is light behind. */
+    public static boolean wantsLight(@NonNull Bitmap b) { return on(b) == DARK_ON_CLEAR; }
+
+    private static final int NOTHING = 0, SEEN = 1, DARK_ON_CLEAR = 2;
+
+    private static int on(@NonNull Bitmap b) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && b.getConfig() == Bitmap.Config.HARDWARE) return SEEN;
+        int n = 96, few = 24, clear = 0, light = 0, dark = 0, black = 0;
         int[] px = new int[n * n];
         Bitmap small = Bitmap.createScaledBitmap(b, n, n, true);
         small.getPixels(px, 0, n, 0, 0, n, n);
         if (small != b) small.recycle();
-        for (int c : px) if ((c >>> 24) > 40 && Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)) > 30) seen++;
-        return seen < 6;
+        for (int c : px) {
+            int a = c >>> 24, v = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)) * a / 255;
+            if (a < 40) clear++;
+            else if (v > 80) light++;
+            else {
+                dark++;
+                if (v <= 30) black++;
+            }
+        }
+        if (clear < n * n / 4) return light + dark - black < few ? NOTHING : SEEN;      // a film or a page: it covers the wall itself
+        if (light + dark < few) return NOTHING;
+        return dark > 3 * light ? DARK_ON_CLEAR : SEEN;
     }
 }

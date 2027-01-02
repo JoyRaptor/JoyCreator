@@ -100,7 +100,7 @@ public final class ComicPage extends FrameLayout {
             flat = new Paint(Paint.ANTI_ALIAS_FLAG), wall = new Paint(Paint.FILTER_BITMAP_FLAG), haze = new Paint();
     private final TextPaint name = new TextPaint(Paint.ANTI_ALIAS_FLAG), small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
-    private final Matrix matrix = new Matrix();
+    private final Matrix matrix = new Matrix(), behind = new Matrix();
     private Shader hazeTop, hazeFoot;
     private final Typeface plain, strong;
     private final List<View> spots = new ArrayList<>();
@@ -109,6 +109,8 @@ public final class ComicPage extends FrameLayout {
     private static final class Art {
         Bitmap of;
         BitmapShader shader;
+        /** Dark lines on clear paper: the room's own colours stand behind them. */
+        boolean lit;
         LinearGradient corner, dusk;
         android.graphics.ColorFilter tone;
         boolean still;
@@ -907,7 +909,8 @@ public final class ComicPage extends FrameLayout {
         }
         if (want != null && want != a.of) {
             a.of = want;
-            a.tone = a.still ? null : ComicCollage.tone(want, blend(r.from, r.to, .5f));
+            a.lit = !a.still && ComicCollage.wantsLight(want);
+            a.tone = a.still || a.lit ? null : ComicCollage.tone(want, blend(r.from, r.to, .5f));
             // its edge goes on where it ends: words fitted to the panel's width keep their own ground, and never stand on their heads
             a.shader = new BitmapShader(want, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         }
@@ -977,6 +980,13 @@ public final class ComicPage extends FrameLayout {
             matrix.setScale(s, s);
             matrix.postTranslate(x + px, y + py);
             a.shader.setLocalMatrix(matrix);
+            if (a.lit) {                                   // dark lines on clear paper: the room's own colours behind them
+                behind.setScale(b[2], b[3]);
+                behind.postTranslate(b[0], b[1]);
+                a.corner.setLocalMatrix(behind);
+                fill.setShader(a.corner);
+                c.drawPath(path, fill);
+            }
             fill.setShader(a.shader);
             fill.setColorFilter(a.tone);
             c.drawPath(path, fill);

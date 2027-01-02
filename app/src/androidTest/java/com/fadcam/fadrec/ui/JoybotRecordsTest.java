@@ -182,6 +182,9 @@ public class JoybotRecordsTest extends CameraRoomCase {
                 turn(up ? "lock 0" : way);
                 if (up) rig.app.startActivity(new android.content.Intent().setClassName(rig.app, r[1])
                         .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_BLANK_AUDIO, true)
+                        // Sprite Lab without a sheet asks for a picture, and closes when nothing can give one.
+                        .putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_NEW_PROJECT, true)
+                        .putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_EXAMPLE, com.fadcam.ui.lobby.hero.HeroExample.SPRITE)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 sleep(up ? 9000 : 4000);
                 View joy = inFront(r[1]);
@@ -212,6 +215,63 @@ public class JoybotRecordsTest extends CameraRoomCase {
         main(() -> { stop.run(); return null; });
         until("stopped", 15_000, () -> Running.now(rig.app) == null);
         assertTrue("and then there is not", main(cc.joycreator.joybrush.android.JoyBrushEvents::stopper) == null);
+    }
+
+    /** Over the lock screen his chat may not open: the menu there begins with Stop, and Stop ends the recording. */
+    @Test public void h_overTheLockScreen() {
+        calm(true);
+        room();
+        VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
+        assertTrue("the microphone opens", main(v::record));
+        String locked = "cc.joycreator.joybrush.android.quicksketch.LockedJoyBrushActivity";
+        rig.app.startActivity(new android.content.Intent().setClassName(rig.app, locked).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        until("red in the sketch over the lock screen", 25_000, () -> inFront(locked) != null && seen(inFront(locked)) == RED);
+        sleep(1500);
+        tap(inFront(locked));
+        until("Stop in the menu", 8000, () -> shown(words("Stop recording")));
+        sleep(800);
+        rig.shot("joybot_9_lock_screen_menu");
+        View stop = words("Stop recording");
+        for (View w : new View[]{words("Brush"), words("Kids")}) if (shown(w)) assertTrue("Stop stands first", top(stop) < top(w));
+        tap(stop);
+        until("stopped", 15_000, () -> Running.now(rig.app) == null);
+        end(inFront(locked));
+    }
+
+    private static int top(View v) { int[] at = new int[2]; v.getLocationOnScreen(at); return at[1]; }
+
+    /** Closes the screen this stands in. */
+    private static void end(View v) {
+        android.content.Context c = v == null ? null : v.getContext();
+        while (c instanceof android.content.ContextWrapper && !(c instanceof android.app.Activity)) c = ((android.content.ContextWrapper) c).getBaseContext();
+        if (c instanceof android.app.Activity) ((android.app.Activity) c).runOnUiThread(((android.app.Activity) c)::finish);
+    }
+
+    /** The first text with just these words in any window of the app. */
+    private static View words(String says) {
+        return main(() -> {
+            for (View w : HoverRig.windows()) { View v = words(w, says); if (v != null) return v; }
+            return null;
+        });
+    }
+
+    private static View words(View in, String says) {
+        if (in.getVisibility() != View.VISIBLE) return null;
+        if (in instanceof android.widget.TextView && says.contentEquals(((android.widget.TextView) in).getText())) return in;
+        if (in instanceof android.view.ViewGroup) for (int k = 0; k < ((android.view.ViewGroup) in).getChildCount(); k++) {
+            View v = words(((android.view.ViewGroup) in).getChildAt(k), says);
+            if (v != null) return v;
+        }
+        return null;
+    }
+
+    /** Nothing that can be seen stands before it in its row. */
+    static boolean standsFirst(View v) {
+        return main(() -> {
+            android.view.ViewGroup row = (android.view.ViewGroup) v.getParent();
+            for (int k = 0; k < row.getChildCount(); k++) if (row.getChildAt(k).getVisibility() == View.VISIBLE) return row.getChildAt(k) == v;
+            return false;
+        });
     }
 
     private static boolean moves() {
@@ -294,6 +354,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         sleep(1200);
         tap(orb());
         until("his chat begins with the recording", 20_000, () -> shown(byId(R.id.joybot_take_stop)));
+        assertTrue("Stop stands first", standsFirst(byId(R.id.joybot_take_stop)));
         sleep(1500);
     }
 

@@ -226,7 +226,7 @@ public final class TakeTimesTest {
         check(s.told == 1, "  and that sound was lost is told, once (" + s.told + ")");
         check(s.toldInTime == 1, "  as soon as it is lost, not when the encoder goes on (" + s.toldInTime + ")");
         s = stall(3, 7 * S, false);
-        check(s.ms(true) == 0 && s.ms(false) == 3000 && Math.abs(s.lastEnds() - 9000) < 5, "a hole of 6 s is left open: " + s.ms(false) + " ms of sound in a film of " + s.lastEnds() + " ms");
+        check(Math.abs(s.ms(true) - 6000) < 5 && s.ms(false) == 3000 && Math.abs(s.lastEnds() - 9000) < 5, "a hole of 6 s is silence too (" + s.ms(true) + " ms): Android's own reader loses all sound after one that is left open");
         check(s.told == 1, "  and that is told, once, however often the encoder was given up on (" + s.told + ")");
         s = stall(1, 0, true);
         check(s.told == 0, "a recorder that stops while the encoder is full has lost nothing to tell of (" + s.told + ")");
@@ -300,6 +300,80 @@ public final class TakeTimesTest {
         return s.told;
     }
 
+    /** An encoder that takes sound so many times faster than it is spoken, and keeps what it was given: time, samples, the first one; its buffers hold 64 kB. */
+    static final class Eater implements SoundFeed.Into {
+        final List<long[]> pieces = new ArrayList<>();
+        final int times;
+        int silent;
+        ByteBuffer b;
+        Eater(int times) { this.times = times; }
+        @Override public ByteBuffer room() { return b = ByteBuffer.allocate(1 << 16); }
+        @Override public void give(int bytes, long at) {
+            pieces.add(new long[]{at, bytes / 2, b.getShort(0)});
+            if (b.getShort(0) == 0) silent = Math.max(silent, bytes);
+            java.util.concurrent.locks.LockSupport.parkNanos(bytes / 2 * S / 48000 / times);
+        }
+        /** Every piece begins where the samples before it end, so a player that only counts samples is right as well. */
+        long off() {
+            long sum = 0, off = 0;
+            for (long[] p : pieces) {
+                off = Math.max(off, Math.abs(p[0] - sum * 1_000_000 / 48000));
+                sum += p[1];
+            }
+            return off;
+        }
+        /** What was heard, block after block, each told by its number: null = all there and in order. */
+        String order(int blocks) {
+            int next = 1;
+            for (long[] p : pieces) {
+                if (p[2] == 0) continue;
+                if (p[2] != next) return "block " + next + " is missing, " + p[2] + " came";
+                next++;
+            }
+            return next == blocks + 1 ? null : next - 1 + " of " + blocks;
+        }
+        long silentMs() { long n = 0; for (long[] p : pieces) if (p[2] == 0) n += p[1]; return n / 48; }
+        long ends() { long[] p = pieces.get(pieces.size() - 1); return p[0] / 1000 + p[1] / 48; }
+    }
+
+    static byte[] numbered(int k) {
+        byte[] b = new byte[4096];
+        for (int i = 0; i < b.length; i += 2) { b[i] = (byte) (k >> 8); b[i + 1] = (byte) k; }
+        return b;
+    }
+
+    /** Ten minutes are missing, and while silence is put in for them people go on talking. {@code queue}: our recorder's way; else the old ones', whose microphone keeps one second. */
+    static void tenMinutes(boolean queue) {
+        String who = queue ? "our recorder: " : "the old ones: ";
+        Eater e = new Eater(200);
+        TakeClock c = new TakeClock();
+        c.start(S);
+        int[] told = {0};
+        SoundFeed f = new SoundFeed(e, 48000, 1, c);
+        SoundQueue q = queue ? new SoundQueue(f, 48000, 1) : null;
+        f.onLost(() -> { told[0]++; return true; });
+        if (queue) q.start();
+        long each = 2048 * S / 48000, at = S, longest = 0, real = 0;
+        int blocks = 150;
+        System.gc();
+        long used = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory(), most = 0;
+        for (int k = 1; k <= blocks; k++, at += each) {
+            if (k == 25) { at += 600 * S; real = System.nanoTime() - k * each; }
+            if (k > 25) java.util.concurrent.locks.LockSupport.parkNanos(real + k * each - System.nanoTime());     // as fast as it is spoken
+            long t = System.nanoTime();
+            if (queue) q.put(numbered(k), 4096, at); else f.feed(ByteBuffer.wrap(numbered(k)), 4096, at, () -> true);
+            longest = Math.max(longest, System.nanoTime() - t);
+        }
+        if (queue) { q.over(() -> { }); q.done(20_000); }
+        over(f, c.at(at));
+        for (long[] p : e.pieces) most = Math.max(most, p[1]);
+        check(e.order(blocks) == null, who + "after ten minutes of hole all that is said is there, in its order (" + e.order(blocks) + ")");
+        check(Math.abs(e.silentMs() - 600_000) < 50 && e.off() < 1000 && Math.abs(e.ends() - c.at(at) / 1000) < 5, who + "and at its true time (" + e.silentMs() + " ms of silence, " + e.off() + " us off)");
+        check(e.silent > 0 && e.silent <= 16_384, who + "silence goes in by small pieces (" + e.silent + " bytes)");
+        check(longest < 500 * MS, who + "nobody who listens waits for it longer than the microphone keeps (" + longest / MS + " ms)");
+        check(told[0] == 1, who + "and it is told, once (" + told[0] + ")");
+    }
+
     static void stands() {
         Stalled s = stood(8000, 1, false, 0);
         check(s.ms(false) == 2000 && Math.abs(s.lastEnds() - 10_000) < 5 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
@@ -325,6 +399,12 @@ public final class TakeTimesTest {
         boolean done = q.done(10_000);
         over(of, 10_000_000);
         check(done && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
+        tenMinutes(true);
+        tenMinutes(false);
+        s = stood(0, 0, false, 7000);
+        check(Math.abs(s.lastEnds() - 8000) < 5 && Math.abs(s.ms(true) - 7000) < 5, "a hole until Stop is silence up to the last picture (the sound ends at " + s.lastEnds() + " ms)");
+        s = stood(0, 3, true, 0);
+        check(s.ms(true) == 0, "a pause by the person puts no silence in (" + s.ms(true) + " ms)");
         // and what is none
         s = stood(300, 2, false, 0);
         check(s.told == 0, "two holes of 0.3 s are not worth a word (" + s.told + ")");

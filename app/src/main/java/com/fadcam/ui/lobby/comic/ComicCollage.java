@@ -140,4 +140,16 @@ public final class ComicCollage {
         for (int i = 0; i < cells.size(); i++) out[(int) cells.get(i)[0]] = i;
         return out;
     }
+
+    /** A picture with nothing to see on it, such as an empty sheet of sprites: the room's own sign says more than a dark hole. */
+    public static boolean nothingOn(@NonNull Bitmap b) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && b.getConfig() == Bitmap.Config.HARDWARE) return false;
+        int n = 24, seen = 0;
+        int[] px = new int[n * n];
+        Bitmap small = Bitmap.createScaledBitmap(b, n, n, true);
+        small.getPixels(px, 0, n, 0, 0, n, n);
+        if (small != b) small.recycle();
+        for (int c : px) if ((c >>> 24) > 40 && Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)) > 30) seen++;
+        return seen < 6;
+    }
 }

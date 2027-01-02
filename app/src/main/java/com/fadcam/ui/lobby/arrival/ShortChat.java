@@ -118,7 +118,9 @@ final class ShortChat {
     /** With nothing typed, one line when short: at the largest text the grey words alone took three. */
     private void inputLines() {
         int n = on && input.length() == 0 ? 1 : inputLines;
-        if (input.getMaxLines() != n) input.setMaxLines(n);
+        if (input.getMaxLines() == n) return;
+        input.setMaxLines(n);
+        input.setEllipsize(n == 1 ? TextUtils.TruncateAt.END : null);       // the grey words only heed the limit when they may be cut
     }
 
     /** The AI's name: after the buttons and before the X when short, else under them. */

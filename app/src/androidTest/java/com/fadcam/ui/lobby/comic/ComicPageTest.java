@@ -56,11 +56,17 @@ public class ComicPageTest {
         scale(1);
         Context c = ins.getTargetContext();
         Intent in = new Intent(c, com.fadcam.ui.dialogkit.DialogBenchActivity.class).putExtra("kind", "none").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            screen = ins.startActivitySync(in);
-        } catch (RuntimeException slow) {                  // the app's very first start can take longer than the runner waits
-            Log.w("ComicPageTest", "a slow first start, once more", slow);
-            screen = ins.startActivitySync(in);
+        // not startActivitySync: it waits until nothing is left to do, and a phone that has just started is never done
+        c.startActivity(in);
+        long until = SystemClock.uptimeMillis() + 90_000;
+        for (screen = null; screen == null; SystemClock.sleep(200)) {
+            if (SystemClock.uptimeMillis() > until) throw new AssertionError("no window to draw in");
+            ins.runOnMainSync(() -> {
+                for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+                    if (a instanceof com.fadcam.ui.dialogkit.DialogBenchActivity && !a.isFinishing()) screen = a;
+                }
+            });
         }
         ins.runOnMainSync(() -> {
             over = new FrameLayout(screen);

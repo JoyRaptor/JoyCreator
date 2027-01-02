@@ -93,6 +93,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private CaptureWall wall;
     /** The same wall where the phone's own bars stand. */
     @Nullable private android.graphics.drawable.Drawable wallRound;
+    /** What colour the phone's bars had when this page took them over: they get it back. */
+    @Nullable private int[] barsWere;
     private final CaptureLast lasts = new CaptureLast();
     /** A film closed sooner than this says nothing: the words would only flicker. */
     private static final long SAVING_AFTER_MS = 500;
@@ -358,7 +360,13 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         // Everything stands on one wall; it glows while something records. What covers the picture shows the wall too.
         wall = new CaptureWall(c);
         wallRound = null;
-        root.setBackground(wall);
+        // Painted once and kept by the graphics chip as one finished picture: the camera's picture, the pulsing button and
+        // the turning reels lie over it, and each of their frames would paint its four coats anew (a film lost pictures by it).
+        View back = new View(c);
+        back.setBackground(wall);
+        back.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        ((ViewGroup) root).addView(back, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         for (View v : new View[]{sleep, saving, cameraAsk_}) v.setBackground(wall.behind(v, root));
 
         recLine.setBackground(round(ContextCompat.getColor(c, R.color.s_live), dp(2)));
@@ -666,6 +674,17 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         View sky = a.findViewById(R.id.status_bar_scrim), foot = a.findViewById(R.id.dock_focus_gradient_scrim);
         if (sky != null) sky.setAlpha(on ? 0f : 1f);
         if (foot != null) foot.setVisibility(on ? View.INVISIBLE : View.VISIBLE);      // its alpha is the lobby's
+        // The lobby paints them black each time it wakes, and a phone that is turned wakes it behind this page too.
+        android.view.Window w = a.getWindow();
+        if (on && (w.getStatusBarColor() != 0 || w.getNavigationBarColor() != 0)) {
+            barsWere = new int[]{w.getStatusBarColor(), w.getNavigationBarColor()};
+            w.setStatusBarColor(0);
+            w.setNavigationBarColor(0);
+        } else if (!on && barsWere != null) {
+            w.setStatusBarColor(barsWere[0]);
+            w.setNavigationBarColor(barsWere[1]);
+            barsWere = null;
+        }
         if (root == null || !(root.getParent() instanceof View)) return;
         View holds = (View) root.getParent();
         if (on && wallRound == null) wallRound = wall.around(holds, root);
@@ -808,6 +827,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void enter() {
         Context c = requireContext();
         edges(true);
+        root.post(() -> { if (root != null && shown()) edges(true); });    // once more when every other page has woken
         camera.catchUp(c);                                 // before the mode is chosen: a running take holds on to it
         screen.catchUp(c);
         if (filming != null) {

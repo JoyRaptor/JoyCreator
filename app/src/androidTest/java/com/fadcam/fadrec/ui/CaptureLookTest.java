@@ -122,6 +122,51 @@ public class CaptureLookTest extends CameraRoomCase {
         }
     }
 
+    /** How many pictures a film of ten seconds gets on this slow machine: on a plain ground, on the wall, and on the wall painted anew each time. */
+    @Test public void f_whatTheWallCosts() throws Exception {
+        calm(true);
+        mode("camera");
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        View back = main(() -> ((android.view.ViewGroup) byId(R.id.capture_frame)).getChildAt(0));
+        int[] got = new int[3];
+        StringBuilder said = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            int way = i % 3;
+            main(() -> {
+                back.setVisibility(way == 0 ? View.INVISIBLE : View.VISIBLE);
+                back.setLayerType(way == 2 ? View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE, null);
+                return null;
+            });
+            sleep(2500);
+            before = takes();
+            tap(byId(R.id.capture_record));
+            until("filming", 25_000, () -> prefs.isRecordingInProgress());
+            sleep(10_000);
+            tap(byId(R.id.capture_record));
+            until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+            sleep(5000);
+            int n = pictures();
+            got[way] += n;
+            said.append(way == 0 ? "plain " : way == 1 ? "wall " : "painted anew ").append(n).append("; ");
+        }
+        android.util.Log.i("CaptureLook", "pictures in a film: " + said);
+        assertTrue("the wall costs a film its pictures: " + said, got[1] * 2 >= got[0]);
+    }
+
+    /** In the one film made since {@code before}, which goes again. */
+    private int pictures() throws Exception {
+        java.util.Set<java.io.File> made = fresh();
+        if (made.isEmpty()) return 0;
+        java.io.File film = PageTouch.aside(made.iterator().next());      // the recorder's own files do not say how many
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        r.setDataSource(film.getAbsolutePath());
+        String n = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT);
+        r.release();
+        film.delete();
+        for (java.io.File f : made) f.delete();
+        return n == null ? 0 : Integer.parseInt(n);
+    }
+
     /** The wall goes on under the phone's own bars: at first, turned on its side, and upright again. */
     @Test public void e_theWallGoesOnUnderTheBars() {
         calm(true);

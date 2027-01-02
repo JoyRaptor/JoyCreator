@@ -68,7 +68,6 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         engine = VoiceEngine.get(c);
         player = new VoicePlayer(c, this);
         setOrientation(VERTICAL);
-        setBackgroundColor(Studio.GROUND);
         int gap = VoiceUi.dp(c, 12), small = VoiceUi.dp(c, 44);
 
         // top: LIST | BOOKMARK, then New and Undo

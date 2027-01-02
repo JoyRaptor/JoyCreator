@@ -4,6 +4,7 @@
     <string name="voice_record">Record</string>
     <string name="voice_pause">Pause</string>
     <string name="voice_resume">Carry on recording</string>
+    <string name="voice_paused">Paused</string>
     <string name="voice_stop">Stop and save</string>
     <string name="voice_bookmark">Bookmark (hold to name it)</string>
     <string name="voice_undo">Undo</string>

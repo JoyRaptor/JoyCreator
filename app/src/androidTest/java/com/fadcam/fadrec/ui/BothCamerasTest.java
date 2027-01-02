@@ -75,7 +75,7 @@ public class BothCamerasTest extends CameraRoomCase {
 
         tap(((ViewGroup) byId(R.id.capture_lens_row)).getChildAt(0));
         until("one touch goes back to one camera", 5000, () -> !prefs.getCameraSelection().isDual()
-                && !shown(byId(R.id.capture_both_box)) && shown(byId(R.id.capture_when)));
+                && !shown(byId(R.id.capture_both_box)) && shown(byId(R.id.capture_settings)));
         sleep(4000);
         until("with its picture", 15_000, CameraRoomCase::live);
     }
@@ -122,7 +122,7 @@ public class BothCamerasTest extends CameraRoomCase {
         assertTrue("the choice is in the lens row", shown(byId(R.id.capture_lens_both)));
         tap(byId(R.id.capture_lens_both));
         until("both are chosen with one touch", 5000, () -> prefs.getCameraSelection().isDual()
-                && shown(byId(R.id.capture_both_box)) && !shown(byId(R.id.capture_when)));
+                && shown(byId(R.id.capture_both_box)));
         sleep(4000);
     }
 

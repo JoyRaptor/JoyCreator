@@ -1,5 +1,7 @@
 package com.fadcam.ui.capture;
 
+import androidx.annotation.Nullable;
+import androidx.annotation.NonNull;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,7 +11,6 @@ import com.fadcam.ui.capture.voice.VoiceEngine;
 import com.fadcam.ui.capture.voice.VoicePlayView;
 import com.fadcam.ui.capture.voice.VoiceRecordView;
 import com.fadcam.ui.capture.voice.VoiceRecording;
-import com.fadcam.ui.faditor.Studio;
 
 /**
  * Capture's Audio mode: the voice recorder (REB-CAM). The Capture screen puts this in its Audio
@@ -37,7 +38,6 @@ public class VoicePane extends FrameLayout implements VoiceEngine.Listener {
     public VoicePane(Context c) {
         super(c);
         engine = VoiceEngine.get(c);
-        setBackgroundColor(Studio.GROUND);
         recordView = new VoiceRecordView(c);
         playView = new VoicePlayView(c);
         LayoutParams full = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -55,6 +55,13 @@ public class VoicePane extends FrameLayout implements VoiceEngine.Listener {
         wasActive = engine.isActive();
         pick();
     }
+
+    /** Capture's wall glows round this while a voice is recorded, and is told the moment it begins, rests or ends. */
+    View recordButton() { return recordView.recordButton(); }
+
+    void setOnChange(@NonNull Runnable told) { onChange = told; }
+
+    @Nullable private Runnable onChange;
 
     public void onShown() {
         if (shown) return;
@@ -81,6 +88,7 @@ public class VoicePane extends FrameLayout implements VoiceEngine.Listener {
 
     @Override
     public void onVoiceChanged() {
+        if (onChange != null) onChange.run();
         boolean active = engine.isActive();
         if (wasActive && !active) recordAsked = false;   // Stop: show what was saved
         wasActive = active;

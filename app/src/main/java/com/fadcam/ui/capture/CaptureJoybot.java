@@ -28,23 +28,23 @@ final class CaptureJoybot {
         float d = c.getResources().getDisplayMetrics().density;
         ImageView joy = new ImageView(c);
         joy.setImageResource(R.drawable.joybot_neutral);
-        joy.setBackgroundResource(R.drawable.joybot_orb);
         joy.setImageTintList(android.content.res.ColorStateList.valueOf(com.fadcam.ui.faditor.Studio.INK));
         joy.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int p = Math.round(4 * d);
+        int p = Math.round(2 * d);
         joy.setPadding(p, p, p, p);
         com.fadcam.ui.faditor.SheetKit.label(joy, c.getString(R.string.capture_joybot));
         com.fadcam.ui.faditor.SheetKit.press(joy);
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);
+        com.fadcam.ui.joybot.JoybotRecords.leave(joy);                 // here the big button is the red one
         joy.setOnClickListener(v -> {
             if (!f.isAdded()) return;
             Intent i = new Intent(f.requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
             i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LOBBY");
             com.fadcam.ui.faditor.ai.RoomChat.open(f.requireActivity(), v, i);
         });
-        int s = Math.round(34 * d);
+        int s = Math.round(40 * d);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
-        lp.setMarginStart(Math.round(10 * d));
+        lp.setMarginStart(Math.round(4 * d));
         top.addView(joy, lp);
     }
 }

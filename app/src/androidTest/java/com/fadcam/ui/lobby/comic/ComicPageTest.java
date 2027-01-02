@@ -293,7 +293,7 @@ public class ComicPageTest {
         assertTrue("Joybot never set out", is[0]);
         SystemClock.sleep(3500);
         keep("capture_round", draw());
-        tap(20, 120, 60);                                  // nowhere in particular
+        tap(W * .62f, 60, 60);                             // the top, between the name and Joybot: nothing is there
         SystemClock.sleep(3000);
         ins.runOnMainSync(() -> is[0] = f[0].touring());
         assertTrue("a touch did not end his round", !is[0]);

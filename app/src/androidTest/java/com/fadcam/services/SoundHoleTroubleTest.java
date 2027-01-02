@@ -32,7 +32,7 @@ import java.util.List;
  */
 @RunWith(AndroidJUnit4.class)
 public class SoundHoleTroubleTest extends SoundHoleTake {
-    /** A piece is two seconds and goes on to the next whole picture; the emulator films a few pictures a second. */
+    /** A piece is two seconds and a little more; on the emulator a screen's pictures are up to two seconds apart, and that is added. */
     private static final double ONE_PIECE = 4;
     private final List<File> copies = new ArrayList<>();
 
@@ -95,7 +95,7 @@ public class SoundHoleTroubleTest extends SoundHoleTake {
         SystemClock.sleep(3000);
         TakeTrouble.Piece all = t.kept().get(0);
         Log.i(TAG, what + all + ", " + inThem() + ", was " + before + ", " + TakeTrouble.pictures(film) + " pictures made, said " + t.rig.heard());
-        assertTrue("LOST: what was written before: " + all + ", was " + before, all.pictures >= before.pictures && all.soundTo > all.pictureTo - 1.6);
+        assertTrue("LOST: what was written before: " + all + ", was " + before, all.pictures >= before.pictures && all.soundTo > all.pictureTo - 1.6 - all.pictureHole);
         assertTrue("not told that the storage is full: " + t.rig.heard() + "; " + all, t.heard("record_stopped_write_problem"));
     }
 
@@ -112,9 +112,9 @@ public class SoundHoleTroubleTest extends SoundHoleTake {
         Log.i(TAG, what + ": " + p + ", " + in + ", " + made + " pictures made, at the next start: " + told);
         assertTrue("LOST: " + what + ": " + p, p.pictures > 1);
         double each = (p.pictureTo - p.pictureFrom) / (p.pictures - 1), gone = (made - p.pictures) * each;
-        assertTrue("LOST: " + what + ", the last " + gone + " s of pictures: " + p, gone <= ONE_PIECE);
+        assertTrue("LOST: " + what + ", the last " + gone + " s of pictures: " + p, gone <= ONE_PIECE + p.pictureHole);
         assertEquals("a piece of the file is without sound, " + what + ": " + in, 0, in.silentPieces);
-        assertTrue("LOST: " + what + ", the sound ends before the pictures: " + p, p.soundTo > p.pictureTo - 1.6);
+        assertTrue("LOST: " + what + ", the sound ends before the pictures: " + p, p.soundTo > p.pictureTo - 1.6 - p.pictureHole);
         assertEquals("not told of it at the next start, " + what, "cut short", told);
     }
 

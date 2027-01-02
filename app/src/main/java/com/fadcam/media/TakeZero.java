@@ -57,8 +57,8 @@ public final class TakeZero {
     private long zero = NONE, firstPicture = NONE, firstSound = NONE, bytes, since = -1;
     private long lastPicture = -1, lastSound = -1;
     private boolean begun;
-    /** A hole from so long on is filled. Sound may come so late: what the microphone keeps. And what the sound may end before the last picture. */
-    private static final long HOLE_US = 100_000L, LATE_US = 1_200_000L, TAIL_US = 500_000L;
+    /** A hole from so long on is filled. Sound may come so late: what the microphone keeps. It is missed when none came for so long. And what it may end before the last picture. */
+    private static final long HOLE_US = 100_000L, LATE_US = 1_200_000L, GONE_US = 1_000_000L, TAIL_US = 500_000L;
     private static final int[] RATES = {96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350};
     /** One frame of silence, AAC-LC, in one and in two channels. */
     private static final byte[] ONE = {0, (byte) 0xC8, 0, (byte) 0x80, 0x23, (byte) 0x80},
@@ -66,7 +66,7 @@ public final class TakeZero {
     @Nullable private byte[] silence;
     private int soundTrack, soundFlags, rate;
     private long silentTo = NONE;
-    private boolean heard;      // since the last whole picture: only there is a piece of the file cut, after two seconds or more
+    private long heardAt;       // the picture that was the last one when sound came
     @Nullable private BooleanSupplier waits;
 
     /** @param both the file has pictures and sound; with one of them there is nothing to wait for */
@@ -113,7 +113,7 @@ public final class TakeZero {
             firstPicture = at;
         }
         if (!picture && firstSound == NONE) firstSound = at;
-        if (zero != NONE) { put(picture, track, data, at, flags, key); return; }
+        if (zero != NONE) { put(picture, track, data, at, flags); return; }
         if (since < 0) since = now;
         held.add(new Held(picture, track, data, at, flags, key));
         bytes += data.remaining();
@@ -140,27 +140,28 @@ public final class TakeZero {
         if (!goesOn && !follows && shared != null && shared.us == NONE) shared.us = z;
         while (!held.isEmpty()) {
             Held h = held.poll();
-            put(h.picture, h.track, h.data, h.at, h.flags, h.key);
+            put(h.picture, h.track, h.data, h.at, h.flags);
         }
     }
 
-    private void put(boolean picture, int track, @NonNull ByteBuffer data, long at, int flags, boolean key) throws Exception {
+    private void put(boolean picture, int track, @NonNull ByteBuffer data, long at, int flags) throws Exception {
         long p = at - zero;
         if (picture) {
             if (!begun) p = 0;   // a film shows its first picture from its beginning
             else if (p <= 0) p = lastPicture + 1;
             begun = true;
             lastPicture = Math.max(lastPicture, p);
-            if (key) {
-                if (!heard && p - lastSound > LATE_US) silent(waits != null && waits.getAsBoolean() ? 0 : p - LATE_US);
-                heard = false;
+            if (p - lastSound > LATE_US && p - heardAt > GONE_US) {     // at any picture: an encoder may hardly ever make a whole one
+                boolean late = waits != null && waits.getAsBoolean();
+                silent(late ? 0 : p - LATE_US);
+                if (late) heardAt = p;      // one frame a second, so that no piece is without
             }
         } else {
             if (p < 0 && !goesOn || p < silentTo) return;       // silence stands there already
             if (silence != null && p - Math.max(0, lastSound) >= HOLE_US && (goesOn || lastSound >= 0)) silent(p - frames(1));
             p = Math.max(Math.max(0, p), lastSound + 1);
             lastSound = p;
-            heard = true;
+            heardAt = Math.max(0, lastPicture);
         }
         out.write(track, data, p, flags);
     }
@@ -174,7 +175,6 @@ public final class TakeZero {
             out.write(soundTrack, ByteBuffer.wrap(silence), lastSound, soundFlags);
         }
         silentTo = lastSound + frames(1) / 2;
-        heard = true;
     }
 
     private long frames(long n) { return n * 1024 * 1_000_000L / rate; }

@@ -18,6 +18,7 @@
   const PRECISION = 'precision highp float;\nprecision highp int;\nprecision highp sampler2D;\n';
   const TICK = 1 / 60;
   const NB = 128, NW = 512, NH = 64;
+  const LAND_ROWS = 1024, LAND_STEP = 0.5;   // the song's last eight and a half minutes, as Land.java keeps them
 
   function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
   function hexToLinear(hex) {
@@ -47,6 +48,44 @@
     return base;
   }
 
+  /**
+   * The land the song has made: loudness and bands, averaged over each half second of the last 512 s, newest first.
+   * Parts that roll past (Snow mountains) read it with land() in common.glsl. Before the song began it holds a quiet,
+   * made-up past, so a look never starts flat. Same as vislab/audio/Land.java.
+   */
+  class Land {
+    constructor() {
+      this.rows = new Float32Array(LAND_ROWS * 4);
+      this.sum = [0, 0, 0, 0]; this.held = 0;
+      for (let k = 0; k < LAND_ROWS; k++) Land.before(k, this.rows, k * 4);
+    }
+
+    /** What row `k` rows before the song's start held: slow hills of sound, always the same. */
+    static before(k, out, o) {
+      const w = (a, b) => 0.5 + 0.5 * Math.sin(k * a + b);
+      out[o] = 0.24 + 0.3 * w(0.37, 1.0) * w(0.11, 4.0);
+      out[o + 1] = 0.22 + 0.3 * w(0.29, 2.6) * w(0.13, 0.7);
+      out[o + 2] = 0.2 + 0.26 * w(0.43, 5.1) * w(0.17, 2.2);
+      out[o + 3] = 0.22 + 0.42 * w(0.19, 0.4) * w(0.071, 1.9);
+    }
+
+    hear(f, dt) {
+      let left = Math.max(0, Math.min(2, dt));
+      const v = [f.bass, f.mid, f.high, f.level];
+      while (left > 0) {
+        const d = Math.min(left, LAND_STEP - this.held);
+        for (let i = 0; i < 4; i++) this.sum[i] += v[i] * d;
+        this.held += d; left -= d;
+        for (let i = 0; i < 4; i++) this.rows[i] = this.sum[i] / this.held;
+        if (this.held >= LAND_STEP - 1e-6) {
+          this.rows.copyWithin(4, 0, (LAND_ROWS - 1) * 4);
+          for (let i = 0; i < 4; i++) this.rows[i] = v[i];
+          this.sum = [0, 0, 0, 0]; this.held = 0;
+        }
+      }
+    }
+  }
+
   class VisEngine {
     constructor(gl, assets) {
       this.gl = gl;
@@ -62,6 +101,7 @@
       this.w = 0; this.h = 0;
       this.stats = { ms: 0 };
       this.errors = [];
+      this.land = new Land();
       this._initGl();
     }
 
@@ -82,6 +122,7 @@
       this.texSpec = this._dataTex(NB, 1, gl.RGBA16F, gl.RGBA);
       this.texWave = this._dataTex(NW, 1, gl.RGBA16F, gl.RGBA);
       this.texHist = this._dataTex(NB, NH, gl.R16F, gl.RED);
+      this.texLand = this._dataTex(LAND_ROWS, 1, gl.RGBA16F, gl.RGBA);
       this.specData = new Float32Array(NB * 4);
       this.waveData = new Float32Array(NW * 4);
       this.paramBuf = new Float32Array(48);
@@ -166,8 +207,10 @@
       bindTex('uSpec', this.texSpec);
       bindTex('uWave', this.texWave);
       bindTex('uHist', this.texHist);
+      bindTex('uLand', this.texLand);
       if (opts.tex) for (const k in opts.tex) bindTex(k, opts.tex[k]);
       let l;
+      if ((l = this._u(p, 'uLandNow')) !== null) gl.uniform1f(l, this.land.held);
       if ((l = this._u(p, 'uP')) !== null) gl.uniform4fv(l, opts.params || this.paramBuf);
       if ((l = this._u(p, 'uPal[0]')) !== null) gl.uniform3fv(l, opts.pal || this.palBuf);
       if ((l = this._u(p, 'uPx')) !== null) gl.uniform1f(l, opts.px);
@@ -338,6 +381,14 @@
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NW, 1, gl.RGBA, gl.FLOAT, w);
       gl.bindTexture(gl.TEXTURE_2D, this.texHist);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NB, NH, gl.RED, gl.FLOAT, f.hist);
+      gl.bindTexture(gl.TEXTURE_2D, this.texLand);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LAND_ROWS, 1, gl.RGBA, gl.FLOAT, this.land.rows);
+    }
+
+    /** A host that hears more often than it draws feeds the land itself; otherwise render() does. */
+    hearLand(f, dt) {
+      this.landFed = true;
+      this.land.hear(f, dt);
     }
 
     static signalsOf(f, time) {
@@ -369,6 +420,7 @@
       this.lastF = f;     // for layers that keep time themselves (sprites)
       this.lastDt = dt;
       this.frame++;
+      if (!this.landFed) this.land.hear(f, dt);
       const signals = VisEngine.signalsOf(f, this.time);
       this._uploadTextures(f);
       gl.bindVertexArray(this.vao);
@@ -547,6 +599,41 @@
       }
     }
 
+    /**
+     * A type's "maps": small pictures its own shader works from (a height map, the curtains' footprint), drawn afresh
+     * each frame with the layer's knobs, in order; each can read the ones before it (uMap0, uMap1 ...). No memory, so
+     * the same moment is the same picture.
+     */
+    _maps(type, st, common) {
+      const gl = this.gl;
+      if (!type.maps) return null;
+      if (!st.maps) {
+        st.maps = type.maps.map((m) => {
+          const t = this._target(m.w, m.h, this.hdrFormat);
+          if (m.mips) {
+            gl.bindTexture(gl.TEXTURE_2D, t.tex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          }
+          return t;
+        });
+        st.free = () => { for (const t of st.maps) this._free(t); st.maps = null; };
+      }
+      const tex = {};
+      gl.disable(gl.BLEND);
+      type.maps.forEach((m, i) => {
+        this._bindTarget(st.maps[i]);
+        this._use(this.program('map.vert', m.frag), Object.assign({}, common, { tex: Object.assign({}, tex) }));
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (m.mips) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, st.maps[i].tex);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        }
+        tex['uMap' + i] = st.maps[i].tex;
+      });
+      return tex;
+    }
+
     _drawLayer(layer, target, signals, pxScene) {
       const gl = this.gl;
       const type = this.types[layer.type];
@@ -580,6 +667,12 @@
       const common = { params, pal, px: px / size, seed: st.seed, add, opacity: dst === target ? opacity : 1,
         view: [px0, py0, Math.log2(size), turn * Math.PI / 180] };
       if (draw === 'fullscreen') {
+        const maps = this._maps(type, st, common);
+        if (maps) {
+          common.tex = maps;
+          this._bindTarget(dst);
+          gl.enable(gl.BLEND);
+        }
         this._use(this.program('fullscreen.vert', type.frag), common);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } else if (draw === 'image') {

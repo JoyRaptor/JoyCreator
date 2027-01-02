@@ -155,7 +155,7 @@ public final class TakePlace {
         ParcelFileDescriptor fd = open;
         open = null;
         try {
-            if (fd != null) fd.close();
+            if (fd != null) FileLine.closeWhenWritten(fd);
         } catch (Exception e) {
             FLog.e(TAG, "the film's file did not close", e);
         }

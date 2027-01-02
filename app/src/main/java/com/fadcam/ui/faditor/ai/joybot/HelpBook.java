@@ -1357,9 +1357,9 @@ public final class HelpBook {
                     + "|edit a frame in joybrush|draw over a picture|annotate a frame|paint over the video",
                     "In Studio, Add, Add image, Paint on this frame in JoyBrush opens the frame at the playhead in "
                             + "JoyBrush as a new drawing: the frame is the bottom layer and you paint on the empty layer "
-                            + "above. Then tap Joybot: Files, Export, Back to Studio puts it in the same project "
-                            + "as a new layer at the playhead, exactly over the frame (paint past the frame's edge stays "
-                            + "in JoyBrush).", "studio", null),
+                            + "above. Then the Studio button at the top left, or Back, puts what you painted in the same project "
+                            + "as a new layer at the playhead, exactly over the frame and without it, so the film goes on moving "
+                            + "under it (paint past the frame's edge stays in JoyBrush).", "studio", null),
             new Topic("joybrush_line_erasers", "line eraser|erase a whole line|erase whole lines|whole lines eraser|whole lines"
                     + "|trim to crossing|trim a line|part of a line|erase part of a line|rub out part of a line|stroke eraser"
                     + "|slice|slice a line|cut a line in two|split a line|smudge a line|smudge over a line",
@@ -1490,8 +1490,8 @@ public final class HelpBook {
                     "In Capture, Camera mode, tap the lines button at the top left of the picture and choose a "
                             + "script (a .md or .txt in the Joy Creator folder, or New script). The words roll near the "
                             + "top, close to the lens, past a reading line; only the camera is recorded, never the words. "
-                            + "Under the picture: the look sheet (looks, word size, width, Mirror), back to top, slower, "
-                            + "start or stop, faster. The strip at the right edge sets the speed: the further from its "
+                            + "Under the picture: the look sheet (looks, word size, width, how clear it is behind the words, Mirror), back to top, slower, "
+                            + "start or stop, faster. The strip along the bottom of the picture sets the speed: the further from its "
                             + "middle, the faster. Rehearse rolls the words without recording; a take starts with 3, 2, 1. "
                             + "A finger scrubs the words, and Bluetooth remote or keyboard keys work too.", "record", null),
             new Topic("studio_document", "document in studio|script on the video|markdown on the video"
@@ -1930,11 +1930,11 @@ public final class HelpBook {
                             + "file, pick the newer .joypack and tap Update; the same button adds a new pack too. With no "
                             + "packs yet, the page says how to get one.",
                     "library", null),
-            new Topic("app_icon", "app icon|launcher icon|home screen icon|change the icon|shortcut icon|disguise the app"
-                    + "|disguise icon|fadcam icons",
-                    "Settings › Appearance › Theme, language and icon, then App Icon: pick one, including disguises "
-                            + "like Notes, Calculator or Clock. Home-screen shortcut icons are changed in Settings › Tools › "
-                            + "Shortcuts and widgets. The old novelty icons are no longer offered.",
+            new Topic("shortcut_picture", "shortcut+picture|shortcut+icon|picture of a shortcut|home screen icon|home screen button|launcher icon"
+                    + "|app icon|change the icon",
+                    "Settings › Tools › Shortcuts and widgets: tap a button, then Picture. Take Its own, Joy Creator's, or A "
+                            + "picture of yours…. A button already on your home screen changes too. The app itself keeps its "
+                            + "own icon.",
                     "setup", null),
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
@@ -2033,13 +2033,13 @@ public final class HelpBook {
                     null, null),
             new Topic("app_theme", "app look different|look+app|change the theme|app theme|dark mode|light mode|app colours|"
                     + "app colors|colour of the app|color of the app",
-                    "Settings › Appearance › Theme, language and icon, then Theme: Joy Creator (black and greys, "
+                    "Settings › Appearance › Theme and language, then Theme: Joy Creator (black and greys, "
                             + "with colour where you act) or Faded Night (pure black, no colour). There is no light theme. The "
                             + "same screen has the language.",
                     "setup", null),
             new Topic("app_language", "app's language|app language|change the language|language of the app|change+language|"
                     + "app in spanish|app in my language",
-                    "Settings › Appearance › Theme, language and icon, then Language, and pick one; the app starts "
+                    "Settings › Appearance › Theme and language, then Language, and pick one; the app starts "
                             + "again in it. My own language is separate: Settings › Studio › Joybot's language.",
                     "setup", null),
             new Topic("new_project", "start a new video|start+video|new video|new project|start+project|make a video|make a movie|"

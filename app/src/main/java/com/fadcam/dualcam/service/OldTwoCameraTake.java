@@ -406,7 +406,7 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
         // Close SAF file descriptor if used
         if (safRecordingPfd != null) {
             try {
-                safRecordingPfd.close();
+                com.fadcam.media.FileLine.closeWhenWritten(safRecordingPfd);
                 FLog.d(TAG, "Closed SAF ParcelFileDescriptor");
             } catch (Exception e) {
                 FLog.e(TAG, "Error closing ParcelFileDescriptor", e);

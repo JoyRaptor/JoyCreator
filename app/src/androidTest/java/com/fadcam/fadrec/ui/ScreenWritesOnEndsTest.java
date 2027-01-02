@@ -84,11 +84,11 @@ public final class ScreenWritesOnEndsTest extends ScreenWritesOnCase {
         letGo();
         ScreenRecordingService service = theService();
         assertNotNull("the service has gone while the film was still being written", service);
-        Method closes = ScreenRecordingService.class.getDeclaredMethod("closes");
+        Method closes = ScreenRecordingService.class.getDeclaredMethod("closes", com.fadcam.services.EmptyTake.class);
         closes.setAccessible(true);
         int[] heard = {0};
         RecorderSays.saidForTest.clear();
-        ClosingFilm other = (ClosingFilm) closes.invoke(service);
+        ClosingFilm other = (ClosingFilm) closes.invoke(service, (Object) null);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> other.closed(true, () -> {
             heard[0]++;
             throw new IllegalStateException("made by the test");

@@ -174,7 +174,8 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
     public void onDestroyView() {
         super.onDestroyView();
         if (adapter != null) adapter.shutdown();
-        executor.shutdownNow();
+        // not shutdownNow: that breaks off a read of the list in the middle, and turning the phone then closed the whole app
+        executor.shutdown();
     }
 
     private void styleAndIconChips() {
@@ -246,7 +247,10 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
                 isLoading = false;
                 return;
             }
-            requireActivity().runOnUiThread(() -> {
+            android.app.Activity a = getActivity();
+            if (a == null) return;
+            a.runOnUiThread(() -> {
+                if (!isAdded() || getView() == null) return;
                 adapter.submit(rows);
                 boolean hasRows = rows != null && !rows.isEmpty();
                 empty.setVisibility(hasRows ? View.GONE : View.VISIBLE);

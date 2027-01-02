@@ -14,6 +14,9 @@ public final class DocLook {
     public int codeText = 0xFFE8E8EA, codeBg = 0xFF1E2026, quoteBar = 0xFF5CD6FF, quoteText = 0xFFC4C4CA;
     public int rule = 0xFF3A3B42, tableLine = 0xFF3A3B42, tableHeaderBg = 0xFF1A1B20, checkbox = 0xFF9A9AA2, checkboxOn = 0xFF5CD6FF;
 
+    /** A soft edge round every letter, for words that stand on a moving picture; 0 = none. Set by the host, not by a look. */
+    public int halo = 0;
+
     /** Behind ==marked== words; see-through, so it sits on any page. */
     public int mark = 0x66FFD54A;
 
@@ -44,6 +47,7 @@ public final class DocLook {
         l.codeText = codeText; l.codeBg = codeBg; l.quoteBar = quoteBar; l.quoteText = quoteText;
         l.rule = rule; l.tableLine = tableLine; l.tableHeaderBg = tableHeaderBg; l.checkbox = checkbox; l.checkboxOn = checkboxOn;
         l.mark = mark;
+        l.halo = halo;
         l.bodyFace = bodyFace; l.headingFace = headingFace; l.headingBold = headingBold; l.bodyScale = bodyScale;
         l.headingScale = headingScale.clone(); l.code = code; l.lineSpacing = lineSpacing; l.blockGap = blockGap; l.marginScale = marginScale;
         return l;

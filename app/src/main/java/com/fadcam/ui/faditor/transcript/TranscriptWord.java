@@ -66,5 +66,10 @@ public class TranscriptWord {
         this.struck = struck;
         this.forceLineBreakAfter = forceLineBreakAfter;
     }
-}
 
+    /** The same word at another time: struck, bold and line end stay. */
+    @NonNull
+    public TranscriptWord at(long startMs, long endMs) {
+        return new TranscriptWord(text, startMs, endMs, struck, forceLineBreakAfter, bold);
+    }
+}

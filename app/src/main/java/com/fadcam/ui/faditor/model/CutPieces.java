@@ -141,6 +141,7 @@ final class CutPieces extends SoundCutRipple {
     @NonNull
     private List<Clip> filmedWith(@NonNull Timeline tl) {
         List<Clip> laid = new ArrayList<>();
+        if (tl.trying) return laid;
         for (Clip pip : new ArrayList<>(tl.getOverlayClips())) {
             Cut c = cuts.get(pip.getLinkedClipId());
             if (c == null) continue;
@@ -162,8 +163,71 @@ final class CutPieces extends SoundCutRipple {
         return laid;
     }
 
-    /** Every layer, bookmark and region goes with its film. */
-    void follow(@NonNull Timeline tl, @NonNull Timeline.AnchorShiftResult told) {
+    /** Everything that was taken out, as the timeline was: in order, apart. */
+    @NonNull
+    private List<long[]> gone() {
+        List<long[]> all = new ArrayList<>();
+        for (Cut c : cuts.values()) all.addAll(c.gone);
+        all.sort((a, b) -> Long.compare(a[0], b[0]));
+        return all;
+    }
+
+    /**
+     * The other microphones of the talk lose what the film lost, by the road of the cut by hand; each piece lies where its moment of the
+     * film went. One whose pieces would lie over each other (the clips were put in another order too), or of which nothing is left, stays whole.
+     */
+    @NonNull
+    private List<AudioClip> soundsAlong(@NonNull Timeline tl, @NonNull Set<String> along, @NonNull List<long[]> gone, @NonNull Set<String> went) {
+        List<AudioClip> laid = new ArrayList<>();
+        for (AudioClip a : new ArrayList<>(tl.getAudioClips())) {
+            List<AudioClip> pieces = along.contains(a.getId()) ? com.fadcam.ui.faditor.audio.QuietTogether.without(a, gone) : null;
+            if (pieces == null || pieces.isEmpty()) continue;
+            long end = Long.MIN_VALUE;
+            for (AudioClip p : pieces) {
+                p.setOffsetMs(map(a.sourceToTimelineMs(p.getInPointMs())));
+                if (end != Long.MIN_VALUE && p.getOffsetMs() < end - IN_STEP_MS) { pieces = null; break; }
+                end = p.getEndOnTimelineMs();
+            }
+            if (pieces == null) continue;
+            int at = tl.getAudioClips().indexOf(a);
+            tl.removeAudioClip(a);
+            tl.insertAudioClips(at, pieces);
+            for (AudioClip p : pieces) tl.carryLinks(a.getId(), p.getId());
+            laid.addAll(pieces);
+            went.add(a.getId());
+        }
+        return laid;
+    }
+
+    /** The same for floating videos that talk. */
+    @NonNull
+    private List<Clip> picturesAlong(@NonNull Timeline tl, @NonNull Set<String> along, @NonNull List<long[]> gone, @NonNull Set<String> went) {
+        List<Clip> were = new ArrayList<>(tl.getOverlayClips());
+        com.fadcam.ui.faditor.audio.PipsAlong pips = com.fadcam.ui.faditor.audio.PipsAlong.heard(tl, false);
+        List<AudioClip> with = new ArrayList<>();
+        for (AudioClip a : pips.sounds()) if (along.contains(pips.idOf(a))) with.add(a);
+        com.fadcam.ui.faditor.audio.PipsAlong.Swap cut = pips.cut(tl, with, gone);
+        cut.in(tl);
+        for (Clip c : were) if (along.contains(c.getId()) && !tl.getOverlayClips().contains(c)) went.add(c.getId());
+        for (Clip p : cut.made) {
+            for (AudioClip a : pips.sounds()) {
+                if (!a.getSourceUri().equals(p.getSourceUri()) || !("pip:" + p.getLayerId()).equals(a.getLayerId())
+                        || p.getInPointMs() < a.getInPointMs() || p.getInPointMs() >= a.getOutPointMs()) continue;
+                p.moveOverlayTo(map(a.sourceToTimelineMs(p.getInPointMs())));
+                break;
+            }
+        }
+        return cut.made;
+    }
+
+    /**
+     * Every layer, bookmark and region goes with its film.
+     *
+     * @param along the other microphones of the talk, by id
+     * @return those of them that were cut
+     */
+    @NonNull
+    Set<String> follow(@NonNull Timeline tl, @NonNull Timeline.AnchorShiftResult told, @NonNull Set<String> along) {
         RippleAnswer.Times was = RippleAnswer.capture(tl);
         // A visualizer that rode the clip keeps its time by this map, as by hand: the first piece alone is not its clip.
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) if (cuts.containsKey(w.getAttachedClipId())) w.setAttachedClipId(null);
@@ -171,7 +235,14 @@ final class CutPieces extends SoundCutRipple {
         for (AudioClip a : tl.getAudioClips()) if (a.isFreeOfFilm()) free.add(a);
         Map<AudioCrossfade, long[]> fades = new HashMap<>();
         for (AudioCrossfade x : tl.getAudioCrossfades()) if (FadesAlong.freeOfFilm(tl, x)) fades.put(x, new long[]{x.getStartMs(), x.getEndMs()});
-        move(tl, free, filmedWith(tl));
+        List<Clip> pictures = new ArrayList<>(filmedWith(tl));
+        Set<String> went = new HashSet<>();
+        if (!along.isEmpty() && !tl.trying) {
+            List<long[]> gone = gone();
+            free.addAll(soundsAlong(tl, along, gone, went));
+            pictures.addAll(picturesAlong(tl, along, gone, went));
+        }
+        move(tl, free, pictures);
         for (Map.Entry<AudioCrossfade, long[]> e : fades.entrySet()) e.getKey().setTimeRange(e.getValue()[0], e.getValue()[1]);
         tl.healDanglingHostAnchors();
         RippleAnswer.Times is = RippleAnswer.capture(tl);
@@ -181,5 +252,6 @@ final class CutPieces extends SoundCutRipple {
             if (now == null || now[0] != e.getValue()[0] || !e.getKey().startsWith("p:") && !e.getKey().startsWith("a:") && now[1] != e.getValue()[1]) moved.add(e.getKey());
         }
         for (String key : moved) (key.startsWith("t:") ? told.movedOverlayIds : told.movedObjectIds).add(key.substring(2));
+        return went;
     }
 }

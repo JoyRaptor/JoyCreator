@@ -79,9 +79,9 @@
     <string name="settingshub_location_embed_desc">Speichere in der Videodatei, wo eine Aufnahme entstanden ist</string>
     <string name="settingshub_location_embed_names">standort, gps, einbetten, geotag, metadaten, ort, privatsphäre</string>
     <string name="settingshub_watermark_names">wasserzeichen, zeitstempel, datum, zeit, overlay, standort, gps, geschwindigkeit, höhe, wetter, branding, logo, stempel</string>
-    <string name="settingshub_appearance">Theme, Sprache und Symbol</string>
-    <string name="settingshub_appearance_desc">Theme, Sprache, App-Symbol, Kopfzeilen-Logo und Augenfarbe</string>
-    <string name="settingshub_appearance_names">aussehen, theme, dunkel, farbe, sprache, übersetzung, symbol, app-symbol, logo, auge, look</string>
+    <string name="settingshub_appearance">Theme und Sprache</string>
+    <string name="settingshub_appearance_desc">Farben und Sprache der App</string>
+    <string name="settingshub_appearance_names">aussehen, theme, dunkel, farbe, sprache, übersetzung, look</string>
     <string name="settingshub_notifications">Aufnahme-Benachrichtigung</string>
     <string name="settingshub_notifications_desc">Wie sie während der Aufnahme aussieht, und ihr Stopp-Knopf</string>
     <string name="settingshub_notifications_names">benachrichtigungen, benachrichtigung, hinweise, stopp-knopf, stil, voreinstellung</string>

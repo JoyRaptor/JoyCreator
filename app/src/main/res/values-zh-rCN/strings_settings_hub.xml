@@ -78,9 +78,9 @@
     <string name="settingshub_location_embed_desc">把拍摄地点保存在视频文件里</string>
     <string name="settingshub_location_embed_names">位置, gps, 嵌入, 地理标记, 元数据, 地点, 隐私</string>
     <string name="settingshub_watermark_names">水印, 时间戳, 日期, 时间, 叠加, 位置, gps, 速度, 海拔, 天气, 品牌, 标志, 印章</string>
-    <string name="settingshub_appearance">主题、语言和图标</string>
-    <string name="settingshub_appearance_desc">主题、语言、应用图标、顶部标志和眼睛颜色</string>
-    <string name="settingshub_appearance_names">外观, 主题, 深色, 颜色, 色彩, 语言, 翻译, 图标, 应用图标, 标志, 眼睛, 样式</string>
+    <string name="settingshub_appearance">主题和语言</string>
+    <string name="settingshub_appearance_desc">应用的颜色和语言</string>
+    <string name="settingshub_appearance_names">外观, 主题, 深色, 颜色, 色彩, 语言, 翻译, 样式</string>
     <string name="settingshub_notifications">录制通知</string>
     <string name="settingshub_notifications_desc">录制时它的样子，以及停止按钮</string>
     <string name="settingshub_notifications_names">通知, 提醒, 停止按钮, 样式, 预设</string>

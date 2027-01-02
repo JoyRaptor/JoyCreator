@@ -2549,16 +2549,31 @@ public class Timeline {
             speedsOf = before;
             speedsWere.clear();
             takenFrom.clear();
+            alongWithFilm.clear();
+            wentAlong.clear();
             for (Clip c : clips) speedsWere.put(c.getId(), speedOf(c));
             marks.open(this, before);
         }
         return before;
     }
 
+    /** While {@link RippleAnswer} works out the other answer: things are moved only, nothing is cut, as only places can be put back. */
+    boolean trying;
+
     /** Within an open bracket: film was taken out of this clip, be it at its start or its end. That is a cut, not a trim ({@link CutPieces}). */
     public void filmTakenOut(@NonNull String clipId) { takenFrom.add(clipId); }
 
     private final java.util.Set<String> takenFrom = new java.util.HashSet<>();
+
+    /** Within an open bracket: these sounds and floating videos are microphones of the same talk, so they lose what the film under them loses. */
+    public void cutAlong(@NonNull java.util.Collection<String> ids) { alongWithFilm.addAll(ids); }
+
+    private final java.util.Set<String> alongWithFilm = new java.util.HashSet<>();
+
+    /** Of those, the ones that really were cut in the last bracket. */
+    @NonNull public java.util.Set<String> wentAlong() { return java.util.Collections.unmodifiableSet(wentAlong); }
+
+    private final java.util.Set<String> wentAlong = new java.util.HashSet<>();
 
     /** Whether a structural bracket is open now (an edit nested inside it defers to it). */
     public boolean hasOpenStructural() {
@@ -2763,7 +2778,7 @@ public class Timeline {
             for (Clip c : clips) now.put(c.getId(), speedOf(c));
             CutPieces cut = CutPieces.of(speedsWere, beforeStarts, now, after, takenFrom, ms -> riderDeltaAt(null, ms, beforeStarts, moved));
             if (cut != null) {
-                cut.follow(this, res);
+                wentAlong.addAll(cut.follow(this, res, alongWithFilm));
                 res.cutUp = true;
                 return res;
             }

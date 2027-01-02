@@ -3,8 +3,11 @@ package com.fadcam.ui.faditor.export;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.io.EOFException;
+import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 
 /**
  * Presentation times of every sample in a progressive MP4's SOUND track, straight from its
@@ -22,8 +25,19 @@ final class Mp4AudioTimes {
     /** Sample times in microseconds, ascending; null when not a plain MP4 with a sound track. */
     @Nullable
     static long[] read(@NonNull java.io.File file) {
-        try (RandomAccessFile f = new RandomAccessFile(file, "r")) {
-            long[] moov = find(f, 0, f.length(), "moov");
+        try (FileInputStream in = new FileInputStream(file)) {
+            return read(in.getChannel());
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
+
+    /** The same of a film that is open: a picked one has no path. */
+    @Nullable
+    static long[] read(@NonNull FileChannel film) {
+        At f = new At(film);
+        try {
+            long[] moov = find(f, 0, film.size(), "moov");
             if (moov == null) return null;
             long pos = moov[0];
             while (pos + 8 <= moov[1]) {
@@ -41,7 +55,7 @@ final class Mp4AudioTimes {
     }
 
     /** What the lengths in an edit list are counted in, a second; 0 when the film does not say. */
-    private static long movieScale(RandomAccessFile f, long[] moov) throws IOException {
+    private static long movieScale(At f, long[] moov) throws IOException {
         long[] mvhd = find(f, moov[0], moov[1], "mvhd");
         if (mvhd == null) return 0;
         f.seek(mvhd[0]);
@@ -51,7 +65,7 @@ final class Mp4AudioTimes {
     }
 
     @Nullable
-    private static long[] soundTrack(RandomAccessFile f, long start, long end, long movieScale) throws IOException {
+    private static long[] soundTrack(At f, long start, long end, long movieScale) throws IOException {
         long[] mdia = find(f, start, end, "mdia");
         if (mdia == null) return null;
         long[] hdlr = find(f, mdia[0], mdia[1], "hdlr");
@@ -129,7 +143,7 @@ final class Mp4AudioTimes {
 
     /** Payload [start, end) of the first child box of {@code want} in [from, to). */
     @Nullable
-    private static long[] find(RandomAccessFile f, long from, long to, String want)
+    private static long[] find(At f, long from, long to, String want)
             throws IOException {
         long pos = from;
         while (pos + 8 <= to) {
@@ -143,7 +157,7 @@ final class Mp4AudioTimes {
 
     /** {payload start, box end} of the box at {@code pos}. */
     @Nullable
-    private static long[] header(RandomAccessFile f, long pos, long limit) throws IOException {
+    private static long[] header(At f, long pos, long limit) throws IOException {
         f.seek(pos);
         long size = f.readInt() & 0xFFFFFFFFL;
         long payload = pos + 8;
@@ -158,10 +172,41 @@ final class Mp4AudioTimes {
         return new long[]{payload, pos + size};
     }
 
-    private static String type(RandomAccessFile f, long pos) throws IOException {
+    private static String type(At f, long pos) throws IOException {
         f.seek(pos + 4);
         byte[] t = new byte[4];
         f.readFully(t);
         return new String(t, java.nio.charset.StandardCharsets.US_ASCII);
+    }
+
+    /** A place in the film, and what stands there. */
+    private static final class At {
+        private final FileChannel film;
+        private long pos;
+
+        At(FileChannel film) { this.film = film; }
+
+        void seek(long to) { pos = to; }
+
+        void readFully(byte[] to) throws IOException {
+            ByteBuffer b = ByteBuffer.wrap(to);
+            while (b.hasRemaining()) {
+                int n = film.read(b, pos);
+                if (n < 0) throw new EOFException();
+                pos += n;
+            }
+        }
+
+        private ByteBuffer next(int bytes) throws IOException {
+            byte[] b = new byte[bytes];
+            readFully(b);
+            return ByteBuffer.wrap(b);
+        }
+
+        int readUnsignedByte() throws IOException { return next(1).get() & 0xFF; }
+
+        int readInt() throws IOException { return next(4).getInt(); }
+
+        long readLong() throws IOException { return next(8).getLong(); }
     }
 }

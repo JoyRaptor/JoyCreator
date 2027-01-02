@@ -39,7 +39,7 @@ public final class ItemLocks {
         Iterator<String> keys = args.keys();
         while (keys.hasNext()) {
             String k = keys.next();
-            if (LinkActions.LEADER.equals(k)) continue;   // following a locked thing changes nothing on it
+            if (LinkActions.LEADER.equals(k) || OtherMics.LEAVE.equals(k)) continue;   // following a locked thing, or leaving it, changes nothing on it
             Object v = args.opt(k);
             if (v instanceof String) {
                 String r = lockedName(tl, (String) v);

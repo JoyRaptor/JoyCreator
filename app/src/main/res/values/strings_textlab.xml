@@ -150,7 +150,7 @@
 
     <string name="textlab_no_tilt">This phone has no tilt sensor: Still and Sway only.</string>
 
-    <string name="textlab_studio_closed">Studio was closed, so the look couldn\'t go back to the title. Save it as a look instead.</string>
+    <string name="textlab_studio_closed">Studio was closed. Your changes are kept and will be offered when you open this title again. You can also save them as a look.</string>
 
     <string name="textlab_save_first_rename">Save it as your own look first; then it can be renamed.</string>
     <string name="textlab_save_as_title">Save as a new look</string>
@@ -347,6 +347,7 @@
     <string name="textlab_trouble_other">This look couldn\'t be drawn on this phone. Try another look; your titles still show as plain words.</string>
     <string name="textlab_draft_title">Your unsaved changes</string>
     <string name="textlab_draft_body">Your changes to %1$s weren\'t saved last time. Bring them back?</string>
+    <string name="textlab_draft_title_changed">The title has been changed since.</string>
     <string name="textlab_draft_bring">Bring them back</string>
     <string name="textlab_draft_let_go">Let them go</string>
     <!-- The first view: every look as a picture, three buttons (12-23) -->

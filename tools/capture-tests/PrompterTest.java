@@ -314,6 +314,10 @@ public final class PrompterTest {
         check(near(c[0], 200f), "a hole outside this picture (the Fold's other screen): the middle");
         check(near(PrompterPlace.column(1000f, -1f, 0.1f)[1], 400f), "the column is never narrower than the least");
         check(near(PrompterPlace.stepWidth(0.86f, 1), 1.0f), "wider steps on the grid and stops at the full width");
+        check(near(PrompterPlace.column(1000f, -1f, PrompterPlace.DEFAULT_WIDTH)[1], 1000f), "the words take the whole picture's width unless he narrows them");
+        check(near(PrompterPlace.stepBacking(0.2f, 1), 0.3f) && near(PrompterPlace.stepBacking(0f, -1), 0f)
+                && near(PrompterPlace.stepBacking(1f, 1), 1f), "behind the words steps from clear to solid and stops at both ends");
+        check(PrompterPlace.FADE_TOP < PrompterPlace.READING_LINE && 1f - PrompterPlace.FADE_BOTTOM > PrompterPlace.READING_LINE, "the line being read never fades");
         check(near(PrompterPlace.stepWidth(0.4f, -1), 0.4f), "narrower stops at the least");
         check(near(PrompterPlace.stepSize(1f, 1), 1.1f) && near(PrompterPlace.stepSize(0.6f, -1), 0.6f), "size steps and stops");
         check(near(PrompterPlace.maxScroll(1000f, 400f), 880f), "the last line can come up to the reading line");

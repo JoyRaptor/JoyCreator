@@ -38,7 +38,9 @@ import java.util.WeakHashMap;
  * floating button's own colours and pace (FanTab, owner, 2026-12-23). It comes before anything else his disc can show, his
  * idea's glow and the plug of a connected computer, for a recording uses up the phone. A tap opens his chat as ever, where
  * Stop stands first. He moves also where Android's animations are off (owner, 2026-11-14: Joybot always animates), and rests
- * while a finger or pen is at work in JoyBrush or Studio, so a stroke never shares a frame with him.
+ * while a finger or pen is at work in JoyBrush or Studio, so a stroke never shares a frame with him. While the SCREEN is
+ * recorded he stays his normal self, or he would blink in the person's film (owner, 2027-01-02); a screen reader is told,
+ * and his chat offers the same.
  */
 public final class JoybotRecords {
     private JoybotRecords() { }
@@ -47,6 +49,8 @@ public final class JoybotRecords {
     private static final WeakHashMap<View, Sign> ORBS = new WeakHashMap<>();
     private static final Runnable LOOK = JoybotRecords::look;
     private static boolean looking, on, runs, rested;
+    /** What a screen reader says of him; 0 while nothing is recorded. */
+    private static int says;
 
     /** JoyBrush's button is built where the app's classes are not known: it wears his tag, and is found by it. */
     public static void install(@NonNull Application app) {
@@ -109,10 +113,12 @@ public final class JoybotRecords {
         for (View v : new ArrayList<>(ORBS.keySet())) if (v != null && v.isAttachedToWindow() && v.getWindowVisibility() == View.VISIBLE) { c = v.getContext(); break; }
         if (c == null) { looking = false; return; }
         Running r = Running.now(c.getApplicationContext());
-        boolean now = r != null, goes = now && !r.paused;
-        if (now != on || goes != runs) {
+        boolean now = r != null && r.what != Running.What.SCREEN, goes = r != null && !r.paused;
+        int words = r == null ? 0 : goes ? R.string.joybot_records : R.string.joybot_records_rests;
+        if (now != on || goes != runs || words != says) {
             on = now;
             runs = goes;
+            says = words;
             for (Sign s : new ArrayList<>(ORBS.values())) s.tell();
         } else if (on && rested && !busy()) {              // the finger lifted: on he goes
             rested = false;
@@ -157,7 +163,7 @@ public final class JoybotRecords {
             tint = ContextCompat.getColor(v.getContext(), runs ? R.color.s_danger : R.color.s_careful);
             if (joy != null) joy.setTint(tint);
             if (laughs != null) laughs.setTint(tint);
-            ViewCompat.setStateDescription(v, !on ? null : v.getContext().getString(runs ? R.string.joybot_records : R.string.joybot_records_rests));
+            ViewCompat.setStateDescription(v, says == 0 ? null : v.getContext().getString(says));
             v.invalidate();
             invalidateSelf();
         }

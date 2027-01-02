@@ -34,6 +34,9 @@ final class PortalZoom extends View {
     static final class Door {
         final Bitmap page, picture;
         final RectF from;
+        /** What its place is filled with once it has left, and how far around it. */
+        final Paint ground = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float room;
 
         Door(Bitmap page, RectF from) {
             this.page = page;
@@ -44,11 +47,8 @@ final class PortalZoom extends View {
             picture = Bitmap.createBitmap(cut.width(), cut.height(), Bitmap.Config.RGB_565);
             new Canvas(picture).drawBitmap(page, -cut.left, -cut.top, null);
             // It leaves its place empty, frame and all: no second one stands behind it.
-            float room = Math.min(cut.width(), cut.height()) * 0.08f;
-            Paint ground = new Paint(Paint.ANTI_ALIAS_FLAG);
+            room = Math.min(cut.width(), cut.height()) * 0.08f;
             ground.setColor(page.getPixel(Math.max(0, Math.round(cut.left - room * 1.5f)), cut.centerY()));
-            new Canvas(page).drawRoundRect(new RectF(cut.left - room, cut.top - room, cut.right + room,
-                    cut.bottom + room), room * 2, room * 2, ground);
         }
     }
 
@@ -121,6 +121,8 @@ final class PortalZoom extends View {
     private RectF start;
     private float grown;
     private boolean live, moving;
+    /** What comes after the way back. */
+    @Nullable private Runnable away;
     /** To be done once it has been drawn where it starts. */
     @Nullable private Runnable off;
     /** Where the live picture stood the last time, by computer and window: there it grows to before that is known. */
@@ -239,12 +241,19 @@ final class PortalZoom extends View {
         if (anim != null) anim.cancel();
         if (drop != null) drop.cancel();
         setVisibility(GONE);
+        if (away != null) {                         // it was on its way out: out it goes
+            Runnable done = away;
+            away = null;
+            done.run();
+            return;
+        }
         tell();
     }
 
     void shrink(@Nullable Bitmap picture, @Nullable RectF from, Runnable done) {
         if (drop != null) drop.cancel();
         moving = false;                             // also when it had not set off yet
+        away = done;
         last = picture;
         start = from;
         open = -1;
@@ -349,7 +358,13 @@ final class PortalZoom extends View {
         if (grown < 1 && fits()) {
             paint.setAlpha(Math.round(255 * (1 - grown)));
             c.drawBitmap(door.page, 0, 0, paint);
+            // Until it moves the page stands as it was, with the light of the finger on it.
+            if (grown > 0 || start != null || last != null) {
+                door.ground.setAlpha(Math.round(255 * (1 - grown)));
+                c.drawRoundRect(from.left - door.room, from.top - door.room, from.right + door.room, from.bottom + door.room, door.room * 2, door.room * 2, door.ground);
+            }
             paint.setAlpha(255);
+            if (grown == 0 && start == null && last == null) return;
         }
         if (start != null || last != null) {        // the way back: the live picture turns into the wallpaper as it lands
             c.drawBitmap(door.picture, null, at, paint);

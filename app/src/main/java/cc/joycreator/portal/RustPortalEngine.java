@@ -86,6 +86,9 @@ final class RustPortalEngine implements PortalEngine {
         lobby(l -> l.used(id, name, commandIfRunning("{\"cmd\":\"wallpaper\",\"args\":{\"to\":" + JSONObject.quote(id) + "}}")));
     }
 
+    /** The computer used last from this phone, known before the engine runs. */
+    static String last(Context c) { return PortalLobby.last(new File(c.getNoBackupFilesDir(), "portal/lobby")); }
+
     /** Engine data and vault: neither is ever backed up. */
     private File base() {
         return new File(app.getNoBackupFilesDir(), "portal");

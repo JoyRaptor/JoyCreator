@@ -88,7 +88,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Nullable private com.fadcam.opengl.PhoneHold hold;
     private FrameLayout picture, voiceSlot;
     private LinearLayout statusBox, sounds;
-    private View statusGap, veil;
+    private View statusGap;
+    private TextView veil;
     private CaptureWall wall;
     private final CaptureLast lasts = new CaptureLast();
     /** A film closed sooner than this says nothing: the words would only flicker. */
@@ -358,6 +359,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         recLine.setBackground(round(ContextCompat.getColor(c, R.color.s_live), dp(2)));
         CaptureSigns.time(timePill, false);
         status.setTypeface(com.fadcam.ui.type.Type.display(c, com.fadcam.ui.type.Type.SEMIBOLD));
+        status.setTextSize(14);
         turn.setBackground(CaptureSigns.glass(c));
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
@@ -374,14 +376,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         CaptureSigns.press(eye, getString(R.string.capture_ui_eye_hide));
         paintRow();
 
-        // Paused: the picture goes dark under one word. Touches go through it.
+        // Paused: the picture goes dark under one word; waiting for movement or a sound: it says so on the clear picture,
+        // in every shape of this page. Touches go through it.
         TextView still = new TextView(c);
-        still.setText(R.string.voice_paused);
-        still.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 38);
+        still.setId(R.id.capture_stands);
+        still.setPadding(dp(24), 0, dp(24), 0);
+        still.setShadowLayer(dp(8), 0, 0, 0xE6000000);
         still.setTypeface(com.fadcam.ui.type.Type.display(c, com.fadcam.ui.type.Type.BLACK));
         still.setTextColor(ContextCompat.getColor(c, R.color.s_careful));
         still.setGravity(Gravity.CENTER);
-        still.setBackgroundColor(0x99040309);
         still.setVisibility(View.GONE);
         veil = still;
     }
@@ -1440,30 +1443,32 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             timePill.setText(t);
             timePill.setTextColor(ContextCompat.getColor(c, paused ? R.color.s_careful : R.color.s_ink));
         }
+        CaptureTrigger starts = when.chosen();
+        boolean waits = cam && !dualChosen() && starts != CaptureTrigger.ALWAYS;
+        String wait = getString(starts == CaptureTrigger.SOUND ? R.string.capture_waits_sound : R.string.capture_waits_motion);
+        boolean held = cam && CaptureRule.waiting(triggeredTake, camera.live(), camera.paused());
+        String stands = held ? wait : getString(R.string.voice_paused);
+        if (!stands.contentEquals(veil.getText())) {
+            veil.setText(stands);
+            veil.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, held ? 24 : 38);
+            veil.setBackgroundColor(held ? 0 : 0x99040309);
+        }
         veil.setVisibility(marks && paused ? View.VISIBLE : View.GONE);
         boolean alone = mode != Mode.AUDIO && !anyLive();         // nothing to switch to while a camera or the screen is filmed
         modes.setVisibility(isFull() ? View.GONE : alone || mode == Mode.AUDIO ? View.VISIBLE : View.INVISIBLE);
 
-        // The line under or instead of the time.
-        CaptureTrigger starts = when.chosen();
-        boolean waits = cam && !dualChosen() && starts != CaptureTrigger.ALWAYS;
-        String wait = getString(starts == CaptureTrigger.SOUND ? R.string.capture_waits_sound : R.string.capture_waits_motion);
-        String says = live ? CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()) && cam ? wait : "" : waits ? wait : left;
+        // Where the time will be: how long there is room for, or that a take will wait (that on the full picture too).
+        String says = live ? "" : waits ? wait : isFull() ? "" : left;
         if (!says.contentEquals(status.getText())) status.setText(says);
-        status.setTextSize(live ? 11 : 14);
-        status.setVisibility(says.isEmpty() || live && column() ? View.GONE : View.VISIBLE);
+        status.setVisibility(says.isEmpty() ? View.GONE : View.VISIBLE);
         status.setTextColor(waits ? ContextCompat.getColor(c, R.color.s_careful) : CaptureSigns.WORD);
-        status.setClickable(waits);
+        status.setClickable(waits && !isFull());                  // what it waits for is chosen on the page
         if (waits) SheetKit.label(status, says + ". " + getString(R.string.capture_waits_change));
         else status.setContentDescription(null);
 
         com.fadcam.ui.capture.voice.VoiceEngine v = com.fadcam.ui.capture.voice.VoiceEngine.get(c);
         wall.show(mode == Mode.AUDIO ? v.isActive() : live, mode == Mode.AUDIO ? v.isPaused() : paused);
         lightFrom();
-    }
-
-    private boolean column() {
-        return root.getWidth() > root.getHeight();
     }
 
     /** Free space from the shared cache; worked out off the main thread when the cache has gone stale. */

@@ -194,6 +194,53 @@ public class FullCameraTest extends CameraRoomCase {
         until("and Back finds the room whole", 5000, () -> shown(byId(R.id.capture_top)) && whole(byId(R.id.capture_record)));
     }
 
+    /** A take that waits says so: on the page, on its side, on the full picture, and after the press; never "Paused". */
+    @Test public void saysWhatItWaitsFor() {
+        calm(true);
+        prefs.setSoundTriggerEnabled(true);
+        String wait = rig.app.getString(R.string.capture_waits_sound);
+        try {
+            room();
+            until("live", 25_000, CameraRoomCase::live);
+            until("the page says it", 8000, () -> says(R.id.capture_status, wait));
+            rig.shot("waits_1_the_page");
+            fill();
+            until("the full picture says it", 8000, () -> says(R.id.capture_status, wait));
+            apart(ROW, TOOLS, CORNERS);
+            rig.shot("waits_2_full");
+            awake();
+            press(R.id.capture_record);
+            until("after the press it says what it waits for", 25_000, () -> says(R.id.capture_stands, wait));
+            sleep(1500);
+            rig.shot("waits_3_full_pressed");
+            shell("input keyevent 4");
+            until("the page", 5000, () -> shown(byId(R.id.capture_top)));
+            until("there too", 5000, () -> says(R.id.capture_stands, wait));
+            sleep(1500);
+            rig.shot("waits_4_the_page_pressed");
+            tap(byId(R.id.capture_record));
+            until("stopped", 30_000, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+            turn("lock 1");
+            sleep(4000);
+            until("on its side", 8000, () -> says(R.id.capture_status, wait));
+            rig.shot("waits_5_sideways");
+            tap(byId(R.id.capture_record));
+            until("on its side after the press", 25_000, () -> says(R.id.capture_stands, wait));
+            sleep(1500);
+            rig.shot("waits_6_sideways_pressed");
+            tap(byId(R.id.capture_record));
+            until("stopped again", 30_000, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        } finally {
+            prefs.setSoundTriggerEnabled(false);
+            turn("lock 0");
+        }
+    }
+
+    private static boolean says(int id, String words) {
+        android.view.View v = byId(id);
+        return shown(v) && HoverRig.main(() -> words.contentEquals(((android.widget.TextView) v).getText()));
+    }
+
     /** Pictures of FadCam's view, for the side by side. It opens from the Classic Capture screen only. */
     @Test public void theOldOne() {
         rig.app.startActivity(new Intent(rig.app, com.fadcam.ui.FullscreenPreviewActivity.class)

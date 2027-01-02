@@ -53,7 +53,7 @@ final class CaptureFull {
     private final CaptureCamera camera;
     private final SharedPreferencesManager prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final View top, row, eye, prompterToggle, asleep, time;
+    private final View top, row, eye, prompterToggle, asleep, time, status;
     private final LinearLayout content, side;
     private final LensRow lens;
     private ViewGroup lensHome;
@@ -90,6 +90,7 @@ final class CaptureFull {
         turn = root.findViewById(R.id.capture_turn);
         asleep = root.findViewById(R.id.capture_sleep_words);
         time = root.findViewById(R.id.capture_time_pill);
+        status = root.findViewById(R.id.capture_status);
         prompterToggle = root.findViewById(R.id.capture_prompter_toggle);
 
         bar = new FrameLayout(c);
@@ -177,7 +178,8 @@ final class CaptureFull {
         edges.put(turn, new int[]{0, dp(58), dp(10)});             // under the eye, which comes to its corner
         guests = new Guest[]{new Guest(prompterToggle, dp(40), Gravity.TOP | Gravity.START, dp(10), dp(10), 0),
                 new Guest(eye, dp(40), Gravity.TOP | Gravity.END, 0, dp(10), dp(10)),
-                new Guest(time, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, dp(12), 0)};
+                new Guest(time, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, dp(12), 0),
+                new Guest(status, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, dp(12), 0)};
     }
 
     /** A sign that stands on the wall in the room, and on the picture while that fills the screen. */
@@ -251,6 +253,7 @@ final class CaptureFull {
         bar.setVisibility(View.VISIBLE);
         leave.setVisibility(View.VISIBLE);
         CaptureSigns.time((TextView) time, true);
+        CaptureSigns.pill((TextView) status, true);
         eye.setBackground(CaptureSigns.glass(eye.getContext()));
         show();
         if (!again) maybeHint();
@@ -273,6 +276,7 @@ final class CaptureFull {
         strip.removeView(lens);
         lens.setOnPicture(false);
         CaptureSigns.time((TextView) time, false);
+        CaptureSigns.pill((TextView) status, false);
         eye.setBackground(null);
         side.addView(row, rowAt, rowWas);
         top.setVisibility(View.VISIBLE);

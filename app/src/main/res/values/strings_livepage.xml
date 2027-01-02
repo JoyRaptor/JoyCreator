@@ -25,6 +25,7 @@
     <item name="capture_settings" type="id" />
     <item name="camera_page_both" type="id" />
     <item name="camera_page_when" type="id" />
+    <item name="capture_stands" type="id" />
     <item name="camera_page_zoom" type="id" />
     <item name="camera_page_split" type="id" />
     <item name="camera_page_type" type="id" />

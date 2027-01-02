@@ -72,6 +72,12 @@ final class CaptureSigns {
         t.setFontFeatureSettings("tnum");
         t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, onPicture ? 14 : 27);
         t.setMinWidth(dp(c, onPicture ? 78 : 0));
+        pill(t, onPicture);
+    }
+
+    /** Words on a picture stand on a dark pill, on the wall on nothing. */
+    static void pill(@NonNull TextView t, boolean onPicture) {
+        Context c = t.getContext();
         int side = dp(c, onPicture ? 12 : 0), up = dp(c, onPicture ? 6 : 0);
         t.setPadding(side, up, side, up);
         GradientDrawable g = new GradientDrawable();

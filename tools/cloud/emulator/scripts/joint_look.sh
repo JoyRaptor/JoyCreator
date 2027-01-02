@@ -46,6 +46,9 @@ done
 case "$(front)" in *PortalActivity*) ok "Joy Portal's room is in front";; *) bad "Joy Portal's room is in front";; esac
 settle 30; shot portal_room; words portal_room 60    # a web page inside the app: slow to come on a cloud phone
 swipe 540 1650 540 850 400; settle 2; shot portal_lower
+adb shell settings put system user_rotation 1; settle 6; shot portal_sideways
+case "$(front)" in *PortalActivity*) ok "Joy Portal stays when turned";; *) bad "Joy Portal stays when turned";; esac
+adb shell settings put system user_rotation 0; settle 5; shot portal_upright_again
 key KEYCODE_BACK; settle 4; shot portal_back; echo "front: $(front)"
 
 # Capture, by the lobby's "Recording"

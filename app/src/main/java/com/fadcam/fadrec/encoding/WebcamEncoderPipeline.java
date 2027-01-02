@@ -112,7 +112,8 @@ public class WebcamEncoderPipeline {
     private int audioTrackIndex = -1;
     private volatile boolean muxerStarted = false;
     private final TakeFile file = new TakeFile();
-    @Nullable private com.fadcam.media.SoundFeed feed;
+    @Nullable private volatile com.fadcam.media.SoundFeed feed;
+    private volatile long lastPictureUs;
     private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
     private MediaFormat videoFormat;
     private MediaFormat audioFormat;
@@ -472,7 +473,7 @@ public class WebcamEncoderPipeline {
                     } else if (at >= 0) needsWhole = false;
                     else if (bufferInfo.size > 0) needsWhole = true;
                     if (at >= 0) {
-                        bufferInfo.presentationTimeUs = at;
+                        bufferInfo.presentationTimeUs = lastPictureUs = at;
                         outputBuffer.position(bufferInfo.offset);
                         outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
                         file.lock.lock();
@@ -638,6 +639,7 @@ public class WebcamEncoderPipeline {
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
             file.end(this::writeSound);
+            if (feed != null && !soundBroke) feed.over(lastPictureUs);
         }
         release();
         FLog.d(TAG, "Webcam recording stopped");

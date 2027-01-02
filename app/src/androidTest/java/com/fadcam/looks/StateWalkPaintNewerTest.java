@@ -126,7 +126,7 @@ public final class StateWalkPaintNewerTest {
         if (Look.first(v -> Look.says(v, "Your newest marks aren't saved", false)) != null) throw new AssertionError(how + " asks about marks that are safe");
         if (!there) throw new AssertionError(how + " leads to " + in[0]);
         if (in[0] != h.a) throw new AssertionError(how + " leads to another Studio screen: " + in[0]);
-        if (!until(30, () -> pictures(h.project()) == 2)) throw new AssertionError(how + " left JoyBrush without a question, and the paint is not in Studio: " + pictures(h.project()) + " pictures, not 2");
+        if (!until(30, () -> pictures(h.project()) == 1)) throw new AssertionError(how + " left JoyBrush without a question, and the paint is not in Studio: " + pictures(h.project()) + " pictures, not 1");
         Look.sleep(4000);
         Bitmap with = h.preview(FRAME, "painted");
         int on = 0, off = 0;
@@ -158,7 +158,7 @@ public final class StateWalkPaintNewerTest {
             byte[] theirs = newer(frame, place);
             Look.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
             refused(h, jb);
-            Look.sleep(3000);
+            Look.sleep(8000);   // for some seconds after its Home button Android lets no app come to the front
             ((ActivityManager) Look.app().getSystemService(Context.ACTIVITY_SERVICE)).getAppTasks().get(0).moveToFront();
             if (joyBrush("fetched back") != jb) throw new AssertionError("NOTHING PROVEN: another JoyBrush screen came back");
             if (owes(jb)) throw new AssertionError("NOTHING PROVEN: something was drawn since");

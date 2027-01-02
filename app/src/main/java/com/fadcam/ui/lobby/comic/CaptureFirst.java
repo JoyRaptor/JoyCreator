@@ -163,7 +163,7 @@ public final class CaptureFirst extends FrameLayout {
     /** The owner's photo of somebody at it. The four numbers are what of it must be seen, four more what to go closer to. */
     private static ComicRoom.Slide slide(Context c, Way w) {
         switch (w) {
-            case SCREEN: return new ComicRoom.Slide(R.drawable.capture_photo_screen, c.getString(R.string.capture_first_screen), .392f, .487f, .915f, .9f, .355f, .5f, .68f, .9f);
+            case SCREEN: return new ComicRoom.Slide(R.drawable.capture_photo_screen, c.getString(R.string.capture_first_screen), .392f, .487f, .915f, .9f, .355f, .56f, .68f, .885f);
             case WORDS: return new ComicRoom.Slide(R.drawable.capture_photo_words, c.getString(R.string.capture_first_words), .553f, .365f, .761f, .639f);
             case BOTH: return new ComicRoom.Slide(R.drawable.capture_photo_both, c.getString(R.string.capture_first_both), .339f, .388f, .788f, .805f);
             case FOUR: return new ComicRoom.Slide(R.drawable.capture_photo_four, c.getString(R.string.capture_first_four), .14f, .13f, .915f, .63f);

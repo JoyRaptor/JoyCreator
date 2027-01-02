@@ -153,6 +153,41 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         once("a chosen folder");
     }
 
+    /** From now on this one file takes nothing more, as on a card that broke; every other file does. */
+    static void breaks(FragmentFileWriter file) throws Exception {
+        org.junit.Assert.assertNotNull("the older film's own writer", file);
+        Field target = FragmentFileWriter.class.getDeclaredField("target");
+        target.setAccessible(true);
+        target.set(file, new FragmentFileWriter.Target() {
+            @Override public void write(byte[] data) throws java.io.IOException { throw new java.io.IOException("broken, for a test"); }
+            @Override public void flush() { }
+            @Override public void truncate(long size) { }
+        });
+    }
+
+    /** The older film's write fails while the next take films: the take that runs goes on, in the same file, and hears nothing of it. */
+    void failsNow(String how, FragmentFileWriter older, java.util.concurrent.Callable<Boolean> films) throws Exception {
+        java.util.Set<File> was = new java.util.HashSet<>(fresh());
+        assertEquals(how + ": the next take's file", 1, was.size());
+        RecorderSays.saidForTest.clear();
+        int at = clock();
+        breaks(older);
+        goesOn();
+        until("the older film's write fails", 20_000, older::hasFailed);
+        long failed = SystemClock.elapsedRealtime();
+        until(how + ": the person is told that nothing of the older film is kept", 8000, () -> RecorderSays.saidForTest.contains(R.string.record_stopped_nothing_kept));
+        long after = SystemClock.elapsedRealtime() - failed;
+        sleep(Math.max(0, 8000 - after));
+        boolean runs = films.call();
+        int now = clock();
+        StringBuilder told = new StringBuilder();
+        for (int id : RecorderSays.saidForTest) told.append(' ').append(rig.app.getResources().getResourceEntryName(id));
+        Log.i(TAG, "OLDER FAILS | " + how + " | the next take films " + runs + ", clock " + at + " then " + now + " | files " + was + " then " + fresh() + " | told" + told + ", " + after + " ms after the failure");
+        assertTrue(how + ": the take that runs was stopped", runs);
+        assertEquals(how + ": the take that runs began another file", was, new java.util.HashSet<>(fresh()));
+        assertEquals(how + ": what the person is told, once", " record_stopped_nothing_kept", told.toString());
+    }
+
     /** Some of the film is on the card, so that it is kept. */
     void somethingWritten() { until("a piece of the film is on the card", 60_000, () -> !fresh().isEmpty() && only().length() > 5000); }
 
@@ -256,14 +291,16 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
     }
 
     /** Each recorder keeps it somewhere else. */
-    static FileLine line(Object in, int deep) throws Exception {
-        if (in instanceof FileLine) return (FileLine) in;
+    static FileLine line(Object in, int deep) throws Exception { return find(FileLine.class, in, deep); }
+
+    static <T> T find(Class<T> what, Object in, int deep) throws Exception {
+        if (what.isInstance(in)) return what.cast(in);
         if (in == null || deep == 0) return null;
         for (Class<?> c = in.getClass(); c != null && (c.getName().startsWith("com.fadcam") || c.getName().startsWith("cc.joycreator")); c = c.getSuperclass()) {
             for (Field f : c.getDeclaredFields()) {
                 if (f.getType().isPrimitive() || Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
-                FileLine found = line(f.get(in), deep - 1);
+                T found = find(what, f.get(in), deep - 1);
                 if (found != null) return found;
             }
         }

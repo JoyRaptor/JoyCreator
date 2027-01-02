@@ -359,7 +359,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (sides != null) sides.setAlpha(0);
             addContentView(zoom, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            zoom.grow();
+            zoom.stand();
         }
         cover("Asking " + computer + "…", false);
     }
@@ -1720,7 +1720,12 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** A word after the name, about something wrong; the bar comes out to show it. */
     private void say(String words) {
         top.word.setText(words);
-        if (beside) {                               // nothing lies over the picture, so it is only said for a moment
+        if (beside && !covered() && sides.getVisibility() == View.VISIBLE) {    // on the wall: nothing lies over the picture
+            if (keyPanel.getVisibility() == View.VISIBLE) keyPanel.say(words);
+            else sides.say(words.equals(getString(R.string.portal_sound_not_direct)) ? getString(R.string.portal_sound_not_direct_short) : words);
+            return;
+        }
+        if (beside) {
             hint.setText(words);
             hint.setVisibility(View.VISIBLE);
             main.removeCallbacks(hintGone);
@@ -1917,7 +1922,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         penIsMouse = phone;                         // what it takes may have changed; a phone has only fingers
         shown = false;
         cover("Asking " + computer + "…", false);
-        if (zoom != null) main.post(zoom::go);      // all that takes long has been made
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         boolean hot = Build.VERSION.SDK_INT >= 29 && power != null
                 && power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;

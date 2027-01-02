@@ -134,13 +134,33 @@ final class PortalKeyPanel extends LinearLayout {
         foot.addView(back, on ? 0 : 1);
     }
 
+    /** Something has to be said: in the place of the row's name for a moment, never over the desktop. */
+    void say(String words) {
+        said = words;
+        main.removeCallbacks(quiet);
+        main.postDelayed(quiet, 4000);
+        show();
+    }
+
+    private final Runnable quiet = () -> {
+        said = "";
+        show();
+    };
+    private String said = "";
+
     /** As the bar has them now. */
     void show() {
         if (getVisibility() != VISIBLE) return;
         String now = bar.page();
-        name.setText(now);
+        boolean says = !said.isEmpty();
+        name.setText(says ? said : now);
+        name.setSingleLine(!says);
+        name.setMaxLines(says ? 2 : 1);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, says ? 11.5f : 13);
+        name.getLayoutParams().height = dp(says ? 41 : 27);
+        dots.setVisibility(says ? GONE : VISIBLE);
         dots.at(bar.where());
-        name.setContentDescription(now);
+        name.setContentDescription(says ? said : now);
         bar.end(enter);
         PortalKeys.Row r = bar.keys.row(SystemClock.uptimeMillis());
         List<PortalKeys.Key> all = new ArrayList<>(r.pinned);

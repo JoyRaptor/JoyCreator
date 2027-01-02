@@ -33,6 +33,11 @@ Cost on the PC (Iris Xe, 1280x720): 6.2 ms a frame; Sound City 4.9, Aurora Parts
 - [ ] Note 9: look and speed, when it is plugged in (`LookKnobAvatarBenchActivity -e look northern-drive`, and the room).
 - [ ] The owner's look.
 
+## Found on the way
+- Two music looks in one Studio film: the one made last lent its clock and sound to the others (`VisRenderer.uploadAudio`
+  claimed the shared uniform slot only once). Fixed; `LooksInTurnsTest` holds it.
+- After a scrub every look hears mids and highs too quietly for a while: VIS-jumplevels in POINTS.md, open.
+
 ## Files and traps
 - `zOf()` stands in all four `range*.frag` and must stay the same in each; `borealis_map.frag`'s `/32.0` is `borealis.frag`'s `STEPS`.
 - Ridges running away from us go comb-toothed if a crest gets narrower than the map's row spacing (`blunt` in `range_map.frag`).

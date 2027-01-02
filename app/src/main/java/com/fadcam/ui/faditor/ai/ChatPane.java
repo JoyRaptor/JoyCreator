@@ -316,6 +316,9 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** True once {@link #finish} has run to its end. */
     public boolean closed() { return closed; }
 
+    /** From {@link #finish} on, his flight home and the folding included: what is pressed now is meant for the room under it. */
+    public boolean leaving() { return closed || arrival != null && arrival.closing(); }
+
     private boolean closed;
 
     /** How the chat opens and Joybot arrives (owner's picks, 15 Nov 2026). */

@@ -600,6 +600,9 @@ public final class ChatArrival {
 
     // ── closing ─────────────────────────────────────────────────────────────
 
+    /** He is on his way home, or there already: the chat can not be asked to close again. */
+    public boolean closing() { return closing; }
+
     /**
      * Close: he flies home into the button he came out of (owner, 11-15 midday: "not just out") while the drawer folds
      * away the way it opened, then {@code done} runs (the activity's real finish). Returns false when there is nothing

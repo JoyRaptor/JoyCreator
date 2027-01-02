@@ -58,6 +58,7 @@ public class HoverScreenEndTest extends HoverCase {
         EndlessEncoder.set(false);
         if (prefs == null) return;
         prefs.setMenuAutoPauseEnabled(pauses);
+        CameraRoomCase.picker(true);
         if (had) OldRecorder.set(rig.app, was);
         else OldRecorder.forget(rig.app);
         for (File f : films()) f.delete();      // only what this test filmed
@@ -79,6 +80,8 @@ public class HoverScreenEndTest extends HoverCase {
         rig.openMenu();
         tap(rig.find(C.RECORD));
         films(1);
+        CameraRoomCase.picker(false);           // no folder picker: the app does not begin with the folder question
+        rig.floorAside(true);
         rig.app.startActivity(new android.content.Intent(rig.app, com.fadcam.MainActivity.class)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
         until("LOST: the app shows the take, which began before it was open", 40_000, () -> HoverRig.shown(HoverRig.byId(R.id.live_pill_stop)));
@@ -87,6 +90,7 @@ public class HoverScreenEndTest extends HoverCase {
         tap(HoverRig.byId(R.id.live_pill_stop));
         until("the take is saved", 20_000, () -> !prefs.isScreenRecordingInProgress());
         assertEquals("one film", 1, films().size());
+        rig.floorAside(false);
         rig.openMenu();
         until("LOST: ready to record again", 4000, () -> rig.shown(C.RECORD) && !rig.shown(C.STOP));
         rig.shot("23_ready_after_the_stop_in_the_app");

@@ -104,7 +104,24 @@ public final class LiveStrip {
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     JOBS.stopped(LiveJobs.Kind.RECORDING, i.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true), now);
                     break;
+                case Constants.BROADCAST_ON_DUAL_RECORDING_STARTED:
+                    bothKept = null;
+                    JOBS.start(LiveJobs.Kind.RECORDING, now);
+                    break;
+                case Constants.BROADCAST_ON_DUAL_RECORDING_RESUMED:
+                    JOBS.start(LiveJobs.Kind.RECORDING, now);
+                    break;
+                case Constants.BROADCAST_ON_DUAL_RECORDING_PAUSED:
+                    JOBS.pause(LiveJobs.Kind.RECORDING);
+                    break;
+                case Constants.BROADCAST_ON_DUAL_RECORDING_STOPPED:
+                    JOBS.stopped(LiveJobs.Kind.RECORDING, !Boolean.FALSE.equals(bothKept), now);
+                    break;
+                case Constants.BROADCAST_ON_DUAL_CAMERA_ERROR:
+                    JOBS.stopped(LiveJobs.Kind.RECORDING, Boolean.TRUE.equals(bothKept), now);
+                    break;
                 case Constants.ACTION_RECORDING_COMPLETE:
+                    bothKept = i.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true);
                     if (!i.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true)) JOBS.notKept(LiveJobs.Kind.RECORDING);
                     break;
                 case Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED:
@@ -118,6 +135,9 @@ public final class LiveStrip {
             }
         }
     };
+
+    /** With two cameras the film is closed before the take is called over: was it kept? Null: not told yet. */
+    @Nullable private Boolean bothKept;
 
     /** A late joiner (the app reopened mid-take) learns the state from the service's reply. */
     private void onCameraState(Intent i, long now) {
@@ -244,6 +264,9 @@ public final class LiveStrip {
                 Constants.BROADCAST_ON_RECORDING_STARTED, Constants.BROADCAST_ON_RECORDING_RESUMED,
                 Constants.BROADCAST_ON_RECORDING_PAUSED, Constants.BROADCAST_ON_RECORDING_STOPPED,
                 Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK, Constants.ACTION_RECORDING_COMPLETE,
+                Constants.BROADCAST_ON_DUAL_RECORDING_STARTED, Constants.BROADCAST_ON_DUAL_RECORDING_RESUMED,
+                Constants.BROADCAST_ON_DUAL_RECORDING_PAUSED, Constants.BROADCAST_ON_DUAL_RECORDING_STOPPED,
+                Constants.BROADCAST_ON_DUAL_CAMERA_ERROR,
                 Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED, Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED,
                 Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED}) {
             f.addAction(a);
@@ -414,6 +437,10 @@ public final class LiveStrip {
         LiveJobs.Job j = JOBS.lead(now);
         takeShownBelow = clockInFront.getAsBoolean();
         ui.removeCallbacks(later);
+        if (j == null && stopping(now) && JOBS.isSaving(LiveJobs.Kind.RECORDING) && row.getVisibility() == View.VISIBLE) {
+            ui.postDelayed(later, 1000L);                  // "Stopping…" stays until it is saved: the room would jump up and down again
+            return;
+        }
         if (!records(j)) stopAsked = 0;
         else {
             long young = FIRST_MS - (now - j.sinceMs);

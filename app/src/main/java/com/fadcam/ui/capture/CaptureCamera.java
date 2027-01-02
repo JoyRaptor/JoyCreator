@@ -84,7 +84,10 @@ final class CaptureCamera {
         if (s != null) return s;
         CaptureCamera k = new CaptureCamera(() -> { });
         k.both = bothRunning(c);
-        if (SharedPreferencesManager.getInstance(c).isRecordingInProgress() && (k.both || serviceRunning(c))) k.state = RecordingState.IN_PROGRESS;
+        if (Running.filming(c) && (k.both || serviceRunning(c))) {
+            k.state = SharedPreferencesManager.getInstance(c).sharedPreferences.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0) > 0
+                    ? RecordingState.PAUSED : RecordingState.IN_PROGRESS;
+        }
         return k;
     }
 
@@ -100,7 +103,7 @@ final class CaptureCamera {
     /** As {@link CaptureScreen#catchUp}. One that is only being started has not written itself down yet: that one is asked ({@link #query}). */
     void catchUp(@NonNull Context c) {
         if ((state == RecordingState.IN_PROGRESS || state == RecordingState.PAUSED)
-                && !SharedPreferencesManager.getInstance(c).isRecordingInProgress()) ended();
+                && !Running.filming(c)) ended();
     }
 
     boolean paused() {

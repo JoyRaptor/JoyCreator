@@ -127,7 +127,8 @@ public class LivePillPlaceTest extends CameraRoomCase {
         assertTrue("still filming", prefs.isRecordingInProgress());
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
-        // "Saved" stays a few seconds, then its room is given back
+        // "Saved" comes once the film is closed and stays a few seconds, then its room is given back
+        until("saved", 20_000, () -> says(R.string.livestrip_done_recording));
         until("the pill is gone", 15_000, () -> !shown(pill()));
         sleep(1500);
         assertEquals("the room has all its height again", bars(), (int) main(() -> byId(R.id.fragment_container).getPaddingTop()));
@@ -215,23 +216,44 @@ public class LivePillPlaceTest extends CameraRoomCase {
             until("live", 25_000, CameraRoomCase::live);
             before = takes();
             tap(byId(R.id.capture_record));
-            until("armed", 25_000, () -> prefs.isRecordingInProgress());
+            until("armed", 25_000, this::taking);
             sleep(6000);
             go(MainActivity.TAB_LOBBY);
             pillIn("the lobby");
             rig.shot("pill_waits_1_lobby");
+            assertTrue("it says that it waits", says(R.string.livestrip_waits));
             tap(words());
             until("Capture, on the take", 8000, () -> shown(byId(R.id.capture_time_pill)));
-            assertTrue("still armed", prefs.isRecordingInProgress());
+            assertTrue("still armed", taking());
             go(MainActivity.TAB_LOBBY);
             pillIn("the lobby again");
             tap(stop());
-            until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+            until("stopped", 25_000, () -> !taking());
             until("nothing left to stop", 8000, () -> !shown(stop()));
             rig.shot("pill_waits_2_over");
         } finally {
             prefs.setSoundTriggerEnabled(false);
         }
+    }
+
+    /** Paused, a take is still one: its words open it, paused as it was, and its Stop keeps it. */
+    @Test public void m_pausedInCapture() {
+        calm(true);
+        room();
+        film();
+        tap(byId(R.id.capture_pause));
+        until("paused", 10_000, () -> !prefs.isRecordingInProgress() && taking());
+        go(MainActivity.TAB_LOBBY);
+        pillIn("the lobby");
+        rig.shot("pill_paused_1_lobby");
+        tap(words());
+        until("Capture, on the take", 8000, () -> shown(byId(R.id.capture_time_pill)));
+        sleep(2000);
+        rig.shot("pill_paused_2_opened");
+        assertTrue("and it is not over there either", taking() && shown(byId(R.id.capture_time_pill)));
+        go(MainActivity.TAB_LOBBY);
+        pillIn("the lobby again");
+        stopIt();
     }
 
     /** From the Library and from Settings: the same two, and the page over the room is gone when the take is there. */
@@ -354,9 +376,12 @@ public class LivePillPlaceTest extends CameraRoomCase {
 
     private boolean says(int string) { return shown(pill()) && rig.app.getString(string).contentEquals(main(() -> words().getText())); }
 
+    /** As the pill itself asks: the recorder's own word is off while a take is paused or waits. */
+    private boolean taking() { return com.fadcam.ui.capture.Running.now(rig.app) != null; }
+
     private void stopIt() {
         tap(stop());
-        until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+        until("stopped", 25_000, () -> !taking());
         until("one film more", 20_000, () -> takes().size() > before.size());
         until("saved", 8000, () -> says(R.string.livestrip_done_recording));
         assertFalse("nothing left to stop", shown(stop()));

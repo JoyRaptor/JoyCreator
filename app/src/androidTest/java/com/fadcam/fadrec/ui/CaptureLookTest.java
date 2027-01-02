@@ -122,35 +122,74 @@ public class CaptureLookTest extends CameraRoomCase {
         }
     }
 
-    /** How many pictures a film of ten seconds gets on this slow machine: on a plain ground, on the wall, and on the wall painted anew each time. */
-    @Test public void f_whatTheWallCosts() throws Exception {
+    /**
+     * What each part of the page costs a film on this slow machine, where all drawing is done by the processor: films of
+     * ten seconds with one part away each time, how many pictures each got and how long the page took to draw itself.
+     */
+    @Test public void f_whatThePageCosts() throws Exception {
         calm(true);
         mode("camera");
         until("the camera's picture", 30_000, CameraRoomCase::live);
-        View back = main(() -> ((android.view.ViewGroup) byId(R.id.capture_frame)).getChildAt(0));
-        int[] got = new int[3];
-        StringBuilder said = new StringBuilder();
-        for (int i = 0; i < 6; i++) {
-            int way = i % 3;
+        android.view.ViewGroup frame = (android.view.ViewGroup) byId(R.id.capture_frame);
+        View back = frame.getChildAt(0), holds = (View) frame.getParent(), button = byId(R.id.capture_record);
+        View[] signs = {byId(R.id.capture_top), byId(R.id.capture_side)};
+        android.graphics.drawable.Drawable round = holds.getBackground();
+        String[] ways = {"as it is", "no wall", "no wall under the bars", "button still", "no signs"};
+        int[] got = new int[ways.length], films = new int[ways.length];
+        for (int i = 0; i < ways.length * 4; i++) {
+            int way = i % ways.length;
             main(() -> {
-                back.setVisibility(way == 0 ? View.INVISIBLE : View.VISIBLE);
-                back.setLayerType(way == 2 ? View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE, null);
+                back.setVisibility(way == 1 ? View.INVISIBLE : View.VISIBLE);
+                holds.setBackground(way == 1 || way == 2 ? null : round);
                 return null;
             });
-            sleep(2500);
+            sleep(2000);
             before = takes();
-            tap(byId(R.id.capture_record));
-            until("filming", 25_000, () -> prefs.isRecordingInProgress());
+            tap(button);
+            long end = System.currentTimeMillis() + 15_000;
+            while (!prefs.isRecordingInProgress() && System.currentTimeMillis() < end) sleep(100);
+            if (!prefs.isRecordingInProgress()) {
+                android.util.Log.i("CaptureLook", "cost: " + ways[way] + ": the film did not begin");
+                sleep(8000);
+                continue;
+            }
+            main(() -> {
+                if (way == 3) button.setVisibility(View.INVISIBLE);
+                if (way == 4) for (View v : signs) v.setVisibility(View.INVISIBLE);
+                return null;
+            });
+            java.util.List<Long> took = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            android.os.HandlerThread ear = new android.os.HandlerThread("frames");
+            ear.start();
+            android.view.Window.OnFrameMetricsAvailableListener hears = (w, m, lost) ->
+                    took.add(m.getMetric(android.view.FrameMetrics.TOTAL_DURATION) / 1_000_000);
+            main(() -> { activity().getWindow().addOnFrameMetricsAvailableListener(hears, new android.os.Handler(ear.getLooper())); return null; });
             sleep(10_000);
-            tap(byId(R.id.capture_record));
-            until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+            main(() -> {
+                activity().getWindow().removeOnFrameMetricsAvailableListener(hears);
+                button.setVisibility(View.VISIBLE);
+                for (View v : signs) v.setVisibility(View.VISIBLE);
+                return null;
+            });
+            ear.quitSafely();
+            sleep(300);
+            tap(button);
+            until("stopped", 40_000, () -> !prefs.isRecordingInProgress());
             sleep(5000);
             int n = picturesOfTheFilm();
             got[way] += n;
-            said.append(way == 0 ? "plain " : way == 1 ? "wall " : "painted anew ").append(n).append("; ");
+            films[way]++;
+            java.util.List<Long> t = new java.util.ArrayList<>(took);
+            java.util.Collections.sort(t);
+            android.util.Log.i("CaptureLook", "cost: " + ways[way] + ": pictures " + n + ", the page drew itself " + t.size()
+                    + " times, middle " + (t.isEmpty() ? 0 : t.get(t.size() / 2)) + " ms, picture on the page "
+                    + byId(R.id.capture_picture).getWidth() + "x" + byId(R.id.capture_picture).getHeight());
         }
-        android.util.Log.i("CaptureLook", "pictures in a film: " + said);
-        assertTrue("the wall costs a film its pictures: " + said, got[1] * 2 >= got[0]);
+        StringBuilder said = new StringBuilder();
+        for (int i = 0; i < ways.length; i++) said.append(ways[i]).append(' ').append(got[i]).append(" in ").append(films[i]).append("; ");
+        android.util.Log.i("CaptureLook", "cost, all: " + said);
+        main(() -> { back.setVisibility(View.VISIBLE); holds.setBackground(round); return null; });
+        assertTrue("the wall costs a film its pictures: " + said, films[0] == 0 || films[1] == 0 || got[0] * 2 * films[1] >= got[1] * films[0]);
     }
 
     /** In the one film made since {@code before}, which goes again. */

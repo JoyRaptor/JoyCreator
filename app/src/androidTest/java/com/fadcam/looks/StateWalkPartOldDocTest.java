@@ -39,6 +39,8 @@ import cc.joycreator.avatar.emu.JoyFolderForWalks;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkPartOldDocTest {
     private static final long[] AT = {500, 2000};
+    /** The two pages are only some 3 % of the picture apart; a film is within 0.4 % of its preview. */
+    private static final double CLOSE = 0.01;
     private static final String WORDS = "TEST old part.md";
     private static final long CLIP_MS = 3000;
 
@@ -55,7 +57,7 @@ public final class StateWalkPartOldDocTest {
 
     private static void write(String line) throws Exception {
         StringBuilder words = new StringBuilder("# A page to film\n\n");
-        for (int i = 1; i <= 30; i++) words.append("- ").append(i).append(line).append('\n');
+        for (int i = 1; i <= 30; i++) words.append(line.isEmpty() ? "- " : "## ").append(i).append(line).append('\n');
         onFolder(f -> {
             if (f.fs.stat(WORDS) != null) f.fs.delete(WORDS);
             DocText.saveAs(f, WORDS, words.toString(), null);
@@ -132,7 +134,7 @@ public final class StateWalkPartOldDocTest {
         if (made.size() != 1) throw new AssertionError("made now: " + made + ", wanted the one part with the document");
         for (int i = 0; i < AT.length; i++) {
             double off = off(made.get(0), name, i, preview[i]);
-            if (off > StateWalkMaskHand.SAME) throw new AssertionError("at " + AT[i] + " ms the part differs from the preview on " + Math.round(off * 1000) / 10.0 + " %");
+            if (off > CLOSE) throw new AssertionError("at " + AT[i] + " ms the part differs from the preview on " + Math.round(off * 1000) / 10.0 + " %");
         }
     }
 
@@ -147,7 +149,7 @@ public final class StateWalkPartOldDocTest {
             h.leaveAndReopen();
             second = h.previews("second", AT);
         }
-        if (StateWalkMaskHand.off(first[0], second[0]) < 2 * StateWalkMaskHand.SAME) throw new AssertionError("NOTHING PROVEN: the two documents look alike");
+        if (StateWalkMaskHand.off(first[0], second[0]) < 2 * CLOSE) throw new AssertionError("NOTHING PROVEN: the two documents look alike");
         look = new Look("walk-part-old-document");
         ProjectStorage storage = new ProjectStorage(Look.app());
         project = film("filmed");

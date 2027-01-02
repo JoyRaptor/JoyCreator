@@ -52,7 +52,7 @@ final class PortalWindowName {
     }
 
     private static String low(String s) {
-        return s.trim().toLowerCase(Locale.ROOT);
+        return s.trim().toLowerCase(Locale.ROOT).replace("windows explorer", "file explorer");   // it calls itself the one, its windows the other
     }
 
     /** Of a whole path only its last piece. */

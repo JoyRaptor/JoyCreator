@@ -18,6 +18,7 @@
     <string name="portal_sound_asked">Say yes on %1$s to hear it.</string>
     <string name="portal_sound_not_allowed">%1$s does not let this phone listen.</string>
     <string name="portal_sound_none">%1$s has nothing to play sound with.</string>
+    <string name="portal_sound_not_direct_short">Same Wi-Fi only</string>
     <string name="portal_sound_not_direct">Sound needs a direct link, such as the same Wi-Fi.</string>
     <string name="portal_sound_busy">Another device is listening to %1$s.</string>
     <string name="portal_sound_lost">The sound from %1$s stopped.</string>

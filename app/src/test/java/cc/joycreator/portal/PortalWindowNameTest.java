@@ -29,6 +29,12 @@ public class PortalWindowNameTest {
         is("Work - Personal", "Work - Personal - Google Chrome", "Google Chrome");
     }
 
+    @Test public void foldersOfTheExplorer() {
+        is("Home", "Home - File Explorer", "Windows Explorer");
+        is("Home", "Home - File Explorer", "File Explorer");
+        is("Art", "Art and 2 more tabs - File Explorer", "Windows Explorer");
+    }
+
     @Test public void worksOfAProgram() {
         is("horse.kra", "horse.kra - Krita", "Krita");
         is("notes.txt", "*notes.txt - Notepad", "Notepad");

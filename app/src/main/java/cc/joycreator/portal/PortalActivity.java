@@ -300,7 +300,7 @@ public final class PortalActivity extends AppCompatActivity {
                     screen("phone".equals(args.optString("kind"))
                             ? PortalScreenActivity.phone(this, args.getString("to"), args.getString("name"))
                             : PortalScreenActivity.intent(this, args.getString("to"), args.getString("name")),
-                            args.optJSONObject("from"));
+                            args.getString("name"), args.optJSONObject("from"));
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer
                     live = args.getBoolean("on");
@@ -721,7 +721,7 @@ public final class PortalActivity extends AppCompatActivity {
     }
 
     /** Into a computer's live screen; from its picture on the page, when the page says where that is. */
-    private void screen(Intent go, @androidx.annotation.Nullable org.json.JSONObject from) {
+    private void screen(Intent go, String name, @androidx.annotation.Nullable org.json.JSONObject from) {
         if (from == null) {
             startActivity(go);
             return;
@@ -731,7 +731,7 @@ public final class PortalActivity extends AppCompatActivity {
         web.getLocationInWindow(at);
         float x = at[0] + (float) from.optDouble("x") * px, y = at[1] + (float) from.optDouble("y") * px;
         PortalZoom.open(this, new android.graphics.RectF(x, y, x + (float) from.optDouble("w") * px,
-                y + (float) from.optDouble("h") * px), () -> {
+                y + (float) from.optDouble("h") * px), name, () -> {
             if (isFinishing() || isDestroyed()) return;
             startActivity(go);
             overridePendingTransition(0, 0);

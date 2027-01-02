@@ -60,6 +60,8 @@ final class PortalSides extends FrameLayout {
     private final Zone[] zones = new Zone[3];
     private final View slow;
     private final PortalGlow glow = new PortalGlow(this);
+    private final android.widget.TextView note;
+    private final Runnable hush;
     private boolean shown = true, keys, lefty;
     private int wide;
 
@@ -102,6 +104,17 @@ final class PortalSides extends FrameLayout {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
             places.addView(zones[i], p);
         }
+        note = new android.widget.TextView(c);
+        note.setTypeface(PortalSkin.archivo(c));
+        note.setTextColor(PortalSkin.INK);
+        note.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        note.setGravity(Gravity.CENTER_HORIZONTAL);
+        note.setMaxLines(4);
+        note.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        note.setShadowLayer(dp(4), 0, 0, Color.BLACK);
+        note.setVisibility(INVISIBLE);
+        note.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        hush = () -> note.animate().alpha(0).setDuration(200).withEndAction(() -> note.setVisibility(INVISIBLE));
         places.setClipChildren(false);
         places.setClipToPadding(false);
         wide = dp(PortalZones.COL);
@@ -154,11 +167,16 @@ final class PortalSides extends FrameLayout {
         boolean on = lefty;
         signs.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.LEFT : Gravity.RIGHT));
         places.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.RIGHT : Gravity.LEFT));
+        LayoutParams n = new LayoutParams(wide - dp(8), ViewGroup.LayoutParams.WRAP_CONTENT, on ? Gravity.LEFT : Gravity.RIGHT);
+        n.leftMargin = n.rightMargin = dp(4);
+        n.topMargin = dp(176);
+        note.setLayoutParams(n);
         wedge.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.LEFT : Gravity.RIGHT));
         if (signs.getParent() == null) {
             addView(places);
             addView(signs);
             addView(wedge);
+            addView(note);
         }
     }
 
@@ -185,6 +203,15 @@ final class PortalSides extends FrameLayout {
     /** The three places say what they are for a moment; at rest they are only three faint marks. */
     void tell() {
         for (Zone z : zones) z.tell(4000, false);
+    }
+
+    /** Something has to be said: under the ear for a moment, on the wall. */
+    void say(String words) {
+        note.setText(words);
+        note.setVisibility(VISIBLE);
+        note.setAlpha(1);
+        removeCallbacks(hush);
+        postDelayed(hush, 4000);
     }
 
     private static void fade(View v, boolean on, boolean still) {

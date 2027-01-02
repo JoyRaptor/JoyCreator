@@ -16,6 +16,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
 
 import androidx.annotation.NonNull;
@@ -32,6 +33,9 @@ final class PortalZoom extends View {
     static final class Door {
         final Bitmap page, picture;
         final RectF from;
+        /** When it had grown, and to where. */
+        long since;
+        @Nullable RectF aim;
 
         Door(Bitmap page, RectF from) {
             this.page = page;
@@ -56,8 +60,8 @@ final class PortalZoom extends View {
     private static final float DARK = 0.5f;
     @Nullable private static Door waiting;
 
-    /** Take a picture of this window, then go on; without one when it cannot be had. */
-    static void open(Activity a, RectF from, Runnable go) {
+    /** The picture grows here and now; when it fills its place the live screen takes over. At once when no picture can be had. */
+    static void open(Activity a, RectF from, String name, Runnable go) {
         waiting = null;
         View all = a.getWindow().getDecorView();
         int w = all.getWidth(), h = all.getHeight();
@@ -68,8 +72,19 @@ final class PortalZoom extends View {
         Bitmap page = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
         try {
             PixelCopy.request(a.getWindow(), page, result -> {
-                if (result == PixelCopy.SUCCESS) waiting = new Door(page, from);
-                go.run();
+                if (result != PixelCopy.SUCCESS || a.isFinishing() || a.isDestroyed()) {
+                    go.run();
+                    return;
+                }
+                Door door = new Door(page, from);
+                PortalZoom z = new PortalZoom(a, door, () -> null, name, () -> { });
+                z.guest = true;
+                ((ViewGroup) all).addView(z, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                z.grow(() -> {
+                    waiting = door;
+                    go.run();
+                    z.postDelayed(z::leave, 5000);  // should the other screen never come
+                });
             }, new Handler(Looper.getMainLooper()));
         } catch (IllegalArgumentException e) {
             go.run();
@@ -108,7 +123,11 @@ final class PortalZoom extends View {
     @Nullable private Bitmap last;
     private RectF start;
     private float grown;
-    private boolean live, moving, drawn, asked;
+    private boolean live, moving, guest;
+    /** To be done once it has been drawn where it starts. */
+    @Nullable private Runnable off;
+    /** Where the live picture stood the last time, by computer and window: there it grows to before that is known. */
+    private static final java.util.Map<String, RectF> KNOWN = new java.util.HashMap<>();
     /** What it grows to, following softly where the picture's shape becomes known on the way. */
     @Nullable private RectF aim;
     private boolean leaves;
@@ -137,28 +156,35 @@ final class PortalZoom extends View {
         return getWidth() == door.page.getWidth() && getHeight() == door.page.getHeight();
     }
 
-    /**
-     * From now on it stands where the page was. It sets off when this screen has done its heavy work ({@link #go}), or soon in any
-     * case: what begins while the screen is still being made is over before the first picture of it is drawn.
-     */
-    void grow() {
+    /** On the page, as soon as it was tapped: nothing else is being made meanwhile, so every step of it is seen. */
+    private void grow(Runnable then) {
         moving = true;
-    }
-
-    /** All is made: the picture may set off. */
-    void go() {
-        asked = true;
-        if (drawn) postOnAnimation(this::off);
-    }
-
-    private void off() {
-        if (!asked || anim != null || !moving || leaves) return;
-        run(0, 1, () -> {
+        off = () -> run(0, 1, () -> {
             moving = false;
             since = SystemClock.uptimeMillis();
             invalidate();
-            if (live) open();
+            door.since = since;
+            door.aim = aim;
+            then.run();
         });
+    }
+
+    /** On the live screen: it goes on where the page's own one has arrived. */
+    void stand() {
+        grown = 1;
+        since = door.since;
+        aim = door.aim;
+        invalidate();
+    }
+
+    /** The page is out of sight: what grew there is not to be found when he comes back. */
+    @Override protected void onWindowVisibilityChanged(int now) {
+        super.onWindowVisibilityChanged(now);
+        if (guest && now != VISIBLE) post(this::leave);
+    }
+
+    private void leave() {
+        if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
     }
 
     /** The first live picture is on the glass. */
@@ -290,11 +316,20 @@ final class PortalZoom extends View {
     /** Where it grows to: the live picture's place, or this picture fitted into the window until that is known. */
     private RectF goal() {
         RectF there = start != null ? start : place.now();
-        if (there != null) return there;
+        if (there != null) {
+            if (start == null) KNOWN.put(key(), new RectF(there));
+            return there;
+        }
+        there = KNOWN.get(key());
+        if (there != null) return new RectF(there);
         float s = Math.min(getWidth() / door.from.width(), getHeight() / door.from.height());
         float w = door.from.width() * s, h = door.from.height() * s;
         float l = (getWidth() - w) / 2, t = (getHeight() - h) / 2;
         return new RectF(l, t, l + w, t + h);
+    }
+
+    private String key() {
+        return name + getWidth() + "x" + getHeight();
     }
 
     private RectF aim() {
@@ -307,10 +342,9 @@ final class PortalZoom extends View {
     }
 
     @Override protected void onDraw(@NonNull Canvas c) {
-        if (!drawn) {
-            drawn = true;
-            if (asked) postOnAnimation(this::off);
-            else if (moving) postDelayed(this::go, 300);
+        if (off != null) {
+            postOnAnimation(off);
+            off = null;
         }
         RectF to = aim(), from = door.from;
         at.set(from.left + (to.left - from.left) * grown, from.top + (to.top - from.top) * grown,

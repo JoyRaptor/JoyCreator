@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 557 points**
+**Total open: 558 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 129 |
+| FadCam freedom | 130 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **557** |
+| **Total** | **558** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -347,7 +347,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (129)
+## FadCam freedom (130)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -396,6 +396,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD at the end of a take, landed 1-2 (11faa2dcbf): sound missing in the middle of a film or before its end is told from about 1 s on, also where silence stands in for it, once a take and never for pauses, a microphone switched off or the last fraction (before, a hole of 8.3 s passed in silence). Left: our recorder's SCREEN take with a webcam is not proven (the emulator's own encoder breaks first; the old one's is proven); the banner in a picture; a phone. Keeping the sound after a long hole: CAP-soundafterhole | 1 | Surface, 1-2 | Surface |
 | CAP-soundafterhole | GROUP A: what is heard after a hole of more than 5 s is lost to players although it is in the film; holes of any length are to be filled with silence. Built, its runs going (surface/cap-soundafterhole) | 1 | Surface, 1-2 | Surface |
+| CAP-heldcrash | GROUP A, next: the app can crash right after Stop (RecordingService.held takes the first of an empty list), when the preview is asked for while the film still closes. Seen in 53269267860; on joy-creator too. Look also whether the film of such a take is whole | 1 | designer, 1-2 | Surface |
 | CAP-twosays | Test only: TwoCamerasInTroubleTest asks for exactly one sentence; on a slow machine "Saving the end of the recording" comes too, honestly. Allow that second one and no other | 1 | Surface, 1-1 | Surface |
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
 | CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
@@ -1691,3 +1692,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 The owner asked for a simple time-lapse in JoyBrush, before launch (new JB-timelapse +3). Total 554
 - 2027-01-01 The time-lapse gets a scrubber in JoyBrush, the owner's wish (JB-timelapse 3 to 4). Total 555
 - 2027-01-01 Lost sound in a recording is told at its end (CAP-soundhole); new CAP-soundafterhole, HOV-sizetest. Total 557
+- 2027-01-01 The app can crash right after Stop, seen once in the cloud (new CAP-heldcrash, group A). Total 558

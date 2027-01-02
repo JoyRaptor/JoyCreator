@@ -307,8 +307,8 @@ public class ComicPageTest {
         until("take four");
         SystemClock.sleep(3000);
         assertTrue("the page went before the answer", !said.contains("gone"));
-        ins.runOnMainSync(() -> f[0].answered());            // put away again
-        SystemClock.sleep(3000);
+        ins.runOnMainSync(() -> f[0].answered());            // put away again: back to the whole page, and it can be used
+        home(f[0].page());
         ins.runOnMainSync(() -> System.arraycopy(f[0].page().where(f[0].at(CaptureFirst.Way.VOICE)), 0, b, 0, 4));
         tap(b[0] + b[2] * .4f, b[1] + b[3] * .4f, 60);      // the voice
         until("take voice");
@@ -398,7 +398,9 @@ public class ComicPageTest {
     }
 
     /** The page has flown all the way back. */
-    private void home() {
+    private void home() { home(page); }
+
+    private void home(ComicPage page) {
         boolean[] is = new boolean[1];
         for (int i = 0; i < 200 && !is[0]; i++) {
             SystemClock.sleep(100);

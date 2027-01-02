@@ -92,8 +92,8 @@ public class SoundHoleTest {
         List<TakeTrouble.Piece> all = t.kept();
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, until Stop: " : "ours, until Stop: ") + all + ", said " + t.rig.heard());
         assertEquals("films: " + all, 1, all.size());
-        TakeTrouble.Piece p = all.get(0);
-        assertTrue("its sound goes to the end, so this shows nothing: " + p, Math.max(p.soundHole, p.pictureTo - p.soundTo) > 3);
+        SoundInFile f = inThem().get(0);
+        assertTrue("its sound goes to the end, so this shows nothing: " + f + "; " + all, Math.max(f.hole, all.get(0).pictureTo - f.to) > 3);
         assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }
 
@@ -121,6 +121,17 @@ public class SoundHoleTest {
         List<TakeTrouble.Piece> all = t.kept();
         Log.i(TAG, "screen, " + (old ? "old, quiet: " : "ours, quiet: ") + all + ", said " + t.rig.heard());
         assertEquals("told of a hole that is none: " + t.rig.heard() + "; " + all, 0, told());
+    }
+
+    /** Android's own reader loses count at a hole between two pieces, so the files are read by their boxes. */
+    private List<SoundInFile> inThem() throws Exception {
+        List<SoundInFile> out = new java.util.ArrayList<>();
+        for (java.io.File f : t.rig.fresh()) {
+            SoundInFile s = SoundInFile.read(f);
+            Log.i(TAG, f.getName() + ": " + s);
+            out.add(s);
+        }
+        return out;
     }
 
     private int told() {
@@ -158,7 +169,7 @@ public class SoundHoleTest {
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old: " : "ours: ") + all + ", said " + t.rig.heard());
         assertEquals("films: " + all, films, all.size());
         // The emulator's own sound encoders break now and then; then there is no sound to have a hole, and other words are said.
-        for (TakeTrouble.Piece p : all) assertTrue("no hole in the sound, so this shows nothing: " + p + ", said " + t.rig.heard(), p.soundHole > 5);
+        for (SoundInFile f : inThem()) assertTrue("no hole in the sound, so this shows nothing: " + f + "; " + all + ", said " + t.rig.heard(), f.hole > 5);
         assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }
 

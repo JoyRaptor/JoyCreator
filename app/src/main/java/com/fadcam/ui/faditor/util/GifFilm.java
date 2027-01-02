@@ -264,6 +264,43 @@ public final class GifFilm {
         return rounds * roundUs / 1000;
     }
 
+    /** Pictures for {@link #ofPictures}, as ARGB and all of the film's size. */
+    public interface Pictures {
+        @NonNull int[] at(int i);
+    }
+
+    /**
+     * A silent film of pictures that are no GIF: picture {@code i} for {@code times[i]} of its {@code fps} a second. Even sides.
+     *
+     * @throws CancellationException when {@code watch} said stop: nothing is left of it
+     */
+    @WorkerThread
+    public static void ofPictures(@NonNull File out, int w, int h, int fps, @NonNull int[] times, @NonNull Pictures pictures, @Nullable Watch watch)
+            throws IOException {
+        File part = new File(out.getPath() + HalfFilms.ROUND), half = new File(out.getPath() + HalfFilms.FILM);
+        int frames = 0;
+        for (int t : times) frames += t;
+        try (RandomAccessFile keep = new RandomAccessFile(part, "rw")) {
+            Round r = new Round(w, h, fps, keep);
+            try {
+                for (int i = 0; i < times.length && r.failed == null; i++) {
+                    r.show(pictures.at(i), w, h, times[i]);
+                    if (watch != null && !watch.goOn((i + 1) / (float) times.length)) throw new CancellationException();
+                }
+                r.finish();
+            } finally {
+                r.close();
+            }
+            if (r.failed != null) throw r.failed;
+            if (r.format == null || r.samples.isEmpty()) throw new IOException("the encoder gave nothing");
+            write(half, r, 1, frames * 1_000_000L / fps, keep);
+            if (!half.renameTo(out)) throw new IOException("the film could not be put in its place");
+        } finally {
+            part.delete();
+            half.delete();
+        }
+    }
+
     private static void write(File to, Round r, int rounds, long roundUs, RandomAccessFile keep) throws IOException {
         MediaMuxer mux = new MediaMuxer(to.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         try {

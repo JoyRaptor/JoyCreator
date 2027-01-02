@@ -71,6 +71,7 @@ public class LobbyLooksTest {
         boolean hadDone = prefs.contains(Constants.COMPLETED_ONBOARDING_KEY);
         boolean first = prefs.getBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, false);
         boolean done = prefs.getBoolean(Constants.COMPLETED_ONBOARDING_KEY, false);
+        com.fadcam.ui.lobby.comic.OldLobby.open();
         try {
             if (emulator) {
                 // A fresh emulator would show the intro and the folder step instead of the lobby.
@@ -94,6 +95,7 @@ public class LobbyLooksTest {
             // Last: the speech run cannot be stopped part way and would slow whatever came after it.
             look.step("dr2e-reading-the-words", this::readingTheWords);
         } finally {
+            com.fadcam.ui.lobby.comic.OldLobby.back();
             if (emulator) {
                 SharedPreferences.Editor e = prefs.edit();
                 if (hadFirst) e.putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, first);

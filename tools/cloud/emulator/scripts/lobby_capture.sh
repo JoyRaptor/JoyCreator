@@ -1,5 +1,6 @@
 # Capture's first page (owner, 2027-01-01): what the red corner shows until something there was picked, each way to film from
 # it, and that the corner then goes straight back to the one picked. Joybot's own round is in ComicPageTest.
+NEW_LOBBY=1
 . "$HERE_LIB/lib_app.sh"
 # dump: what is on the screen now. lib.sh's keeps the last list when a moving picture stops the new one, and a tap then goes
 # where a button used to be.

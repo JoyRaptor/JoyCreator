@@ -30,7 +30,10 @@ abstract class RoomPicks extends EdgeChecks {
 
     private static final int SPRITE = 2, MUSIC = 4, TITLE = 6;
 
+    @org.junit.After public void theLobbyAsChosen() { com.fadcam.ui.lobby.comic.OldLobby.back(); }
+
     void lobbyBoxes() throws Exception {
+        com.fadcam.ui.lobby.comic.OldLobby.open();
         out = Emu.dir("room-picks-lobby");
         SharedPreferencesManager.getInstance(app).sharedPreferences.edit()
                 .putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();

@@ -552,7 +552,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ui.removeCallbacks(glanceAgain);
         cc.joycreator.foldergone.GoneLook.watch(null);
         if (statTick != null) ui.removeCallbacks(statTick);
-        ui.removeCallbacks(lookAgain);
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
@@ -560,6 +559,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroRest.unwatch(requireContext());
         unregisterExportWatch();
         super.onPause();
+    }
+
+    /** Not at onPause: behind Joybot's chat the page can still be seen. */
+    @Override
+    public void onStop() {
+        ui.removeCallbacks(lookAgain);
+        super.onStop();
     }
 
     @Override
@@ -3080,10 +3086,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private long stopAsked, stopClock, savingUntil;
     private final Runnable lookAgain = this::seeRunning;
 
-    /** Once a second while the page is in front: a recording can begin and end over it (the floating recorder, a notification). */
+    /** Once a second while the page can be seen, behind Joybot's chat too: a recording can begin, rest and end over it. */
     private void seeRunning() {
         ui.removeCallbacks(lookAgain);
-        if (comic == null || !isAdded() || !isResumed() || isHidden()) return;
+        if (comic == null || !isAdded() || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) || isHidden()) return;
         boolean was = running != null;
         running = com.fadcam.ui.capture.Running.now(requireContext());
         if (was && running == null && stopping) savingUntil = android.os.SystemClock.uptimeMillis() + 6_000;

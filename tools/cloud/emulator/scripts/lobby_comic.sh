@@ -1,6 +1,7 @@
 # The lobby as one page of panels (owner, 2027-01-01). Day one, every panel in and back, a corner in and back, a painting
 # made and seen on the page, Joybot's five small places, sideways, big text, a small phone, a Fold. The flying, the
 # parallax and the depth bench are drawn by ComicPageTest: this screen is too slow to film them.
+NEW_LOBBY=1
 . "$HERE_LIB/lib_app.sh"
 # dump: what is on the screen now. lib.sh's keeps the last list when a moving picture stops the new one, and a tap then goes
 # where a button used to be.

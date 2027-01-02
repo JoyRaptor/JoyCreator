@@ -14,7 +14,6 @@ import android.os.HandlerThread;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Choreographer;
-import android.view.MotionEvent;
 import android.view.TextureView;
 
 import androidx.annotation.NonNull;
@@ -222,21 +221,11 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         if (!r.broken()) r.frame(display, config, context, surface, w, h, nowNs);
     }
 
-    /** A touch, or coming and going: a turn of the others is over at once. */
-    private void endRest() {
-        if (!paused) requestRedraw();
-    }
-
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) endRest();
-        return super.dispatchTouchEvent(e);
-    }
-
+    /** Coming and going ends a turn of the others at once. A touch does not: that turn is the room it needs. */
     @Override
     public void onVisibilityAggregated(boolean isVisible) {
         super.onVisibilityAggregated(isVisible);
-        endRest();
+        if (!paused) requestRedraw();
     }
 
     // ------------------------------------------------------------------ surface

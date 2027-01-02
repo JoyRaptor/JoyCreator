@@ -33,8 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 /**
- * HOV-visualstill: after a frame that took very long the others get a turn; a pause, hiding, a new size, a tap and the end of
- * the picture each end that turn at once. Here a slow frame is one whose sound takes {@link #SLOW_MS} to come, and the turn is
+ * HOV-visualstill: after a frame that took very long the others get a turn; a pause, hiding, a new size and the end of
+ * the picture each end that turn at once; a touch gets through in it, and no frame is drawn in its way. Here a slow frame is one whose sound takes {@link #SLOW_MS} to come, and the turn is
  * let as long, so that "at once" and "after the turn" cannot be mixed up on a slow machine.
  */
 @RunWith(AndroidJUnit4.class)
@@ -69,6 +69,7 @@ public class VisRestTest {
             lp = new WindowManager.LayoutParams(200, 200, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.START;
+            lp.y = 400;
             wm.addView(view, lp);
         });
         until("it draws", 60_000, () -> asked.get() > 5);
@@ -109,8 +110,22 @@ public class VisRestTest {
     }
 
     @Test public void tap() {
+        AtomicInteger felt = new AtomicInteger();
+        int[] at = new int[2];
+        in.runOnMainSync(() -> {
+            view.setOnTouchListener((v, e) -> { felt.incrementAndGet(); return true; });
+            view.getLocationOnScreen(at);
+        });
+        int n = asked.get();
         long t = SystemClock.uptimeMillis();
-        drawsAtOnce("a tap", () -> view.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 50, 50, 0)));
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), action, at[0] + 100, at[1] + 100, 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            assertTrue("the touch is sent", in.getUiAutomation().injectInputEvent(e, false));
+        }
+        until("a tap gets through at once", AT_ONCE_MS, () -> felt.get() == 2);
+        Log.i("VisRestTest", "a tap got through after " + (SystemClock.uptimeMillis() - t) + " ms");
+        assertEquals("LOST: and no frame is drawn in its way", n, asked.get());
     }
 
     @Test public void size() {

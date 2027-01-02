@@ -1,5 +1,6 @@
 package cc.joycreator.portal;
 
+import android.animation.TimeAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.Bitmap;
@@ -57,6 +58,8 @@ final class PortalZoom extends View {
     private static final float PULSE = 1.5f, OPEN = .7f, NAME = .25f, SIGNS = .5f, PATIENCE = .5f;
     /** So much of the growth is left when the drop may fall: nothing stands still in between. */
     private static final float EARLY = .7f;
+    /** In milliseconds: no longer than this does it wait to set off; no more than this does it move in one frame, however late that is. */
+    private static final long SETTLE = 180, STEP = 20;
     private static final float DARK = 0.5f;
     @Nullable private static Door waiting;
 
@@ -125,6 +128,8 @@ final class PortalZoom extends View {
     /** What it grows to, following softly where the picture's shape becomes known on the way. */
     @Nullable private RectF aim;
     private ValueAnimator anim, drop;
+    /** How far into the move, in milliseconds. */
+    private float went;
 
     PortalZoom(Activity a, Door door, Place place, String name, Runnable signs) {
         super(a);
@@ -151,10 +156,22 @@ final class PortalZoom extends View {
         return getWidth() == door.page.getWidth() && getHeight() == door.page.getHeight();
     }
 
-    /** It sets off when it has been drawn where it starts: what begins before that is half over when it is first seen. */
+    /** It sets off once it has been drawn where it starts and the phone draws steadily: a new screen is still being put together then. */
     void grow() {
         moving = true;
-        off = () -> run(0, 1, () -> {
+        off = () -> settle(SystemClock.uptimeMillis(), 0, 0);
+    }
+
+    private void settle(long began, long before, int good) {
+        long now = android.view.animation.AnimationUtils.currentAnimationTimeMillis(), late = SystemClock.uptimeMillis() - now;
+        int well = before != 0 && now - before < 24 && late < 8 ? good + 1 : 0;
+        if (well < 3 && SystemClock.uptimeMillis() - began < SETTLE) {
+            invalidate();
+            postOnAnimation(() -> settle(began, now, well));
+            return;
+        }
+        if (!moving || getVisibility() != VISIBLE) return;
+        run(0, 1, () -> {
             moving = false;
             since = SystemClock.uptimeMillis();
             invalidate();
@@ -166,7 +183,7 @@ final class PortalZoom extends View {
     void live() {
         if (live) return;
         live = true;
-        if (!moving || off == null && anim != null && anim.getCurrentPlayTime() >= EARLY * MOVE_MS) open();
+        if (!moving || went >= EARLY * MOVE_MS) open();
     }
 
     /** The live screen comes from the middle outward. */
@@ -179,15 +196,11 @@ final class PortalZoom extends View {
         }
         glowed = lit();
         open = 0;
-        drop = ValueAnimator.ofFloat(0, OPEN);
-        drop.setDuration(Math.round(OPEN * 1000));
-        drop.setInterpolator(null);
-        drop.addUpdateListener(v -> {
-            open = (float) v.getAnimatedValue();
+        drop = clock(Math.round(OPEN * 1000), t -> {
+            open = t * OPEN;
             if (open >= SIGNS) tell();
             invalidate();
-        });
-        then(drop, this::drop);
+        }, this::drop);
         drop.start();
     }
 
@@ -231,6 +244,7 @@ final class PortalZoom extends View {
 
     void shrink(@Nullable Bitmap picture, @Nullable RectF from, Runnable done) {
         if (drop != null) drop.cancel();
+        moving = false;                             // also when it had not set off yet
         last = picture;
         start = from;
         open = -1;
@@ -244,16 +258,35 @@ final class PortalZoom extends View {
     private void run(float a, float b, Runnable then) {
         if (anim != null) anim.cancel();
         grown = a;
-        anim = ValueAnimator.ofFloat(a, b);
-        anim.setDuration(MOVE_MS);
-        anim.setInterpolator(new PathInterpolator(0.3f, 0, 0.1f, 1));
-        anim.addUpdateListener(v -> {
-            grown = (float) v.getAnimatedValue();
-            if (moving && live && v.getAnimatedFraction() >= 0 && v.getCurrentPlayTime() >= EARLY * MOVE_MS) open();
+        went = 0;
+        PathInterpolator curve = new PathInterpolator(0.3f, 0, 0.1f, 1);
+        anim = clock(MOVE_MS, t -> {
+            went = t * MOVE_MS;
+            grown = a + (b - a) * curve.getInterpolation(t);
+            if (moving && live && went >= EARLY * MOVE_MS) open();
             invalidate();
-        });
-        then(anim, then);
+        }, then);
         anim.start();
+    }
+
+    private interface Goes { void to(float t); }
+
+    /** From 0 to 1. A late frame holds it up instead of making it jump. */
+    private static ValueAnimator clock(long ms, Goes goes, Runnable then) {
+        TimeAnimator a = new TimeAnimator();
+        float[] at = {0};
+        boolean[] over = {false};
+        a.setTimeListener((x, total, step) -> {
+            if (over[0]) return;
+            at[0] = Math.min(ms, at[0] + Math.min(step, STEP));
+            goes.to(at[0] / ms);
+            if (at[0] >= ms) {
+                over[0] = true;
+                x.end();
+            }
+        });
+        then(a, then);
+        return a;
     }
 
     private static void then(ValueAnimator anim, Runnable then) {

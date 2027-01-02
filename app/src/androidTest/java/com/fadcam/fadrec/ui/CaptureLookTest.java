@@ -35,6 +35,7 @@ public class CaptureLookTest extends CameraRoomCase {
         mode("audio");
         VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
         rig.shot("look_audio_1_ready");
+        assertTrue("no camera picture behind the reels", main(() -> byId(R.id.capture_texture).getAlpha() == 0f));
         main(v::record);
         sleep(7000);
         himself();

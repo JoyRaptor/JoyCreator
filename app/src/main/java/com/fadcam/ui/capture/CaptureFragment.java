@@ -91,6 +91,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private View statusGap;
     private TextView veil;
     private CaptureWall wall;
+    /** The same wall where the phone's own bars stand. */
+    @Nullable private android.graphics.drawable.Drawable wallRound;
     private final CaptureLast lasts = new CaptureLast();
     /** A film closed sooner than this says nothing: the words would only flicker. */
     private static final long SAVING_AFTER_MS = 500;
@@ -353,6 +355,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void dress(@NonNull Context c) {
         // Everything stands on one wall; it glows while something records. What covers the picture shows the wall too.
         wall = new CaptureWall(c);
+        wallRound = null;
         root.setBackground(wall);
         for (View v : new View[]{sleep, saving, cameraAsk_}) v.setBackground(wall.behind(v, root));
 
@@ -661,11 +664,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         View sky = a.findViewById(R.id.status_bar_scrim), foot = a.findViewById(R.id.dock_focus_gradient_scrim);
         if (sky != null) sky.setAlpha(on ? 0f : 1f);
         if (foot != null) foot.setVisibility(on ? View.INVISIBLE : View.VISIBLE);      // its alpha is the lobby's
-        if (!on || root == null) return;
-        int[] o = new int[2];
-        root.getLocationInWindow(o);
-        View w = a.getWindow().getDecorView();
-        wall.reach(Math.max(0, o[0]), Math.max(0, o[1]), Math.max(0, w.getWidth() - o[0] - root.getWidth()), Math.max(0, w.getHeight() - o[1] - root.getHeight()));
+        if (root == null || !(root.getParent() instanceof View)) return;
+        View holds = (View) root.getParent();
+        if (on && wallRound == null) wallRound = wall.around(holds, root);
+        if (!on) {
+            if (wallRound != null && holds.getBackground() == wallRound) holds.setBackground(null);
+            return;
+        }
+        if (holds.getBackground() != wallRound) holds.setBackground(wallRound);
+        wall.reach(root.getLeft(), root.getTop(), Math.max(0, holds.getWidth() - root.getRight()), Math.max(0, holds.getHeight() - root.getBottom()));
     }
 
     private static void place(@NonNull View v, float at, boolean down) {
@@ -906,6 +913,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         screenNote.setVisibility(scr ? View.VISIBLE : View.GONE);
         voiceSlot.setVisibility(aud ? View.VISIBLE : View.GONE);
         side.setVisibility(aud ? View.GONE : View.VISIBLE);
+        texture.setAlpha(cam ? 1f : 0f);                   // nothing stands between the wall and the other two pages
         sounds.setVisibility(scr ? View.VISIBLE : View.GONE);
         face.setVisibility(scr ? View.VISIBLE : View.GONE);
         if (!isFull()) arrange();

@@ -114,6 +114,24 @@ final class CaptureWall extends Drawable {
         };
     }
 
+    /** For what holds the page and reaches under the phone's own bars: the wall goes on there, and only there. */
+    @NonNull
+    Drawable around(@NonNull android.view.View v, @NonNull android.view.View page) {
+        covers.add(v);
+        return new CaptureSigns.Plain() {
+            @Override public void draw(@NonNull Canvas c) {
+                float l = page.getLeft(), t = page.getTop(), r = l + page.getWidth(), b = t + page.getHeight();
+                c.save();
+                c.clipRect(getBounds());
+                if (android.os.Build.VERSION.SDK_INT >= 26) c.clipOutRect(l, t, r, b);
+                else c.clipRect(l, t, r, b, android.graphics.Region.Op.DIFFERENCE);
+                c.translate(l, t);
+                CaptureWall.this.draw(c);
+                c.restore();
+            }
+        };
+    }
+
     /** Where the light comes from: the red button's middle. */
     void from(float x, float y) {
         if (Math.abs(x - this.x) < 1f && Math.abs(y - this.y) < 1f) return;

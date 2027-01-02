@@ -43,7 +43,7 @@ final class VoiceBookmarkStrip extends View {
         slop = VoiceUi.dp(c, 16);
         line.setColor(Studio.LINE);
         line.setStrokeWidth(VoiceUi.dp(c, 2));
-        flag.setColor(Studio.ARMED);
+        flag.setColor(VoiceReelView.PINK);
         words.setColor(Studio.INK_DIM);
         words.setTextSize(VoiceUi.dp(c, 10));
         words.setTextAlign(Paint.Align.CENTER);

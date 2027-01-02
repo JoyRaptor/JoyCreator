@@ -22,16 +22,27 @@ final class VoiceUi {
     }
 
     /** A round icon button with its hover label and spoken name. */
+    /** Clear glass with a thin outline, as the reels: brighter and pink where something is on. */
+    static GradientDrawable glass(Context c, boolean round, boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        if (round) g.setShape(GradientDrawable.OVAL);
+        else g.setCornerRadius(dp(c, 100));
+        light(c, g, on);
+        return g;
+    }
+
+    static void light(Context c, GradientDrawable g, boolean on) {
+        g.setColor(on ? 0x40FF4F9A : 0x1FB14DFF);
+        g.setStroke(Math.max(1, Math.round(1.3f * c.getResources().getDisplayMetrics().density)), on ? VoiceReelView.PINK : 0x73B18CFF);
+    }
+
     static ImageButton iconButton(Context c, int icon, int label) {
         ImageButton b = new ImageButton(c);
         b.setImageResource(icon);
         b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         int pad = dp(c, 12);
         b.setPadding(pad, pad, pad, pad);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Studio.RAISED);
-        b.setBackground(bg);
+        b.setBackground(glass(c, true, false));
         tint(b, Studio.INK);
         label(b, c.getString(label));
         return b;
@@ -102,17 +113,14 @@ final class VoiceUi {
         };
     }
 
-    /** A flat zinc pill holding words. */
+    /** A pill of glass holding words. */
     static TextView pill(Context c, int label) {
         TextView t = new TextView(c);
         t.setTextColor(Studio.INK);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         t.setSingleLine(true);
         t.setPadding(dp(c, 14), dp(c, 7), dp(c, 14), dp(c, 7));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(c, 100));
-        bg.setColor(Studio.RAISED);
-        t.setBackground(bg);
+        t.setBackground(glass(c, false, false));
         label(t, c.getString(label));
         return t;
     }

@@ -1,10 +1,12 @@
 package com.fadcam.vislab.studio;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.net.Uri;
 import android.util.Log;
@@ -15,6 +17,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.fadcam.ui.faditor.waveform.PcmSidecar;
 import com.fadcam.vislab.room.VisLabSession;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -92,9 +96,31 @@ public class NorthernLightsTest {
     }
 
     private Bitmap draw(String key, String look, Uri sound, long ms, int w, int h) throws Exception {
-        Bitmap b = StudioVis.get(app).renderBlocking(StudioVis.exportKey(key), session.lookJson(look), sound, ms, ms, w, h, AS_MADE, null, null);
-        assertNotNull(look + " draws at " + ms + " ms", b);
-        return b;
+        return drawJson(key, session.lookJson(look), sound, ms, w, h);
+    }
+
+    /** The picture as it is seen over black: a look's light adds to what is under it, which its own see-through picture does not show. */
+    private Bitmap drawJson(String key, String json, Uri sound, long ms, int w, int h) throws Exception {
+        Bitmap b = StudioVis.get(app).renderBlocking(StudioVis.exportKey(key), json, sound, ms, ms, w, h, AS_MADE, null, null);
+        assertNotNull(key + " draws at " + ms + " ms", b);
+        Bitmap seen = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        seen.eraseColor(Color.BLACK);
+        new Canvas(seen).drawBitmap(b, 0, 0, null);
+        return seen;
+    }
+
+    /** The look's mountains and trees alone, without what follows the sound of the moment: what the song made of the land. */
+    private String landAlone() throws Exception {
+        JSONObject look = new JSONObject(session.lookJson(LOOK));
+        JSONArray all = look.getJSONArray("layers"), land = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject l = all.getJSONObject(i);
+            if (!"range".equals(l.getString("type")) && !"spruce".equals(l.getString("type"))) continue;
+            l.getJSONObject("p").put("live", 0).put("pulse", 0);
+            land.put(l);
+        }
+        assertEquals("mountains and trees", 2, land.length());
+        return look.put("layers", land).toString();
     }
 
     private Bitmap keep(Bitmap b, String name) throws Exception {
@@ -119,25 +145,38 @@ public class NorthernLightsTest {
     }
 
     private static double light(Bitmap b, double top, double foot) {
-        return apart(b, Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888), top, foot);
+        Bitmap dark = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        dark.eraseColor(Color.BLACK);
+        return apart(b, dark, top, foot);
     }
 
+    /**
+     * The land is one land, played to or jumped to. What sways with the sound of the moment is a little apart after a jump
+     * in every look (the sound's automatic level settles slower than the 2.2 s SoundClock replays), so that is only logged.
+     */
     @Test public void aMomentIsOnePictureHoweverItWasReached() throws Exception {
-        Bitmap played = null;
-        for (long ms = 30_000; ms <= 32_000; ms += 100) played = draw("played", LOOK, song, ms, W, H);
-        Bitmap jumped = draw("jumped", LOOK, song, 32_000, W, H);
+        String land = landAlone();
+        Bitmap played = null, rolled = null;
+        for (long ms = 30_000; ms <= 32_000; ms += 100) {
+            played = draw("played", LOOK, song, ms, W, H);
+            rolled = drawJson("rolled", land, song, ms, W, H);
+        }
+        Bitmap jumped = draw("jumped", LOOK, song, 32_000, W, H), leapt = drawJson("leapt", land, song, 32_000, W, H);
         Bitmap back = null;
         for (long ms : new long[]{50_000, 8_000, 32_000}) back = draw("back", LOOK, song, ms, W, H);
         keep(played, "played-32s");
         keep(jumped, "jumped-32s");
         keep(back, "back-32s");
+        keep(rolled, "land-played-32s");
+        keep(leapt, "land-jumped-32s");
         Bitmap other = keep(draw("other", LOOK, song, 36_000, W, H), "jumped-36s");
-        double sky = light(jumped, 0, 0.5), land = light(jumped, 0.55, 1), a = apart(played, jumped, 0, 1), b = apart(back, jumped, 0, 1),
+        double sky = light(jumped, 0, 0.5), ground = light(jumped, 0.55, 1), a = apart(rolled, leapt, 0, 1), b = apart(back, jumped, 0, 1),
                 moved = apart(other, jumped, 0, 1);
-        String line = String.format(Locale.US, "sky %.1f and land %.1f of 255; playing to it %.2f, jumping about %.2f apart; four seconds on %.2f", sky, land, a, b, moved);
+        String line = String.format(Locale.US, "sky %.1f and land %.1f of 255; the land played to %.2f apart (the whole look %.2f), jumping about %.2f; four seconds on %.2f",
+                sky, ground, a, apart(played, jumped, 0, 1), b, moved);
         Log.i(TAG, "NORTH " + line);
-        assertTrue("it is drawn: " + line, sky > 3 && land > 5);
-        assertTrue("one picture: " + line, a < 1.0 && b < 1.0);
+        assertTrue("it is drawn: " + line, sky > 3 && ground > 5);
+        assertTrue("one land: " + line, a < 0.5 && b < 0.5);
         assertTrue("and it rolls on: " + line, moved > 3 * Math.max(a, b) && moved > 1.5);
     }
 

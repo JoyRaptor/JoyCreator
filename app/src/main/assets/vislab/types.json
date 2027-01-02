@@ -381,7 +381,7 @@
     },
     "range": {
       "label": "Snow mountains", "family": "worlds", "draw": "fullscreen", "frag": "range.frag",
-      "maps": [{"frag": "range_map.frag", "w": 640, "h": 256}, {"frag": "range_tops.frag", "w": 640, "h": 16}, {"frag": "range_seen.frag", "w": 640, "h": 256}],
+      "maps": [{"frag": "range_map.frag", "w": 640, "h": 384}, {"frag": "range_tops.frag", "w": 640, "h": 24}, {"frag": "range_seen.frag", "w": 640, "h": 384}],
       "about": "Real land seen from a northern road at night: a snowy plain, wooded hills and far peaks rolling by. The song shapes the land as it comes into view: quiet makes plains, loud makes mountains.",
       "params": [
         {"id": "height", "label": "Mountain height", "slot": "0y", "min": 0, "max": 2, "def": 1},

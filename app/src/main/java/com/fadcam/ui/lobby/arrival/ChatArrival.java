@@ -363,6 +363,7 @@ public final class ChatArrival {
         if (!(p instanceof FrameLayout.LayoutParams)) return;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p;
         if (lp.leftMargin == left && lp.topMargin == top && lp.width == aw) return;
+        if (lp.width != aw) actor.post(actor::requestLayout);            // asked for during a layout, a new size is not measured
         lp.width = lp.height = aw;
         lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
         lp.leftMargin = left;

@@ -26,8 +26,14 @@ import cc.joycreator.avatar.AvatarRoomActivity;
 public class JoybotChatSidewaysTest {
     private final JoybotBadgeTest t = new JoybotBadgeTest();
 
-    @After public void away() {
+    /** The room under the chat's own screen: over the home screen, which does not turn, the chat would not either. */
+    private Activity under;
+
+    @After public void away() throws Exception {
         t.away();
+        Emu.shell("settings put system font_scale 1.0");
+        Activity u = under;
+        if (u != null) Emu.ins().runOnMainSync(u::finish);
         turn(UiAutomation.ROTATION_FREEZE_0);
         Emu.ins().getUiAutomation().setRotation(UiAutomation.ROTATION_UNFREEZE);
     }
@@ -42,6 +48,8 @@ public class JoybotChatSidewaysTest {
     }
 
     @Test public void turnedAndTurnedBack() throws Exception {
+        t.enter(AvatarRoomActivity.class, 5000);
+        under = t.room;
         t.enter(ChatAssistantActivity.class, 6000);
         upright("upright");
         shot("upright");
@@ -51,6 +59,33 @@ public class JoybotChatSidewaysTest {
         turn(UiAutomation.ROTATION_FREEZE_0);
         shot("turned-back");
         upright("turned back");
+        t.done();
+    }
+
+    /** At the largest text the first of the buttons over the typing line is whole, in sight, and its row makes room for it. */
+    @Test public void theFirstButtonIsWholeAtTheLargestText() throws Exception {
+        Emu.shell("settings put system font_scale 2.0");
+        Emu.sleep(3000);
+        t.enter(AvatarRoomActivity.class, 5000);
+        turn(UiAutomation.ROTATION_FREEZE_90);
+        t.badge("Avatar Studio, sideways, largest text");
+        shot("largest-text");
+        Rect chips = at(R.id.chat_chips_scroll), panel = at(R.id.chat_panel), him = at(R.id.chat_actor), first = new Rect();
+        boolean[] cut = {false};
+        Emu.ins().runOnMainSync(() -> {
+            View v = ((ViewGroup) ((ViewGroup) t.top().getWindow().getDecorView()).findViewById(R.id.chat_chips)).getChildAt(0);
+            int[] p = new int[2];
+            v.getLocationOnScreen(p);
+            first.set(p[0], p[1], p[0] + v.getWidth(), p[1] + v.getHeight());
+            if (v instanceof android.widget.TextView) {
+                android.widget.TextView w = (android.widget.TextView) v;
+                android.text.Layout l = w.getLayout();
+                cut[0] = l.getEllipsisCount(l.getLineCount() - 1) > 0 || l.getHeight() > w.getHeight();
+            }
+        });
+        t.check(!first.isEmpty() && chips.contains(first) && panel.contains(first), "the first button is whole (" + first + " in " + chips + ")");
+        t.check(!cut[0], "its words are whole");
+        t.check(!Rect.intersects(first, him), "he is not over it (" + him + ")");
         t.done();
     }
 
@@ -64,8 +99,8 @@ public class JoybotChatSidewaysTest {
         t.check(Math.abs(x.centerY() - buttons.centerY()) <= 2 * dp, when + ": the X in the buttons' row (" + x + ", " + buttons + ")");
         t.check(model.isEmpty() || Math.abs(model.centerY() - x.centerY()) <= 2 * dp, when + ": the AI's name in that row (" + model + ")");
         t.check(model.isEmpty() || model.left >= buttons.right && model.right <= x.left, when + ": the AI's name over neither (" + model + ")");
-        t.check(talk.top - panel.top <= 64 * dp, when + ": the conversation starts high (" + (talk.top - panel.top) / dp + " dp)");
-        t.check(talk.height() * 100 >= panel.height() * 60, when + ": most of the height is conversation (" + talk.height() + " of " + panel.height() + ")");
+        t.check(talk.top - buttons.top <= 42 * dp, when + ": the conversation starts high (" + (talk.top - buttons.top) / dp + " dp)");
+        t.check(talk.height() * 100 >= (panel.bottom - buttons.top) * 55, when + ": most of the height is conversation (" + talk.height() + " of " + (panel.bottom - buttons.top) + ", a status bar left out)");
         t.check(him.width() >= 38 * dp && him.width() <= 46 * dp, when + ": he is small (" + him.width() / dp + " dp)");
         t.check(him.top >= bar.top - 2 * dp && him.bottom <= bar.bottom + 2 * dp, when + ": he is in the typing line (" + him + ", " + bar + ")");
         t.check(him.left >= panel.left && him.right <= typing.left + 2 * dp, when + ": he is left of the words typed (" + him + ", " + typing + ")");

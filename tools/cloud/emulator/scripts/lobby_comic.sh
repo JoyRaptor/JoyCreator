@@ -33,7 +33,7 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot day_one
 # the paint in JoyBrush's panel runs when the page comes to the front; it rests while Android's animations are off
 adb shell settings put global animator_duration_scale 1
-P=$(middle "Library: All"); [ -n "$P" ] && { adb shell input tap $P; settle 6; key 4; }
+P=$(middle "Library: All"); [ -n "$P" ] && { adb shell input tap $P; settle 6; key 4; settle 4; }
 for n in 1 2 3 4 5; do shot drip_$n; sleep 2; done
 adb shell settings put global animator_duration_scale 0
 
@@ -43,6 +43,7 @@ for room in "Library: All" "Studio: Edit" "Capture: Screen" "JoyBrush: Flowing" 
     adb shell input tap $P; settle 8
     for _ in 1 2 3 4; do home || break; settle 5; done      # a slow machine still has the last room to put away
     if [ "${room%%:*}" = Capture ]; then grep -q "Advanced voice" /tmp/ui.xml && echo "ok   $room -> its first page" || echo "FAIL $room has no first page"
+    elif [ "${room%%:*}" = "Sprite Lab" ] && adb logcat -d -s SpriteLab | grep -q "nothing on this phone picks"; then echo "NOTE $room: this machine has no picker for pictures, so it closed again"
     else home && echo "FAIL $room opened nothing" || echo "ok   $room -> $(where)"; fi
     shot "in_$(echo "$room" | cut -d: -f1 | tr -d ' ')"; back_home
 done

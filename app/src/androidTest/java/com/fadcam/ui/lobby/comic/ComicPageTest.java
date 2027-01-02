@@ -450,7 +450,7 @@ public class ComicPageTest {
         c.last = c.aloud = "Recording";
         c.fresh = "Stop recording";
         c.take = new ComicRoom.Take("Recording", "12:07", "Screen · 48 GB free", true);
-        ins.runOnMainSync(() -> { page.breath = 1; page.setRooms(all); });
+        ins.runOnMainSync(() -> { page.breath = 1; page.setRooms(all); page.pose(-1, 0, 0, 0); });
         draw();
         SystemClock.sleep(4500);
         Bitmap before = draw();

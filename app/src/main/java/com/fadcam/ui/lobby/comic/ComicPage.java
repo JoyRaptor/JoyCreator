@@ -652,7 +652,8 @@ public final class ComicPage extends FrameLayout {
     @androidx.annotation.VisibleForTesting
     void pose(int what, float flown, float x, float y) {
         into = touched = what;
-        left = mouse = true;                               // and the phone's own tilt is not asked
+        left = what >= 0;
+        mouse = true;                                      // and the phone's own tilt is not asked
         leaving = false;
         gone = flown;
         wantX = eyeX = x;
@@ -1001,14 +1002,14 @@ public final class ComicPage extends FrameLayout {
             flat.setColor(Math.round(150 * (1 - eq)) << 24 | blend(blend(r.from, r.to, .5f), 0xFF03030A, .88f) & 0xFFFFFF);
             c.drawPath(path, flat);
         }
-        float[] f = who(p, r, a, b);
+        float[] f = r.take != null ? null : who(p, r, a, b);      // a display is its figures and nothing under them
         if (f != null) {                                   // in front of the shade, and nearer than what is behind
             matrix.setScale(f[2], f[2]);
             matrix.postTranslate(f[0] + px * .55f, f[1] + py * .55f);
             a.whoShader.setLocalMatrix(matrix);
             fill.setShader(a.whoShader);
             c.drawPath(path, fill);
-        } else if (a.shader == null && a.sign != null) {
+        } else if (a.shader == null && a.sign != null && r.take == null) {
             float[] o = ComicLayout.box(p.poly);
             float free = o[1] + o[3] - p.nameY - 30, side = Math.min(free * .9f, o[2] * .56f);
             if (side > 24) {

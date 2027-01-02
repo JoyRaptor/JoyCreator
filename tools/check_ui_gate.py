@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHECKS = [
     ("hover labels (layouts)", "check_hover_labels.py"),
     ("hover labels (views built in code)", "check_hover_code.py"),
+    ("the hover label check itself, code", "test_check_hover_code.py"),
     ("hard-coded English", "check_hardcoded_english.py"),
     ("the hard-coded English check itself, buttons", "test_check_hardcoded_english_buttons.py"),
     ("the hard-coded English check itself, layouts", "test_check_hardcoded_english_xml.py"),

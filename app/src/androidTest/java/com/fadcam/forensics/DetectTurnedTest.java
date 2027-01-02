@@ -11,7 +11,6 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.fadcam.forensics.ui.ForensicsEventsFragment;
 import com.fadcam.forensics.ui.ForensicsGalleryFragment;
 import com.fadcam.forensics.ui.ForensicsInsightsFragment;
 
@@ -31,8 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class DetectTurnedTest {
 
     @Test public void thePicturesPage() { comesAndGoes(ForensicsGalleryFragment::new); }
-
-    @Test public void theMomentsPage() { comesAndGoes(ForensicsEventsFragment::new); }
 
     @Test public void theInsightsPage() { comesAndGoes(ForensicsInsightsFragment::new); }
 

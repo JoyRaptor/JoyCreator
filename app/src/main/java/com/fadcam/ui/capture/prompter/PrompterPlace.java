@@ -14,6 +14,8 @@ public final class PrompterPlace {
     public static final float MIN_WIDTH = 0.4f, MAX_WIDTH = 1f, WIDTH_STEP = 0.1f, DEFAULT_WIDTH = 1f;
     /** How solid the page behind the words is: one step, the default (the face is seen through it). */
     public static final float BACKING_STEP = 0.1f, DEFAULT_BACKING = 0.2f;
+    /** From this solid on, a light look has enough paper behind it for its dark words. */
+    public static final float PAGE_FROM = 0.6f;
     /** The share of the window's height over which the words fade out at its top and come in at its bottom. */
     public static final float FADE_TOP = 0.14f, FADE_BOTTOM = 0.36f;
     /** The words' size factor: smallest, biggest, one step. */

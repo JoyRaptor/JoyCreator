@@ -346,6 +346,13 @@ public final class PrompterView extends View {
         // a look is proportions; on the prompter its body starts at 18 dp at size 1 (the engine's default is px of width)
         float base = look.style(colW).base / look.bodyScale;
         look.bodyScale *= size * (18f * getResources().getDisplayMetrics().density) / Math.max(1f, base);
+        if (backing < PrompterPlace.PAGE_FROM && look.light()) {
+            // dark words need their paper behind them; without it they are lost on a picture, so they turn to the paper's colour
+            int paper = 0xFF000000 | look.background, ink = 0xFF000000 | look.text;
+            look.background = look.codeBg = look.tableHeaderBg = ink;
+            look.text = look.heading = look.quoteText = look.codeText = paper;
+            look.muted = (paper & 0x00FFFFFF) | 0xB4000000;
+        }
         // the strips hold the words only: the page behind them is drawn here, as see-through as it is set
         look.background &= 0x00FFFFFF;
         if (backing < 1f) {

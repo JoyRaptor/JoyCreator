@@ -106,6 +106,8 @@ ok=1; for d in "=Clean dark" "=Paper" "=Big prompter" "=Obsidian-like" "=Typewri
     has pr_tune "$d" || { ok=0; echo "missing tune part: $d"; }; done
 [ $ok = 1 ] && say "PASS the look sheet: five looks, size, width, mirror, countdown" || say "FAIL the look sheet is missing a part (pr_tune.png)"
 tap_text "=Paper" >/dev/null; settle 2
+key 4; settle 2; tap $OEYE; settle 5; shot pr_see_paper; tap $OEYE; settle 3
+tap_text "Look, size and mirror" >/dev/null; settle 3
 # solid from here on: the recorded take is searched for the page's own colour, which a see-through page never has
 for i in 1 2 3 4 5 6 7 8; do tap_text "=More solid" >/dev/null; done; settle 1
 key 4; settle 2

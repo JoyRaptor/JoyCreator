@@ -75,17 +75,20 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
      * and microphone are allowed, so a No lands back where the person was.
      */
     public void openCaptureFromOverlay() {
-        captureAccess.open(() -> {
-            androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
-            if (!fm.isStateSaved()) fm.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
-            hideOverlayIfNoFragments();
-            switchFragment(0, true);
-            // Capture was already the page under the Library: nothing tells it that it is back, so it is told here
-            getWindow().getDecorView().post(() -> {
-                for (androidx.fragment.app.Fragment f : fm.getFragments()) {
-                    if (f instanceof com.fadcam.ui.capture.CaptureFragment) ((com.fadcam.ui.capture.CaptureFragment) f).filmAsked();
-                }
-            });
+        captureAccess.open(this::showCapture);
+    }
+
+    /** Capture, with nothing lying over it, and nothing asked: what it shows is allowed or already running. */
+    public void showCapture() {
+        androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
+        if (!fm.isStateSaved()) fm.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        hideOverlayIfNoFragments();
+        switchFragment(0, true);
+        // Capture was already the page under the Library: nothing tells it that it is back, so it is told here
+        getWindow().getDecorView().post(() -> {
+            for (androidx.fragment.app.Fragment f : fm.getFragments()) {
+                if (f instanceof com.fadcam.ui.capture.CaptureFragment) ((com.fadcam.ui.capture.CaptureFragment) f).filmAsked();
+            }
         });
     }
 

@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
@@ -56,6 +57,7 @@ public class HoverScreenEndTest extends HoverCase {
     @After public void settingsBack() throws Exception {
         EndlessEncoder.set(false);
         if (prefs == null) return;
+        com.fadcam.ui.lobby.comic.ComicPrefs.setOn(rig.app, true);
         prefs.setMenuAutoPauseEnabled(pauses);
         if (had) OldRecorder.set(rig.app, was);
         else OldRecorder.forget(rig.app);
@@ -69,6 +71,27 @@ public class HoverScreenEndTest extends HoverCase {
         until("the bar", 4000, () -> rig.shown(C.BAR));
         // one button for both, told by its icon; Pause is always there and only turns grey
         pressedInTheWait(C.BAR_RECORD, C.BAR_RECORD, () -> "stop".equals(rig.words(C.BAR_RECORD)));
+    }
+
+    /** Begun with the floating button, ended by the Stop in the app's own pill: the widget shows at once that nothing is recorded. */
+    @Test @Covers("R6") public void stoppedInTheApp() {
+        prefs.sharedPreferences.edit().putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true)
+                .putBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        com.fadcam.ui.lobby.comic.ComicPrefs.setOn(rig.app, false);        // the new lobby has the Stop in its own panel, and no pill
+        rig.openMenu();
+        tap(rig.find(C.RECORD));
+        films(1);
+        rig.app.startActivity(new android.content.Intent(rig.app, com.fadcam.MainActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        until("LOST: the app shows the take, which began before it was open", 40_000, () -> HoverRig.shown(HoverRig.byId(R.id.live_pill_stop)));
+        sleep(2500);
+        rig.shot("22_take_shown_in_the_app");
+        tap(HoverRig.byId(R.id.live_pill_stop));
+        until("the take is saved", 20_000, () -> !prefs.isScreenRecordingInProgress());
+        assertEquals("one film", 1, films().size());
+        rig.openMenu();
+        until("LOST: ready to record again", 4000, () -> rig.shown(C.RECORD) && !rig.shown(C.STOP));
+        rig.shot("23_ready_after_the_stop_in_the_app");
     }
 
     /** @param take true while the widget shows a take */

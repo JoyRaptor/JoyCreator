@@ -412,6 +412,12 @@ final class CaptureCamera {
         send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
     }
 
+    /** Ends the running take, whichever recorder has it: asked of Android, for no page may have seen it begin. */
+    static void stopRunning(@NonNull Context c) {
+        if (bothRunning(c)) send(c, dual(c, Constants.INTENT_ACTION_STOP_DUAL_RECORDING));
+        else if (serviceRunning(c)) send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
+    }
+
     void pause(@NonNull Context c) {
         if (both) {
             send(c, dual(c, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING));

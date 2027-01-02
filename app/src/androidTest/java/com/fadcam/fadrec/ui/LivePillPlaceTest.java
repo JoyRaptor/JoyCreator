@@ -3,6 +3,7 @@ package com.fadcam.fadrec.ui;
 import static com.fadcam.fadrec.ui.HoverRig.byId;
 import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.name;
+import static com.fadcam.fadrec.ui.HoverRig.place;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
@@ -139,27 +140,29 @@ public class LivePillPlaceTest extends CameraRoomCase {
         assertEquals("the room has all its height again", bars(), (int) main(() -> byId(R.id.fragment_container).getPaddingTop()));
     }
 
-    /** Stopped from the lobby: the pill says so, one tap ends the take and keeps it, and nobody goes anywhere. */
+    /** In the lobby: the pill's words open the running take and end nothing; its Stop, beside them, ends and keeps it. */
     @Test public void h_stoppedFromTheLobby() {
         calm(true);
         room();
-        until("live", 25_000, CameraRoomCase::live);
-        before = takes();
-        tap(byId(R.id.capture_record));
-        until("filming", 25_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
-        sleep(4000);
+        film();
         go(MainActivity.TAB_LOBBY);
-        until("the pill in the lobby", 8000, () -> shown(pill()));
-        sleep(1500);
+        pillIn("the lobby");
         rig.shot("pill_stop_1_lobby");
-        assertTrue("it says what a tap does", String.valueOf(main(() -> pill().getContentDescription())).contains(rig.app.getString(R.string.livestrip_hover_stop)));
-        assertTrue("it can be tapped", main(() -> pill().isClickable()));
-        tap(pill());
-        sleep(300);
-        rig.shot("pill_stop_2_pressed");
-        until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
-        until("one film more", 20_000, () -> takes().size() > before.size());
-        until("saved", 8000, () -> shown(pill()) && rig.app.getString(R.string.livestrip_done_recording).contentEquals(pill().getText()));
+        assertEquals("its Stop says what it does", rig.app.getString(R.string.livestrip_hover_stop), main(() -> String.valueOf(stop().getContentDescription())));
+        assertTrue("its words say what they do", main(() -> String.valueOf(words().getContentDescription())).contains(rig.app.getString(R.string.livestrip_hover_open)));
+        float d = rig.app.getResources().getDisplayMetrics().density;
+        Rect s = place(stop()), w = place(words());
+        assertTrue("as large as a finger: " + s, s.width() >= 44 * d - 1 && s.height() >= 44 * d - 1);
+        assertFalse("and not over the words: " + s + " " + w, Rect.intersects(s, w));
+        // the words, right beside the Stop: they open the take and end nothing
+        HoverRig.tapAt(w.right - 3, w.centerY());
+        until("Capture, on the take", 8000, () -> shown(byId(R.id.capture_time_pill)));
+        sleep(2500);
+        rig.shot("pill_stop_2_opened");
+        assertTrue("still filming", prefs.isRecordingInProgress());
+        go(MainActivity.TAB_LOBBY);
+        pillIn("the lobby again");
+        stopIt();
         rig.shot("pill_stop_3_saved");
         go(0);
         sleep(3000);
@@ -177,13 +180,90 @@ public class LivePillPlaceTest extends CameraRoomCase {
         until("the pill in the lobby", 8000, () -> shown(pill()));
         sleep(2500);
         rig.shot("pill_voice_1_lobby");
+        tap(words());
+        until("the voice recorder", 8000, () -> "audio".equals(prefs.sharedPreferences.getString("capture_ui_mode", "")) && !shown(pill()));
+        sleep(1500);
+        rig.shot("pill_voice_2_opened");
+        assertTrue("still recording", main(v::isActive));
+        go(MainActivity.TAB_LOBBY);
         main(() -> { v.pause(); return null; });
-        sleep(1200);
-        rig.shot("pill_voice_2_paused");
-        assertTrue("paused, it can still be stopped", main(() -> pill().isClickable()));
-        tap(pill());
+        pillIn("the lobby, paused");
+        rig.shot("pill_voice_3_paused");
+        tap(stop());
         until("stopped", 8000, () -> !main(v::isActive));
-        rig.shot("pill_voice_3_saved");
+        rig.shot("pill_voice_4_saved");
+    }
+
+    /** Two cameras: the Stop goes to the recorder that has them, whichever page saw the take begin. */
+    @Test public void j_twoCameras() {
+        calm(true);
+        room();
+        org.junit.Assume.assumeTrue("SKIPPED: no two cameras at once here", shown(byId(R.id.capture_lens_both)));
+        tap(byId(R.id.capture_lens_both));
+        until("both are chosen", 5000, () -> prefs.getCameraSelection().isDual() && shown(byId(R.id.capture_both_box)));
+        sleep(4000);
+        film();
+        go(MainActivity.TAB_LOBBY);
+        pillIn("the lobby");
+        rig.shot("pill_both_1_lobby");
+        again();                                        // a window that never saw it begin, and Capture never opened in it
+        pillIn("the lobby of a new window");
+        assertTrue("still filming", prefs.isRecordingInProgress());
+        stopIt();
+        rig.shot("pill_both_2_saved");
+    }
+
+    /** "On its own": the pill says that it waits, its words open it and its Stop ends it. */
+    @Test public void k_waitsForASound() {
+        calm(true);
+        prefs.setSoundTriggerEnabled(true);
+        try {
+            room();
+            until("live", 25_000, CameraRoomCase::live);
+            before = takes();
+            tap(byId(R.id.capture_record));
+            until("armed", 25_000, () -> prefs.isRecordingInProgress());
+            sleep(6000);
+            go(MainActivity.TAB_LOBBY);
+            pillIn("the lobby");
+            rig.shot("pill_waits_1_lobby");
+            tap(words());
+            until("Capture, on the take", 8000, () -> shown(byId(R.id.capture_time_pill)));
+            assertTrue("still armed", prefs.isRecordingInProgress());
+            go(MainActivity.TAB_LOBBY);
+            pillIn("the lobby again");
+            tap(stop());
+            until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+            until("nothing left to stop", 8000, () -> !shown(stop()));
+            rig.shot("pill_waits_2_over");
+        } finally {
+            prefs.setSoundTriggerEnabled(false);
+        }
+    }
+
+    /** From the Library and from Settings: the same two, and the page over the room is gone when the take is there. */
+    @Test public void l_fromTheLibrary() {
+        calm(true);
+        room();
+        film();
+        main(() -> { LibraryFragment.open(activity(), false); return null; });
+        pillIn("the Library");
+        tap(words());
+        until("Capture, with nothing over it", 8000, () -> shown(byId(R.id.capture_time_pill)) && !shown(byId(R.id.overlay_fragment_container)));
+        assertTrue("still filming", prefs.isRecordingInProgress());
+        main(() -> { LibraryFragment.open(activity(), false); return null; });
+        pillIn("the Library again");
+        stopIt();
+        rig.shot("pill_library_saved");
+    }
+
+    private void again() {
+        rig.app.startActivity(new android.content.Intent(rig.app, MainActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        sleep(2000);
+        until("the app opens", 30_000, () -> byId(R.id.nav_container) != null && byId(R.id.nav_container).hasWindowFocus());
+        sleep(2000);
+        go(MainActivity.TAB_LOBBY);
     }
 
     // ---- hands and eyes
@@ -256,10 +336,37 @@ public class LivePillPlaceTest extends CameraRoomCase {
             ViewGroup all = activity().findViewById(android.R.id.content);
             for (int i = all.getChildCount() - 1; i > 0; i--) {
                 View v = all.getChildAt(i);
-                if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() == 1 && ((ViewGroup) v).getChildAt(0) instanceof TextView) return ((ViewGroup) v).getChildAt(0);
+                if (v.findViewById(R.id.live_pill) != null) return v.findViewById(R.id.live_pill);
             }
             return null;
         });
+    }
+
+    private static TextView words() { return byId(R.id.live_pill_words) instanceof TextView ? (TextView) byId(R.id.live_pill_words) : null; }
+
+    private static View stop() { return byId(R.id.live_pill_stop); }
+
+    private void film() {
+        until("live", 25_000, CameraRoomCase::live);
+        before = takes();
+        tap(byId(R.id.capture_record));
+        until("filming", 25_000, () -> prefs.isRecordingInProgress());
+        sleep(4000);
+    }
+
+    private void pillIn(String room) {
+        until("the pill in " + room, 8000, () -> shown(pill()) && shown(stop()));
+        sleep(1200);
+    }
+
+    private boolean says(int string) { return shown(pill()) && rig.app.getString(string).contentEquals(main(() -> words().getText())); }
+
+    private void stopIt() {
+        tap(stop());
+        until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+        until("one film more", 20_000, () -> takes().size() > before.size());
+        until("saved", 8000, () -> says(R.string.livestrip_done_recording));
+        assertFalse("nothing left to stop", shown(stop()));
     }
 
     /** What of the room in front lies under the pill: every word and everything that takes a touch. */

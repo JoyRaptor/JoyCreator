@@ -25,7 +25,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.R;
 
-import java.lang.ref.WeakReference;
+import java.lang.ref.SoftReference;
 
 /**
  * The graffiti wall Capture's words and signs stand on, in the room's own pink to violet. While something records the
@@ -34,6 +34,8 @@ import java.lang.ref.WeakReference;
  * <p>It is painted on a thread of its own, once for each size and light, into a finished picture, and only that picture is
  * shown: the camera's picture, the pulsing button and the turning reels lie over it, and the phone draws all of it anew
  * for each of their frames. Painted live, its coats took so long that films lost half their pictures on a slow machine.
+ * The wall without light is kept for both ways the phone can be held, so it is there at once when the phone is turned in
+ * the middle of a recording; the light comes over it as soon as it is painted.
  */
 final class CaptureWall extends Drawable {
     private static final int GROUND = 0xFF040309, RED = 0xFFFF2D6A, YELLOW = 0xFFFFC21A;
@@ -48,9 +50,9 @@ final class CaptureWall extends Drawable {
         t.setPriority(Thread.NORM_PRIORITY - 1);
         return t;
     });
-    private static WeakReference<Bitmap> shared = new WeakReference<>(null);
-    /** The wall without light as it was last painted: whoever comes back finds it finished. */
-    private static WeakReference<Done> quiet = new WeakReference<>(null);
+    /** The art's lines, and the wall without light upright and on its side: kept until the phone needs the room. */
+    private static SoftReference<Bitmap> shared = new SoftReference<>(null);
+    private static final java.util.List<SoftReference<Done>> QUIET = new java.util.ArrayList<>();
 
     private final Context app;
     private final float d;
@@ -59,7 +61,7 @@ final class CaptureWall extends Drawable {
     private int colour = RED;
     private float x, y, goal;
     private final java.util.List<android.view.View> covers = new java.util.ArrayList<>();
-    private final Runnable next = this::again;
+    private final Runnable next = this::again, order = this::order;
     /** The page and what lies round it, under the phone's own bars. */
     private final Rect all = new Rect(), round = new Rect();
     /** What is shown, what it comes over, and since when; what is asked for next. */
@@ -72,23 +74,21 @@ final class CaptureWall extends Drawable {
         app = c.getApplicationContext();
     }
 
-    /** How the wall is to look: the page's size, what lies round it, and the light. */
+    /** How the wall is to look: the size of the page with what lies round it, and the light. */
     private static final class Ask {
         final int w, h, colour;
-        final Rect round;
         final float light, x, y;
 
-        Ask(int w, int h, Rect round, float light, int colour, float x, float y) {
+        Ask(int w, int h, float light, int colour, float x, float y) {
             this.w = w;
             this.h = h;
-            this.round = new Rect(round);
             this.light = light;
             this.colour = light > 0 ? colour : 0;          // without light it does not matter where it would come from
             this.x = light > 0 ? x : 0;
             this.y = light > 0 ? y : 0;
         }
 
-        boolean sameSize(Ask o) { return w == o.w && h == o.h && round.equals(o.round); }
+        boolean sameSize(Ask o) { return w == o.w && h == o.h; }
 
         boolean same(@Nullable Ask o) {
             return o != null && sameSize(o) && light == o.light && colour == o.colour && Math.abs(x - o.x) < 1f && Math.abs(y - o.y) < 1f;
@@ -127,7 +127,7 @@ final class CaptureWall extends Drawable {
             b.setPremultiplied(true);
             b.copyPixelsFromBuffer(java.nio.IntBuffer.wrap(px));
             dark.recycle();
-            shared = new WeakReference<>(b);
+            shared = new SoftReference<>(b);
             return b;
         } catch (OutOfMemoryError e) {
             return null;                                                // the ground alone; the room still works
@@ -138,69 +138,120 @@ final class CaptureWall extends Drawable {
     private void ask() {
         Rect b = getBounds();
         if (b.isEmpty()) return;
-        Ask a = new Ask(b.width(), b.height(), round, goal, colour, x, y);
+        Ask a = new Ask(b.width() + round.left + round.right, b.height() + round.top + round.bottom, goal, colour, x + round.left, y + round.top);
         if (a.same(want)) return;
         want = a;
-        Done have = quiet.get();
-        if (have != null && a.same(have.ask)) { shows(have); return; }
+        Done plain = kept(a.w, a.h);
+        if (plain != null && (a.light <= 0 || now == null || !now.ask.sameSize(a))) shows(plain, now == null || !now.ask.sameSize(a));
+        main.removeCallbacks(order);
+        if (plain == null || a.light > 0) main.postDelayed(order, 20);       // size, place and light mostly change together
+    }
+
+    private void order() {
+        Ask a = want;
+        if (a == null) return;
         HAND.execute(() -> {
             if (want != a) return;                          // already asked for otherwise
-            Bitmap art = load(app);
-            Done made = art == null ? null : paint(a, art, d);
-            if (made == null) return;                       // the ground alone; the room still works
-            if (a.light <= 0) quiet = new WeakReference<>(made);
-            main.post(() -> { if (want == a) shows(made); });
+            Done plain = quiet(a.w, a.h);
+            if (plain == null) return;                      // the ground alone; the room still works
+            if (a.light <= 0) {
+                main.post(() -> { if (want == a) shows(plain, false); });
+                quiet(a.h, a.w);                            // for when the phone is turned
+                return;
+            }
+            main.post(() -> { if (want == a && (now == null || !now.ask.sameSize(a))) shows(plain, false); });
+            Done made = lit(a, plain);
+            if (made != null) main.post(() -> { if (want == a) shows(made, false); });
+            quiet(a.h, a.w);
         });
     }
 
-    private void shows(@NonNull Done d) {
+    private void shows(@NonNull Done d, boolean atOnce) {
         if (d == now) return;
         was = now != null && now.ask.sameSize(d.ask) ? now : null;
         now = d;
-        since = SystemClock.uptimeMillis();
+        since = atOnce ? 0 : SystemClock.uptimeMillis();
         again();
     }
 
-    /** All its coats, over the page and what lies round it. */
     @Nullable
-    private static Done paint(@NonNull Ask a, @NonNull Bitmap art, float d) {
-        int w = a.w + a.round.left + a.round.right, h = a.h + a.round.top + a.round.bottom;
-        float k = Math.min(1f, SHORT / Math.min(w, h));
-        Bitmap to;
-        try {
-            to = Bitmap.createBitmap(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), Bitmap.Config.ARGB_8888);
-        } catch (OutOfMemoryError e) {
-            return null;
+    private static Done kept(int w, int h) {
+        synchronized (QUIET) {
+            for (SoftReference<Done> r : QUIET) {
+                Done d = r.get();
+                if (d != null && d.ask.w == w && d.ask.h == h) return d;
+            }
         }
-        to.setHasAlpha(false);
+        return null;
+    }
+
+    /** The wall without light, painted now if it is not kept. */
+    @Nullable
+    private Done quiet(int w, int h) {
+        Done have = kept(w, h);
+        if (have != null) return have;
+        long from = SystemClock.uptimeMillis();
+        Bitmap art = load(app);
+        float k = Math.min(1f, SHORT / Math.min(w, h));
+        Bitmap to = art == null ? null : sheet(Math.round(w * k), Math.round(h * k));
+        if (to == null) return null;
         Canvas c = new Canvas(to);
         c.scale(to.getWidth() / (float) w, to.getHeight() / (float) h);
-        c.translate(a.round.left, a.round.top);
-        float l = -a.round.left, t = -a.round.top, r = a.w + a.round.right, b = a.h + a.round.bottom;
-        Paint coat = new Paint(Paint.FILTER_BITMAP_FLAG);
-        Matrix m = new Matrix();
-        m.setScale(TILE_DP * d / art.getWidth(), TILE_DP * d / art.getHeight());
         c.drawColor(GROUND);
-        Shader across = new LinearGradient(0, 0, a.w * 0.4f, a.h, new int[]{0xFFFF4F9A, 0xFFB14DFF, 0xFF7A5CFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
-        coat.setShader(new ComposeShader(tile(art, m), across, PorterDuff.Mode.MULTIPLY));
+        Paint coat = new Paint(Paint.FILTER_BITMAP_FLAG);
+        Shader across = new LinearGradient(0, 0, w * 0.4f, h, new int[]{0xFFFF4F9A, 0xFFB14DFF, 0xFF7A5CFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        coat.setShader(new ComposeShader(tile(art), across, PorterDuff.Mode.MULTIPLY));
         coat.setAlpha(Math.round(255 * LINES));
-        c.drawRect(l, t, r, b, coat);
-        if (a.light > 0) {
-            float far = Math.max(1f, Math.min(330f * d, Math.max(a.w, a.h)));
-            int of = a.colour & 0xFFFFFF;
-            coat.setShader(new RadialGradient(a.x, a.y, far * 0.8f, of | 0xFF000000, of, Shader.TileMode.CLAMP));
-            coat.setAlpha(Math.round(255 * HAZE * a.light));
-            c.drawRect(l, t, r, b, coat);
-            Shader glow = new RadialGradient(a.x, a.y, far, new int[]{of | 0xFF000000, of | 0x88000000, of}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
-            coat.setShader(new ComposeShader(tile(art, m), glow, PorterDuff.Mode.MULTIPLY));
-            coat.setAlpha(Math.round(255 * LIT * a.light));
-            c.drawRect(l, t, r, b, coat);
-        }
+        c.drawRect(0, 0, w, h, coat);
         to.prepareToDraw();
+        Done made = new Done(new Ask(w, h, 0, 0, 0, 0), to);
+        synchronized (QUIET) {
+            QUIET.add(new SoftReference<>(made));
+            while (QUIET.size() > 2) QUIET.remove(0);
+        }
+        android.util.Log.i("CaptureWall", w + "x" + h + " painted in " + (SystemClock.uptimeMillis() - from) + " ms");
+        return made;
+    }
+
+    /** The same wall with the light on it: a haze, and the lines near the button lit up. */
+    @Nullable
+    private Done lit(@NonNull Ask a, @NonNull Done plain) {
+        long from = SystemClock.uptimeMillis();
+        Bitmap art = load(app);
+        Bitmap to = art == null ? null : sheet(plain.picture.getWidth(), plain.picture.getHeight());
+        if (to == null) return null;
+        Canvas c = new Canvas(to);
+        c.drawBitmap(plain.picture, 0, 0, null);
+        c.scale(to.getWidth() / (float) a.w, to.getHeight() / (float) a.h);
+        float far = Math.max(1f, Math.min(330f * d, Math.max(a.w, a.h)));
+        int of = a.colour & 0xFFFFFF;
+        Paint coat = new Paint(Paint.FILTER_BITMAP_FLAG);
+        coat.setShader(new RadialGradient(a.x, a.y, far * 0.8f, of | 0xFF000000, of, Shader.TileMode.CLAMP));
+        coat.setAlpha(Math.round(255 * HAZE * a.light));
+        c.drawRect(a.x - far, a.y - far, a.x + far, a.y + far, coat);
+        Shader glow = new RadialGradient(a.x, a.y, far, new int[]{of | 0xFF000000, of | 0x88000000, of}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
+        coat.setShader(new ComposeShader(tile(art), glow, PorterDuff.Mode.MULTIPLY));
+        coat.setAlpha(Math.round(255 * LIT * a.light));
+        c.drawRect(a.x - far, a.y - far, a.x + far, a.y + far, coat);
+        to.prepareToDraw();
+        android.util.Log.i("CaptureWall", a.w + "x" + a.h + " lit in " + (SystemClock.uptimeMillis() - from) + " ms");
         return new Done(a, to);
     }
 
-    private static Shader tile(Bitmap art, Matrix m) {
+    @Nullable
+    private static Bitmap sheet(int w, int h) {
+        try {
+            Bitmap b = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+            b.setHasAlpha(false);
+            return b;
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
+    }
+
+    private Shader tile(Bitmap art) {
+        Matrix m = new Matrix();
+        m.setScale(TILE_DP * d / art.getWidth(), TILE_DP * d / art.getHeight());
         BitmapShader s = new BitmapShader(art, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
         s.setLocalMatrix(m);
         return s;
@@ -267,6 +318,7 @@ final class CaptureWall extends Drawable {
     void reach(int left, int top, int right, int bottom) {
         if (round.left == left && round.top == top && round.right == right && round.bottom == bottom) return;
         round.set(left, top, right, bottom);
+        invalidateSelf();
         ask();
     }
 
@@ -283,12 +335,11 @@ final class CaptureWall extends Drawable {
     public void draw(@NonNull Canvas c) {
         Rect in = getBounds();
         Done n = now;
-        if (n == null || n.ask.w != in.width() || n.ask.h != in.height()) {      // the first moment, or just turned
+        all.set(in.left - round.left, in.top - round.top, in.right + round.right, in.bottom + round.bottom);
+        if (n == null || n.ask.w != all.width() || n.ask.h != all.height()) {      // the very first moment
             c.drawColor(GROUND);
             return;
         }
-        Rect o = n.ask.round;
-        all.set(in.left - o.left, in.top - o.top, in.right + o.right, in.bottom + o.bottom);
         float come = Math.min(1f, (SystemClock.uptimeMillis() - since) / (float) (was == null ? COME_MS : LIGHT_MS));
         if (come < 1f) {
             plain.setAlpha(255);

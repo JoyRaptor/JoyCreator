@@ -34,43 +34,43 @@ public class CaptureLookTest extends CameraRoomCase {
         calm(true);
         mode("audio");
         VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
-        rig.shot("look_audio_1_ready");
+        onTheWall("look_audio_1_ready");
         assertTrue("no camera picture behind the reels", main(() -> byId(R.id.capture_texture).getAlpha() == 0f));
         main(v::record);
         sleep(7000);
         himself();
-        rig.shot("look_audio_2_recording");
+        onTheWall("look_audio_2_recording");
         turn("lock 1");
         sleep(4000);
-        rig.shot("look_audio_3_sideways");
+        onTheWall("look_audio_3_sideways");
         turn("lock 0");
         sleep(3000);
         main(() -> { v.pause(); return null; });
         sleep(1500);
-        rig.shot("look_audio_4_paused");
+        onTheWall("look_audio_4_paused");
         main(() -> { v.stop(); return null; });
         sleep(4000);
-        rig.shot("look_audio_5_saved");
+        onTheWall("look_audio_5_saved");
     }
 
     @Test public void b_screen() {
         calm(true);
         HoverRig.shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
         mode("screen");
-        rig.shot("look_screen_1_ready");
+        onTheWall("look_screen_1_ready");
         turn("lock 1");
         sleep(4000);
-        rig.shot("look_screen_2_sideways");
+        onTheWall("look_screen_2_sideways");
         turn("lock 0");
         sleep(3000);
         tap(byId(R.id.capture_record));
         until("the screen is filmed", 25_000, () -> prefs.isScreenRecordingInProgress());
         sleep(5000);
-        rig.shot("look_screen_3_recording");
+        onTheWall("look_screen_3_recording");
         if (shown(byId(R.id.capture_pause))) {
             tap(byId(R.id.capture_pause));
             sleep(2500);
-            rig.shot("look_screen_4_paused");
+            onTheWall("look_screen_4_paused");
         }
         tap(byId(R.id.capture_record));
         until("the film is saved", 25_000, () -> !prefs.isScreenRecordingInProgress());
@@ -85,17 +85,17 @@ public class CaptureLookTest extends CameraRoomCase {
         until("filming", 25_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
         sleep(4000);
         himself();
-        rig.shot("look_camera_2_recording");
+        onTheWall("look_camera_2_recording");
         tap(byId(R.id.capture_pause));
         sleep(3000);
-        rig.shot("look_camera_3_paused");
+        onTheWall("look_camera_3_paused");
         tap(byId(R.id.capture_record));
         until("the take is over", 30_000, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
         sleep(6000);
         rig.shot("look_camera_4_after");
         turn("lock 1");
         sleep(4000);
-        rig.shot("look_camera_5_sideways");
+        onTheWall("look_camera_5_sideways");
         tap(byId(R.id.capture_eye));
         sleep(2500);
         rig.shot("look_camera_6_sideways_hidden");
@@ -225,6 +225,24 @@ public class CaptureLookTest extends CameraRoomCase {
         underTheBars("look_bars_3_upright_again");
         assertTrue(black.toString(), black.length() == 0);
     }
+
+    private final StringBuilder bare = new StringBuilder();
+
+    /** A picture of the page, and whether the wall is on it: its lines are a little lighter than the ground, nothing else there is. */
+    private void onTheWall(String name) {
+        rig.shot(name);
+        android.graphics.Bitmap b = HoverRig.screen();
+        int lines = 0, all = 0;
+        for (int y = 0; y < b.getHeight(); y += 5) for (int x = 0; x < b.getWidth(); x += 5) {
+            int c = b.getPixel(x, y), light = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255));
+            all++;
+            if (light > 18 && light < 90) lines++;
+        }
+        android.util.Log.i("CaptureLook", name + ": wall on " + 100 * lines / all + " of 100");
+        if (lines < all * 18 / 100) bare.append(name).append(": ").append(100 * lines / all).append(" of 100; ");       // without it 6 to 9, with it 24 and more
+    }
+
+    @org.junit.After public void theWallWasThere() { assertTrue("no wall on " + bare, bare.length() == 0); }
 
     private final StringBuilder black = new StringBuilder();
 

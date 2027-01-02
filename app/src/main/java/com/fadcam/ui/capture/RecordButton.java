@@ -37,6 +37,7 @@ public class RecordButton extends View {
     /** How much of the disc his body fills (the smile's sparks ride above it, still inside). */
     private static final float FILL = 0.56f;
     private static final long PULSE_MS = 1400L;
+    private static final long STEP_MS = 33L, LONGEST_STEP_MS = PULSE_MS / 2, LATE_MS = 30L;
     /** One blink, and how much of it he is lit. */
     private static final long BLINK_MS = 1000L;
     private static final float LIT = 0.6f, DIM = 0.4f;
@@ -54,6 +55,11 @@ public class RecordButton extends View {
 
     private boolean recording, paused;
     private float pulse = 0f;
+    /**
+     * How long until the glow's next step, and when that is due. Each step makes the phone draw the whole screen anew. One
+     * that is too busy to be in time gets fewer of them, and the film gets the time: on a slow machine it has twice the pictures.
+     */
+    private long step = STEP_MS, due;
     @Nullable private CharSequence idleLabel, recordingLabel;
 
     public RecordButton(@NonNull Context c) { this(c, null); }
@@ -134,11 +140,13 @@ public class RecordButton extends View {
                 pulse = now % BLINK_MS / (float) BLINK_MS;
                 if ((pulse < LIT) != (was < LIT)) invalidate();
             } else {
+                if (due > 0) step = now - due > LATE_MS ? Math.min(LONGEST_STEP_MS, step * 3 / 2 + 10) : Math.max(STEP_MS, step - 10);
+                due = now + step;
                 float up = now % (2 * PULSE_MS) / (float) PULSE_MS;
                 pulse = up <= 1f ? up : 2f - up;
                 invalidate();
             }
-            postDelayed(this, paused ? 50L : 33L);
+            postDelayed(this, paused ? 50L : step);
         }
     };
 
@@ -150,6 +158,7 @@ public class RecordButton extends View {
     private void stopPulse() {
         removeCallbacks(beat);
         pulse = 0f;
+        due = 0;
     }
 
     @Override

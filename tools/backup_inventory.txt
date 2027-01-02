@@ -15,6 +15,7 @@
 #
 # A NEW STORE in the code fails the check until it has a line here. Choose "stays" when unsure.
 # The folders Android never carries (cache/, no_backup/, code_cache/) need no line.
+#   In no_backup/: joybrush-timelapse, JoyBrush's small pictures of how each drawing came about; they stay on the phone.
 # A change of verdict is a change of what leaves the phone: it needs a yes, like the rules themselves.
 
 manifest | allowBackup | false | Android's cloud backup is off for the app; a move to a new phone on Android 12 and newer still reads the rules

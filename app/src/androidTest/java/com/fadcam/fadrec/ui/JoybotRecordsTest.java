@@ -195,6 +195,40 @@ public class JoybotRecordsTest extends CameraRoomCase {
         assertEquals("rooms that do not say it", "", bad.toString());
     }
 
+    /** While somebody draws he stands still, and goes on after; and the menu over the lock screen can stop it too. */
+    @Test public void g_restsForAStroke() {
+        calm(true);                                        // he moves without Android's animations as well
+        room();
+        VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
+        assertTrue("the microphone opens", main(v::record));
+        sign("stroke");
+        assertTrue("he moves", moves());
+        cc.joycreator.joybrush.android.JoyBrushEvents.setTouching(true);
+        try { assertFalse("a stroke has the frames to itself", moves()); }
+        finally { cc.joycreator.joybrush.android.JoyBrushEvents.setTouching(false); }
+        assertTrue("and on he goes", moves());
+        Runnable stop = main(cc.joycreator.joybrush.android.JoyBrushEvents::stopper);
+        assertTrue("there is something to stop", stop != null);
+        main(() -> { stop.run(); return null; });
+        until("stopped", 15_000, () -> Running.now(rig.app) == null);
+        assertTrue("and then there is not", main(cc.joycreator.joybrush.android.JoyBrushEvents::stopper) == null);
+    }
+
+    private static boolean moves() {
+        Bitmap a = face();
+        for (int k = 0; k < 6; k++) { sleep(300); if (!a.sameAs(face())) return true; }
+        return false;
+    }
+
+    private static Bitmap face() {
+        View v = orb();
+        return main(() -> {
+            Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+            v.draw(new Canvas(b));
+            return b;
+        });
+    }
+
     /** His button in that screen, when that screen is there. */
     private static View inFront(String screen) {
         return main(() -> {

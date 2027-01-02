@@ -23,7 +23,9 @@ import androidx.core.view.ViewCompat;
 import com.fadcam.R;
 import com.fadcam.ui.capture.Running;
 import com.fadcam.ui.lobby.arrival.JoybotOpen;
-import com.fadcam.ui.motion.Motion;
+
+import cc.joycreator.joybrush.android.JoyBrushEvents;
+import cc.joycreator.textlab.LookQuiet;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -35,7 +37,8 @@ import java.util.WeakHashMap;
  * and the three lines over his head blink; paused or waiting he looks about, yellow, and blinks himself. Both are the
  * floating button's own colours and pace (FanTab, owner, 2026-12-23). It comes before anything else his disc can show, his
  * idea's glow and the plug of a connected computer, for a recording uses up the phone. A tap opens his chat as ever, where
- * Stop stands first.
+ * Stop stands first. He moves also where Android's animations are off (owner, 2026-11-14: Joybot always animates), and rests
+ * while a finger or pen is at work in JoyBrush or Studio, so a stroke never shares a frame with him.
  */
 public final class JoybotRecords {
     private JoybotRecords() { }
@@ -43,7 +46,7 @@ public final class JoybotRecords {
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<View, Sign> ORBS = new WeakHashMap<>();
     private static final Runnable LOOK = JoybotRecords::look;
-    private static boolean looking, on, runs;
+    private static boolean looking, on, runs, rested;
 
     /** JoyBrush's button is built where the app's classes are not known: it wears his tag, and is found by it. */
     public static void install(@NonNull Application app) {
@@ -59,7 +62,15 @@ public final class JoybotRecords {
             @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
             @Override public void onActivityDestroyed(@NonNull Activity a) { }
         });
+        JoyBrushEvents.setRecording(() -> Running.now(app) == null ? null : () -> {
+            Running r = Running.now(app);
+            if (r != null) r.stop(app);
+            soon();
+        });
     }
+
+    /** Somebody draws, or drags a film to and fro. */
+    private static boolean busy() { return JoyBrushEvents.getTouching() || LookQuiet.finger(); }
 
     private static void find(View v) {
         if (JoybotOpen.BUTTON_TAG.equals(v.getTag())) attach(v);
@@ -103,6 +114,9 @@ public final class JoybotRecords {
             on = now;
             runs = goes;
             for (Sign s : new ArrayList<>(ORBS.values())) s.tell();
+        } else if (on && rested && !busy()) {              // the finger lifted: on he goes
+            rested = false;
+            for (Sign s : new ArrayList<>(ORBS.values())) s.goOn();
         }
         UI.removeCallbacks(LOOK);
         UI.postDelayed(LOOK, 1000L);
@@ -130,6 +144,11 @@ public final class JoybotRecords {
             v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> setBounds(0, 0, r - l, b - t));
         }
 
+        void goOn() {
+            View v = orb.get();
+            if (v != null) v.invalidate();
+        }
+
         void tell() {
             View v = orb.get();
             if (v == null) return;
@@ -154,7 +173,7 @@ public final class JoybotRecords {
             float w = getBounds().width(), h = getBounds().height(), r = Math.min(w, h) / 2f, x = w / 2f, y = h / 2f;
             if (v.getBackground() == null && !(v instanceof ViewGroup)) r = Math.min(r, 20 * d);      // a bare icon in a larger field for the finger
             if (r <= 0) return;
-            boolean moves = !Motion.reduced(v.getContext());
+            boolean moves = !busy();
             long now = SystemClock.uptimeMillis();
             float swell = !moves || !runs ? 1 : .5f - .5f * (float) Math.cos(2 * Math.PI * (now % SWELL_MS) / SWELL_MS);
             boolean lit = !moves || now % BLINK_MS < BLINK_MS * 6 / 10;
@@ -185,6 +204,7 @@ public final class JoybotRecords {
                 }
             }
             if (moves) v.postInvalidateDelayed(STEP_MS);
+            else rested = true;
         }
 
         private static void part(Canvas c, Drawable a, float l, float t, float r, float b, int alpha) {

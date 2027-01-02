@@ -11,4 +11,12 @@ object JoyBrushEvents {
     @JvmStatic fun drew() {
         try { onDrawn?.run() } catch (_: RuntimeException) { }
     }
+
+    /** A finger or the pen is down on JoyBrush's screen: what moves for its own sake rests until it lifts (JoybotRecords). */
+    @JvmStatic @Volatile var touching: Boolean = false
+
+    /** Asked for when the menu over the lock screen opens: how to stop what the app is recording now, null when nothing is. */
+    @JvmStatic @Volatile var recording: java.util.concurrent.Callable<Runnable?>? = null
+
+    @JvmStatic fun stopper(): Runnable? = try { recording?.call() } catch (_: Exception) { null }
 }

@@ -960,6 +960,8 @@ final class PortalOmnibar extends LinearLayout {
         /** Its picture alone, without the name. */
         boolean bare;
         private boolean roomy;
+        /** No body and no outline: the word stands on the wall, and light comes up behind it (the owner's pick, 2027-01-02). */
+        private boolean quiet;
         private int wears = PLAIN;
         private float mostName = Float.MAX_VALUE, mostSub = Float.MAX_VALUE, mostPair = Float.MAX_VALUE;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -1061,6 +1063,90 @@ final class PortalOmnibar extends LinearLayout {
             invalidate();
         }
 
+        void quiet() {
+            quiet = true;
+            look.letters(getContext(), paint, "'wdth' 108, 'wght' 600");
+        }
+
+        /** The light behind a word, about as wide as the key. */
+        private void light(Canvas c, float a) {
+            if (a < .01f) return;
+            int tone = PortalLook.tones()[0] & 0xFFFFFF;
+            float half = Math.min(getWidth(), 76 * dp) / 2f + 9 * dp, tall = getHeight() / 2f + 7 * dp;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFF000000);
+            paint.setShader(new android.graphics.RadialGradient(0, 0, half, new int[]{Math.round(128 * a) << 24 | tone, Math.round(108 * a) << 24 | tone,
+                    Math.round(40 * a) << 24 | tone, tone}, new float[]{0, .35f, .7f, 1}, android.graphics.Shader.TileMode.CLAMP));
+            c.save();
+            c.translate(getWidth() / 2f, getHeight() / 2f);
+            c.scale(1, tall / half);
+            c.drawCircle(0, 0, half, paint);
+            c.restore();
+            paint.setShader(null);
+        }
+
+        /** Enter: its sign before the word, and a line of his colours under it. */
+        private void quietEnter(Canvas c, float y, int ink) {
+            float size = like(15.5f, 17), sign = 19 * dp, gap = 8 * dp, w = getWidth(), line = 50 * dp, foot = y + 17 * dp;
+            paint.setTextSize(size);
+            float all = sign + gap + Math.min(paint.measureText(key.label), w - sign - gap), x = (w - all) / 2;
+            c.save();
+            c.translate(x, y - sign / 2);
+            c.scale(sign / 24, sign / 24);
+            this.sign.reset();
+            this.sign.moveTo(19, 5);
+            this.sign.lineTo(19, 11);
+            this.sign.quadTo(19, 13, 17, 13);
+            this.sign.lineTo(5, 13);
+            this.sign.moveTo(10, 8);
+            this.sign.lineTo(5, 13);
+            this.sign.lineTo(10, 18);
+            stroke(c, ink, 2.1f);
+            c.restore();
+            paint.setColor(ink);
+            paint.setTextAlign(Paint.Align.LEFT);
+            c.drawText(key.label, x + sign + gap, y - (paint.ascent() + paint.descent()) / 2, paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setColor(0xFF000000);
+            paint.setShader(new android.graphics.LinearGradient(w / 2 - line, 0, w / 2 + line, 0, PortalLook.tones(), null, android.graphics.Shader.TileMode.CLAMP));
+            for (int i = 3; i >= 0; i--) {              // softer and softer around it
+                paint.setAlpha(i == 0 ? 255 : 26);
+                float more = i * 2 * dp;
+                c.drawRoundRect(w / 2 - line - more, foot - 1.3f * dp - more, w / 2 + line + more, foot + 1.3f * dp + more, 1.3f * dp + more, 1.3f * dp + more, paint);
+            }
+            paint.setShader(null);
+            paint.setAlpha(255);
+        }
+
+        /** An arrow as thin as the other signs here, not the one of the letters. */
+        private boolean arrow(Canvas c, float x, float y, int ink) {
+            int turn = "→↓←↑".indexOf(key.label);
+            if (turn < 0 || key.label.length() != 1) return false;
+            c.save();
+            c.translate(x, y);
+            c.rotate(90 * turn);
+            c.scale(20 * dp / 24, 20 * dp / 24);
+            sign.reset();
+            sign.moveTo(-8, 0);
+            sign.lineTo(8, 0);
+            sign.moveTo(2, -6);
+            sign.lineTo(8, 0);
+            sign.lineTo(2, 6);
+            stroke(c, ink, 2.1f);
+            c.restore();
+            return true;
+        }
+
+        private void stroke(Canvas c, int ink, float wide) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(wide);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(ink);
+            c.drawPath(sign, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
         /** What the button at the right is just now. */
         void wears(int what) {
             if (wears == what) return;
@@ -1124,6 +1210,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** The room for words of this size, so far from the middle. */
         private float room(float wide, float off, float size) {
+            if (quiet) return wide - 2 * dp;
             float tall = getHeight() > 0 ? getHeight() : TALL * dp;
             return look.room(wide / dp - 2, tall / dp - 2, tall / dp / 2 - 1 + Math.abs(off) / dp, size * .72f / dp) * dp;
         }
@@ -1149,6 +1236,7 @@ final class PortalOmnibar extends LinearLayout {
 
         private float name() {
             boolean one = key.label.length() == 1;
+            if (quiet && under().isEmpty() && !one) return like(16, 18);
             return under().isEmpty() ? one ? like(18, 23) : like(14, 19) : one ? like(17, 18) : like(14, 16);
         }
 
@@ -1188,6 +1276,12 @@ final class PortalOmnibar extends LinearLayout {
             boolean program = !key.icon.isEmpty(), on = !program && key.lit != PortalKeys.OFF, front = program && key.lit != PortalKeys.OFF;
             float hot = hot();
             at.set(dp, dp, getWidth() - dp, getHeight() - dp);
+            if (quiet) {
+                darkInk = false;
+                light(c, Math.max(hot, on ? 1 : front ? .5f : 0));
+                letters(c);
+                return;
+            }
             // What is on, and Enter where it sends, is full of his colors; Enter by itself and what lets go of keys have a ring of them.
             if (on || wears == SENDS) {
                 look.full(c, dp, at, on ? 1 : .8f);
@@ -1225,6 +1319,10 @@ final class PortalOmnibar extends LinearLayout {
             int ink = sure ? AMBER : darkInk ? ON_PINK : PortalSkin.INK;
             if (program) {
                 program(c);
+            } else if (quiet && wears != PLAIN) {
+                quietEnter(c, y - 2 * dp, ink);
+            } else if (quiet && arrow(c, x, y, ink)) {
+                if (!locked) return;
             } else if (wears == ENTER || wears == SENDS) {
                 returns(c, x, y - (look.narrows() ? 9 : 8) * dp, ink);
                 text(c, key.label, x, y + (look.narrows() ? 6.5f : 8.5f) * dp, like(13, 15), ink);
@@ -1246,6 +1344,7 @@ final class PortalOmnibar extends LinearLayout {
             }
             if (locked) {
                 paint.setColor(ink);
+                if (quiet) face.bottom = y + 18 * dp;
                 c.drawRoundRect(x - 10 * dp, face.bottom - 6 * dp, x + 10 * dp, face.bottom - 3.4f * dp, 2 * dp, 2 * dp, paint);
             }
         }
@@ -1262,8 +1361,9 @@ final class PortalOmnibar extends LinearLayout {
             boolean play = act.equals("play");
             float hot = hot();
             at.set(dp, dp, getWidth() - dp, getHeight() - dp);
-            if (play) look.full(c, dp, at, .8f + .2f * hot);
-            boolean dark = look.button(c, dp, at, play ? 1 : hot, over ? .84f : 0, null) && !play;
+            if (quiet) light(c, hot);
+            else if (play) look.full(c, dp, at, .8f + .2f * hot);
+            boolean dark = !quiet && look.button(c, dp, at, play ? 1 : hot, over ? .84f : 0, null) && !play;
             paint.setStyle(Paint.Style.FILL);
             String word = PortalPlayerSign.word(act);
             float x = at.centerX(), y = at.centerY(), side = Math.min(getWidth() * .62f, (word.isEmpty() ? play ? 28 : 27 : 22) * dp);
@@ -1394,11 +1494,12 @@ final class PortalOmnibar extends LinearLayout {
         private void place(Canvas c) {
             at.set(dp, dp, getWidth() - dp, getHeight() - dp);
             float hot = hot();
-            if (hot > 0) look.full(c, dp, at, .5f * hot);
+            if (quiet) light(c, hot);
+            else if (hot > 0) look.full(c, dp, at, .5f * hot);
             c.save();
             c.scale(dp, dp);
             Path edge = look.outline(at.left / dp, at.top / dp, at.width() / dp, at.height() / dp);
-            if (over) {
+            if (over && !quiet) {
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(0xD6080512);
                 c.drawPath(edge, paint);
@@ -1407,7 +1508,7 @@ final class PortalOmnibar extends LinearLayout {
             paint.setStrokeWidth(1.2f);
             paint.setColor(0xCCD6D1FF);
             paint.setPathEffect(new DashPathEffect(new float[]{2, 3}, 0));
-            c.drawPath(edge, paint);
+            if (!quiet) c.drawPath(edge, paint);
             paint.setPathEffect(null);
             c.restore();
             boolean says = !invites.isEmpty();

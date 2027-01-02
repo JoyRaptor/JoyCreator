@@ -3,7 +3,10 @@ package cc.joycreator.portal;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Shader;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
@@ -47,6 +50,7 @@ final class PortalWedge extends View {
         dp = getResources().getDisplayMetrics().density;
         manager = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         paint.setTypeface(PortalSkin.archivo(c));
+        paint.setFontVariationSettings("'wdth' 108, 'wght' 700");
         paint.setTextAlign(Paint.Align.CENTER);
         setContentDescription(c.getString(R.string.portal_side_volume));
         setFocusable(true);
@@ -170,11 +174,36 @@ final class PortalWedge extends View {
         return foot;
     }
 
+    /** One smooth shape from its foot up to there: 3 wide at the foot, 18 where it is loudest, round at both ends. */
+    private Path taper(float x, float to, float more) {
+        float low = 1.5f * dp + more, high = (1.5f + 7.5f * to) * dp + more, foot = bottom() - 1.5f * dp, head = bottom() - to * (bottom() - top()) + 9 * dp * to;
+        head = Math.min(head, foot);
+        Path p = new Path();
+        p.moveTo(x - low, foot);
+        p.lineTo(x - high, head);
+        p.arcTo(x - high, head - high, x + high, head + high, 180, 180, false);
+        p.lineTo(x + low, foot);
+        p.arcTo(x - low, foot - low, x + low, foot + low, 0, 180, false);
+        p.close();
+        return p;
+    }
+
     @Override protected void onDraw(@NonNull Canvas c) {
         float x = getWidth() / 2f;
         boolean on = ear.hears();
-        paint.setShadowLayer(3 * dp, 0, 0, 0xB0000000);
-        PortalVolume.light(c, paint, x, bottom(), x, top(), 0, 1, on || slides ? level : 0, dp);
+        float to = on || slides ? level : 0, y = bottom() - to * (bottom() - top());
+        paint.setColor(0x26FFFFFF);
+        c.drawPath(taper(x, 1, 0), paint);
+        if (to > 0) {
+            paint.setColor(0xFF000000);
+            paint.setShader(new LinearGradient(x, bottom(), x, Math.min(y, bottom() - dp), PortalLook.back(), null, Shader.TileMode.CLAMP));
+            for (int i = 3; i >= 0; i--) {              // softer and softer around it
+                paint.setAlpha(i == 0 ? 255 : 26);
+                c.drawPath(taper(x, to, i * 3 * dp), paint);
+            }
+            paint.setShader(null);
+            paint.setAlpha(255);
+        }
         float sp = getResources().getDisplayMetrics().scaledDensity;
         paint.setTextSize(Math.min(21 * sp, 25 * dp));
         paint.setColor(PortalSkin.INK);

@@ -65,6 +65,7 @@ public class RecordingRoomTest {
         check(w.hasFailed(), "the writer knows it failed");
         check(disk.file.size() == 3000, "the file was cut back to the last whole piece: " + disk.file.size());
         check(told.get() == 1, "the listener was told once");
+        check(FragmentFileWriter.failures() == 1, "and it is counted");
         check(!w.write(piece) && !w.write(piece), "nothing more is written afterwards");
         check(disk.file.size() == 3000 && told.get() == 1, "and the file and the news do not change");
         check(w.goodBytes() == 3000, "good bytes counted");
@@ -80,6 +81,17 @@ public class RecordingRoomTest {
         // ---- a listener that throws does not break the writer
         FragmentFileWriter w3 = new FragmentFileWriter(new Disk(10), () -> { throw new IllegalStateException("x"); });
         check(!w3.write(piece) && w3.hasFailed(), "a listener that fails is ignored");
+
+        // ---- a file that was shut too soon (CAP-folderclose)
+        AtomicInteger heard = new AtomicInteger();
+        int were = FragmentFileWriter.failures();
+        Disk shut = new Disk(99_000);
+        FragmentFileWriter w4 = new FragmentFileWriter(shut, heard::incrementAndGet);
+        w4.write(piece);
+        w4.shut();
+        w4.shut();
+        check(FragmentFileWriter.failures() == were + 1, "a file shut too soon is counted, once");
+        check(!w4.write(piece) && shut.file.size() == 1000 && heard.get() == 0, "nothing more goes in, and a take that films by now hears nothing of it");
 
         System.out.println("RecordingRoomTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);

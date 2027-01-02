@@ -25,8 +25,8 @@ import java.util.List;
 import java.util.function.LongFunction;
 
 /**
- * A main-track clip's OWN picture: turned and mirrored, cropped, graded, fitted on the canvas, with its effects, where it
- * is placed, at its opacity and fades. {@link #effects} is the one list of that, in the film's order. The film runs it on
+ * A main-track clip's OWN picture: turned and mirrored, cropped, graded, fitted on the canvas (bent, if it is), with its effects, where it
+ * is placed, masked, at its opacity and fades. {@link #effects} is the one list of that, in the film's order. The film runs it on
  * a clip's own frames ({@code ExportManager.assembleClipVideoEffects}); an instance runs the same effects on any picture,
  * in whatever GL context is current, for a clip that is not the one being decoded: the incoming side of a transition in
  * the film, and both sides of one in the editor.
@@ -40,7 +40,8 @@ public final class ClipPicture {
     public static boolean treated(@NonNull Clip c) {
         return turned(c) || c.getEffectStack().isActive()
                 || c.getFx() != null && !c.getFx().active().isEmpty()
-                || c.hasSpineTransform() || c.hasOpacityKeyframes() || c.hasMasterFade();
+                || c.hasSpineTransform() || c.hasOpacityKeyframes() || c.hasMasterFade() || ClipBend.bends(c)
+                || com.fadcam.ui.faditor.model.CompositingSpec.masked(c.getCompositing());
     }
 
     /** Whether the clip is a film turned by a quarter or more, or mirrored. */
@@ -91,7 +92,11 @@ public final class ClipPicture {
         // THE CANVAS, before anything placed in canvas coordinates. A 16x16 gap picture, a clip of another shape than the
         // canvas or a cropped one would otherwise squash every title and picture drawn after it: those are laid out on the
         // canvas and scaled to the frame they are handed. Same shape already: the same single resample, only earlier.
-        if (canvasW > 0 && canvasH > 0) {
+        // A bent clip (STU-bendmain): its fit notes the box the picture covers, and its place below bends that box.
+        float[] bentBox = canvasW > 0 && canvasH > 0 && ClipBend.bends(clip) ? new float[]{1f, 1f} : null;
+        if (bentBox != null) {
+            out.add(new ClipBendExportEffect.Fit(canvasW, canvasH, bentBox));
+        } else if (canvasW > 0 && canvasH > 0) {
             Presentation canvas = Presentation.createForWidthAndHeight(canvasW, canvasH, Presentation.LAYOUT_SCALE_TO_FIT);
             out.add(avatarRun && film && out.isEmpty() ? new FootageFrameProcessor.AvatarCanvas(canvas) : canvas);
         }
@@ -105,8 +110,14 @@ public final class ClipPicture {
             out.add(new AdjustmentLayerGlEffect(context, cards, editorOffsetMs, clip.getFx().hearsMusic() ? ears : null));
         }
         // Its place on the canvas: keys are clip-local, hence originMs and not the editor's clock.
-        if (clip.hasSpineTransform()) {
+        if (bentBox != null) {
+            out.add(new ClipBendExportEffect.Place(clip, originMs, bentBox));
+        } else if (clip.hasSpineTransform()) {
             out.add(new SpineTransformExportEffect(clip, originMs, pieceStartMs, shutterMs));
+        }
+        // STU-maskwhere: its mask, in the canvas's frame like every mask: after its place, before its fade.
+        if (com.fadcam.ui.faditor.model.CompositingSpec.masked(clip.getCompositing())) {
+            out.add(new ClipMaskExportEffect(clip.getCompositing(), editorOffsetMs));
         }
         if (clip.hasOpacityKeyframes() || clip.hasMasterFade()) out.add(new OpacityExportEffect(clip, originMs));
     }
@@ -242,6 +253,7 @@ public final class ClipPicture {
                     .append(',').append(c.getSpineRotationDeg())
                     .append(com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(c.getSpineTransform()));
         }
+        if (ClipBend.bends(c)) k.append(" bend").append(c.getMesh().toJson());
         for (Clip.OpacityKeyframe o : c.getOpacityKeyframes()) k.append(' ').append(o.timeMs).append(':').append(o.opacity);
         return k.append(' ').append(c.getMasterFadeInMs()).append('/').append(c.getMasterFadeOutMs())
                 .append('/').append(c.getTrimmedDurationMs()).append('*').append(c.getSpeedMultiplier()).toString();

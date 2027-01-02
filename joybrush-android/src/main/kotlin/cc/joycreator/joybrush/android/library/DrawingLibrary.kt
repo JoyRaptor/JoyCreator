@@ -177,13 +177,17 @@ object DrawingLibrary {
      * file name. Not on the main thread.
      */
     @JvmStatic
-    fun rename(context: Context, file: String, newName: String): Boolean {
-        val dir = dir(context) ?: return false
+    fun rename(context: Context, file: String, newName: String): Boolean =
+        dir(context)?.let { dir -> rename(dir, file, newName) { JoyFolderHome.open(context) } } ?: false
+
+    internal fun rename(dir: File, file: String, newName: String, open: () -> JoyFolder?): Boolean {
         val clean = ReadableNames.sanitize(newName.trim()).ifEmpty { return false }
         val folderPath: String?
+        val id: String?
         synchronized(lock) {
             val index = readIndex(dir)
             val e = index.optJSONObject("drawings")?.optJSONObject(file) ?: return false
+            id = e.optString("docId", "").ifEmpty { null }
             e.put("name", clean)
             e.remove(FRESH)   // named by the person: theirs to keep, blank or not
             folderPath = e.optString("folderPath", "").ifEmpty { null }
@@ -191,8 +195,9 @@ object DrawingLibrary {
         }
         if (folderPath != null) {
             try {
-                val jf = JoyFolderHome.open(context)
-                if (jf != null && jf.fs.stat(folderPath) != null) {
+                val jf = open()
+                // After a change of folder another drawing can lie at that place: its name is not ours to change.
+                if (jf != null && isOurs(jf, dir, file, id, folderPath)) {
                     val wanted = jf.freeName(Placement.parentOf(folderPath), "$clean.joybrush")
                     if (jf.fs.rename(folderPath, wanted)) {
                         val now = Placement.join(Placement.parentOf(folderPath), wanted)
@@ -205,6 +210,15 @@ object DrawingLibrary {
             }
         }
         return true
+    }
+
+    /** Is the folder's file at [rel] this drawing's own copy? By its id; where that does not say, only the very file this device last wrote or read there. */
+    private fun isOurs(jf: JoyFolder, dir: File, file: String, id: String?, rel: String): Boolean {
+        val there = jf.fs.stat(rel) ?: return false
+        val inside = docIdIn(jf, rel)
+        if (id != null && id == inside && FolderAdoption.identifies(id)) return true
+        return !FolderAdoption.someoneElses(id, inside) &&
+            seenOf(dir, file)?.here(jf)?.let { it.size == there.size && it.modified == there.modified } == true   // (not its place: that is noted at the next copy)
     }
 
     /**
@@ -483,6 +497,34 @@ object DrawingLibrary {
         cc.joycreator.joybrush.android.chrome.JbPopups.note(app, FolderCopyNotice.SENTENCE, cc.joycreator.joybrush.android.chrome.JbNoteKind.WARN)
     }
 
+    /** The copying of the drawings into a folder just chosen: number [at] of [of]. */
+    fun interface Copying {
+        fun step(at: Int, of: Int)
+    }
+
+    /** How many drawings still have no copy in the folder, and whether its storage has no room left. */
+    class Copied(val without: Int, val full: Boolean)
+
+    private class FolderChanged : RuntimeException()
+
+    /**
+     * FOLD-oldfolder: a copy in the folder of every drawing that has none there, now; the next visit to the lobby tries those
+     * again that could not be. Ends when another folder is chosen meanwhile. Folder I/O: call on [JoyFolderHome.io].
+     */
+    @JvmStatic
+    fun copyAll(context: Context, told: Copying?): Copied {
+        val dir = dir(context) ?: return Copied(0, false)
+        fun all() = Copied(synchronized(lock) { readIndex(dir).optJSONObject("drawings")?.length() ?: 0 }, false)
+        val jf = JoyFolderHome.open(context) ?: return all()
+        separateSharedCopies(context, jf, dir)
+        return try {
+            backfillFolderCopies(context, jf, dir) { at, of ->
+                if (JoyFolderHome.open(context) !== jf) throw FolderChanged()
+                told?.step(at, of)
+            }
+        } catch (_: FolderChanged) { all() }
+    }
+
     /**
      * Bring in drawings that are in the person's folder but not in the list: put back from Trash, copied in by hand,
      * or the whole folder after a reinstall. Folder I/O: call on [JoyFolderHome.io]. Returns how many came in.
@@ -549,7 +591,7 @@ object DrawingLibrary {
                 entries.put(name, JSONObject()
                     .put("name", FileKind.baseOf(Placement.nameOf(it.path)))
                     .put("created", now).put("docId", id).put("folderPath", it.path)
-                    .put(COPY_OF, target.lastModified()).put(SEEN, Seen(it.path, it.size, it.modified, says, null, null).toJson()))
+                    .put(COPY_OF, target.lastModified()).put(SEEN, Seen.next(jf, null, it.path, it.size, it.modified, says, null).toJson()))
                 index.put("drawings", entries)
                 writeIndex(dir, index)
             }
@@ -686,31 +728,46 @@ object DrawingLibrary {
             val where = jf.prepareDir(Placement.What.NEW_WORK, null, null, FileKind.DRAWING)
             rel = Placement.join(where, jf.freeName(where, ReadableNames.sanitize(name) + ".joybrush"))
         }
-        val seen = seenOf(dir, file)
+        val seen = seenOf(dir, file)?.here(jf)
         val there = jf.fs.stat(rel!!)
-        if (there != null && seen?.isAt(rel!!, there.size, there.modified) != true) {
+        // JB-newerfile: the folder's copy is from a newer app than this one and ours is not. Seen before or not, it is not ours
+        // to write over: it becomes a drawing of its own beside it, as when two devices have both worked on it.
+        val newer = there != null && !JbArchive.isNewer(working) && JbArchive.isNewer(jf.fs.open(rel!!))
+        if (there != null && (newer || seen?.isAt(rel!!, there.size, there.modified) != true)) {
             // Not the copy this phone last wrote or read (BAK-2): another device has worked on this drawing, or a sync app has
             // only written the same thing again.
             val theirs = File(dir, "$file.theirs")
             try {
                 val says = jf.fs.open(rel!!).use { input -> FileOutputStream(theirs).use { out -> SharedCopy.hashOf(input, out) } }
+                val size = working.length()
+                val time = working.lastModified()
                 val ours = FileInputStream(working).use { SharedCopy.hashOf(it, null) }
                 val whole = isWhole(theirs)   // cut short: nothing in it to keep
                 val turn = SharedCopy.turn(seen, ours, if (whole) says else null, emptyMap(), there.modified.compareTo(working.lastModified()))
+                    .let { if (newer && whole && it == SharedCopy.Turn.WRITE) SharedCopy.Turn.BOTH else it }
                 Log.i(TAG, "$file: the folder's copy was written by somebody else: $turn")
                 when (turn) {
                     SharedCopy.Turn.SAME -> {
-                        setSeen(dir, file, Seen.next(seen, rel!!, there.size, there.modified, says, null), working.lastModified())
+                        setSeen(dir, file, Seen.next(jf, seen, rel!!, there.size, there.modified, says, null), working.lastModified())
                         return rel
                     }
                     SharedCopy.Turn.TAKE -> {
                         // Only its copy in the app gives way, kept as an earlier version; never under a screen that holds it.
                         if (!look || isHeld(file)) return rel
-                        FileInputStream(working).use { Versions.keep(jf, rel!!, it) }
-                        if (!theirs.renameTo(working)) throw java.io.IOException("$file could not be replaced")
-                        setSeen(dir, file, Seen.next(seen, rel!!, there.size, there.modified, says, null), working.lastModified())
+                        val now = System.currentTimeMillis()
+                        val kept = FileInputStream(working).use { Versions.add(jf, rel!!, now, it) }
+                        // Keeping a big drawing takes seconds: a screen may have opened it meanwhile, or drawn in it and closed.
+                        // Then it stays as it is; the next look, or the next save, meets the folder's copy again.
+                        val came = theirs.lastModified()
+                        if (!swapUnlessOpen(file) { working.length() == size && working.lastModified() == time && theirs.renameTo(working) }) {
+                            jf.fs.delete(kept)   // this look's own; older ones are not touched, nor pushed out by it
+                            Log.i(TAG, "$file: opened or changed while its copy was being kept; the folder's copy waits")
+                            return rel
+                        }
+                        setSeen(dir, file, Seen.next(jf, seen, rel!!, there.size, there.modified, says, null), came)
                         File(File(dir, THUMBS), "$file.png").delete()   // made again from what it is now ([fillMissingThumbnails])
                         File(File(dir, THUMBS), heroStillName(file)).delete()
+                        try { Versions.prune(jf, rel!!, now) } catch (e: Exception) { Log.w(TAG, "older versions of $file not cleared yet", e) }
                         return rel
                     }
                     SharedCopy.Turn.BOTH -> {
@@ -735,7 +792,7 @@ object DrawingLibrary {
         if (st != null) jf.index.put(rel!!, st.size, st.modified, null, "joybrush")
         jf.saveIndex()
         setFolderPath(dir, file, rel!!, of)
-        if (st != null) setSeen(dir, file, Seen.next(seen, rel!!, st.size, st.modified, says, null), of)
+        if (st != null) setSeen(dir, file, Seen.next(jf, seen, rel!!, st.size, st.modified, says, null), of)
         return rel
     }
 
@@ -769,6 +826,13 @@ object DrawingLibrary {
 
     private fun isHeld(file: String) = synchronized(holders) { holders.containsValue(file) }
 
+    /**
+     * [swap] the file for another, or take it away, unless a screen holds [file]. One that opens it now waits for it ([held]), so
+     * nothing slow belongs in it.
+     */
+    private inline fun swapUnlessOpen(file: String, swap: () -> Boolean): Boolean =
+        synchronized(holders) { !holders.containsValue(file) && swap() }
+
     /** No more than this is read for notes in one visit, for drawings from before the notes (a phone full of big ones). */
     private const val FIRST_LOOK_BYTES = 300L shl 20
 
@@ -781,7 +845,7 @@ object DrawingLibrary {
             for (k in entries.keys()) {
                 val e = entries.getJSONObject(k)
                 val rel = e.optString("folderPath", "").ifEmpty { null } ?: continue
-                at[k] = rel to Seen.fromJson(e.optString(SEEN, ""))
+                at[k] = rel to Seen.fromJson(e.optString(SEEN, ""))?.here(jf)
                 if (copyBehind(e, File(dir, k))) behind.add(k)
             }
         }
@@ -795,7 +859,7 @@ object DrawingLibrary {
                     if (budget <= 0) continue
                     budget -= working.length()
                     val says = FileInputStream(working).use { SharedCopy.hashOf(it, null) }
-                    setSeen(dir, file, Seen(item.path, item.size, item.modified, says, null, null), working.lastModified())
+                    setSeen(dir, file, Seen.next(jf, null, item.path, item.size, item.modified, says, null), working.lastModified())
                 } else mirrorFile(context, jf, dir, file, null, look = true)
             } catch (e: Throwable) {
                 Log.w(TAG, "what another device did to $file not looked at now", e)
@@ -816,7 +880,7 @@ object DrawingLibrary {
         val seen = synchronized(lock) {
             val entries = readIndex(dir).optJSONObject("drawings") ?: return null
             entries.keys().asSequence().firstOrNull { entries.optJSONObject(it)?.optString("docId") == id }
-        }?.let { seenOf(dir, it) }
+        }?.let { seenOf(dir, it)?.here(jf) }
         if (seen != null && (seen.hash == says || says in seen.past)) { nothingNew.add(stampOf(item)); return null }
         val newId = SharedCopy.idBeside(id, says)
         val made = if (newId in known) null   // the other device has already made it a drawing of its own
@@ -847,7 +911,7 @@ object DrawingLibrary {
      * 2026-10-31: "My drawing"). Its own file, if the person's folder already has it, is remembered and left as it is;
      * otherwise it gets a new file under a free name. One that fails doesn't stop the others; the next sync tries again.
      */
-    internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File) {
+    internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File, told: Copying? = null): Copied {
         val placed = HashMap<String, String>()
         val behind = ArrayList<String>()
         val missing = synchronized(lock) {
@@ -860,12 +924,18 @@ object DrawingLibrary {
                 entries.getJSONObject(k).optString("folderPath", "").isEmpty() && File(dir, k).isFile
             }.toList()
         }
-        for (file in missing) {
+        var without = 0
+        var full = false
+        for ((n, file) in missing.withIndex()) {
+            if (full) { without++; continue }
+            told?.step(n + 1, missing.size)
             try {
                 val own = ownFileInFolder(jf, dir, file, zipDocId(FileInputStream(File(dir, file))))
                 if (own != null) { setFolderPath(dir, file, own); nameRecoveredAfter(dir, file, own) }
                 else mirrorFile(context, jf, dir, file, null)
             } catch (e: Throwable) {
+                without++
+                full = noRoom(jf, e)
                 Log.w(TAG, "folder copy of $file not made; the next sync tries again", e)
             }
         }
@@ -881,15 +951,26 @@ object DrawingLibrary {
             first(jf, goneShelf(context, dir))
             here(jf, GONE_KIND)
         }
-        for ((file, rel) in placed) {
+        val again = placed.filter { (file, rel) ->
             val parent = Placement.parentOf(rel)
             val there = names.getOrPut(parent) {
                 try { jf.fs.list(parent).mapTo(HashSet()) { it.name } } catch (e: Exception) { null }
-            } ?: continue   // that folder can't be listed right now: say nothing about its drawings
-            if (file !in behind && (Placement.nameOf(rel) in there || file in seenHere)) continue
+            }
+            if (there == null) { without++; return@filter false }   // that folder can't be listed right now: say nothing about its drawings
+            file in behind || Placement.nameOf(rel) !in there && file !in seenHere
+        }.keys
+        for ((n, file) in again.withIndex()) {
+            if (full) { without++; continue }
+            told?.step(missing.size + n + 1, missing.size + again.size)
             try { mirrorFile(context, jf, dir, file, null, look = true) }
-            catch (e: Throwable) { Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
+            catch (e: Throwable) { without++; full = noRoom(jf, e); Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
         }
+        return Copied(without, full)
+    }
+
+    private fun noRoom(jf: JoyFolder, e: Throwable): Boolean {
+        val disk = jf.fs.diskPath() ?: return com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e)
+        return com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e, File(disk))
     }
 
     /** FOLDER-delete: the list as [cc.joycreator.foldergone.GonePass] sees it. Null when this phone has no drawing folder. */
@@ -907,8 +988,15 @@ object DrawingLibrary {
                 val e = entries.getJSONObject(k)
                 // The once-shared id says nothing about which drawing a file is: those are known by their contents.
                 Shelf.Thing(k, e.optString("docId").takeIf { it.isNotEmpty() && FolderAdoption.identifies(it) },
-                    e.optString("folderPath").ifEmpty { null })
+                    placeHere(jf, e))
             }.toList()
+        }
+
+        /** Where its copy is in this very folder: the place kept with it is the one in the folder it was last copied to. */
+        private fun placeHere(jf: JoyFolder, e: JSONObject): String? {
+            val seen = Seen.fromJson(e.optString(SEEN, ""))
+            val here = if (seen != null) seen.isAbout(jf) else jf.name.isNotEmpty() && jf.name == jf.nameless
+            return if (here) e.optString("folderPath").ifEmpty { null } else seen?.here(jf)?.place
         }
 
         override fun holds(path: String) = FileKind.of(Placement.nameOf(path)) == FileKind.DRAWING
@@ -921,19 +1009,24 @@ object DrawingLibrary {
 
         override fun inStep(jf: JoyFolder, t: Shelf.Thing, item: com.fadcam.joyfolder.FolderIndex.Item): Shelf.Step? {
             val e = entry(t.key) ?: return null
-            val seen = Seen.fromJson(e.optString(SEEN, "")) ?: return null
+            val seen = Seen.fromJson(e.optString(SEEN, ""))?.here(jf) ?: return null
             // The note is of the very save the working file is ([COPY_OF]), so nothing needs to be read.
             if (!seen.isAt(item.path, item.size, item.modified) || !e.has(COPY_OF) || copyBehind(e, File(dir, t.key))) return null
             return Shelf.Step(seen.hash, seen.hash)
         }
 
-        override fun copiedAt(t: Shelf.Thing): Long =
-            Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.takeIf { it.place == t.place }?.modified ?: -1L
+        override fun copiedAt(jf: JoyFolder, t: Shelf.Thing): Long =
+            Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.here(jf)?.takeIf { it.place == t.place }?.modified ?: -1L
+
+        override fun changedSinceCopy(jf: JoyFolder, t: Shelf.Thing): Boolean {
+            val copy = Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.here(jf)?.hash ?: return false
+            return says(t) != copy
+        }
 
         /** Only a drawing that was copied since its last save, and still says what the copy said. */
         override fun before(jf: JoyFolder, t: Shelf.Thing): Shelf.Before? {
             val e = entry(t.key) ?: return null
-            val seen = Seen.fromJson(e.optString(SEEN, "")) ?: return null
+            val seen = Seen.fromJson(e.optString(SEEN, ""))?.here(jf) ?: return null
             if (seen.place != t.place || !e.has(COPY_OF) || copyBehind(e, File(dir, t.key)) || says(t) != seen.hash) return null
             return Shelf.Before(t, seen.place, seen.hash, seen.hash, seen.size, seen.modified, emptyList())
         }
@@ -962,10 +1055,18 @@ object DrawingLibrary {
         }
 
         override fun takeOut(jf: JoyFolder, t: Shelf.Thing, says: String, trashName: String) {
+            val working = File(dir, t.key)
+            val time = working.lastModified()
             if (isHeld(t.key) || says(t) != says) throw java.io.IOException("a drawing has changed")
             // One whose drawing was in the Trash already has its versions here still: they are kept in the folder for it.
-            t.place?.let { PutAwayVersions.toFolder(jf, it, File(dir, t.key)) }
-            offTheList(dir, t.key, zipDocId(FileInputStream(File(dir, t.key))))?.let { throw java.io.IOException(it) }
+            t.place?.let { PutAwayVersions.toFolder(jf, it, working) }
+            val id = zipDocId(FileInputStream(working))
+            // Taking them there takes seconds: a screen may have opened the drawing meanwhile. Then it stays, and has them again.
+            var said: String? = null
+            if (!swapUnlessOpen(t.key) { working.lastModified() == time && run { said = offTheList(dir, t.key, id); said == null } }) {
+                t.place?.let { PutAwayVersions.fromFolder(jf, it, working) }
+                throw java.io.IOException(said ?: "a drawing was opened")
+            }
         }
 
         override fun putBack(jf: JoyFolder, t: Shelf.Thing) {

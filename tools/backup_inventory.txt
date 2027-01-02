@@ -40,7 +40,9 @@ prefs | batch_operation_session_store | stays | a job that runs now
 prefs | records_deletion_session_store | stays | a job that runs now
 prefs | fadcam_ai_jobs | stays | a job that runs now
 prefs | faditor_export | stays | an export that runs now, and where the last one went
+prefs | faditor_export_asked | stays | an export asked for on this phone, and when
 prefs | open_take | stays | a take that runs now
+prefs | late_take | stays | a take whose film this phone was still writing when its recorder let go
 prefs | handoff | stays | a hand-over between rooms that runs now
 prefs | joybot_carried_ask | stays | a question on its way between rooms
 prefs | fadrec_screenshot_shortcut | stays | a capture that waits
@@ -78,6 +80,7 @@ prefs | portal_omnibar | stays | Joy Portal: the omnibar's own keys and where it
 prefs | portal_stay | stays | Joy Portal: whether it stays awake on this phone
 prefs | portal_texts | stays | Joy Portal: which apps' messages go to the own computer; chosen anew on each phone
 external | portal-inbox | stays | Joy Portal: files on their way in, before they are put in their place
+prefs | studio_last_looked | stays | when each project was last looked at on this phone
 
 # ---- transfer: choices that point at work which only moves to a new phone -----------------------------------------------
 prefs | demo_project | transfer | names the demo project
@@ -181,6 +184,7 @@ file | faditor/remuxed | stays | playback copies, made again
 file | faditor/chunks | stays | parts of an export, made again
 file | faditor/pretrim | stays | made again
 file | faditor/incoming | stays | a project on its way in
+file | faditor/stays_in_app | stays | which projects a test made on this phone: they never go into the Joy Creator folder
 file | faditor/export_carry_on.json | stays | an export that runs now
 file | faditor/export_room_held | stays | room held for an export
 file | whisper | stays | a speech model, fetched again (about 40 to 130 MB)

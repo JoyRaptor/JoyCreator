@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Joy Creator</string>
-    <string name="app_icon_description">Pilih ikon dan nama untuk aplikasi Anda. Ini akan mengubah tampilannya di layar utama Anda.</string>
     <string name="check_for_updates">Periksa pembaruan</string>
     <string name="accessibility_thumbnail_progress">%1$d%% ditonton</string>
     <string name="fadsec_info">Joy Creator gratis dan open-source. Untuk info lebih lanjut, ketuk \'lihat kode sumber\' di bawah.</string>
@@ -745,7 +744,6 @@
     <string name="watermark_custom_text_hint">Masukkan teks kustom</string>
     <string name="watermark_custom_text_empty">Belum diatur</string>
     <string name="helper_watermark_custom_text">Tambahkan baris teks kustom yang akan muncul di bawah stempel waktu dan lokasi (jika diaktifkan) pada tanda air Anda.\n\nContoh: ABC-1234 (dashcam), Kamera #3, Aula Konferensi A</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <!-- End watermark unified strings -->
     <string name="torch_shortcut_short_label">Senter</string>
     <string name="torch_shortcut_long_label">Aktifkan/Nonaktifkan Senter</string>
@@ -879,10 +877,6 @@
     <string name="shortcuts_customize_dialog_save">Simpan</string>
     <string name="shortcuts_customize_action_rename">Ubah Nama</string>
     <string name="shortcuts_customize_action_change_icon">Ubah ikon</string>
-    <string name="shortcuts_choose_icon_title">Ubah ikon pintasan</string>
-    <string name="shortcuts_choose_icon_desc">Pilih ikon untuk pintasan ini. Anda dapat memilih dari set ikon aplikasi atau memilih gambar dari galeri Anda.</string>
-    <string name="shortcuts_choose_from_app_icons">Pilih dari ikon aplikasi</string>
-    <string name="shortcuts_choose_from_gallery">Pilih dari galeri</string>
     <string name="shortcuts_customize_action_reset">Reset ke default</string>
     <string name="shortcuts_customize_sheet_desc">Atur nama dan ikon kustom untuk pintasan ini.</string>
     <string name="shortcuts_rename_helper">Tips: Biarkan kosong untuk menggunakan nama default.</string>
@@ -1394,8 +1388,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
 
 
 
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Ikon Aplikasi</string>
 
     <!-- Avatar Eye Color Strings -->
     <string name="setting_eye_color_title">Eye Color</string>
@@ -1415,26 +1407,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="header_logo_default" translatable="false">Joy Creator</string>
     <string name="header_logo_avatar" translatable="false">Avatar</string>
 
-    <string name="setting_app_icon_desc">Ubah ikon dan nama aplikasi di peluncur</string>
-    <string name="app_icon_dialog_title">Pilih Ikon Aplikasi</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_changed">Ikon aplikasi diubah</string>
-    <string name="app_icon_preview">Pratinjau ikon aplikasi</string>
-    <!-- Launcher alias label for the Black icon: use a single space to appear blank -->
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
 
     <!-- Misc -->
     <string name="changelog_label">Yang Baru</string>
@@ -1570,7 +1542,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="location_icon_description">Ikon Lokasi</string>
     <string name="location_embedding_icon_description">Ikon Penyematan Lokasi</string>
 
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
     <string name="onboarding_intro_line1">perekam multimedia—</string>
@@ -2448,7 +2419,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="settings_appearance_title">Tampilan</string>
     <string name="setting_theme">Tema</string>
     <string name="setting_language">Bahasa</string>
-    <string name="setting_app_icon">Ikon Aplikasi</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Diaktifkan</string>
@@ -3107,6 +3077,13 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="button_state_tint_title">Warna tombol mengambang saat merekam</string>
     <string name="record_no_room_to_start">Ruang di ponsel ini tidak cukup untuk merekam. Kosongkan sedikit ruang lalu coba lagi.</string>
     <string name="record_stopped_low_space">Ponsel hampir penuh, jadi rekaman berhenti. Semua yang sudah terekam tersimpan.</string>
+    <string name="record_saving">Menyimpan rekamanmu</string>
+    <string name="record_next_waits">Rekaman berikutnya dimulai setelah yang ini tersimpan.</string>
+    <string name="record_next_dark">Tidak merekam. Layar mati saat rekaman terakhirmu sedang disimpan.</string>
+    <string name="record_lost">Rekamanmu dari pukul %1$s tidak dapat disimpan. Aplikasi atau ponsel berhenti sebelum ada bagian yang sampai ke penyimpanan.</string>
+    <string name="record_lost_long">Rekamanmu dari pukul %1$s (%2$s) tidak dapat disimpan. Aplikasi atau ponsel berhenti sebelum rekaman sampai ke penyimpanan.</string>
+    <string name="record_maybe_saved">Belum pasti rekaman ini tersimpan. Lihat di Library sebelum merekam lagi.</string>
+    <string name="record_refused_still_saving">Tidak merekam. Rekaman terakhirmu masih disimpan. Coba lagi sebentar lagi.</string>
     <string name="record_stopped_write_problem">Rekaman tidak bisa disimpan lagi, jadi berhenti. Semua yang terekam sampai saat itu aman.</string>
     <string name="faditor_m12_select_clip_first">Pilih klip di trek utama dulu</string>
     <string name="faditor_m12_select_object_first">Pilih objek di sebuah layer dulu</string>

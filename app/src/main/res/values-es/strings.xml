@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Joy Creator</string>
-    <string name="app_icon_description">Elige un ícono y nombre para tu app. Esto cambiará cómo aparece en tu pantalla de inicio.</string>
     <string name="check_for_updates">Buscar actualizaciones</string>
     <string name="accessibility_thumbnail_progress">%1$d%% visto</string>
     <string name="fadsec_info">Joy Creator es gratis y de código abierto. Para saber más, toca \'ver código fuente\' abajo.</string>
@@ -752,7 +751,6 @@
     <string name="watermark_custom_text_hint">Ingresa texto personalizado</string>
     <string name="watermark_custom_text_empty">No establecido</string>
     <string name="helper_watermark_custom_text">Agrega una línea de texto personalizada que aparecerá debajo de la marca de tiempo y ubicación (si están habilitadas) en tu marca de agua.\n\nEjemplos: ABC-1234 (cámara de auto), Cámara #3, Sala de Conferencias A</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <!-- End watermark unified strings -->
     <string name="torch_shortcut_short_label">Linterna</string>
     <string name="torch_shortcut_long_label">Alternar linterna</string>
@@ -882,10 +880,6 @@
     <string name="shortcuts_customize_dialog_save">Guardar</string>
     <string name="shortcuts_customize_action_rename">Renombrar</string>
     <string name="shortcuts_customize_action_change_icon">Cambiar ícono</string>
-    <string name="shortcuts_choose_icon_title">Cambiar ícono del acceso directo</string>
-    <string name="shortcuts_choose_icon_desc">Elige un ícono para este acceso directo. Puedes elegir del conjunto de íconos de la app o seleccionar una imagen de tu galería.</string>
-    <string name="shortcuts_choose_from_app_icons">Elegir de íconos de la app</string>
-    <string name="shortcuts_choose_from_gallery">Elegir de la galería</string>
     <string name="shortcuts_customize_action_reset">Restablecer a predeterminado</string>
     <string name="shortcuts_customize_sheet_desc">Establece un nombre e ícono personalizado para este acceso directo.</string>
     <string name="shortcuts_rename_helper">Consejo: Déjalo vacío para usar el nombre predeterminado.</string>
@@ -1366,8 +1360,6 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
 
     <!-- Update Bottom Sheet Strings -->
 
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Ícono de la app</string>
 
     <!-- Avatar Eye Color Strings -->
     <string name="setting_eye_color_title">Color de ojos</string>
@@ -1387,25 +1379,6 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="header_logo_default" translatable="false">Joy Creator</string>
     <string name="header_logo_avatar" translatable="false">Avatar</string>
 
-    <string name="setting_app_icon_desc">Cambiar el ícono y nombre del launcher de la app</string>
-    <string name="app_icon_dialog_title">Elegir ícono de la app</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_changed">Ícono de la app cambiado</string>
-    <string name="app_icon_preview">Vista previa del ícono de la app</string>
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
 
     <!-- Misc -->
     <string name="changelog_label">Novedades</string>
@@ -1538,7 +1511,6 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="location_icon_description">Ícono de ubicación</string>
     <string name="location_embedding_icon_description">Ícono de incrustación de ubicación</string>
 
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
     <string name="onboarding_intro_line1">una grabadora multimedia—</string>
@@ -2348,7 +2320,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="settings_appearance_title">Apariencia</string>
     <string name="setting_theme">Tema</string>
     <string name="setting_language">Idioma</string>
-    <string name="setting_app_icon">Icono de la app</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Activado</string>
@@ -3007,6 +2978,13 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="button_state_tint_title">Tinte del botón flotante al grabar</string>
     <string name="record_no_room_to_start">No hay espacio suficiente en este teléfono para grabar. Libera algo de espacio e inténtalo otra vez.</string>
     <string name="record_stopped_low_space">El teléfono está casi lleno, así que la grabación se detuvo. Todo lo grabado hasta ahora está guardado.</string>
+    <string name="record_saving">Guardando tu grabación</string>
+    <string name="record_next_waits">La próxima grabación empieza cuando se guarde esta.</string>
+    <string name="record_next_dark">No se está grabando. La pantalla se apagó mientras se guardaba tu última grabación.</string>
+    <string name="record_lost">Tu grabación de las %1$s no se pudo guardar. La aplicación o el teléfono se detuvo antes de que llegara nada al almacenamiento.</string>
+    <string name="record_lost_long">Tu grabación de las %1$s (%2$s) no se pudo guardar. La aplicación o el teléfono se detuvo antes de que llegara al almacenamiento.</string>
+    <string name="record_maybe_saved">No es seguro que esta grabación se haya guardado. Mira en tu Library antes de volver a grabar.</string>
+    <string name="record_refused_still_saving">No se está grabando. Tu última grabación todavía se está guardando. Inténtalo de nuevo en un momento.</string>
     <string name="record_stopped_write_problem">La grabación ya no se podía guardar, así que se detuvo. Todo lo grabado hasta ese momento se conserva.</string>
     <string name="faditor_m12_select_clip_first">Elige primero un clip de la pista principal</string>
     <string name="faditor_m12_select_object_first">Elige primero un objeto de una capa</string>

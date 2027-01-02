@@ -260,12 +260,14 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     @Override
     public void onStart(@NonNull LifecycleOwner owner) {
         if (currentClip != null) cameBack = true;
+        if (lent) return;   // the preview comes back when the export's rest is over
         initializePlayer();
         reacquireGaplessIfNeeded();
     }
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
+        if (lent) return;
         if (player == null) {
             initializePlayer();
         }
@@ -535,6 +537,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 || film() == null) {
             return;
         }
+        if (lent) {   // an edit meanwhile: where the film is to stand when the preview comes back
+            exportResumeClipId = resumeClipId;
+            exportResumePosMs = resumePos;
+            return;
+        }
         if (!MasterPlaybackEngine.isEligible(film(), gaplessResolver)) {
             if (gaplessEngine != null) {
                 releaseGaplessEngine();
@@ -610,6 +617,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             // Clip not in the playlist (shouldn't happen for master clips) — fall through.
         }
 
+        if (lent) {   // an edit meanwhile: loaded when the preview comes back
+            exportResumeClipId = clip.getId();
+            exportResumePosMs = lastPosition = Math.max(0L, startRelMs);
+            return;
+        }
         this.needsPrepare = true;
         if (player == null) {
             initializePlayer();
@@ -747,6 +759,20 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 + " out=" + newTrimEndMs + "ms");
     }
 
+    /**
+     * Where this player is sent for the end of its clip (STU-pauseshift). It holds the whole file, and an exact seek shows the
+     * first frame at or after its time: at the trim's end that is the first one cut away. So one frame before it, in the file's
+     * time. Where the trim ends with the file there is no frame after it, and the end stays the end.
+     */
+    private long lastPictureFrom(long end) {
+        long file = player.getDuration();
+        if (file <= 0L) file = currentClip != null ? currentClip.getSourceDurationMs() : 0L;   // not loaded yet
+        if (end >= file) return end;
+        androidx.media3.common.Format video = player.getVideoFormat();
+        float rate = video != null && video.frameRate > 0f ? video.frameRate : 30f;
+        return end - (long) Math.ceil(1000f / rate);
+    }
+
     private long effectiveTrimEnd() {
         if (player == null) return trimEndMs;
         long duration = player.getDuration();
@@ -778,6 +804,10 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /** May the film start now: not when the user's last word was pause. */
     private boolean mayStart(String why) {
+        if (lent) {
+            FLog.i(TAG, "Play refused (" + why + "): the preview rests for the export");
+            return false;
+        }
         if (intent == null || intent.mayStartByItself()) return true;
         FLog.i(TAG, "Play refused (" + why + "): the user paused");
         return false;
@@ -864,10 +894,39 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         long rest = PausedFrame.restAt(clock, drawn);
         if (!gapless()) rest = Math.max(rest, Math.min(trimStartMs, trimEndMs));
         active.setSeekParameters(SeekParameters.EXACT);
+        if (rest != drawn) active.seekTo(rest > 0 ? rest - 1 : 1);   // another frame is to be drawn: see moveVideo
         active.seekTo(rest);
         lastSeekRequestMs = SystemClock.elapsedRealtime();
         FLog.d(TAG, "Pause rests on the picture: clock=" + clock + "ms drawn=" + drawn + "ms rest=" + rest + "ms");
         return true;
+    }
+
+    /**
+     * STU-pausecut: a paused film's player goes to this place in another clip than the one it holds, exactly, with the
+     * step aside of {@link #moveVideo}. Only the player that has all clips can.
+     *
+     * @return true when it was sent there; the frame comes when it is decoded ({@link #restFrameDrawn})
+     */
+    public boolean bringTo(@NonNull Clip clip, long positionMs) {
+        if (!gapless()) return false;
+        long pos = Math.max(0L, positionMs);
+        setExactSeek(true);
+        FLog.d(TAG, "Pause past a cut: the player is brought to " + pos + "ms of clip " + clip.getId());
+        return seekInClip(clip, pos > 0 ? pos - 1 : 1) && seekInClip(clip, pos);
+    }
+
+    /** STU-pausecut: the frame on screen is one of here and now, so a pause rests on it; false while the last clip's still stands. */
+    public boolean restsOnDrawnFrame() {
+        ExoPlayer active = activeVideoPlayer();
+        if (active == null) return true;
+        long drawn = DrawnFrame.on(active).positionMs(active);
+        return drawn != PausedFrame.UNKNOWN && PausedFrame.restAt(active.getCurrentPosition(), drawn) == drawn;
+    }
+
+    /** STU-pausecut: the frame an exact seek to where the player stands shows has been drawn. */
+    public boolean restFrameDrawn() {
+        ExoPlayer active = activeVideoPlayer();
+        return active != null && PausedFrame.isShownAt(active.getCurrentPosition(), DrawnFrame.on(active).positionMs(active));
     }
 
     /**
@@ -893,8 +952,40 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         }
     }
 
+    /**
+     * STU-exportretry, STU-exportback: the preview holds no decoder while the export screen is open, nor while the export
+     * rests before a second try, and nothing here builds or starts a player until {@link #takeBackFromExport}: not Play, an
+     * edit, nor the return to the app. False always else.
+     */
+    private boolean lent;
+
+    /** Let every decoder go, and keep away from them until {@link #takeBackFromExport}. */
+    public void lendForExport() {
+        if (lent) return;
+        if (gaplessEngine == null) {   // the app is in the back: where it was is kept already
+            exportResumeClipId = gaplessResumeClipId;
+            exportResumePosMs = gaplessResumePosMs;
+        }
+        releaseForExport();
+        lent = true;
+    }
+
+    /** @param build the editor is on screen and shows its preview; else the return to it builds the players, as ever */
+    public void takeBackFromExport(boolean build) {
+        if (!lent) return;
+        lent = false;
+        releaseGaplessEngine();
+        if (build) {
+            reacquireAfterExport();
+        } else {
+            gaplessResumeClipId = exportResumeClipId;
+            gaplessResumePosMs = exportResumePosMs;
+        }
+    }
+
     /** Re-create the preview player after {@link #releaseForExport()} (export ended). */
     public void reacquireAfterExport() {
+        if (lent) return;   // takeBackFromExport does it when the rest is over
         // Gapless: rebuild the playlist and restore position.
         if (GAPLESS_ENGINE && film() != null && gaplessResolver != null
                 && gaplessSeamListener != null
@@ -1040,7 +1131,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         long effectiveStart = Math.min(trimStartMs, trimEndMs);
         long effectiveEnd = effectiveTrimEnd();
         long absoluteMs = effectiveStart + positionMs;
-        absoluteMs = Math.max(effectiveStart, Math.min(absoluteMs, effectiveEnd));
+        absoluteMs = Math.max(effectiveStart, Math.min(absoluteMs, lastPictureFrom(effectiveEnd)));
 
         int state = player.getPlaybackState();
         // Seek is valid in READY, BUFFERING, and ENDED.
@@ -1150,6 +1241,15 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     @Nullable
     public String getLoadedClipId() {
         return currentClip != null ? currentClip.getId() : null;
+    }
+
+    /**
+     * Id of the clip the player is IN: its picture on screen and {@link #getCurrentPosition()} are that clip's. Late over a cut it
+     * is still the clip before the one under the playhead (STU-cutskip).
+     */
+    @Nullable
+    public String getPlayingClipId() {
+        return gapless() ? gaplessEngine.getCurrentClipId() : getLoadedClipId();
     }
 
     /**

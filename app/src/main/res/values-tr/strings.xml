@@ -290,13 +290,6 @@
     <string name="bitrate_unit">Mbps</string>
     <string name="bitrate_explanation">Bit hızı nedir?</string>
     <string name="bitrate_explanation_text">Bit hızı, videonun saniyede kullandığı veri miktarıdır. Daha yüksek bit hızı daha iyi kalite ancak daha büyük dosyalar anlamına gelir. Çok yüksek veya çok düşük değerler sorunlara neden olabilir. Varsayılan değerler, profesyonel kamera standartlarına dayanır.</string>
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Uygulama Simgesi</string>
-    <string name="setting_app_icon_desc">Uygulamanın başlatıcı simgesini ve adını değiştirin</string>
-    <string name="app_icon_dialog_title">Uygulama Simgesi Seçin</string>
-    <string name="app_icon_changed">Uygulama simgesi değiştirildi</string>
-    <string name="app_icon_preview">Uygulama simgesi önizlemesi</string>
-    <string name="app_icon_description">Uygulamanız için bir simge ve isim seçin. Bu, ana ekranınızda nasıl görüneceğini değiştirecektir.</string>
     <!-- Tab Lock Strings -->
     <string name="setting_applock_title">Sekme Kilidi</string>
     <string name="setting_applock_desc">Kayıtlar sekmesini PIN kilidi ile koruyun. \nGüvenliğiniz için, uygulama arka plana geçtiğinde veya kapatıldığında Kayıtlar sekmesi otomatik olarak kilitlenecektir. Geri döndüğünüzde tekrar kilit açmanız gerekecek</string>
@@ -566,7 +559,6 @@
     <string name="watermark_custom_text_hint">Özel metin girin</string>
     <string name="watermark_custom_text_empty">Ayarlanmamış</string>
     <string name="helper_watermark_custom_text">Filigranınızda zaman damgası ve konumun (etkinse) altında görünecek özel bir metin satırı ekleyin.\n\nÖrnekler: ABC-1234 (araç kamerası), Kamera #3, Konferans Salonu A</string>
-    <string name="helper_app_icon_option">Alternatif bir başlatıcı simgesi seçin.</string>
     <string name="widgets_helper_text">Hızlı erişim için ana ekranınıza kısayollar ekleyin.</string>
     <string name="widgets_pin_unsupported">Pencere öğesi ekleme, başlatıcınız tarafından desteklenmiyor.</string>
     <string name="widget_clock_title">Saat penceresi</string>
@@ -1539,10 +1531,6 @@
 <string name="background_playback_timer_title_short">Oynatma zamanlayıcısı</string>
 <string name="background_playback_timer_helper">Oynatmanın otomatik olarak durmadan önce arka planda ne kadar devam edeceğini seçin. Devre dışı bırakmak için Kapalı\'yı seçin.</string>
 <string name="timer_disabled_hint">Arka plan oynatma devre dışı — zamanlayıcıyı kullanmak için "Arka planda oynat"ı etkinleştirin.</string>
-<string name="shortcuts_choose_icon_title">Kısayol simgesini değiştir</string>
-<string name="shortcuts_choose_icon_desc">Bu kısayol için bir simge seçin. Uygulamanın simge setinden veya galerinizden bir görsel seçebilirsiniz.</string>
-<string name="shortcuts_choose_from_app_icons">Uygulama simgelerinden seç</string>
-<string name="shortcuts_choose_from_gallery">Galeriden seç</string>
 <string name="shortcut_purpose_start_front">Bu kısayol, ön kamera ile kaydı başlatır.</string>
 <string name="shortcut_purpose_photo_front">Bu kısayol, ön kamera fotoğrafı çeker ve Joy Creator konumuna kaydeder.</string>
 <string name="shortcut_start_back">Arkadan Başlat</string>
@@ -1722,21 +1710,6 @@
 <string name="remote_coming_soon_badge">Çok Yakında</string>
 <string name="header_logo_default" translatable="false">Joy Creator</string>
 <string name="header_logo_avatar" translatable="false">Avatar</string>
-<string name="app_icon_default" translatable="false">Legacy</string>
-<string name="app_icon_alternative" translatable="false">Camera</string>
-<string name="app_icon_faded" translatable="false">0xFF0000</string>
-<string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-<string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
     <string name="changelog_label">Yenilikler</string>
     <string name="general">Genel</string>
     <string name="recording_quick_access">Hızlı Kayıt Erişimi</string>
@@ -1831,7 +1804,6 @@
     <string name="share_feedback">Geri bildirim paylaş</string>
     <string name="storage_helper_current_custom_prefix">Mevcut özel klasör:</string>
     <string name="storage_helper_current_custom_uri_prefix">URI:</string>
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
     <string name="records_sort_helper">Kayıtların listede nasıl sıralanacağını seçin.</string>
     <string name="records_sort_order_title">Sıralama düzeni</string>
     <string name="records_view_mode_title">Görüntüleme modu</string>
@@ -2141,7 +2113,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="settings_appearance_title">Görünüm</string>
     <string name="setting_theme">Tema</string>
     <string name="setting_language">Dil</string>
-    <string name="setting_app_icon">Uygulama Simgesi</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Etkin</string>
@@ -2801,6 +2772,13 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="button_state_tint_title">Yüzen düğme kayıt rengi</string>
     <string name="record_no_room_to_start">Bu telefonda kayıt için yeterli yer yok. Biraz yer aç ve tekrar dene.</string>
     <string name="record_stopped_low_space">Telefon neredeyse dolu olduğu için kayıt durdu. Şimdiye kadar kaydedilen her şey saklandı.</string>
+    <string name="record_saving">Kaydın saklanıyor</string>
+    <string name="record_next_waits">Sonraki kayıt, bu kayıt saklanınca başlar.</string>
+    <string name="record_next_dark">Kayıt yapılmıyor. Son kaydın saklanırken ekran karardı.</string>
+    <string name="record_lost">Saat %1$s kaydın saklanamadı. Uygulama ya da telefon, kaydın hiçbir bölümü depolamaya ulaşmadan durdu.</string>
+    <string name="record_lost_long">Saat %1$s kaydın (%2$s) saklanamadı. Uygulama ya da telefon, kayıt depolamaya ulaşmadan durdu.</string>
+    <string name="record_maybe_saved">Bu kaydın saklandığı kesin değil. Yeniden çekmeden önce Library\'ne bak.</string>
+    <string name="record_refused_still_saving">Kayıt yapılmıyor. Son kaydın hâlâ saklanıyor. Birazdan yeniden dene.</string>
     <string name="record_stopped_write_problem">Kayıt artık saklanamadığı için durdu. O ana kadar kaydedilen her şey korundu.</string>
     <string name="faditor_m12_select_clip_first">Önce ana kanalda bir klip seç</string>
     <string name="faditor_m12_select_object_first">Önce bir katmanda bir nesne seç</string>

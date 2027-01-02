@@ -208,6 +208,9 @@ public class FxPreviewTextureView extends TextureView
             + "uniform float uPipMaskFeather[__MASKN__];\n"
             + "uniform float uPipMaskOp[__MASKN__];\n"
             + "uniform float uPipMaskInvert;\n"
+            // MaskAids: the least the mask may hide the object to while its Mask tab is open (0 otherwise, and
+            // always 0 in the film, which has no such uniform).
+            + "uniform float uPipMaskFaint;\n"
             + "uniform vec2 uPipTexel;\n"
             + "uniform float uMatteOn;\n"
             + "uniform sampler2D uMatteSampler;\n"
@@ -253,7 +256,7 @@ public class FxPreviewTextureView extends TextureView
             + "      }\n"
             // HOLE BY DEFAULT — see fxMaskCover in MaskSdf.GLSL_MASK_FN, the single
             // statement of this policy shared by all three GL consumers.
-            + "      cover = fxMaskCover(inside, uPipMaskInvert);\n"
+            + "      cover = max(fxMaskCover(inside, uPipMaskInvert), uPipMaskFaint);\n"
             + "    }\n"
             + "    if (uMatteOn > 0.5) {\n"
             + "      vec2 mp = vFxUv - uMatteCentre;\n"
@@ -514,6 +517,8 @@ public class FxPreviewTextureView extends TextureView
         final float cx, cy, halfW, halfH, rotationDeg, alpha;
         /** The picture's colour is premultiplied by its alpha (see {@code uPipPremul}); set by {@link #premultipliedPicture}. */
         boolean premultiplied;
+        /** The colour table of a small video's look, drawn before anything else is done with its picture; null for none. */
+        @Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look look;
         /** Playhead seconds, for time-driven object effects. */
         final float timeSec;
         /** Blend mode index and mask packing, so the composite matches the export's. */
@@ -762,7 +767,27 @@ public class FxPreviewTextureView extends TextureView
                     blendMode, maskOn, maskInvert, maskGeo, clipId, still, liveSlot, extras,
                     keyColor, keyParams, revealFrac, matteOn, matteClipId, matteStill,
                     matteCx, matteCy, matteHalfW, matteHalfH, matteRotationDeg,
-                    maskOpCodes, pinInv, pinPad, mi, false);
+                    maskOpCodes, pinInv, pinPad, mi, false).withLook(look);
+        }
+
+        /** This picture with a look (see {@link #look}). */
+        @NonNull
+        Pip withLook(@Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look l) {
+            look = l;
+            return this;
+        }
+
+        /**
+         * What is left to draw once {@link LookedPicture} has put the picture through its table: the same place, mask, effects, blend and
+         * matte. The key is done, and the picture lies bottom row first like a stamp, so the stamp's program reads it.
+         */
+        @NonNull
+        Pip afterLook() {
+            return new Pip(cx, cy, halfW, halfH, rotationDeg, alpha, fused, fxUniforms, fxKey, timeSec,
+                    blendMode, maskOn, maskInvert, maskGeo, clipId, still, liveSlot, false,
+                    keyColor, keyParams, 1f, matteOn, matteClipId, matteStill,
+                    matteCx, matteCy, matteHalfW, matteHalfH, matteRotationDeg,
+                    maskOpCodes, null, null, null, true).premultipliedPicture();
         }
 
         /**
@@ -820,7 +845,7 @@ public class FxPreviewTextureView extends TextureView
             }
             return new Pip(cx, cy, halfW, halfH, rotationDeg, alpha, fused, fxUniforms, fxKey, timeSec, blendMode, maskOn, maskInvert, maskGeo, clipId, still, liveSlot, extras, keyColor, keyParams, revealFrac,
                     on, mattePeer.clipId, mattePeer.still, mattePeer.cx, mattePeer.cy, mattePeer.halfW, mattePeer.halfH, mattePeer.rotationDeg,
-                    maskOpCodes, pinInv, pinPad, mesh, meshComposite);
+                    maskOpCodes, pinInv, pinPad, mesh, meshComposite).withLook(look);
         }
 
         /** Copy with matte disabled (dangling peer). */
@@ -829,7 +854,7 @@ public class FxPreviewTextureView extends TextureView
             if (!matteOn) return this;
             return new Pip(cx, cy, halfW, halfH, rotationDeg, alpha, fused, fxUniforms, fxKey, timeSec, blendMode, maskOn, maskInvert, maskGeo, clipId, still, liveSlot, extras, keyColor, keyParams, revealFrac,
                     false, null, null, 0f, 0f, 0f, 0f, 0f,
-                    maskOpCodes, pinInv, pinPad, mesh, meshComposite);
+                    maskOpCodes, pinInv, pinPad, mesh, meshComposite).withLook(look);
         }
 
         /** True when this object must run the corner-pinned variant of the composite shader. */
@@ -1288,6 +1313,8 @@ public class FxPreviewTextureView extends TextureView
          * compiled by the same {@code ensurePrograms} call as every other layer.</p>
          */
         final int spineLayerIndex;
+        /** Which plan this is, counted as they are published: see {@link #whenDrawn}. */
+        private long number;
 
         public CompositePlan(@NonNull List<Layer> layers, @NonNull List<Rung> rungs) {
             this(layers, rungs, -1);
@@ -1311,14 +1338,26 @@ public class FxPreviewTextureView extends TextureView
     private final Handler main = new Handler(android.os.Looper.getMainLooper());
 
     /**
-     * The z-ordered composite plan — every visible PiP and adjustment layer, interleaved.
-     * Immutable, so a plain volatile handoff to the GL thread is enough; null when the chain
-     * composites nothing (the staged video, plus any grade, still renders — the passthrough a
-     * plain project sees).
+     * The look of the clip under the playhead: its colour table (STU-lookprev: Warm, Cool, a pack's grade) and its sliders, null
+     * where it has none. Its effect cards are in the plan; a look chosen in the Filter sheet has its sliders there too.
      */
-    @Nullable private volatile CompositePlan plan;
-    /** The clip grade, or null when the clip under the playhead has none. */
-    @Nullable private volatile Grade grade;
+    public record ClipLook(@NonNull String clipId, @Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look table,
+                           @Nullable Grade grade) {}
+
+    /**
+     * The z-ordered composite plan — every visible PiP and adjustment layer, interleaved; null when the chain composites
+     * nothing (the staged video, plus any grade, still renders — the passthrough a plain project sees) — and the clip's look.
+     */
+    private record Scene(@Nullable CompositePlan plan, @Nullable ClipLook look) {}
+
+    /**
+     * What the next frame is composed of. ONE value (STU-lookhalf): table and cards handed over one after the other, a frame drawn
+     * in between had the new clip's table under the old clip's sliders, a colour of neither look. So it is written in one place and
+     * {@link #drawFrame} reads it once. Immutable, so a plain volatile handoff to the GL thread is enough.
+     */
+    @NonNull private volatile Scene scene = new Scene(null, null);
+    /** GL thread: its table and shader, made at the first look. */
+    @Nullable private com.fadcam.ui.faditor.effects.LookTablePass lookTable;
     /**
      * The CLIP CROP under the playhead, as fractions {@code {left, top, right, bottom}} with a
      * TOP-LEFT origin — the exact array {@code Clip.effectiveCropFractions()} returns — or null
@@ -1510,6 +1549,8 @@ public class FxPreviewTextureView extends TextureView
     @NonNull private final MeshStampGl meshStamp = new MeshStampGl();
     /** P010: copies a bent live PiP's decoder frame into a 2D texture for {@link #meshStamp}. */
     @NonNull private final OesFrameCopy liveMeshCopy = new OesFrameCopy();
+    /** STU-pipfilter: small videos through their looks' tables. */
+    @NonNull private LookedPicture lookedPicture = new LookedPicture();
     @Nullable private MeshExposureGl authoredMeshExposure;
     private boolean loggedMeshExposureFailure;
 
@@ -1662,9 +1703,15 @@ public class FxPreviewTextureView extends TextureView
      * <p>Safe from the main thread at any time; push every tick rather than on change. Resolving
      * is cheap, and gating it on "did anything change" is how a keyframed parameter quietly stops
      * animating.</p>
+     *
+     * @param look the look of the clip under the playhead, null without a clip. It runs BEFORE the adjustment layers, which is
+     *             where the export chain puts it (ExportManager:2560 against :2789): a layer grades what the clip's look already
+     *             produced. The table is drawn before the sliders and the clip's effect cards, the one order the film has.
      */
-    public void setCompositePlan(@Nullable CompositePlan next) {
-        plan = next;
+    public void setCompositePlan(@Nullable CompositePlan next, @Nullable ClipLook look) {
+        plansSet++;
+        if (next != null) next.number = plansSet;
+        scene = new Scene(next, look);
         requestFrame();
     }
 
@@ -1698,17 +1745,6 @@ public class FxPreviewTextureView extends TextureView
         requestFrame();   // the inputs are built on the GL thread, inside the next draw
     }
 
-    /**
-     * The colour grade for the clip under the playhead, or null for none.
-     *
-     * <p>Runs BEFORE the adjustment layers, which is where the export chain puts it
-     * (ExportManager:2560 against :2789) — a layer grades what the clip grade already produced,
-     * not the raw decode.</p>
-     */
-    public void setGrade(@Nullable Grade g) {
-        grade = g;
-        requestFrame();
-    }
 
     /**
      * The crop the chain must apply to the base frame, or null for none.
@@ -1981,6 +2017,8 @@ public class FxPreviewTextureView extends TextureView
     @Override
     public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
         presented = false;
+        shownPlan = 0;
+        answerDrawn(drawnWait);
         HandlerThread t = glThread;
         releaseGl();
         if (t != null) {
@@ -2028,14 +2066,99 @@ public class FxPreviewTextureView extends TextureView
         if (presented) r.run(); else whenPresented = r;
     }
 
-    boolean isPresented() {
+    public boolean isPresented() {
         return presented;
     }
 
     /** The view is being hidden: what it shows next time counts from its next frame. */
     void forgetPresented() {
         presented = false;
+        shownPlan = 0;
         whenPresented = null;
+        answerDrawn(drawnWait);
+    }
+
+    /** Whoever waits for a clip's live picture to be drawn here; see {@link #whenPipDrawn}. */
+    private record PipWait(String clipId, Runnable then) {}
+    @Nullable private volatile PipWait pipWait;
+
+    /**
+     * Runs {@code then} once, on the main thread, when a frame begun after this call has drawn {@code clipId} from its live
+     * decoder and gone to the screen. Never, if that frame never comes. A null forgets the last one asked for. What shows
+     * that film meanwhile stays up until then: the first frame waits for the decoder and for its program to be built, which
+     * took seconds on a slow device while the film was nowhere to be seen (STU-overlayblink).
+     */
+    void whenPipDrawn(@Nullable String clipId, @Nullable Runnable then) {
+        pipWait = clipId == null || then == null ? null : new PipWait(clipId, then);
+        if (pipWait != null) requestFrame();
+    }
+
+    /** Whoever waits for the plan of this {@link CompositePlan#number}, or a later one, to be drawn. */
+    private record DrawnWait(long plan, Runnable then) {}
+    @Nullable private volatile DrawnWait drawnWait;
+    /** Main thread: how many plans were published. */
+    private long plansSet;
+
+    /**
+     * Main thread, before the next {@link #setCompositePlan}: runs {@code then} once, on the main thread, when the first frame of
+     * that plan has gone to the screen, or when none will come (the draw failed, the view is hidden or gone). A later call takes
+     * the place of an earlier one. What this view gives back to its own view stays hidden there until then: until that frame this
+     * one still shows it (STU-casedouble). Asked for after the plan was set, that first frame answered nobody, and the title was
+     * nowhere until the second (STU-caseblink).
+     */
+    public void whenDrawn(@NonNull Runnable then) {
+        drawnWait = new DrawnWait(plansSet + 1, then);
+    }
+
+    /** The overlay layer, which shows its small pictures itself until this view has drawn them. */
+    @Nullable private volatile DrawnWait stillsWait;
+
+    /**
+     * Main thread, before the next {@link #setCompositePlan}: runs {@code then} once, on the main thread, when a frame of that plan
+     * or a later one has drawn a still picture and gone to the screen. Never, if none does: this device cannot draw them, and what
+     * shows them meanwhile stays. A null forgets the last one asked for (STU-openlook).
+     */
+    void whenStillsDrawn(@Nullable Runnable then) {
+        stillsWait = then == null ? null : new DrawnWait(plansSet + 1, then);
+    }
+
+    /** The editor, which shows a title itself until this view has drawn it. */
+    @Nullable private volatile DrawnWait takenWait;
+
+    /** The {@link CompositePlan#number} last drawn whole and gone to this view's screen; 0 for none since it was last shown. */
+    private volatile long shownPlan;
+
+    /**
+     * Main thread: runs {@code then} once a frame of the plan that is being made now ({@code planning}), or else of the newest one, has
+     * gone to the screen; at once if it has. Never, if none does. A null forgets the last one asked for. The first frame seen here can
+     * still be one of an older plan, without the title that the newest has (STU-openlook).
+     */
+    public void whenTaken(@Nullable Runnable then, boolean planning) {
+        if (then == null) { takenWait = null; return; }
+        long plan = planning ? plansSet + 1 : plansSet;
+        takenWait = new DrawnWait(plan, then);      // before shownPlan is read: the drawing thread writes that and then reads this
+        if (shownPlan < plan) return;
+        takenWait = null;
+        then.run();
+    }
+
+    /** Main thread: told once each time this view's first input for a small video is made. */
+    @Nullable private Runnable pipInputReady;
+
+    void whenPipInputReady(@Nullable Runnable r) { pipInputReady = r; }
+
+    /**
+     * Any thread: {@code waiting} is answered, unless another has taken its place. At the front of the queue: this view's new
+     * picture has by then asked for the next screen frame, and Android keeps back whatever is posted behind that until it is
+     * shown, one frame with the title nowhere (run 53000790426).
+     */
+    private void answerDrawn(@Nullable DrawnWait waiting) {
+        if (waiting == null) return;
+        main.postAtFrontOfQueue(() -> {
+            if (drawnWait != waiting) return;
+            drawnWait = null;
+            waiting.then().run();
+        });
     }
 
     @Override
@@ -2122,6 +2245,8 @@ public class FxPreviewTextureView extends TextureView
             dissolveTexId = 0;
             dissolveUploaded = null;
             if (dissolveLookDrawn != null) dissolveStage.forget();
+            lookTable = null;
+            lookedPicture = new LookedPicture();
             transitionPrograms.clear();
             overlayTexIds.clear();
             overlayUploaded.clear();
@@ -2188,6 +2313,7 @@ public class FxPreviewTextureView extends TextureView
                 if (glThread != mine) return;           // as for the film's own surface
                 SurfaceListener l = surfaceListener;
                 if (l != null) l.onFxPipSurfaceReady(surface, s);
+                if (s == 0 && pipInputReady != null) pipInputReady.run();
             });
         }
     }
@@ -2398,6 +2524,8 @@ public class FxPreviewTextureView extends TextureView
         if (eglSurface == EGL14.EGL_NO_SURFACE || inputTexture == null) return;
         long frameStartNs = System.nanoTime();
         drawPacer.onDrawStart();   // this draw reads the newest state (STU-6a)
+        final PipWait waiting = pipWait;
+        boolean waitedDrawn = false, stillDrawn = false;
         try {
             EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
             // Retired stills are freed HERE, before any upload can touch them — see stillTrash.
@@ -2412,14 +2540,16 @@ public class FxPreviewTextureView extends TextureView
             int vw = videoW > 0 ? videoW : surfaceW;
             int vh = videoH > 0 ? videoH : surfaceH;
             if (vw <= 0 || vh <= 0) return;
+            final Scene now = scene;   // once for the whole frame: its plan and its look are of one moment
+            final CompositePlan cp = now.plan();
             // A playing frame works at the size it is shown at, a playing blurred frame at the
             // STU-7j gate, a paused one at the source's; see PreviewWorkSize.
             boolean shutterPlaying = motionPlaying && motionClockActive && motionFrame != null
-                    && drawsShutter(plan);
+                    && drawsShutter(cp);
             // Footage motion blur keeps its trail rings at the source's size, so its playing
             // trail and the resting trail it leaves on pause stay one picture.
             int[] work = PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, previewPlaying,
-                    shutterPlaying, degraded || motionReadback != null || remembersFrames(plan)
+                    shutterPlaying, degraded || motionReadback != null || remembersFrames(cp)
                             || fastFootage != null);
             int pairPass = sizePairPass;
             if (com.fadcam.BuildConfig.DEBUG && pairPass != 0) {
@@ -2433,11 +2563,13 @@ public class FxPreviewTextureView extends TextureView
             vh = work[1];
 
             ensureTargets(vw, vh);
-            if (targets[0] == null) return;   // FBO allocation failed; it already logged
+            if (targets[0] == null) {   // FBO allocation failed; it already logged
+                answerDrawn(drawnWait);
+                return;
+            }
 
             // 1 — OES into an ordinary 2D texture, decoder transform applied once.
             FastFootageExposure footage = fastFootage;
-            CompositePlan cp = plan;
             AvatarShutter avatar = cp != null && cp.rungs.size() == 1 ? cp.rungs.get(0).avatar : null;
             boolean avatarBase = !degraded && motionFrame != null && footage == null
                     && avatar != null && avatar.nativeBase()
@@ -2459,10 +2591,23 @@ public class FxPreviewTextureView extends TextureView
 
             // 2 — the CLIP grade, before any composited item, exactly as the export chain
             //     orders them (ExportManager:2560 against the PiP block at :2714).
-            Grade g = grade;
-            if (!degraded && g != null && g.rendersAnything()) {
-                drawGrade(g, cur, 1, vw, vh);
-                cur = 1;
+            Grade g = now.look() == null ? null : now.look().grade();
+            var table = now.look() == null ? null : now.look().table();
+            boolean graded = !degraded && g != null && g.rendersAnything();
+            boolean looked = !degraded && table != null && lookReady(table);
+            if (looked) {
+                // First, as in the film: an export is made from a saved copy, whose sliders are effect cards, and those run
+                // after the table. The table is on the clip before it lies on the canvas: the bars beside it stay black.
+                int dst = cur == 1 ? 0 : 1;   // a cropped picture is in 1 already
+                lookTarget(dst, clipRect(cropRect, vw, vh), vw, vh);
+                lookTable.draw(table, targets[cur][0]);
+                GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+                cur = dst;
+            }
+            if (graded) {
+                int dst = cur == 1 ? 0 : 1;
+                drawGrade(g, cur, dst, vw, vh);
+                cur = dst;
             }
 
             // 2a — the MASTER (spine) clip's OWN FxStack, over the whole frame, after the crop
@@ -2501,6 +2646,8 @@ public class FxPreviewTextureView extends TextureView
             //       identity pose, and null skips the whole block — no pass, no ping-pong flip,
             //       no clear.
             if (!degraded) cur = drawSpineWithShutter(cur, vw, vh);
+            // 2b' — the main clip's MASK, after its place and before its fade: the film's slot (ClipPicture).
+            if (!degraded) cur = drawSpineMask(cur, vw, vh);
 
             // 2c — THE CLIP FADE / OPACITY, on the base picture and nothing else. After the
             //      crop, the grade and the spine FxStack; before the below-blend raster, the
@@ -2553,7 +2700,11 @@ public class FxPreviewTextureView extends TextureView
                 for (int ri = 0; ri < cp.rungs.size(); ri++) {
                     Rung r = cp.rungs.get(ri);
                     if (r.pip != null) {
+                        int before = cur;
                         cur = drawRung(r, cur, vw, vh);
+                        if (waiting != null && cur != before && r.pip.still == null
+                                && waiting.clipId().equals(r.pip.clipId)) waitedDrawn = true;
+                        if (cur != before && r.pip.still != null) stillDrawn = true;
                     } else if (layersReady && r.layerIndex >= 0
                             && r.layerIndex < cp.layers.size() && r.layerIndex < compiled.size()) {
                         cur = drawOneLayer(cp.layers.get(r.layerIndex),
@@ -2607,6 +2758,33 @@ public class FxPreviewTextureView extends TextureView
             // 4 — present the finished frame, fit-centred, at view resolution.
             drawPresent(targets[cur][0]);
             boolean swapped = EGL14.eglSwapBuffers(eglDisplay, eglSurface);
+            if (waitedDrawn && swapped) {
+                main.post(() -> {
+                    if (pipWait != waiting) return;   // forgotten, or another film is waited for
+                    pipWait = null;
+                    waiting.then().run();
+                });
+            }
+            DrawnWait forStills = stillsWait;
+            if (forStills != null && stillDrawn && swapped && cp.number >= forStills.plan()) {
+                main.postAtFrontOfQueue(() -> {     // as answerDrawn
+                    if (stillsWait != forStills) return;
+                    stillsWait = null;
+                    forStills.then().run();
+                });
+            }
+            if (swapped && !degraded && cp != null) shownPlan = cp.number;
+            DrawnWait forTaken = takenWait;
+            if (forTaken != null && swapped && !degraded && cp != null && cp.number >= forTaken.plan()) {
+                main.postAtFrontOfQueue(() -> {     // as answerDrawn
+                    if (takenWait != forTaken) return;
+                    takenWait = null;
+                    forTaken.then().run();
+                });
+            }
+            // Read after the plan: whoever waits for a plan asked before it was published.
+            DrawnWait forPlan = drawnWait;
+            if (forPlan != null && (cp == null || cp.number >= forPlan.plan())) answerDrawn(forPlan);
             // Pilot measurement: frame time
             long frameNs = System.nanoTime() - frameStartNs;
             if (motionPreviewTiming && swapped && !degraded && capture == null && motionFrame != null
@@ -2628,6 +2806,7 @@ public class FxPreviewTextureView extends TextureView
                 FLog.w(TAG, "preview draw failed; showing ungraded", e);
                 degraded = true;
             }
+            answerDrawn(drawnWait);
         }
     }
 
@@ -3190,16 +3369,8 @@ public class FxPreviewTextureView extends TextureView
         int sw = sourceW > 0 ? sourceW : vw;
         int sh = sourceH > 0 ? sourceH : vh;
         float[] pr = pictureRect(vw, vh);
-        float contentAspect = (cw * sw) / (ch * sh);
-        float frameAspect = (float) vw / (float) vh;
-        float dw, dh;
-        if (contentAspect >= frameAspect) {
-            dw = 1f;
-            dh = frameAspect / contentAspect;
-        } else {
-            dh = 1f;
-            dw = contentAspect / frameAspect;
-        }
+        float[] fit = croppedFit(cw * sw, ch * sh, vw, vh);
+        float dw = fit[0], dh = fit[1];
         int dst = src == 0 ? 1 : 0;
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
         // The bars must be TRANSPARENT, not stale pixels from whatever last used this FBO —
@@ -3221,8 +3392,53 @@ public class FxPreviewTextureView extends TextureView
         return dst;
     }
 
+    /** A picture of these measures fit-centred in the frame: its width and height as shares of the frame's. */
+    @NonNull
+    private static float[] croppedFit(float w, float h, int vw, int vh) {
+        float contentAspect = w / h, frameAspect = (float) vw / (float) vh;
+        return contentAspect >= frameAspect ? new float[]{1f, frameAspect / contentAspect}
+                : new float[]{contentAspect / frameAspect, 1f};
+    }
+
+    /** Whether this look's table can be drawn. Loads it the first time; a look already drawn costs one look-up. */
+    private boolean lookReady(@NonNull com.fadcam.ui.faditor.effects.LookTablePass.Look l) {
+        if (lookTable == null) lookTable = new com.fadcam.ui.faditor.effects.LookTablePass(getContext());
+        return lookTable.ready(l);
+    }
+
+    /** The clip's own picture in the frame, in pixels from the foot: {x, y, width, height}; null when it fills the frame. */
+    @Nullable
+    private int[] clipRect(@Nullable float[] c, int vw, int vh) {
+        float w, h;
+        float cw = c != null && c.length == 4 ? c[2] - c[0] : 0f, ch = c != null && c.length == 4 ? c[3] - c[1] : 0f;
+        if (cw > 0.001f && ch > 0.001f && cw <= 1f && ch <= 1f) {   // drawCrop's own terms
+            float[] fit = croppedFit(cw * (sourceW > 0 ? sourceW : vw), ch * (sourceH > 0 ? sourceH : vh), vw, vh);
+            w = fit[0];
+            h = fit[1];
+        } else {
+            float[] pr = pictureRect(vw, vh);
+            w = pr[2];
+            h = pr[3];
+        }
+        int x = Math.round((1f - w) / 2f * vw), y = Math.round((1f - h) / 2f * vh);
+        return x <= 0 && y <= 0 ? null : new int[]{x, y, vw - 2 * x, vh - 2 * y};
+    }
+
+    /** Draw into this target next, and only where the clip's picture is: clear beside it. */
+    private void lookTarget(int dst, @Nullable int[] on, int vw, int vh) {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+        GLES20.glViewport(0, 0, vw, vh);
+        if (on == null) return;
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glClearColor(0f, 0f, 0f, 0f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glScissor(on[0], on[1], on[2], on[3]);
+    }
+
     /** The clip colour grade: {@code src} → {@code dst}, one pass, media3's own math. */
-    private void drawGrade(@NonNull Grade g, int src, int dst, int vw, int vh) {        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+    private void drawGrade(@NonNull Grade g, int src, int dst, int vw, int vh) {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
         GLES20.glViewport(0, 0, vw, vh);
         GLES20.glUseProgram(gradeProgram);
         bindQuad(gradeProgram);
@@ -3773,6 +3989,9 @@ public class FxPreviewTextureView extends TextureView
         Integer compiled = shapesCompiled.get(program);
         PipGl.applyUniforms(program, p, Math.round(vw / texelScale), Math.round(vh / texelScale),
                 compiled == null ? -1 : compiled);   // uTexel in SOURCE pixels (STU-7j)
+        // MaskAids, the EDITOR only: set here and not in PipGl, which the film draws through too. The film's
+        // programs never have this uniform written, so there it stays 0.
+        setF(program, "uPipMaskFaint", com.fadcam.ui.faditor.tools.MaskAids.faintOf(p.clipId));
         setSampler(program, "uTexSampler", targets[src][0], 0, true);
         int loc = GLES20.glGetUniformLocation(program, "uPipTexture");
         if (loc >= 0) {
@@ -3872,7 +4091,236 @@ public class FxPreviewTextureView extends TextureView
         }
     }
 
+    // ── STU-maskwhere: the main clip's mask, drawn as the film draws it (ClipMaskExportEffect) ──
+
+    /**
+     * The frame times the mask's cover. Nothing lies under the main track, so where the clip is cut away the frame is
+     * black (the owner, 12-30: "if I'm masking on a main track clip, I'm probably just trying to black something out").
+     * {@code uFaint} is MaskAids' floor, written by the editor only.
+     */
+    private static final String SPINE_MASK_FRAGMENT =
+            "#version 100\n"
+            + "precision mediump float;\n"
+            + "varying vec2 vFxUv;\n"
+            + "uniform sampler2D uTexSampler;\n"
+            + "uniform vec4 uGeo[__MASKN__];\n"
+            + "uniform vec2 uRot[__MASKN__];\n"
+            + "uniform float uCorner[__MASKN__];\n"
+            + "uniform float uFeather[__MASKN__];\n"
+            + "uniform float uOp[__MASKN__];\n"
+            + "uniform float uInvert;\n"
+            + "uniform float uFaint;\n"
+            + "uniform vec2 uTexel;\n"
+            + MaskSdf.GLSL_MASK_FN
+            + "void main() {\n"
+            + "  vec2 frame = vec2(1.0) / uTexel;\n"
+            + "  float inside = 0.0;\n"
+            + "  for (int i = 0; i < __MASKN__; i++) {\n"
+            + "    float sd = fxShapeSd(vFxUv, frame, uGeo[i], uRot[i], uCorner[i]);\n"
+            + "    float c = fxCoverageOf(sd, uFeather[i]);\n"
+            + "    if (i == 0) inside = c;\n"
+            + "    else if (uOp[i] > 1.5) inside = min(inside, c);\n"
+            + "    else if (uOp[i] > 0.5) inside = min(inside, 1.0 - c);\n"
+            + "    else inside = max(inside, c);\n"
+            + "  }\n"
+            + "  gl_FragColor = texture2D(uTexSampler, vFxUv) * max(fxMaskCover(inside, uInvert), uFaint);\n"
+            + "}\n";
+
+    /** The playhead clip's mask as it stands at the playhead (keys resolved), and whose it is. */
+    private static final class SpineMask {
+        final com.fadcam.ui.faditor.model.CompositingSpec spec;
+        @Nullable final String clipId;
+        SpineMask(com.fadcam.ui.faditor.model.CompositingSpec spec, @Nullable String clipId) {
+            this.spec = spec;
+            this.clipId = clipId;
+        }
+    }
+
+    @Nullable private volatile SpineMask spineMask;
+    /** One program per count of shapes, as a Pip's. */
+    private final android.util.SparseIntArray spineMaskPrograms = new android.util.SparseIntArray();
+    private boolean spineMaskFailed;
+
+    /** The playhead clip's mask, resolved at the playhead, or null for none. */
+    public void setSpineMask(@Nullable com.fadcam.ui.faditor.model.CompositingSpec resolved, @Nullable String clipId) {
+        if (resolved == null || !resolved.hasMasks()) {
+            if (spineMask == null) return;
+            spineMask = null;
+            requestFrame();
+            return;
+        }
+        spineMask = new SpineMask(resolved.copy(), clipId);
+        requestFrame();
+    }
+
+    /** The masked frame: {@code src} to the other slot, or {@code src} itself when there is no mask. */
+    private int drawSpineMask(int src, int vw, int vh) {
+        SpineMask m = spineMask;
+        if (m == null || spineMaskFailed) return src;
+        int fw = Math.max(1, Math.round(vw / texelScale)), fh = Math.max(1, Math.round(vh / texelScale));
+        float[] geo = MaskSdf.packShapes(m.spec, fw, fh);
+        int[] ops = MaskSdf.packOps(m.spec);
+        int n = Math.max(1, Math.min(MaskSdf.MAX_SHAPES, geo.length / MaskSdf.FLOATS_PER_SHAPE));
+        int program = spineMaskPrograms.get(n);
+        if (program == 0) {
+            program = buildProgram(FxGlSource.VERTEX_SHADER, SPINE_MASK_FRAGMENT.replace("__MASKN__", Integer.toString(n)));
+            if (program == 0) {
+                spineMaskFailed = true;
+                FLog.w(TAG, "The main clip's mask did not compile; the clip is drawn whole");
+                return src;
+            }
+            spineMaskPrograms.put(n, program);
+        }
+        float[] g4 = new float[n * 4], r2 = new float[n * 2], co = new float[n], fe = new float[n], op = new float[n];
+        for (int i = 0; i < n; i++) {
+            int o = i * MaskSdf.FLOATS_PER_SHAPE;
+            System.arraycopy(geo, o, g4, i * 4, 4);
+            r2[i * 2] = geo[o + 4];
+            r2[i * 2 + 1] = geo[o + 5];
+            co[i] = geo[o + 6];
+            fe[i] = geo[o + 7];
+            op[i] = i < ops.length ? ops[i] : 0f;
+        }
+        int dst = src == 0 ? 1 : 0;
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+        GLES20.glViewport(0, 0, vw, vh);
+        GLES20.glClearColor(0f, 0f, 0f, 0f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glUseProgram(program);
+        bindQuad(program);
+        setSampler(program, "uTexSampler", targets[src][0], 0, true);
+        PipGl.setF4v(program, "uGeo", g4, n);
+        PipGl.setF2v(program, "uRot", r2, n);
+        PipGl.setF1v(program, "uCorner", co, n);
+        PipGl.setF1v(program, "uFeather", fe, n);
+        PipGl.setF1v(program, "uOp", op, n);
+        setF(program, "uInvert", m.spec.invertMasks ? 1f : 0f);
+        setF(program, "uFaint", com.fadcam.ui.faditor.tools.MaskAids.faintOf(m.clipId));
+        setF2(program, "uTexel", 1f / fw, 1f / fh);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        return dst;
+    }
+
+    // ── STU-bendmain: the main clip's bend, drawn as the film draws it (ClipBendExportEffect.Place) ──
+
+    /** What the playhead clip's bend needs: the bend, the clip's own time and where the clip sits. */
+    private static final class SpineBend {
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec;
+        final long localMs;
+        final float[] pose;
+        SpineBend(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec, long localMs, float[] pose) {
+            this.spec = spec;
+            this.localMs = localMs;
+            this.pose = pose;
+        }
+    }
+
+    @Nullable private volatile SpineBend spineBend;
+    /** {texture, frame buffer, width, height}: the clip's picture lifted out of the frame, its top row first. */
+    @Nullable private int[] spineBendTop;
+    private boolean spineBendFailed;
+
+    /**
+     * The playhead clip's bend, or null for none. {@code pose} is the clip's place ({@code Clip.spinePoseAt}), the
+     * identity for a clip that sits where the fit put it. The bend and the place are drawn in one stroke, in the
+     * slot of the flat place pass, so a bend that swells past the clip's edge is not cut at the frame's.
+     */
+    public void setSpineBend(@Nullable com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec, long localMs,
+                             @Nullable float[] pose) {
+        if (spec == null) {
+            if (spineBend == null) return;
+            spineBend = null;
+            requestFrame();
+            return;
+        }
+        float[] p = new float[com.fadcam.ui.faditor.model.SpineTransform.POSE];
+        if (pose != null) System.arraycopy(pose, 0, p, 0, p.length);
+        else com.fadcam.ui.faditor.model.SpineTransform.identity(p);
+        spineBend = new SpineBend(spec, Math.max(0L, localMs), p);
+        requestFrame();
+    }
+
+    /** The picture's share of the frame's width and height once staged and cropped: the film's fit box. */
+    @NonNull
+    private float[] spineBox(int vw, int vh) {
+        float[] pr = pictureRect(vw, vh);
+        float[] c = clipCrop;
+        if (c == null || c.length < 4) return new float[]{pr[2], pr[3]};
+        float cw = c[2] - c[0], ch = c[3] - c[1];
+        if (cw <= 0.001f || ch <= 0.001f || cw > 1f || ch > 1f) return new float[]{pr[2], pr[3]};
+        int sw = sourceW > 0 ? sourceW : vw, sh = sourceH > 0 ? sourceH : vh;
+        float content = (cw * sw) / (ch * sh), frame = (float) vw / (float) vh;
+        return content >= frame ? new float[]{1f, frame / content} : new float[]{content / frame, 1f};
+    }
+
+    /** The bent clip at its place: {@code src} to the other slot; -1 when it cannot be drawn (the flat pass runs). */
+    private int drawSpineBend(@NonNull SpineBend bend, int src, int vw, int vh) {
+        if (spineBendFailed || cropProgram == 0) return -1;
+        try {
+            float[] box = spineBox(vw, vh);
+            int bw = Math.max(1, Math.round(box[0] * vw)), bh = Math.max(1, Math.round(box[1] * vh));
+            if (spineBendTop == null || spineBendTop[2] != bw || spineBendTop[3] != bh) {
+                if (spineBendTop != null) {
+                    GLES20.glDeleteFramebuffers(1, new int[]{spineBendTop[1]}, 0);
+                    GLES20.glDeleteTextures(1, new int[]{spineBendTop[0]}, 0);
+                }
+                int tex = androidx.media3.common.util.GlUtil.createTexture(bw, bh, false);
+                spineBendTop = new int[]{tex, androidx.media3.common.util.GlUtil.createFboForTexture(tex), bw, bh};
+            }
+            // The picture's box out of the frame, turned over: the stamp reads a picture top row first.
+            GLES20.glDisable(GLES20.GL_BLEND);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, spineBendTop[1]);
+            GLES20.glViewport(0, 0, bw, bh);
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            GLES20.glUseProgram(cropProgram);
+            bindQuad(cropProgram);
+            setSampler(cropProgram, "uTexSampler", targets[src][0], 0, true);
+            setFn(cropProgram, "uCropSrc",
+                    new float[]{(1f - box[0]) / 2f, (1f - box[1]) / 2f + box[1], box[0], -box[1]}, 4);
+            setFn(cropProgram, "uCropDst", new float[]{0f, 0f, 1f, 1f}, 4);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+
+            float[] pose = bend.pose;
+            meshStamp.configure(vw, vh);
+            int stamp = meshStamp.renderTextureToStamp(spineBendTop[0], bend.spec, bend.localMs,
+                    pose[com.fadcam.ui.faditor.model.SpineTransform.CX], pose[com.fadcam.ui.faditor.model.SpineTransform.CY],
+                    com.fadcam.ui.faditor.export.ClipBend.across(pose) * box[0],
+                    com.fadcam.ui.faditor.export.ClipBend.down(pose) * box[1],
+                    pose[com.fadcam.ui.faditor.model.SpineTransform.ROT], 1f,
+                    com.fadcam.ui.faditor.export.ClipBend.mirrorX(pose),
+                    com.fadcam.ui.faditor.export.ClipBend.mirrorY(pose));
+            if (stamp == 0) return -1;
+            // The stamp is the whole frame already.
+            int dst = src == 0 ? 1 : 0;
+            GLES20.glDisable(GLES20.GL_BLEND);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+            GLES20.glViewport(0, 0, vw, vh);
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            GLES20.glUseProgram(cropProgram);
+            bindQuad(cropProgram);
+            setSampler(cropProgram, "uTexSampler", stamp, 0, true);
+            setFn(cropProgram, "uCropSrc", new float[]{0f, 0f, 1f, 1f}, 4);
+            setFn(cropProgram, "uCropDst", new float[]{0f, 0f, 1f, 1f}, 4);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            return dst;
+        } catch (Exception e) {
+            spineBendFailed = true;
+            FLog.w(TAG, "a bent main clip did not draw; it is shown flat", e);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[src][1]);
+            GLES20.glViewport(0, 0, vw, vh);
+            return -1;
+        }
+    }
+
     private int drawSpineWithShutter(int src, int width, int height) {
+        // A bent clip has no trail in the film either (ClipPicture): the bend and the place in one stroke.
+        SpineBend bend = spineBend;
+        if (bend != null) {
+            int bent = drawSpineBend(bend, src, width, height);
+            if (bent >= 0) return bent;
+        }
         var frame = motionFrame;
         var sampler = spineShutter;
         var source = RigidTextureShutterPass.Source.SPINE;
@@ -4055,7 +4503,12 @@ public class FxPreviewTextureView extends TextureView
             var pass = shutterProgram(source);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
             GLES20.glViewport(0, 0, width, height);
-            pass.draw(motionPipTex, width, height, exposure.plan(), targets[src][0], exposure.opacity());
+            int picture = motionPipTex;
+            if (p.look != null && lookReady(p.look)) {   // the table before the blur, as on the main clip; a keyed one is never blurred
+                int looked = lookedPicture.draw(lookTable, p.look, motionPipTex, false, motionPipWidth, motionPipHeight, p.keyColor, p.keyParams);
+                if (looked != 0) picture = looked;
+            }
+            pass.draw(picture, width, height, exposure.plan(), targets[src][0], exposure.opacity());
             if (com.fadcam.BuildConfig.DEBUG && loggedStillShutters.add(source)) {
                 FLog.i(TAG, "live pip shutter editorUs=" + frame.editorTimeUs()
                         + " periodUs=" + frame.periodUs() + " taps=" + exposure.plan().taps().size());
@@ -4105,11 +4558,25 @@ public class FxPreviewTextureView extends TextureView
             if (st == null || !pipHasFrame[slot]) return src;
             st.updateTexImage();
             st.getTransformMatrix(pipTexMatrix[slot]);
+            if (p.look != null && drawLooked(p, src, dst, vw, vh, 0)) return dst;
             return drawPip(p, src, dst, vw, vh, 0) ? dst : src;
         }
         int tex = stillTextureFor(p);
         if (tex == 0) return src;
+        if (p.look != null && drawLooked(p, src, dst, vw, vh, tex)) return dst;
         return drawPip(p, src, dst, vw, vh, tex) ? dst : src;
+    }
+
+    /**
+     * STU-pipfilter: a small video that has a look, its table first and then all the rest as {@link #drawPip} does it. {@code still} is its
+     * uploaded picture, or 0 for the live one. False when the table cannot be drawn: the caller draws it without.
+     */
+    private boolean drawLooked(@NonNull Pip p, int src, int dst, int vw, int vh, int still) {
+        if (p.look == null || !lookReady(p.look)) return false;
+        int[] size = OesFrameCopy.sizeFor(2f * p.halfW, 2f * p.halfH, vw, vh);
+        int picture = still != 0 ? still : liveMeshCopy.copy(pipTexIds[p.liveSlot], pipTexMatrix[p.liveSlot], size[0], size[1]);
+        int looked = lookedPicture.draw(lookTable, p.look, picture, true, size[0], size[1], p.keyColor, p.keyParams);
+        return looked != 0 && drawPip(p.afterLook(), src, dst, vw, vh, looked);
     }
 
     /**
@@ -4211,6 +4678,10 @@ public class FxPreviewTextureView extends TextureView
             stampTex = 0;
         }
         if (stampTex == 0) return drawPip(p, src, dst, vw, vh, 0) ? dst : src;
+        if (p.look != null && lookReady(p.look)) {   // the film's place for it too: on the bent picture
+            int looked = lookedPicture.draw(lookTable, p.look, stampTex, false, vw, vh, p.keyColor, p.keyParams);
+            if (looked != 0) return drawPip(p.meshCompositePip().afterLook(), src, dst, vw, vh, looked) ? dst : src;
+        }
         return drawPip(p.meshCompositePip(), src, dst, vw, vh, stampTex) ? dst : src;
     }
 
@@ -4841,6 +5312,9 @@ public class FxPreviewTextureView extends TextureView
                 }
                 dissolveUploaded = null;
                 if (dissolveStage != null) dissolveStage.release();
+                if (lookTable != null) lookTable.release();
+                lookTable = null;
+                lookedPicture.release();
                 for (java.util.Map.Entry<String, Integer> e : overlayTexIds.entrySet()) {
                     try { GLES20.glDeleteTextures(1, new int[]{e.getValue()}, 0); } catch (Exception ignored) {}
                 }

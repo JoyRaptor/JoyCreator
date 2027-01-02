@@ -624,10 +624,10 @@ public class CompositeExportOverlay extends BitmapOverlay {
         if (!waveformSlots.isEmpty()) return false;
         if (!captionsViaGl && hasCaptions()) return false;
         for (TextOverlayItem o : textOverlays) {
-            if (o.isVisibleAt(timelineMs)) return false;
+            if (FilmMoment.shows(o, timelineMs)) return false;
         }
         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem o : spriteItems) {
-            if (o.isVisibleAt(timelineMs)) return false;
+            if (FilmMoment.shows(o, timelineMs)) return false;
         }
         return true;
     }
@@ -740,6 +740,21 @@ public class CompositeExportOverlay extends BitmapOverlay {
     int drawHeight() { return outH; }
 
     boolean drawTextItem(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs) {
+        // STU-maskwhere: THE ONE CUT for a title, a document, a card and a timer. A mask lies in the frame, so one
+        // bracket around whatever this method draws is the whole of it; the editor's TextOverlayLayer.drawChild opens
+        // the same bracket. A picture is cut elsewhere (ImageOverlayDraw, or the GPU for one that leaves the canvas).
+        if (o.isImage() || !com.fadcam.ui.faditor.model.CompositingSpec.masked(o.getCompositing())) return drawTextItemWhole(canvas, o, timelineMs);
+        com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut =
+                com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(
+                        canvas, o.getCompositing(), o.maskLinkPose(), timelineMs, outW, outH, 0f, 0f);
+        try {
+            return drawTextItemWhole(canvas, o, timelineMs);
+        } finally {
+            com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
+        }
+    }
+
+    private boolean drawTextItemWhole(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs) {
         float opacity = o.animatedOpacity(timelineMs);
         if (opacity <= 0.001f) return false;
         if (o.isDocument()) return drawDocItem(canvas, o, timelineMs, opacity);
@@ -1069,7 +1084,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
         if (nothingToDrawAt(timelineMs)) return VisLookFrame.NOTHING;
         WaveformSlot ws = waveformSlots.get(0);
-        if (timelineMs < ws.instance.getStartMs() || timelineMs > ws.instance.getEndMs()) return VisLookFrame.NOTHING;
+        if (!FilmMoment.shows(ws.instance, timelineMs)) return VisLookFrame.NOTHING;
         String json = visJsonAt(ws, timelineMs);
         if (json == null) return null;
         SlotPose pose = poseAt(ws, timelineMs);
@@ -1218,7 +1233,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // Only within its own start and end, as the preview draws it (WaveformOverlayView):
             // a slot is bound to a whole clip, so a visualizer trimmed to part of it drew across
             // all of it in the video.
-            if (timelineMs < ws.instance.getStartMs() || timelineMs > ws.instance.getEndMs()) continue;
+            if (!FilmMoment.shows(ws.instance, timelineMs)) continue;
             // Source time for the audio data is ALWAYS the mapped timeline time
             // (accounting for clip trim/speed/loop). The previous code used the
             // raw timelineMs when horizontalMirror was true, which made the
@@ -1313,7 +1328,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
         int spriteSaveCount = canvas.getSaveCount();
         try {
             for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem o : spriteItems) {
-                if (!o.isVisibleAt(timelineMs)) continue;
+                if (!FilmMoment.shows(o, timelineMs)) continue;
                 float opacity = o.animatedOpacity(timelineMs);
                 if (opacity <= 0.001f) continue;
                 com.fadcam.ui.faditor.sprite.SpriteSheet sheet = sheetById(o.getSheetId());
@@ -1397,7 +1412,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
         int textSaveCount = canvas.getSaveCount();
         try {
         for (TextOverlayItem o : textOverlays) {
-            if (!o.isVisibleAt(timelineMs)) continue;
+            if (!FilmMoment.shows(o, timelineMs)) continue;
             if (!o.isImage()) {
                 if (drawTextItem(canvas, o, timelineMs)) drawnText++;
                 continue;

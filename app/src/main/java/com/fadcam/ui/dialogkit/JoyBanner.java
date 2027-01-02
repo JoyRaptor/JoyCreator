@@ -246,6 +246,13 @@ public final class JoyBanner {
             layer.setClickable(false);
             ViewCompat.requestApplyInsets(layer);
             layer.writing = new BannerWriting(host, layer, clp, layer::room, kind.act != null ? Math.round(24 * d) : 0);
+            layer.follow = () -> {
+                // the Library opened under a message that was already up: "Saved" lay on its row Camera, Screen (12-31).
+                // Only ever up, and only when a row needs it: a message does not jump about.
+                int up = Math.max(rest, aboveButtons(host, d) - layer.getPaddingBottom());
+                if (up > clp.bottomMargin) { clp.bottomMargin = up; card.setLayoutParams(clp); }
+            };
+            host.getViewTreeObserver().addOnGlobalLayoutListener(layer.follow);
         };
         // (over a sheet the card stays solid: the still is of the screen under the sheet)
         final boolean over = BannerWindow.covered(a) && layer.standOver(a);
@@ -258,7 +265,64 @@ public final class JoyBanner {
         if (over) card.post(() -> card.announceForAccessibility(aloud));   // (its window is not up yet)
         else card.announceForAccessibility(aloud);
         long least = under ? Math.max(ms, ACTION2_MS) : action != null ? Math.max(ms, ACTION_MS) : ms;
-        MAIN.postDelayed(() -> dismiss(layer), BannerTime.of(least, words.length(), asked(a, least, under || action != null)));
+        MAIN.postDelayed(() -> { if (!layer.stands) dismiss(layer); }, BannerTime.of(least, words.length(), asked(a, least, under || action != null)));
+    }
+
+    /**
+     * A banner for something that is going on ("Drag an edge to crop", with Done): it stays as long as {@code goesOn} says so and
+     * goes when that ends. Another message may take its place; it comes back when that one has gone. Main thread.
+     */
+    public static void showWhile(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, @NonNull CharSequence action,
+                                 @NonNull Runnable onAction, float liftDp, @NonNull java.util.function.BooleanSupplier goesOn) {
+        standing = new Standing(new WeakReference<>(a), words, kind, action, onAction, liftDp, goesOn);
+        stand(standing, a);
+        MAIN.removeCallbacks(LOOK);
+        MAIN.postDelayed(LOOK, LOOK_MS);
+    }
+
+    private static final class Standing {
+        final WeakReference<Activity> screen;
+        final CharSequence words, action;
+        final Kind kind;
+        final Runnable onAction;
+        final float liftDp;
+        final java.util.function.BooleanSupplier goesOn;
+
+        Standing(WeakReference<Activity> screen, CharSequence words, Kind kind, CharSequence action, Runnable onAction, float liftDp,
+                 java.util.function.BooleanSupplier goesOn) {
+            this.screen = screen;
+            this.words = words;
+            this.kind = kind;
+            this.action = action;
+            this.onAction = onAction;
+            this.liftDp = liftDp;
+            this.goesOn = goesOn;
+        }
+    }
+
+    private static final long LOOK_MS = 400L;
+    @Nullable private static Standing standing;
+    private static final Runnable LOOK = JoyBanner::look;
+
+    private static void look() {
+        Standing s = standing;
+        if (s == null) return;
+        Activity a = s.screen.get();
+        if (a == null || a.isFinishing() || a.isDestroyed() || !s.goesOn.getAsBoolean()) {
+            standing = null;
+            Layer up = showing.get();
+            if (up != null && up.stands && !up.leaving) dismiss(up);
+            return;
+        }
+        if (showing() == null) stand(s, a);
+        MAIN.postDelayed(LOOK, LOOK_MS);
+    }
+
+    private static void stand(@NonNull Standing s, @NonNull Activity a) {
+        Layer was = showing.get();
+        show(a, s.words, s.kind, LONG_MS, s.action, s.onAction, s.liftDp);
+        Layer now = showing.get();
+        if (now != null && now != was) now.stands = true;
     }
 
     private static void arrive(@NonNull View card) {
@@ -298,17 +362,24 @@ public final class JoyBanner {
         int above = Math.max(reach(host, host.findViewById(R.id.dialogkit_keep_clear)), reach(host, tabs));
         // (a row that has an id of its own is marked by its tag: the Capture room's, with the red button)
         above = Math.max(above, reach(host, host.findViewWithTag("dialogkit_keep_clear")));
+        // (the Library's rows of kinds, its search, and the buttons for several picked: always at its foot, taller with large letters)
+        above = Math.max(above, reach(host, host.findViewById(R.id.library_dock), 2 * host.getHeight() / 3));
+        above = Math.max(above, reach(host, host.findViewById(R.id.library_batch), 2 * host.getHeight() / 3));
         return above == 0 ? 0 : above + Math.round(8 * d);
     }
 
     /** How far up from the bottom of the screen {@code row} reaches, px; 0 when it is not there or not at the bottom. */
     private static int reach(@NonNull ViewGroup host, @Nullable View row) {
+        return reach(host, row, host.getHeight() / 3);     // (higher up: it floats beside what is picked)
+    }
+
+    private static int reach(@NonNull ViewGroup host, @Nullable View row, int most) {
         if (row == null || !row.isShown() || row.getHeight() == 0) return 0;
         int[] h = new int[2], r = new int[2];
         host.getLocationInWindow(h);
         row.getLocationInWindow(r);
         int above = h[1] + host.getHeight() - r[1];
-        return above <= 0 || above > host.getHeight() / 3 ? 0 : above;     // (higher up: it floats beside what is picked)
+        return above <= 0 || above > most ? 0 : above;
     }
 
     /**
@@ -398,6 +469,8 @@ public final class JoyBanner {
         /** How far above the bottom the card rests, in pixels. */
         int raised;
         boolean buttons, over, leaving;
+        /** It has no time of its own: {@link #showWhile} takes it away. */
+        boolean stands;
         /** What gives way to a field being typed in, and the empty space above and below it in the card, px. */
         BannerParts.Words words;
         @Nullable BannerParts.Column column;
@@ -406,6 +479,8 @@ public final class JoyBanner {
         Runnable onScreen;
         /** Keeps it off the line being written there. */
         @Nullable BannerWriting writing;
+        /** Lifts it off a row of buttons that came under it. */
+        @Nullable android.view.ViewTreeObserver.OnGlobalLayoutListener follow;
 
         Layer(@NonNull Context c) { super(c); }
 
@@ -433,6 +508,8 @@ public final class JoyBanner {
         void takeAway() {
             if (writing != null) writing.stop();
             writing = null;
+            if (follow != null && getParent() instanceof ViewGroup) ((ViewGroup) getParent()).getViewTreeObserver().removeOnGlobalLayoutListener(follow);
+            follow = null;
             if (over) BannerWindow.remove(this);
             else if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
             over = false;

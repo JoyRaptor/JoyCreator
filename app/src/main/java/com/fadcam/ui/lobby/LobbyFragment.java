@@ -1910,7 +1910,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         LobbyNote n = LobbyMemory.last(requireContext());
         if (n == null) return;
         List<ProjectStorage.ProjectSummary> p = new ArrayList<>();
-        for (LobbyNote.Project x : n.projects) p.add(new ProjectStorage.ProjectSummary(x.id, x.name, x.created, x.modified, x.video, x.cover));
+        for (LobbyNote.Project x : n.projects) p.add(new ProjectStorage.ProjectSummary(x.id, x.name, x.created, x.modified, x.video, x.cover).lookedAt(x.used));
         List<cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing> d = new ArrayList<>();
         for (LobbyNote.Drawing x : n.drawings) {
             d.add(cc.joycreator.joybrush.android.library.DrawingLibrary.noted(x.file, x.name, x.modified, x.thumb));
@@ -1947,7 +1947,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         LobbyNote n = new LobbyNote();
         for (ProjectStorage.ProjectSummary p : lastProjects) {
             LobbyNote.Project x = new LobbyNote.Project();
-            x.id = p.id; x.name = p.name; x.created = p.createdAt; x.modified = p.lastModified; x.video = p.videoUri; x.cover = p.coverUri;
+            x.id = p.id; x.name = p.name; x.created = p.createdAt; x.modified = p.lastModified; x.used = p.usedAt; x.video = p.videoUri; x.cover = p.coverUri;
             n.projects.add(x);
         }
         for (cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing d : lastDrawings) {
@@ -2321,7 +2321,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private void loadRecentsAsync() {
         List<Recent> immediate = new ArrayList<>();
         for (ProjectStorage.ProjectSummary p : projects) {
-            immediate.add(new Recent(p.name, Kind.PROJECT, p.coverUri, p.lastModified,
+            immediate.add(new Recent(p.name, Kind.PROJECT, p.coverUri, p.usedAt,
                     G_STUDIO_A, G_STUDIO_B, p.id));
         }
         Room jb = roomById(ROOM_JOYBRUSH);
@@ -2851,7 +2851,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 if (r.when > newestCapture) newestCapture = r.when;
             }
         }
-        long newestProject = projects.isEmpty() ? 0L : projects.get(0).lastModified;
+        long newestProject = projects.isEmpty() ? 0L : projects.get(0).usedAt;
 
         if (!projects.isEmpty() && newestCapture > newestProject && captures > 0) {
             // TRUE BY CONSTRUCTION: the newest thing you captured is more recent than the
@@ -3795,7 +3795,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      */
     private String projectSub(ProjectStorage.ProjectSummary p) {
         String cached = heroMeta.get(p.id);
-        String age = caps(ago(p.lastModified));
+        String age = caps(ago(p.usedAt));
         warmHeroMeta(p);
         return cached == null ? age : cached + " \u00b7 " + age;
     }

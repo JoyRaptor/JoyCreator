@@ -35,6 +35,8 @@ public class ApplyEditsActivity extends Activity {
 
     public static final String EXTRA_PROJECT_ID = "project_id";
     public static final String EXTRA_EDIT_SCRIPT = "edit_script";
+    /** Ids, with commas between, of sounds that are to stay whole across a cut. */
+    public static final String EXTRA_LEAVE = "leave_as_is";
     public static final String EXTRA_RESULT = "result";
 
     @Override
@@ -62,6 +64,9 @@ public class ApplyEditsActivity extends Activity {
                 return;
             }
 
+            java.io.File dir = storage.projectDir(projectId);
+            com.fadcam.ui.faditor.ai.joybot.MarkBook.handOver(dir, project);
+
             EditScript script = EditScript.fromJson(scriptJson);
             EditScriptApplier applier = new EditScriptApplier();
             applier.setContext(this);
@@ -72,13 +77,24 @@ public class ApplyEditsActivity extends Activity {
                 return;
             }
 
+            String leave = intent.getStringExtra(EXTRA_LEAVE);
+            String unheard = com.fadcam.ui.faditor.ai.actions.OtherMics.unheard(project.getTimeline(), script,
+                    java.util.Arrays.asList((leave == null ? "" : leave).split(",")));
+            if (unheard != null) {
+                finishWithError("Nothing was cut: " + unheard);
+                return;
+            }
+
             EditScriptApplier.Result result = applier.apply(project, script);
             if (!result.success) {
                 finishWithError("Apply failed: " + result.error);
                 return;
             }
 
-            storage.save(project);
+            if (!com.fadcam.ui.faditor.ai.joybot.MarkBook.save(dir, project, () -> storage.save(project))) {
+                finishWithError("The project could not be saved");
+                return;
+            }
             // Pass the script's own description through so the editor's undo history can
             // label this step with what was actually done, not just "AI edits".
             AIChatState.signalModified(projectId, script.getDescription());

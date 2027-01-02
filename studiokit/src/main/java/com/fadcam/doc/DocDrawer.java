@@ -195,6 +195,11 @@ public final class DocDrawer {
         }
     }
 
+    /** Where the last strip ends, in document px: {@link #draw} paints nothing below it, which may be above a tall window's end. */
+    public float stripsEnd() {
+        return strips == null ? 0f : strips.top(strips.count());
+    }
+
     private void takeArrived(int[] keep) {
         if (arrived.isEmpty()) return;
         for (Iterator<Map.Entry<Integer, Object[]>> it = arrived.entrySet().iterator(); it.hasNext(); ) {

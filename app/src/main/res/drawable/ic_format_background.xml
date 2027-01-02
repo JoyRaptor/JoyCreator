@@ -1,3 +1,11 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFF" android:pathData="M5,17v2h14v-2H5zM9.5,12.8h5l0.9,2.2h2.1L12.75,4h-1.5L6.5,15h2.1L9.5,12.8zM12,5.98L13.87,11h-3.74L12,5.98z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn anew for Joy Creator, in the hand of the rooms' icons (tasks/design/own-icons/own.py, built by build.py beside it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M6.2,2.2L17.8,2.2C18.5,2.2 19.19,2.38 19.8,2.74C20.41,3.09 20.91,3.59 21.26,4.2C21.62,4.81 21.8,5.5 21.8,6.2L21.8,17.8C21.8,18.5 21.62,19.19 21.26,19.8C20.91,20.41 20.41,20.91 19.8,21.26C19.19,21.62 18.5,21.8 17.8,21.8L6.2,21.8C5.5,21.8 4.81,21.62 4.2,21.26C3.59,20.91 3.09,20.41 2.74,19.8C2.38,19.19 2.2,18.5 2.2,17.8L2.2,6.2C2.2,5.5 2.38,4.81 2.74,4.2C3.09,3.59 3.59,3.09 4.2,2.74C4.81,2.38 5.5,2.2 6.2,2.2ZM6.1,16.92Q5.86,17.47 6.02,17.86Q6.17,18.26 6.72,18.5Q7.27,18.74 7.66,18.58Q8.06,18.43 8.3,17.88L9.56,15L14.44,15L15.7,17.88Q16.18,18.98 17.28,18.5Q18.38,18.02 17.9,16.92L13.1,5.92Q12.91,5.49 12.48,5.3Q11.38,4.82 10.9,5.92ZM13.4,12.6L10.6,12.6L12,9.4Z" />
 </vector>

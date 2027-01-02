@@ -68,6 +68,13 @@ public final class LayerRowRenderer {
     /** AV3: expanded AUDIO rows are taller so the two-lane quad-band tape (and the volume
      *  keyframe rubber-band drawn over it) have room. Floating layer rows keep 34dp. */
     private static final float ROW_HEIGHT_AUDIO_EXPANDED_DP = 76f;
+    /** Every sound's row opens by itself, so many of them share this much height: from the fourth open one on each is lower,
+     *  or the rows would push the film's picture off the screen and their own last ones past its foot. */
+    private static final float OPEN_AUDIO_ROWS_SHARE_DP = 3 * ROW_HEIGHT_AUDIO_EXPANDED_DP;
+    /** The lowest an open sound row gets: its waveform and name can still be read and a finger still hits it. */
+    private static final float ROW_HEIGHT_AUDIO_EXPANDED_MIN_DP = 24f;
+    /** Height of an open sound row now; follows how many are open (see {@link #shareAudioRowHeight}). */
+    private float openAudioRowDp = ROW_HEIGHT_AUDIO_EXPANDED_DP;
     private static final float ROW_GAP_DP = 3f;
     /** FADE_KNOBS §2.1 top-pad: outboard knobs float ~20dp above the clip's top edge. The study
      *  flagged "the top row has nothing above it to float into" — fix is a reserved pad on the
@@ -487,6 +494,9 @@ public final class LayerRowRenderer {
         @Nullable
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(
                 @NonNull com.fadcam.ui.faditor.model.Clip clip);
+
+        /** Where its bar lies and how much of it is in sight, as {@link TapeProvider#look}. */
+        default void look(@NonNull com.fadcam.ui.faditor.model.Clip clip, float left, float right, float visLeft, float visRight) {}
     }
 
     @Nullable
@@ -840,6 +850,7 @@ public final class LayerRowRenderer {
      *  {@link #measureLayerContentPx}. */
     public float measureAudioContentPx(@NonNull List<Track> audioTracks) {
         if (audioTracks.isEmpty()) return 0f;
+        shareAudioRowHeight(audioTracks);
         float rowGap = ROW_GAP_DP * density;
         float total = AUDIO_BAND_TOP_GAP_DP * density;
         for (Track t : audioTracks) total += rowHeightPx(t) + rowGap;
@@ -857,13 +868,24 @@ public final class LayerRowRenderer {
      * of height that the layer band above is now allowed to take.</p>
      */
     public float audioCollapseSlackPx(@NonNull List<Track> audioTracks) {
-        float slack = 0f;
-        for (Track t : audioTracks) {
-            if (t.isCollapsed()) {
-                slack += (ROW_HEIGHT_AUDIO_EXPANDED_DP - ROW_HEIGHT_COLLAPSED_DP) * density;
-            }
-        }
-        return slack;
+        int folded = 0;
+        for (Track t : audioTracks) if (t.isCollapsed()) folded++;
+        if (folded == 0) return 0f;
+        int all = audioTracks.size(), open = all - folded;
+        float now = open * openAudioRowDpFor(open) + folded * ROW_HEIGHT_COLLAPSED_DP;
+        return Math.max(0f, all * openAudioRowDpFor(all) - now) * density;
+    }
+
+    private static float openAudioRowDpFor(int open) {
+        return Math.max(ROW_HEIGHT_AUDIO_EXPANDED_MIN_DP,
+                Math.min(ROW_HEIGHT_AUDIO_EXPANDED_DP, OPEN_AUDIO_ROWS_SHARE_DP / Math.max(1, open)));
+    }
+
+    /** Asked of the rows themselves by the measure pass and the draw pass alike, so the two cannot disagree. */
+    private void shareAudioRowHeight(@NonNull List<Track> audioTracks) {
+        int open = 0;
+        for (Track t : audioTracks) if (!t.isCollapsed()) open++;
+        openAudioRowDp = openAudioRowDpFor(open);
     }
 
     /** SPEC_U §4 — one usable row's worth of a band, the floor below which a region with
@@ -940,7 +962,7 @@ public final class LayerRowRenderer {
 
     private float rowHeightPx(@NonNull Track t) {
         if (t.isCollapsed()) return ROW_HEIGHT_COLLAPSED_DP * density;
-        if (t.getKind() == TrackKind.AUDIO) return ROW_HEIGHT_AUDIO_EXPANDED_DP * density;
+        if (t.getKind() == TrackKind.AUDIO) return openAudioRowDp * density;
         return ROW_HEIGHT_EXPANDED_DP * density + laneAudioDrawerPx(t);
     }
 
@@ -1098,6 +1120,7 @@ public final class LayerRowRenderer {
         // scrolls (uncapped; the measured view height reserves the full band, exactly like
         // the legacy audio lanes did). Same rows list, so id-based lookups, cross-band drag
         // proxy/highlight and the gesture controller see one unified row world.
+        shareAudioRowHeight(audioTracks);
         float ay = AUDIO_BAND_TOP_GAP_DP * density;
         for (Track t : audioTracks) ay = addRow(t, ay, hScrollOffsetPx, widthPx, rowGap, false);
         // SPEC_U §4: draw exactly the height the measure pass reserved — the clip below uses
@@ -1796,8 +1819,44 @@ public final class LayerRowRenderer {
             float x0 = timeToX.map(item.getTimelineStartMs());
             long dur = item.getDisplayDurationMs(totalMs);
             float x1 = Math.max(x0 + 2f * density, timeToX.map(item.getTimelineStartMs() + dur));
-            canvas.drawRect(x0, midY - h / 2f, x1, midY + h / 2f, stripPaint);
+            float named = item.getAudioClip() == null ? Float.NaN : drawFoldedSoundName(canvas, row, item, x0, x1, timeToX);
+            if (Float.isNaN(named)) {
+                canvas.drawRect(x0, midY - h / 2f, x1, midY + h / 2f, stripPaint);
+                continue;
+            }
+            // The line stops for the name: its first bit marks where the sound begins, the rest runs on after the name.
+            canvas.drawRect(x0, midY - h / 2f, x0 + 2f * density, midY + h / 2f, stripPaint);
+            if (x1 > named) canvas.drawRect(named, midY - h / 2f, x1, midY + h / 2f, stripPaint);
         }
+    }
+
+    /**
+     * A folded sound says which one it is: its name at the head of its line, riding the row's left edge while the head is
+     * scrolled away (as the open row's name does), and never over the next sound's.
+     *
+     * @return where the name ends and the line may go on; NaN when no name was drawn
+     */
+    private float drawFoldedSoundName(@NonNull Canvas canvas, @NonNull RowLayout row, @NonNull TimedItem item,
+                                       float x0, float x1, @NonNull TimeToX timeToX) {
+        long start = item.getTimelineStartMs();
+        float left = row.bodyRect.left, right = row.bodyRect.right, pad = 3f * density;
+        if (x0 > right || x1 < left) return Float.NaN;
+        String name = labelFor(item);
+        if (name == null || name.trim().isEmpty()) return Float.NaN;
+        float until = right;
+        for (TimedItem other : row.track.getItems()) {
+            if (other.getTimelineStartMs() > start) until = Math.min(until, timeToX.map(other.getTimelineStartMs()));
+        }
+        float x = Math.max(x0, left) + pad;
+        float room = until - x - 2f * pad;
+        if (room < 12f * density) return Float.NaN;
+        tapeNamePaint.setTextSize(10f * density);
+        String shown = android.text.TextUtils.ellipsize(name.trim(), tapeNamePaint, room,
+                android.text.TextUtils.TruncateAt.END).toString();
+        if (shown.isEmpty()) return Float.NaN;
+        tapeNamePaint.setColor(row.track.isHidden() ? Studio.alpha(Studio.INK, 0x88) : Studio.INK);
+        canvas.drawText(shown, x + pad, row.bodyRect.centerY() + 3.5f * density, tapeNamePaint);
+        return x + tapeNamePaint.measureText(shown) + 2f * pad;
     }
 
     /** §4.5: per-OBJECT eye — a hidden object's row item ghosts like a hidden track's. */
@@ -1912,19 +1971,31 @@ public final class LayerRowRenderer {
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     laneTapeProvider.get(clip);
             if (offScreen(item, totalMs, timeToX)) continue;
-            if (tape == null) continue; // still extracting
             float x0 = timeToX.map(item.getTimelineStartMs());
             float x1 = Math.max(x0 + 2f * density,
                     timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs)));
+            laneTapeProvider.look(clip, x0, x1, lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
+            if (tape == null) continue; // still extracting
             tapeRect.set(x0, top, x1, bottom);
             int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                     canvas, tapeRect, isSilenced(clip, t));
             canvas.clipRect(x0, top, x1, bottom);
+            tapeLevel.of(clip, !isSilenced(clip, t));
             tapeRenderer.draw(canvas, tapeRect, tape.raw, tape.tape, tapeStyle,
+                    clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()), tapeLevel);
+            tapeRenderer.marks(canvas, tapeRect, tape.raw, tapeLevel,
                     clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()));
+            if (tape.raw.growing != null) {
+                if (unread == null) unread = new cc.joycreator.tape.UnreadStretch(density);
+                unread.draw(canvas, tapeRect, tape.raw.growing, clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()),
+                        lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
+            }
             canvas.restoreToCount(tapeSave);
         }
     }
+
+    private final cc.joycreator.tape.TapeLevel tapeLevel = new cc.joycreator.tape.TapeLevel();
+    @Nullable private cc.joycreator.tape.UnreadStretch unread;
 
     /** True if {@code item} is a member of {@code t}'s (ephemeral) item list this frame. */
     private static boolean isItemOnRow(@NonNull TimedItem item, @NonNull Track t) {
@@ -2055,6 +2126,7 @@ public final class LayerRowRenderer {
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape = null;
         if (item.getAudioClip() != null && tapeProvider != null && tapeStyle != null
                 && tapeRenderer != null && !ghosted) {
+            tapeProvider.look(item.getAudioClip(), x0, x1, lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
             tape = tapeProvider.get(item.getAudioClip());
         }
         // W2 HD zoom tier: when zoomed in far enough and the span-limited high-density
@@ -2096,7 +2168,7 @@ public final class LayerRowRenderer {
             // on-screen tiles bake/blit — item bodies are laid out in the god view's
             // scroll-translated content space, so the viewport is [hScroll, hScroll + width].
             if (tapeTileCache != null) {
-                tapeTileCache.draw(canvas, tapeRect, tape.raw, tape.tape, tape.serial, tapeStyle,
+                tapeTileCache.forSound(item.getAudioClip(), !isSilenced(item.getAudioClip(), bodyRowTrack)).draw(canvas, tapeRect, tape.raw, tape.tape, tape.serial, tapeStyle,
                         inMs, durMs, item.getAudioClip().getId(),
                         lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
             } else {
@@ -2318,6 +2390,15 @@ public final class LayerRowRenderer {
             // Captions are clip-owned (no delete semantics) — no trash badge.
             drawItemSelection(canvas, x0, top, x1, bottom, baseColor,
                     item.getCaptionSpan() == null);
+            if (tape != null && tapeTileCache != null) {   // the outline lies on the red caps: once more, just inside it
+                float in = SELECTION_STROKE_DP * density;
+                tapeRect.set(x0, top + in, x1, bottom - in);
+                canvas.save();
+                canvas.clipRect(tapeRect);
+                tapeTileCache.forSound(item.getAudioClip(), !isSilenced(item.getAudioClip(), bodyRowTrack)).marks(canvas, tapeRect, tape.raw,
+                        item.getAudioClip().getInPointMs(), Math.max(1, item.getAudioClip().getSourceSpanMs()));
+                canvas.restore();
+            }
             drawSequenceResizeModeHandles(canvas, item, x0, top, x1, bottom);
             if (hasFadeHost(item)) drawFadeKnobs(canvas, item, x0, top, x1, bottom, baseColor, totalMs, timeToX);
         }
@@ -3169,6 +3250,9 @@ public final class LayerRowRenderer {
         @Nullable
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(
                 @NonNull com.fadcam.ui.faditor.model.AudioClip clip);
+
+        /** Told before {@link #get}: the bar lies from {@code left} to {@code right}, and this much of it is in sight. */
+        default void look(@NonNull com.fadcam.ui.faditor.model.AudioClip clip, float left, float right, float visLeft, float visRight) {}
     }
 
     @Nullable

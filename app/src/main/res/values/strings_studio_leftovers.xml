@@ -52,6 +52,18 @@
     <string name="studio_tools_sticker_long_press_hint">Long-press for Image as clip</string>
     <string name="studio_pivot_nine_description">Rotation pivot</string>
     <string name="studio_waveform_settings_title">Waveform visualizer</string>
+    <string name="studio_tape_follows_volume">Tape follows the volume</string>
+    <string name="studio_tape_follows_volume_hint">Louder is taller, and flat where it clips. Off: the tape keeps its size. Red at its edges marks clipping either way.</string>
+    <string name="studio_tape_look_undo">Tape settings</string>
+    <string name="studio_tape_look_copy">Copy tape settings</string>
+    <string name="studio_tape_look_paste">Paste tape settings</string>
+    <string name="studio_tape_look_here">Use for this project</string>
+    <string name="studio_tape_look_new">Use for this and new projects</string>
+    <string name="studio_tape_look_copied">Tape settings copied as text</string>
+    <string name="studio_tape_look_pasted">Tape settings pasted</string>
+    <string name="studio_tape_look_bad">These are not tape settings. Nothing was changed.</string>
+    <string name="studio_tape_look_kept_here">Kept for this project</string>
+    <string name="studio_tape_look_kept_new">Kept here, and new projects start like this</string>
     <string name="studio_addasset_ai_slide">AI slide (animated)</string>
     <string name="studio_addasset_fx_layer">FX adjustment layer</string>
     <string name="studio_addasset_sprite">Sprite</string>
@@ -155,7 +167,28 @@ You can keep going without them, or open the last saved backup instead."</string
     <string name="filler_list_title">Take these words out?</string>
     <string name="filler_list_go">Take out</string>
     <string name="filler_list_none">No filler words found</string>
+    <!-- A word page that disagrees with the film (older versions left such projects), and its two buttons. -->
+    <plurals name="studio_words_lost">
+        <item quantity="one">%d word here is cut out of the film, but not struck out.</item>
+        <item quantity="other">%d words here are cut out of the film, but not struck out.</item>
+    </plurals>
+    <string name="studio_words_put_back">Put back</string>
+    <string name="studio_words_keep_cut">Keep the cut</string>
+    <plurals name="studio_words_heard">
+        <item quantity="one">%d struck word here is still heard.</item>
+        <item quantity="other">%d struck words here are still heard.</item>
+    </plurals>
+    <plurals name="studio_words_cut_them">
+        <item quantity="one">Cut it</item>
+        <item quantity="other">Cut them</item>
+    </plurals>
+    <plurals name="studio_words_bring_back">
+        <item quantity="one">Bring it back</item>
+        <item quantity="other">Bring them back</item>
+    </plurals>
     <string name="studio_silence_summary">%1$d gaps — %2$.1fs would be trimmed</string>
+    <!-- After "Removed 3 gaps, saved 2.1s": where a clip is cut alone, the webcam filmed with it stays whole. -->
+    <string name="studio_silence_webcam_left">The webcam beside it was not cut, so it is out of step now. Undo brings both back.</string>
     <string name="studio_slide_prompt_copied">Prompt copied — send it to any AI chatbot, then paste back the HTML it writes</string>
     <string name="studio_slide_needs_newer_app">This slide needs a newer version of the app (slide version %1$d)</string>
     <string name="studio_timer_field_hours">Hours</string>

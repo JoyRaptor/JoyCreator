@@ -79,9 +79,9 @@
     <string name="settingshub_location_embed_desc">Guarda dentro del archivo de video dónde se hizo la grabación</string>
     <string name="settingshub_location_embed_names">ubicación, gps, incrustar, geoetiqueta, metadatos, lugar, privacidad</string>
     <string name="settingshub_watermark_names">marca de agua, sello de tiempo, fecha, hora, superposición, ubicación, gps, velocidad, altitud, clima, marca, logo, sello, watermark</string>
-    <string name="settingshub_appearance">Tema, idioma e ícono</string>
-    <string name="settingshub_appearance_desc">Tema, idioma, ícono de la app, logo del encabezado y color de los ojos</string>
-    <string name="settingshub_appearance_names">apariencia, tema, oscuro, color, idioma, traducción, ícono, ícono de la app, logo, ojos, aspecto, look</string>
+    <string name="settingshub_appearance">Tema e idioma</string>
+    <string name="settingshub_appearance_desc">Los colores y el idioma de la app</string>
+    <string name="settingshub_appearance_names">apariencia, tema, oscuro, color, idioma, traducción, aspecto, look</string>
     <string name="settingshub_notifications">Notificación de grabación</string>
     <string name="settingshub_notifications_desc">Cómo se ve mientras grabas y su botón de Detener</string>
     <string name="settingshub_notifications_names">notificaciones, notificación, avisos, alertas, botón de detener, estilo, preajuste</string>

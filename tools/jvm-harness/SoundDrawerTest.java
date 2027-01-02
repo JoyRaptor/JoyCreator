@@ -75,6 +75,15 @@ public class SoundDrawerTest {
         check(SoundEffectCatalog.canStartCleanUp(false, false) && !SoundEffectCatalog.canStartCleanUp(true, false)
                 && !SoundEffectCatalog.canStartCleanUp(false, true), "one clean-up at a time, and not while one is being made");
 
+        // STU-w6small: a film without a sound is offered no cleaning; the two families left out hold nothing else for a film
+        boolean onlyCleaning = true, noneElsewhere = true;
+        for (Entry e : SoundEffectCatalog.all()) {
+            boolean leftOut = e.family == Family.CLEAN_UP || e.family == Family.OLDER;
+            if (leftOut && !e.key.equals("step_back")) onlyCleaning &= SoundEffectCatalog.cleans(e);   // step back: sound clips alone
+            if (!leftOut) noneElsewhere &= !SoundEffectCatalog.cleans(e);
+        }
+        check(onlyCleaning && noneElsewhere, "what a film without a sound is not offered is the cleaning, all of it and nothing else");
+
         // the catalogue's chain ids are the clean-up renderer's own
         String cache = read("app/src/main/java/com/fadcam/ui/faditor/audio/BakedAudioCache.java");
         check(cache.contains("CHAIN_DENOISE = \"" + SoundEffectCatalog.CHAIN_DENOISE + "\"")
@@ -186,7 +195,7 @@ public class SoundDrawerTest {
         // AUD-1b: a video clip's / PiP's Sound tab offers pan; preview and export play it (behaviour: ClipPanTest)
         check(fea2.contains("AudioDrawerTabs.levelTab(ctx, synth, host, true)") && fea2.contains("clip.setChannelMode(synth.getChannelMode());"),
                 "video sound: the Sound tab offers pan and channel chips, written back to the clip");
-        check(fea2.contains("() -> { undo.run(); afterUndoStep(); }") && !fea2.contains("clip.setVolumeLevel(bv)"),
+        check(fea2.contains("() -> { readAgain(); undo.run(); afterUndoStep(); }") && !fea2.contains("clip.setVolumeLevel(bv)"),
                 "video sound: undo runs the tab's own before-state, not a snapshot taken after the edit");
         String em = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
         check(em.contains("vp.setPanShape(c);") && em.contains("vp.setChannelMode(clip.getChannelMode());"),

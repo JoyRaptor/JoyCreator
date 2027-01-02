@@ -2,11 +2,16 @@
 <!-- STU-1tl: a film an older version cut short as it opened it. -->
 <resources>
     <string name="studio_cut_short_title">The end of a film was cut off</string>
-    <string name="studio_cut_short_message">An older version of Joy Creator did this when it opened the project. %1$s can come back.</string>
+    <string name="studio_cut_short_message">The end of a film in this project was cut off by a mistake of the app. %1$s can come back.</string>
     <string name="studio_cut_short_leave">Leave it</string>
     <string name="studio_cut_short_put_back">Put it back</string>
     <string name="studio_cut_short_seconds">%1$d s</string>
     <string name="studio_cut_short_minutes">%1$d min %2$d s</string>
     <string name="studio_cut_short_undo">Put the film\'s end back</string>
     <string name="studio_cut_short_done">%1$s put back</string>
+    <!-- CAP-lengthlie: a film that really is shorter than the project says. The first %s: the clip or clips, "2" or "2, 4". -->
+    <string name="studio_film_end_one">Clip %1$s ran past the end of its film, so it is now %2$s shorter. Undo puts it back.</string>
+    <string name="studio_film_end_many">Clips %1$s ran past the end of their films, so they are now %2$s shorter in all. Undo puts them back.</string>
+    <string name="studio_film_end_little">less than a second</string>
+    <string name="studio_film_end_undo">Shorten to the film\'s end</string>
 </resources>

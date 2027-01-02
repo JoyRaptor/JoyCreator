@@ -649,6 +649,7 @@ open class JoyBrushActivity : Activity() {
         canvas.onPageLocked = { fingerModes.lockedPage(it) }
         selection?.onFingerSelects = { on -> fingerModes.change {
             it.with(cc.joycreator.joybrush.core.input.FingerMove.ONE_DRAG, if (on) cc.joycreator.joybrush.core.input.FingerJob.SELECT else cc.joycreator.joybrush.core.input.FingerJob.MOVE_PAGE) } }
+        selection?.onFingerFoundNothing = { fingerModes.fingerFoundNothing() }
         fingerModes.start()
     }
 
@@ -752,7 +753,11 @@ open class JoyBrushActivity : Activity() {
         object Working : SaveDest()
         class Copy(val uri: Uri) : SaveDest()
         class Open(val selection: StagedDrawing) : SaveDest()
-        class Png(val uri: Uri, val target: PngTarget) : SaveDest() { var warnings: List<String> = emptyList() }
+        class Png(val uri: Uri, val target: PngTarget) : SaveDest() {
+            var warnings: List<String> = emptyList()
+            /** STU-w-paintframe: nothing was painted over the Studio frame, so nothing was written. */
+            @Volatile var nothing = false
+        }
         class BoardExport(val uri: Uri, val target: cc.joycreator.joybrush.androidkit.io.BoardExportRequest,
             var warnings: List<String> = emptyList()) : SaveDest()
         class BoardHandoff(val target: cc.joycreator.joybrush.androidkit.io.BoardExportRequest) : SaveDest() {
@@ -771,6 +776,8 @@ open class JoyBrushActivity : Activity() {
                                  val toStudio: Boolean = false,
                                  /** With [toStudio]: the picture is see-through, and a second one on its paper goes beside it. */
                                  val paperTwin: Boolean = false,
+                                 /** With [toStudio]: the Studio frame under the paint, which stays behind (PaintAlone). */
+                                 val frame: cc.joycreator.joybrush.androidkit.io.PaintAlone.Frame? = null,
                                  /** AVA-k: written into the cache like [toStudio], then handed to the room that asked (PartReturn). */
                                  val toPart: Boolean = false,
                                  /** JBF-1: written into the cache, then handed to Android's share sheet. */
@@ -872,7 +879,15 @@ open class JoyBrushActivity : Activity() {
     private var exportsOwed = 0
     /** Home or Back was pressed during one: the screen goes once it has said how it ended. */
     private var leaveAfterExport = false
-    private val leaveNow = Runnable { leave() }
+    private val leaveNow = Runnable { if (leavingByHome) goHome() else goBack() }
+    /** The last way out asked for was the home button, not Android's Back. */
+    private var leavingByHome = false
+    /** STU-w-paintframe: painted since it came from Studio, and not sent back yet. */
+    private var owedToStudio = false
+    /** It is on its way there. */
+    private var goingToStudio = false
+    /** It could not be sent: the next Back just leaves. */
+    private var studioRefused = false
     /** The drawing was just saved into the room kept back for a full phone; the person is told once it lands. */
     @Volatile private var savedFromReserve = false
     private val pauseSaveHandoff = WorkingSaveHandoff(workingSaves)
@@ -932,7 +947,7 @@ open class JoyBrushActivity : Activity() {
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
         if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
-        if (workingSaveNotice.unsaved || owesASave() || exportsOwed > 0) { leave(); return }
+        if (workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || backSends()) { goBack(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -968,6 +983,7 @@ open class JoyBrushActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
+        owedToStudio = savedInstanceState?.getBoolean("owed_to_studio") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
         cameraShot = savedInstanceState?.getString("camera_shot")?.let(::File)
         keptView = savedInstanceState?.getFloatArray("view"); keptViewOf = savedInstanceState?.getString("view_of")
@@ -1334,7 +1350,7 @@ open class JoyBrushActivity : Activity() {
         // DOOR-4: a Studio frame to paint on says, once, how it goes back.
         if (savedInstanceState == null && studioReturn != null) ui.postDelayed({
             if (!destroyed) cc.joycreator.joybrush.android.chrome.JbPopups.note(this,
-                "Your Studio frame is the bottom layer. Paint on top; then Joybot, Files, Export, Back to Studio")
+                "Paint on top. The Studio button, top left, takes it back.")
         }, 1200L)
     }
 
@@ -1413,6 +1429,7 @@ open class JoyBrushActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("touched", touched)
+        outState.putBoolean("owed_to_studio", owedToStudio || goingToStudio)
         outState.putString("staged_to_save", stagedToSave)
         outState.putString("camera_shot", cameraShot?.path)
         // The place on the page: Android may end the app while it is behind another, and coming back must not move it.
@@ -1506,6 +1523,11 @@ open class JoyBrushActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val home = TopButton(kit, JbIcon.HOME, "Home — your drawing is kept").apply { setOnClickListener { leave() } }
+        if (studioReturn != null) {   // STU-w-paintframe: from Studio, home is Studio, and the button says so
+            androidx.core.content.ContextCompat.getDrawable(this, com.fadcam.studiokit.R.drawable.ic_send_to_studio)?.mutate()?.let { home.faces = it to it }
+            kit.label(home, "Back to Studio")
+            home.setOnClickListener { leavingByHome = true; goHome() }
+        }
         undoBtn = TopButton(kit, JbIcon.UNDO, "Undo (or tap with two fingers)").apply { setOnClickListener { canvas.undo() } }
         redoBtn = TopButton(kit, JbIcon.REDO, "Redo (or tap with three fingers)").apply { setOnClickListener { canvas.redo() } }
         guidesBtn = TopButton(kit, JbIcon.GUIDES, "Tools — boards, rulers and guides").apply { setOnClickListener { toolsPanel(this) } }
@@ -2171,8 +2193,8 @@ open class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 },
-            closeOne = { closeOneOver() || run { leave(); true } },
+            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || backSends() },
+            closeOne = { closeOneOver() || run { goBack(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
                 val cb = android.window.OnBackInvokedCallback { step() }
@@ -2189,6 +2211,34 @@ open class JoyBrushActivity : Activity() {
      * go with it: the person chooses (FULL-1).
      */
     private fun owesASave(): Boolean = changes > 0 && workingSaveAllowed && !benchMode
+
+    /** STU-w-paintframe: Studio waits for what was painted on its picture. */
+    private fun sendsToStudio(): Boolean = studioReturn != null && !studioRefused && (owedToStudio || goingToStudio)
+
+    /** Back sends the paint over a frame. One picture of Studio's would be REPLACED, so there only the button that says so sends. */
+    private fun backSends(): Boolean = studioItem == null && sendsToStudio()
+
+    private fun goBack() {
+        leavingByHome = false
+        if (studioItem == null) goHome() else leave()
+    }
+
+    /** A drawing that came from Studio takes what was painted back there first. */
+    private fun goHome() {
+        if (goingToStudio) return
+        val doc = canvas.boardDocument
+        if (!sendsToStudio() || exportsOwed > 0 || workingSaveNotice.unsaved || doc == null) { leave(); return }
+        if (owesASave()) saves.request(SaveReason.IDLE, SaveDest.Working)   // the drawing itself stays in JoyBrush
+        val page = doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+        startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))?.let { refusedByStudio(); toast(it) }
+    }
+
+    private fun refusedByStudio() {
+        owedToStudio = owedToStudio || goingToStudio
+        goingToStudio = false
+        studioRefused = true
+        backWatch.sync()
+    }
 
     private fun leave() {
         if (exportsOwed > 0) {
@@ -4091,7 +4141,9 @@ open class JoyBrushActivity : Activity() {
     private fun noteChange() {
         touched = true
         changes += 1
-        if (changes == 1) backWatch.sync()
+        val news = studioReturn != null && (!owedToStudio || studioRefused)
+        if (news) { owedToStudio = true; studioRefused = false }
+        if (changes == 1 || news) backWatch.sync()
         ui.removeCallbacks(idleSave)
         ui.postDelayed(idleSave, AUTOSAVE_AFTER_MS)
         // GL history notification can arrive after onStrokeEnded. Ask at that confirmed boundary
@@ -4236,7 +4288,7 @@ open class JoyBrushActivity : Activity() {
                         when (dest) {
                             is SaveDest.Copy -> "Couldn't save the copy. Your drawing is safe. $problem"
                             is SaveDest.Open -> "Couldn't open the drawing. Your previous drawing was kept. $problem"
-                            is SaveDest.Png -> "Couldn't export. Your drawing is safe. $problem"
+                            is SaveDest.Png -> if (dest.nothing) null else "Couldn't export. Your drawing is safe. $problem"
                             is SaveDest.BoardExport -> "Couldn't export the board. Your drawing is safe. $problem"
                             is SaveDest.BoardHandoff -> "Couldn't open the board. $problem"
                             is SaveDest.Working -> workingSaveNotice.failed(problem, android.os.SystemClock.elapsedRealtime())
@@ -4247,6 +4299,9 @@ open class JoyBrushActivity : Activity() {
                         if (leaveWhenSaved) { leaveWhenSaved = false; leave() }   // it failed: ask
                     }
                     if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
+                    if (dest is SaveDest.Png && dest.target.toStudio) {
+                        if (dest.nothing) { goingToStudio = false; ui.post(leaveNow) } else refusedByStudio()
+                    }
                     stagedExport(dest)?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) }
                     // A working save that failed is still owed: ask again after the usual quiet.
                     if (dest is SaveDest.Working) {
@@ -4353,7 +4408,10 @@ open class JoyBrushActivity : Activity() {
                             // write when all of it was compressed every time, Note 9 2026-11-15). The memo belongs to
                             // this one save thread; a file it does not remember is simply written whole.
                             val began = android.os.SystemClock.elapsedRealtime()
-                            writeIntoReserveIfFull(file!!) {
+                            // JB-newerfile: what lies there is not what this screen opened or last saved (another device's, by a
+                            // sync). From a newer app, it is not written over.
+                            if (savedStamp != stampOf(file!!) && JbArchive.isNewer(file)) throw cc.joycreator.joybrush.androidkit.io.JbArchiveNewer()
+                            writeIntoReserveIfFull(file) {
                                 if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file, given, workingSaveMemo)
                                 else { workingSaveMemo = null; JbArchive.save(file, contents) }
                             }
@@ -4362,6 +4420,7 @@ open class JoyBrushActivity : Activity() {
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
+                            savedStamp = stampOf(file)
                             recovery.rememberWorking(file)
                             val version = if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file) else null
                             val kept = android.os.SystemClock.elapsedRealtime()
@@ -4399,7 +4458,7 @@ open class JoyBrushActivity : Activity() {
                             try {
                                 val bytes = cc.joycreator.joybrush.android.board.ExportWrite.orRemove(removeEmpty) {
                                     if (contents.doc.id != dest.target.documentId) throw JbArchiveException("the drawing changed; choose the board to export again")
-                                    if (part == null) exportBytes(contents, dest.target) { warned.add(it) }
+                                    if (part == null) exportBytes(contents, dest.target, { dest.nothing = true }) { warned.add(it) }
                                     else { part.outputStream().buffered().use { writeLayered(it, contents, dest.target, part.parentFile) { w -> warned.add(w) } }; null }
                                 }
                                 if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove, exportNote.before(dest.uri))
@@ -4574,29 +4633,34 @@ open class JoyBrushActivity : Activity() {
         }
     }
 
+    /** The working file as this screen's last save left it, by size and date (the file thread's own). */
+    private var savedStamp: String? = null
+    private fun stampOf(file: File) = "${file.length()}|${file.lastModified()}"
+
     /** Startup did not put the drawing on the canvas. Leaves the file alone and asks the person; see [drawingUnopened]. */
-    private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false) {
+    private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false, newer: Boolean = false) {
         // The reason is for the log. On the screen it would be a technical sentence nobody can act on.
         android.util.Log.w("JoyBrush", "the drawing was not opened: $detail")
         finishStartup(false)
         if (destroyed || benchMode || benchLifeFile != null) return
-        showDrawingDidNotOpen(file, lastSaveFailed)
+        showDrawingDidNotOpen(file, lastSaveFailed, newer)
     }
 
-    private fun showDrawingDidNotOpen(file: File?, lastSaveFailed: Boolean) {
+    private fun showDrawingDidNotOpen(file: File?, lastSaveFailed: Boolean, newer: Boolean) {
         drawingUnopened = true
         if (isFinishing) return
         unopenedDialog?.dismiss()
         // A file that would not open: the pop-up kit's file-error kind (Joybot checking the errors).
         val dialog = cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.ERROR_FILE)
-            .title(if (lastSaveFailed) "The last save didn't finish" else "This drawing didn't open")
+            .title(if (newer) "Made with a newer Joy Creator" else if (lastSaveFailed) "The last save didn't finish" else "This drawing didn't open")
             .message(
-                if (lastSaveFailed) "Your drawing is safe as it was last saved, but the newest marks may be missing."
+                if (newer) cc.joycreator.joybrush.androidkit.io.ArchivePlain.NEWER
+                else if (lastSaveFailed) "Your drawing is safe as it was last saved, but the newest marks may be missing."
                 else "Your saved drawing is safe and hasn't been changed. Nothing can be drawn here until it opens, " +
                     "because it couldn't be saved.")
             .cancelable(false)
             .negative(cc.joycreator.joybrush.android.R.string.jb_btn_close) { finish() }
-        if (file != null) {
+        if (file != null && !newer) {   // (this app will not open a newer one however often it tries)
             dialog.positive(if (lastSaveFailed) "Open saved drawing" else "Try again") {
                 unopenedDialog = null
                 drawingUnopened = false
@@ -4636,7 +4700,7 @@ open class JoyBrushActivity : Activity() {
                 // thread, so the owner got a crash loop instead of the sentence below. A failed
                 // restore must never take the app down — the drawing on disk is left untouched and
                 // the screen opens empty, which is recoverable; a dead process is not.
-                ui.post { startupFailed(file, e.message ?: e.javaClass.simpleName) }
+                ui.post { startupFailed(file, e.message ?: e.javaClass.simpleName, newer = e is cc.joycreator.joybrush.androidkit.io.JbArchiveNewer) }
                 return@execute
             }
             ui.post {
@@ -4678,6 +4742,7 @@ open class JoyBrushActivity : Activity() {
             }
         }
         loadingDrawing = false
+        if (owedToStudio) backWatch.sync()   // painted before the screen was built anew
         startLineAllowed()
         askStartLine()
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
@@ -4765,7 +4830,14 @@ open class JoyBrushActivity : Activity() {
             canvas.view.fit(p.x - mx, p.y - my, p.x + p.w + mx, p.y + p.h + my, canvas.width, canvas.height)
             canvas.requestRender(); canvas.onViewMoved?.invoke()
             if (!free) selectUi.say("The page is locked. Tap its lock to crop it.")
-            else selectUi.say("Drag an edge to crop, or tap the numbers. What is cut stays, hidden.", "Done") { boards.select(null); showWholePage() }
+            else {
+                // Its Done is the way out, so it stays as long as the page's frame does (a note goes after a few seconds).
+                val words = "Drag an edge to crop, or tap the numbers. What is cut stays, hidden."
+                val done = { boards.select(null); showWholePage() }
+                if (!cc.joycreator.joybrush.android.chrome.JbPopups.installed()) selectUi.say(words, "Done", done)
+                else cc.joycreator.joybrush.android.chrome.JbPopups.noteWhile(this, words, "Done", liftDp = 40f,
+                    goesOn = { !destroyed && boards.selectedBoardId == canvas.pageBoardId }, onAction = done)
+            }
         }
     }
 
@@ -4988,7 +5060,8 @@ open class JoyBrushActivity : Activity() {
      * already there alone. UI thread.
      */
     private fun requestOpen(selection: StagedDrawing) {
-        if (destroyed) { selection.close(); return }
+        // A screen whose drawing did not open has none to replace: what it opened would be saved over the file that is safe.
+        if (destroyed || drawingUnopened) { selection.close(); return }
         saves.request(SaveReason.EXPLICIT, SaveDest.Open(selection))
     }
 
@@ -5259,7 +5332,7 @@ open class JoyBrushActivity : Activity() {
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
             if (back && studioItem != null) "Put this drawing back in place of the Studio picture you painted on"
-            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture",
+            else if (back) "Put what you painted into your Studio project as a new layer, without the frame" else "Open the whole drawing in Studio as a picture",
             icon = com.fadcam.studiokit.R.drawable.ic_send_to_studio) {   // owner 12-10: Studio's icon with an arrow into it, wherever Send to Studio is
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
@@ -5282,12 +5355,15 @@ open class JoyBrushActivity : Activity() {
         val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
         if (!stage.mkdirs()) return "Couldn't prepare the picture"
         toast("Preparing picture…")
+        // What is painted from here on is owed anew.
+        if (studioReturn != null) { goingToStudio = true; owedToStudio = false }
         // Back to the project it came from: as before. Anywhere else Studio gets both and decides by where it lands.
         val twin = studioReturn == null && !doc.paper.screenTransparent
         requestExport(SaveDest.Png(
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
             PngTarget(doc.id, page, null, !twin && cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem),
-                layered = false, toStudio = true, paperTwin = twin)))
+                layered = false, toStudio = true, paperTwin = twin,
+                frame = cc.joycreator.joybrush.android.handoff.StudioReturn.frameOf(intent))))
         return null
     }
 
@@ -5344,6 +5420,8 @@ open class JoyBrushActivity : Activity() {
 
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */
     private fun sendPictureToStudio(picture: Uri) {
+        goingToStudio = false
+        backWatch.sync()
         val stage = picture.path?.let { File(it).parentFile } ?: return
         val go = Intent().setClassName(packageName, "com.fadcam.ui.faditor.sprite.JoyBrushBoardImportActivity")
             .putExtra("joybrush_board_bundle", stage.absolutePath)
@@ -5380,7 +5458,7 @@ open class JoyBrushActivity : Activity() {
         return { boardId, sample -> canvas.tweenExportTiles(boardId, clips.getValue(boardId), sample) }
     }
 
-    private fun exportBytes(contents: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
+    private fun exportBytes(contents: JbContents, t: PngTarget, onNothing: () -> Unit = {}, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
         if (t.svg) {
             val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encodeDrawing(contents, board, t.frameId, t.includePaper)
@@ -5388,6 +5466,13 @@ open class JoyBrushActivity : Activity() {
             return svg.svg.toByteArray(Charsets.UTF_8)
         }
         val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents)
+        if (t.frame != null) {
+            val alone = cc.joycreator.joybrush.androidkit.io.PaintAlone.of(shown, t.frame)
+            if (alone == null) onWarning("The Studio frame itself was changed, so the whole picture went back")
+            else if (cc.joycreator.joybrush.androidkit.io.PaintAlone.isEmpty(alone)) { onNothing(); throw JbArchiveException("nothing was painted") }
+            else return cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.encodeRegion(
+                CanvasPng.boardContents(alone, t.boardId ?: alone.doc.boards.first().id, t.frameId), null, false, t.format, onWarning)
+        }
         if (!t.layered) {
             // EVD-p: rendered in bands straight into the file, so any page up to ExportPicture.MAX_PICTURE_PX exports whole.
             return if (board == null) cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.encodeRegion(shown,
@@ -6055,6 +6140,12 @@ open class JoyBrushActivity : Activity() {
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
             // drawn left no word at all (P037, owed-checks run 48602538765).
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
+        }, {
+            val from = IntArray(2).also { canvas.getLocationOnScreen(it) }
+            (strip.bars + column).filter { it.isShown && it.width > 0 && it.height > 0 }.map { v ->
+                val at = IntArray(2).also { v.getLocationOnScreen(it) }
+                android.graphics.Rect(0, 0, v.width, v.height).apply { offset(at[0] - from[0], at[1] - from[1]) }
+            }
         })
 
     /** GOTO-d: [clip] on a NEW text layer called [name] that keeps [recipe], selected, ONE undo press; false = refused (said). */
@@ -6155,7 +6246,7 @@ open class JoyBrushActivity : Activity() {
                             return@requestLineCopy
                         }
                         val points = selected.flatMap { it.record.samples }
-                        LineSelectionClipboard.fromPage = points.any { it.x >= 0f && it.y >= 0f && it.x < canvas.pageWidth && it.y < canvas.pageHeight }
+                        LineSelectionClipboard.fromPage = points.any { cc.joycreator.joybrush.android.select.PastePlace.onPage(it.x, it.y, canvas.pageRect) }
                         // As copied paint: other apps get a picture of them (or, before 12-23, whatever had been copied earlier).
                         canvas.linePicture(lines.ids) { tiles ->
                             cc.joycreator.joybrush.android.select.SystemPaintClipboard.offerLines(this@JoyBrushActivity, tiles.orEmpty())

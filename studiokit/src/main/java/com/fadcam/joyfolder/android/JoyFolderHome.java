@@ -19,7 +19,8 @@ import java.util.concurrent.ExecutorService;
  *
  * <p>Holds the folder the user picked (and Android's lasting permission to it), hands out a
  * ready {@link JoyFolder}, and owns the single background thread all folder work runs on, so two
- * wings never write the folder at the same time.</p>
+ * wings never write the folder at the same time. That thread is this process's own: another process
+ * of the app gets the folder as a {@link #guest}.</p>
  */
 public final class JoyFolderHome {
 
@@ -32,6 +33,12 @@ public final class JoyFolderHome {
 
     private static volatile JoyFolder cached;
     private static volatile String cachedFor;
+
+    /**
+     * LIB-indexrace (12-31): true in every process that is not the app's own; set by the application before anything runs. The
+     * folder opens as {@link JoyFolder#openGuest} there: the folder's list, the folders' jobs and the Trash are written by the app alone.
+     */
+    public static volatile boolean guest = false;
 
     private JoyFolderHome() {}
 
@@ -91,14 +98,22 @@ public final class JoyFolderHome {
         String key = tree.toString();
         JoyFolder jf = cached;
         if (jf != null && key.equals(cachedFor)) return jf;
-        try {
-            jf = JoyFolder.open(new SafJoyFs(c, tree));
-            cached = jf;
-            cachedFor = key;
-            return jf;
-        } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Joy Creator folder unavailable", e);
-            return null;
+        synchronized (JoyFolderHome.class) {   // two threads at the first opening: the second's repairs would take the first's half write
+            jf = cached;
+            if (jf != null && key.equals(cachedFor)) return jf;
+            try {
+                JoyFolder.setLog(said -> Log.w(TAG, said));
+                SafJoyFs fs = new SafJoyFs(c, tree);
+                jf = guest ? JoyFolder.openGuest(fs) : JoyFolder.open(fs);
+                nameIt(c, jf, tree);
+                if (guest) Log.i(TAG, "opened as a guest: the app writes the folder's own files");
+                cached = jf;
+                cachedFor = key;
+                return jf;
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "Joy Creator folder unavailable", e);
+                return null;
+            }
         }
     }
 
@@ -131,9 +146,65 @@ public final class JoyFolderHome {
         java.util.Set<String> before = new java.util.LinkedHashSet<>(foldersBefore(c));
         if (old != null && !old.equals(tree)) before.add(old.toString());
         before.remove(tree.toString());
-        prefs(c).edit().putString(KEY_TREE, tree.toString()).putStringSet(KEY_BEFORE, before).apply();
+        SharedPreferences.Editor edit = prefs(c).edit().putString(KEY_TREE, tree.toString()).putStringSet(KEY_BEFORE, before);
+        // In the one write with the change: closed in between, the app must not take the new folder for the one the old notes are about.
+        if (!prefs(c).contains(KEY_NAMELESS)) edit.putString(KEY_NAMELESS, old == null ? "" : old.toString());
+        edit.apply();
         cached = null;
         cachedFor = null;
+    }
+
+    /** FOLD-whichfolder: {@link com.fadcam.joyfolder.FolderNames}. They stay on this phone: an address is another place on another. */
+    private static final String KEY_NAMES = "folder_names";
+    /** The folder in use when folders got names, which notes without one are about; "": there was none. */
+    private static final String KEY_NAMELESS = "folder_nameless";
+
+    private static void nameIt(Context c, JoyFolder jf, Uri tree) {
+        SharedPreferences p = prefs(c);
+        String was = p.getString(KEY_NAMES, null), then = p.getString(KEY_NAMELESS, null);
+        if (then == null) then = tree.toString();   // the first start with names: the folder in use is the one
+        com.fadcam.joyfolder.FolderNames names = new com.fadcam.joyfolder.FolderNames(was);
+        String nameless = names.before(then.isEmpty() ? null : addressOf(Uri.parse(then)), then);
+        String name = names.name(addressOf(tree), tree.toString(), com.fadcam.joyfolder.FolderNames.markIn(jf.fs), old -> surelyGone(c, Uri.parse(old), tree));
+        if (guest) {   // the app alone writes this down
+            if (was == null) name = nameless = "";
+        } else if (!names.toJson().equals(was)) {
+            p.edit().putString(KEY_NAMELESS, then).putString(KEY_NAMES, names.toJson()).apply();
+        }
+        jf.name = name;
+        jf.nameless = nameless;
+    }
+
+    /** Two addresses of one and the same place. */
+    public static boolean samePlace(Uri a, Uri b) {
+        return a != null && b != null && addressOf(a).equals(addressOf(b));
+    }
+
+    private static String addressOf(Uri tree) {
+        return com.fadcam.joyfolder.FolderNames.address(tree.getAuthority(), DocumentsContract.getTreeDocumentId(tree));
+    }
+
+    /** Is there certainly no folder at {@code old} any more? Not when it may only be out of reach: no permission, its card not in. */
+    private static boolean surelyGone(Context c, Uri old, Uri now) {
+        boolean granted = false;
+        for (UriPermission p : c.getContentResolver().getPersistedUriPermissions()) if (p.getUri().equals(old) && p.isReadPermission()) granted = true;
+        if (!granted || !"com.android.externalstorage.documents".equals(old.getAuthority()) || !old.getAuthority().equals(now.getAuthority())) return false;
+        String volume = volumeOf(old);
+        if (!volume.equals("primary") && !volume.equals(volumeOf(now))) return false;
+        try (android.database.Cursor cur = c.getContentResolver().query(
+                DocumentsContract.buildDocumentUriUsingTree(old, DocumentsContract.getTreeDocumentId(old)),
+                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+            return cur != null && !cur.moveToFirst();
+        } catch (IllegalArgumentException missing) {
+            return true;   // Android's own storage answers so for a folder that is not there
+        } catch (RuntimeException unsure) {
+            return false;
+        }
+    }
+
+    private static String volumeOf(Uri tree) {
+        String id = com.fadcam.joyfolder.StorageIds.plain(DocumentsContract.getTreeDocumentId(tree));
+        return id.substring(0, Math.max(0, id.indexOf(':')));
     }
 
     private static final String KEY_BEFORE = "folders_before";

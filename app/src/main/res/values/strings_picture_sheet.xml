@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Which picture? The strip's Image and Add image > Library (STU-w-imagepick). -->
+    <string name="picture_sheet_sub">Take one of your own pictures, or a file from this phone</string>
+    <string name="picture_sheet_phone_sub">Select any picture from your device</string>
+    <string name="picture_sheet_yours">Your pictures</string>
+    <string name="picture_sheet_how">Tap a picture to use it. Hold it to look first.</string>
+    <string name="picture_sheet_looking">Looking for your pictures…</string>
+    <string name="picture_sheet_none">No pictures here yet. The ones you take, and those in your Joy Creator folder, show up here.</string>
+</resources>

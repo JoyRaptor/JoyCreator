@@ -39,6 +39,8 @@ public class ExportRangeTest {
         check("custom m:ss.mmm", c.ok && c.startMs == 2500 && c.endMs == 10000);
         Result c2 = r(Mode.CUSTOM, 0, T, 0, 0, "2.5", "10");
         check("custom seconds", c2.ok && c2.startMs == 2500 && c2.endMs == 10000);
+        Result c3 = r(Mode.CUSTOM, 0, T, 0, 0, "0:01,2", "3,5");
+        check("custom with commas", c3.ok && c3.startMs == 1200 && c3.endMs == 3500);
         check("custom clamps to", r(Mode.CUSTOM, 0, T, 0, 0, "5", "99").endMs == T);
         check("to == from rejected", r(Mode.CUSTOM, 0, T, 0, 0, "5", "5").error == ExportRange.Error.NOT_AFTER);
         check("to < from rejected", r(Mode.CUSTOM, 0, T, 0, 0, "9", "5").error == ExportRange.Error.NOT_AFTER);

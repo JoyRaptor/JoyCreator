@@ -231,9 +231,8 @@ sprite_other_project	where are the sprite key names
 pack_manage	how do I remove a joy pack
 pack_manage	where are my installed packs
 pack_manage	how do I update a pack
-app_icon	how do I change the app icon
-app_icon	can I disguise the app
-app_icon	where did the FadCam icons go
+shortcut_picture	how do I change the picture of a shortcut
+shortcut_picture	can I change the app icon
 live_pill	what is the little pill at the top
 live_pill	is my video still exporting
 live_pill	how do I get rid of the recording pill

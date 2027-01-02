@@ -27,7 +27,10 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import cc.joycreator.fingers.FingerTime;
+
 import com.fadcam.R;
+import com.fadcam.looks.StateWalkFilmMaker;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.export.ExportService;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -35,7 +38,6 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.SolidColourFile;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
@@ -81,6 +83,8 @@ final class SoundWalkRig {
     /** Mean difference of a picture's colours, of 255, that a second encode may make. */
     static final double PICTURE_TOLERANCE = 4;
     private static final double[] LOOKED_AT = {1.25, 2.55, 3.75, 4.25, 5.55, 7.45};
+    /** How far from those moments a picture may be, in s: at the cut the emulator drops several in a row. */
+    private static final double NEAR = 0.51;
     private static final int RATE = 44100;
     /** Ten pictures a second: the cloud's emulator needs about a second to export one. */
     static final int FPS = 10;
@@ -92,7 +96,8 @@ final class SoundWalkRig {
     final File out;
     final ProjectStorage st = new ProjectStorage(app);
     FaditorEditorActivity a;
-    private String id;
+    /** The project {@link #again} opens. */
+    String id;
     private int fails, shots;
     private final List<String> red = new ArrayList<>();
     private final List<String> reported = new ArrayList<>();
@@ -165,10 +170,18 @@ final class SoundWalkRig {
 
     // ── the project ─────────────────────────────────────────────────────────────────────────────────────────────
 
+    /**
+     * A silent film of 8 s, its block going to and fro 48 pixels a picture: orange, or blue and the other way. Painted, not drawn through
+     * the graphics chip: that left the first two pictures black in the file, and Studio was taken for black after opening (STU-openblack).
+     */
+    static void film(File to, boolean blue) throws Exception {
+        StateWalkFilmMaker.make(to, FPS, 8 * FPS, blue, i -> { int d = i * 48 % 880; return Math.min(d, 880 - d) / 2; });
+    }
+
     FaditorProject project() throws Exception {
         FaditorProject p = new FaditorProject("TEST sound walk " + walk);
         File film = new File(app.getFilesDir(), "TEST_walk_film.mp4");
-        if (!film.exists()) MotionFootageTransitionTest.filmBouncing(film, FPS, 8 * FPS, 0, 240 / FPS);
+        if (!film.exists()) film(film, false);
         for (int i = 0; i < 2; i++) {
             Clip c = new Clip(Uri.fromFile(film), 8000);
             c.setOutPointMs(4000 * (i + 1));
@@ -196,13 +209,24 @@ final class SoundWalkRig {
     }
 
     /** The same project, its film with a sound of its own (1900 Hz all through) and "hum" alone on a lane. */
-    FaditorProject projectWithOwnSound() throws Exception {
+    FaditorProject projectWithOwnSound() throws Exception { return projectWithOwnSound(tone("own", OTHER, OTHER_AT, 8)); }
+
+    /** The same with this for the film's sound. */
+    FaditorProject projectWithOwnSound(File own) throws Exception {
         FaditorProject p = project();
-        File silent = new File(app.getFilesDir(), "TEST_walk_film.mp4"), to = new File(app.getFilesDir(), "TEST_walk_film_heard.mp4");
+        File to = heard(new File(app.getFilesDir(), "TEST_walk_film.mp4"), own, "TEST_walk_film_heard.mp4");
+        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
+        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
+        return p;
+    }
+
+    /** A silent film with this for a sound of its own. */
+    File heard(File silent, File own, String called) throws Exception {
+        File to = new File(app.getFilesDir(), called);
         androidx.media3.transformer.EditedMediaItem picture = new androidx.media3.transformer.EditedMediaItem.Builder(
                 androidx.media3.common.MediaItem.fromUri(Uri.fromFile(silent))).build();
         androidx.media3.transformer.EditedMediaItem sound = new androidx.media3.transformer.EditedMediaItem.Builder(
-                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(tone("own", OTHER, OTHER_AT, 8)))).build();
+                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(own))).build();
         java.util.concurrent.CountDownLatch made = new java.util.concurrent.CountDownLatch(1);
         Exception[] bad = new Exception[1];
         ui(() -> {
@@ -219,9 +243,7 @@ final class SoundWalkRig {
         });
         Assert.assertTrue("the test's film was made", made.await(180, java.util.concurrent.TimeUnit.SECONDS));
         if (bad[0] != null) throw bad[0];
-        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
-        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
-        return p;
+        return to;
     }
 
     /** A film clip picked by a tap on its bar, the playhead taken to its middle first. */
@@ -289,7 +311,32 @@ final class SoundWalkRig {
         check(until(20_000, () -> was.isFinishing() || was.isDestroyed()), "Close leaves the editor");
         Emu.sleep(2000);
         start();
+        double lit = pictureLit();
+        for (int i = 0; i < 10 && lit <= 0.5; i++) { Emu.sleep(500); lit = pictureLit(); }
         shot("reopened");
+        check(lit > 0.5, "opened again, the preview shows the film at its start: " + Math.round(lit * 100) + "% of it is not black");
+    }
+
+    /** The share of the preview's picture that is not black; a film at half its opacity still counts. (STU-openblack) */
+    private double pictureLit() throws Exception {
+        Rect c = ui(() -> {
+            View layer = (View) get(a, "overlayLayer");
+            Method m = FaditorEditorActivity.class.getDeclaredMethod("computeCanvasRect");
+            m.setAccessible(true);
+            RectF r = (RectF) m.invoke(a);
+            int[] at = new int[2];
+            layer.getLocationOnScreen(at);
+            return new Rect(at[0] + Math.round(r.left), at[1] + Math.round(r.top), at[0] + Math.round(r.right), at[1] + Math.round(r.bottom));
+        });
+        Bitmap screen = Emu.screen();
+        if (screen == null || !c.intersect(0, 0, screen.getWidth(), screen.getHeight())) return 0;
+        Bitmap b = Bitmap.createScaledBitmap(Bitmap.createBitmap(screen.copy(Bitmap.Config.ARGB_8888, false), c.left, c.top, c.width(), c.height()), 96, 54, true);
+        int lit = 0;
+        for (int x = 0; x < 96; x++) for (int y = 0; y < 54; y++) {
+            int p = b.getPixel(x, y);
+            if (Math.max(Color.red(p), Math.max(Color.green(p), Color.blue(p))) > 16) lit++;
+        }
+        return lit / (96.0 * 54);
     }
 
     /** Opens the walk's project again after it was left. */
@@ -403,9 +450,12 @@ final class SoundWalkRig {
 
     void tap(String what) throws Exception { tap(see(what, 8000)); }
 
-    private static void send(long downAt, int action, float x, float y, boolean wait) {
-        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+    private static void send(long downAt, int action, float x, float y, boolean wait) { send(downAt, SystemClock.uptimeMillis(), action, x, y, wait, null); }
+
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait, FingerTime told) {
+        MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        if (told != null) told.sending(e);
         Emu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
@@ -417,15 +467,26 @@ final class SoundWalkRig {
         send(t, MotionEvent.ACTION_UP, x, y, true);
     }
 
-    /** Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. */
+    /**
+     * Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. Each touch bears
+     * the finger's own time: on a busy tablet the test itself got round to the second lift so late that the two were over 320 ms apart.
+     */
     static void doubleTapAt(float x, float y) {
-        for (int i = 0; i < 2; i++) {
-            long t = SystemClock.uptimeMillis();
-            send(t, MotionEvent.ACTION_DOWN, x, y, false);
-            SystemClock.sleep(50);
-            send(t, MotionEvent.ACTION_UP, x, y, false);
-            SystemClock.sleep(80);
+        FingerTime told = new FingerTime("SoundWalkRig double tap");
+        long first = SystemClock.uptimeMillis();
+        for (long t = first; t <= first + 130; t += 130) {
+            until(t);
+            send(t, t, MotionEvent.ACTION_DOWN, x, y, false, told);
+            until(t + 50);
+            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false, told);
         }
+        told.done();
+        SystemClock.sleep(80);
+    }
+
+    private static void until(long at) {
+        long left = at - SystemClock.uptimeMillis();
+        if (left > 0) SystemClock.sleep(left);
     }
 
     /** Words put into the text field a touch has opened, and OK. */
@@ -466,7 +527,7 @@ final class SoundWalkRig {
         Assert.assertTrue("the playhead went to " + second + " s: " + at, Math.abs(at - second * 1000) <= 60);
     }
 
-    /** A second sound's row opens folded to a thin line: its little arrow is tapped, as a person has to. */
+    /** A row left folded shows only the sound's name on a thin line: its little arrow is tapped, as a person has to. */
     private void unfold(AudioClip c) throws Exception {
         for (int go = 0; go < 3; go++) if (!unfoldOnce(c)) return;
     }
@@ -585,6 +646,11 @@ final class SoundWalkRig {
     /** The sound's level by the Volume tool: its drawer opened by a tap, a tap on the bar where the level lies. */
     void volumeBar(double level) throws Exception {
         tap(R.id.tool_mute);
+        volumeBarHere(level);
+    }
+
+    /** The same with that drawer open already. */
+    void volumeBarHere(double level) throws Exception {
         Rect r = place(see("the volume bar", v -> v.getId() == R.id.volume_bar, 5000));
         float side = 16 * app.getResources().getDisplayMetrics().density;
         tapAt(r.left + side + (float) (level / 2) * (r.width() - 2 * side), r.exactCenterY());
@@ -746,7 +812,7 @@ final class SoundWalkRig {
                 x.selectTrack(i);
                 while (x.getSampleTime() >= 0) {
                     pictures++;
-                    for (double s : LOOKED_AT) if (Math.abs(x.getSampleTime() / 1e6 - s) < 0.31) looks.put(x.getSampleTime(), null);
+                    for (double s : LOOKED_AT) if (Math.abs(x.getSampleTime() / 1e6 - s) < NEAR) looks.put(x.getSampleTime(), null);
                     if (!x.advance()) break;
                 }
                 x.unselectTrack(i);
@@ -872,12 +938,12 @@ final class SoundWalkRig {
             // The emulator's encoder leaves out a picture now and then, not always the same one: the nearest that both films have.
             Long one = null, two = null;
             for (Long t : was.looks.keySet()) for (Long u : now.looks.keySet()) {
-                if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - LOOKED_AT[i]) < 0.31
+                if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - LOOKED_AT[i]) < NEAR
                         && (one == null || Math.abs(t / 1e6 - LOOKED_AT[i]) < Math.abs(one / 1e6 - LOOKED_AT[i]))) { one = t; two = u; }
             }
             double d = one == null ? 255 : differs(was.looks.get(one), now.looks.get(two));
             s.append(String.format(Locale.US, " %.2f s: %.1f", one == null ? LOOKED_AT[i] : one / 1e6, d));
-            if (one == null) s.append(" (no picture that both films have within 0.3 s: " + was.looks.keySet() + " / " + now.looks.keySet() + ")");
+            if (one == null) s.append(" (no picture that both films have within half a second: " + was.looks.keySet() + " / " + now.looks.keySet() + ")");
             if (d <= PICTURE_TOLERANCE) continue;
             ok = false;
             if (one == null || was.looks.get(one) == null || now.looks.get(two) == null) continue;
@@ -885,6 +951,14 @@ final class SoundWalkRig {
             Emu.save(now.looks.get(two), new File(out, String.format(Locale.US, "%02d-now-%.2f.png", ++shots, two / 1e6)));
         }
         check(ok, when + ": the same pictures (mean difference of 255, at most " + PICTURE_TOLERANCE + "):" + s);
+    }
+
+    /** How far two films' pictures are apart around a moment (mean of 255), or -1 with no picture there in both. */
+    static double change(Film was, Film now, double second) {
+        for (Long t : was.looks.keySet()) for (Long u : now.looks.keySet()) {
+            if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - second) < NEAR) return differs(was.looks.get(t), now.looks.get(u));
+        }
+        return -1;
     }
 
     private static double differs(Bitmap x, Bitmap y) {
@@ -897,6 +971,214 @@ final class SoundWalkRig {
         return sum / 3.0 / x.getWidth() / x.getHeight();
     }
 
+    // ── the drawer's tabs, sliders and keys ─────────────────────────────────────────────────────────────────────
+
+    /** One of the drawer's own tabs, in its upper lines ("Sound", "Effects", "Move"). */
+    void tab(String name) throws Exception {
+        tap(see("the tab " + name, v -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            return says(v, "=" + name) && at[1] < 130 * v.getResources().getDisplayMetrics().density;
+        }, 5000));
+        Emu.sleep(700);
+    }
+
+    /** A sound's Effects page: its drawer by two taps, then the tab. */
+    void effects(AudioClip c) throws Exception { drawer(c); tab("Effects"); }
+
+    /** Back to the drawer's first tab, and the drawer away. */
+    void leaveEffects() throws Exception { tab("Sound"); closeDrawer(); }
+
+    /** An effect picked in the Effects page; the picker is opened first when the clip has cards already. */
+    void addEffect(String name) throws Exception {
+        // From the front of its label: "Echo. " is also the end of "Remove room echo. ", a clean-up.
+        Predicate<View> chip = v -> v.getContentDescription() != null && v.getContentDescription().toString().startsWith(name + ". ");
+        if (look(chip, 1500) == null) tap("Add an effect or clean-up to this clip");
+        tap(see(name, chip, 5000));
+        Emu.sleep(700);
+    }
+
+    /** A finger put on a slider where {@code along} (0 to 1) of its way is. */
+    void slide(String label, double along) throws Exception {
+        View bar = see("the slider " + label, v -> v instanceof android.widget.SeekBar && says(v, label), 5000);
+        Rect r = place(bar);
+        int left = bar.getPaddingLeft(), right = bar.getPaddingRight();
+        tapAt(r.left + left + (float) along * (r.width() - left - right), r.exactCenterY());
+        Emu.sleep(900);
+        say("INFO  " + walk + ": the slider reads " + ui(bar::getContentDescription));
+    }
+
+    /** The keyframe diamond that shows. */
+    void diamond() throws Exception { tap(app.getString(R.string.desc_keyframe_toggle)); }
+
+    List<com.fadcam.ui.faditor.audio.fx.AudioFxCard> cards(String label) throws Exception {
+        AudioClip c = sound(label);
+        return ui(() -> {
+            List<com.fadcam.ui.faditor.audio.fx.AudioFxCard> l = new ArrayList<>();
+            if (c.getAudioFx() != null) for (int i = 0; i < c.getAudioFx().size(); i++) l.add(c.getAudioFx().get(i));
+            return l;
+        });
+    }
+
+    String cardsTold(String label) throws Exception {
+        StringBuilder s = new StringBuilder(label).append(':');
+        for (com.fadcam.ui.faditor.audio.fx.AudioFxCard c : cards(label)) s.append(' ').append(c.toJson());
+        return s.toString();
+    }
+
+    /** How loud a steady pitch is behind an echo once its repeats have built up: they fall on the pitch's own wave. */
+    static double echoed(double hz, double delayMs, double repeats, double mix) {
+        double p = -2 * Math.PI * hz * delayMs / 1000, dr = 1 - repeats * Math.cos(p), di = -repeats * Math.sin(p), n = dr * dr + di * di;
+        double qr = (Math.cos(p) * dr + Math.sin(p) * di) / n, qi = (Math.sin(p) * dr - Math.cos(p) * di) / n;
+        return Math.hypot(1 + mix * qr, mix * qi);
+    }
+
+    /** The Echo card as it comes. */
+    static double echoed(double hz) { return echoed(hz, 300, 0.35, 0.35); }
+
+    /** A sound file as the app keeps its cleaned copies: AAC in an MP4 box. */
+    void asCopy(File wav, File to) throws Exception {
+        java.util.concurrent.CountDownLatch made = new java.util.concurrent.CountDownLatch(1);
+        Exception[] bad = new Exception[1];
+        ui(() -> {
+            new androidx.media3.transformer.Transformer.Builder(app).addListener(new androidx.media3.transformer.Transformer.Listener() {
+                @Override public void onCompleted(@androidx.annotation.NonNull androidx.media3.transformer.Composition c,
+                                                  @androidx.annotation.NonNull androidx.media3.transformer.ExportResult r) { made.countDown(); }
+                @Override public void onError(@androidx.annotation.NonNull androidx.media3.transformer.Composition c,
+                                              @androidx.annotation.NonNull androidx.media3.transformer.ExportResult r,
+                                              @androidx.annotation.NonNull androidx.media3.transformer.ExportException e) { bad[0] = e; made.countDown(); }
+            }).build().start(androidx.media3.common.MediaItem.fromUri(Uri.fromFile(wav)), to.getAbsolutePath());
+            return null;
+        });
+        Assert.assertTrue("the test's copy was made", made.await(120, java.util.concurrent.TimeUnit.SECONDS));
+        if (bad[0] != null) throw bad[0];
+    }
+
+    // ── what the preview plays ──────────────────────────────────────────────────────────────────────────────────
+
+    /** Every sound's tape by the clip's id, while {@link #listenIn} is on; a player made anew has a new one. */
+    private final java.util.Map<String, Tape> tapes = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, Float> gates = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Puts a tape behind every sound's own player. Before the editor opens; {@link #listenOff} when done. */
+    void listenIn() {
+        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer.debugTail = (clip, clock) -> {
+            Tape t = new Tape(clip.getOffsetMs(), clock);
+            tapes.put(clip.getId(), t);
+            return t;
+        };
+    }
+
+    static void listenOff() { com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer.debugTail = null; }
+
+    /** Plays from one moment to another by the Play button. */
+    void play(double from, double to) throws Exception {
+        goTo(from);
+        Emu.sleep(1500);
+        gates.clear();
+        tap(R.id.btn_play_pause);
+        long end = SystemClock.uptimeMillis() + 60_000;
+        while (SystemClock.uptimeMillis() < end && ui(() -> strip().getPlayheadPositionMs()) < to * 1000) {
+            ui(() -> {
+                List<?> players = (List<?>) get(a, "audioPlayers");
+                for (int i = 0; i < players.size() && i < timeline().getAudioClips().size(); i++) {
+                    if (!(players.get(i) instanceof com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer)) continue;
+                    Object p = get(players.get(i), "player");
+                    if (p != null) gates.put(timeline().getAudioClip(i).getId(), ((androidx.media3.common.Player) p).getVolume());
+                }
+                return null;
+            });
+            SystemClock.sleep(200);
+        }
+        long at = ui(() -> strip().getPlayheadPositionMs());
+        tap(R.id.btn_play_pause);
+        check(at >= to * 1000 - 100, "the preview played from " + from + " to " + to + " s: it got to " + at + " ms");
+    }
+
+    /** How loud a sound's player gives its pitch at a moment, its own volume knob counted in; NaN when it did not play there. */
+    double played(String label, double second, double hz, boolean right) throws Exception {
+        String of = sound(label).getId();
+        Tape t = tapes.get(of);
+        Float gate = gates.get(of);
+        return t == null || gate == null ? Double.NaN : t.at(second, hz, right) * gate;
+    }
+
+    /** As {@link #level}, for the preview. */
+    void playedLevel(String label, String what, double hz, double full, boolean right, double[] at, double[] want) throws Exception {
+        StringBuilder s = new StringBuilder();
+        boolean ok = true;
+        for (int i = 0; i < at.length; i++) {
+            double got = played(label, at[i], hz, right) / full;
+            boolean near = want[i] == 0 ? got < GONE : Math.abs(got - want[i]) <= LEVEL_TOLERANCE;
+            ok &= near;
+            s.append(String.format(Locale.US, "%s%.2f s: %.2f (set %.2f)%s", i == 0 ? "" : ", ", at[i], got, want[i], near ? "" : " <--"));
+        }
+        check(ok, what + ": " + s);
+    }
+
+    /** What one sound's player put out, both sides, piece by piece from each place it was started at. */
+    static final class Tape extends androidx.media3.common.audio.BaseAudioProcessor {
+        private final long offsetMs;
+        private final com.fadcam.ui.faditor.compositor.PreviewStreamClock clock;
+        private final List<Long> starts = new ArrayList<>();
+        private final List<java.io.ByteArrayOutputStream> parts = new ArrayList<>();
+        private boolean fresh = true;
+        private int rate, sides;
+
+        Tape(long offsetMs, com.fadcam.ui.faditor.compositor.PreviewStreamClock clock) { this.offsetMs = offsetMs; this.clock = clock; }
+
+        @Override protected AudioFormat onConfigure(AudioFormat in) {
+            rate = in.sampleRate;
+            sides = in.channelCount;
+            return in.encoding == androidx.media3.common.C.ENCODING_PCM_16BIT ? in : AudioFormat.NOT_SET;
+        }
+
+        @Override public void queueInput(ByteBuffer in) {
+            int n = in.remaining();
+            if (n == 0) return;
+            byte[] x = new byte[n];
+            in.get(x);
+            replaceOutputBuffer(n).put(x).flip();
+            synchronized (this) {
+                if (fresh) {
+                    starts.add(Math.max(0, clock.nextInputClipUs()));
+                    parts.add(new java.io.ByteArrayOutputStream());
+                    fresh = false;
+                }
+                parts.get(parts.size() - 1).write(x, 0, n);
+            }
+        }
+
+        @Override protected void onFlush() {
+            if (clock.carriesOn()) return;   // a speed nudge is no break
+            synchronized (this) { fresh = true; }
+        }
+
+        /** From the last piece that has the moment whole. */
+        synchronized double at(double second, double hz, boolean right) {
+            for (int k = parts.size() - 1; k >= 0; k--) {
+                java.nio.ShortBuffer b = ByteBuffer.wrap(parts.get(k).toByteArray()).order(ByteOrder.nativeOrder()).asShortBuffer();
+                double[] x = new double[b.remaining() / sides];
+                for (int i = 0; i < x.length; i++) x[i] = b.get(i * sides + (right && sides > 1 ? 1 : 0)) / 32768.0;
+                double got = pitch(x, rate, second - offsetMs / 1000.0 - starts.get(k) / 1e6, hz);
+                if (!Double.isNaN(got)) return got;
+            }
+            return Double.NaN;
+        }
+    }
+
+    /** How strong a pitch is in the fifth of a second around a moment; NaN when that is not there whole. */
+    static double pitch(double[] x, int rate, double second, double hz) {
+        int n = rate / 5, from = (int) Math.round(second * rate) - n / 2;
+        if (from < 0 || from + n > x.length) return Double.NaN;
+        double re = 0, im = 0;
+        for (int i = 0; i < n; i++) {
+            double w = 1 - Math.cos(2 * Math.PI * i / n), p = 2 * Math.PI * hz * i / rate;
+            re += x[from + i] * w * Math.cos(p);
+            im += x[from + i] * w * Math.sin(p);
+        }
+        return 2 * Math.hypot(re, im) / n;
+    }
     // ── the main thread ─────────────────────────────────────────────────────────────────────────────────────────
 
     static <T> T ui(Callable<T> c) throws Exception {

@@ -14,7 +14,7 @@ import java.nio.ByteBuffer;
  * The walk's own films, painted straight into the encoder's pictures. Drawn through the emulator's graphics chip some
  * pictures reached the encoder black (12-30: the first two of every film and now and then one more).
  */
-final class StateWalkFilmMaker {
+public final class StateWalkFilmMaker {
     static final int W = 640, H = 360, SIDE = 120;
 
     private StateWalkFilmMaker() {}
@@ -39,7 +39,10 @@ final class StateWalkFilmMaker {
         }
     }
 
-    static void make(File out, int fps, int frames, boolean blue) throws Exception {
+    static void make(File out, int fps, int frames, boolean blue) throws Exception { make(out, fps, frames, blue, i -> i); }
+
+    /** The same, with {@code which} of the block's places for each picture: a film played backwards, say. */
+    public static void make(File out, int fps, int frames, boolean blue, java.util.function.IntUnaryOperator which) throws Exception {
         MediaFormat f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, W, H);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
         f.setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000);
@@ -59,7 +62,7 @@ final class StateWalkFilmMaker {
                 if (in >= 0) {
                     long at = sent * 1_000_000L / fps;
                     if (sent < frames) {
-                        paint(encoder.getInputImage(in), sent, blue);
+                        paint(encoder.getInputImage(in), which.applyAsInt(sent), blue);
                         encoder.queueInputBuffer(in, 0, W * H * 3 / 2, at, 0);
                     } else {
                         encoder.queueInputBuffer(in, 0, 0, at, MediaCodec.BUFFER_FLAG_END_OF_STREAM);

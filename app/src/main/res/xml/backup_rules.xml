@@ -30,7 +30,9 @@
     <exclude domain="sharedpref" path="records_deletion_session_store.xml"/>
     <exclude domain="sharedpref" path="fadcam_ai_jobs.xml"/>
     <exclude domain="sharedpref" path="faditor_export.xml"/>
+    <exclude domain="sharedpref" path="faditor_export_asked.xml"/>
     <exclude domain="sharedpref" path="open_take.xml"/>
+    <exclude domain="sharedpref" path="late_take.xml"/>
     <exclude domain="sharedpref" path="handoff.xml"/>
     <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
     <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
@@ -67,6 +69,7 @@
     <exclude domain="sharedpref" path="portal_omnibar.xml"/>
     <exclude domain="sharedpref" path="portal_stay.xml"/>
     <exclude domain="sharedpref" path="portal_texts.xml"/>
+    <exclude domain="sharedpref" path="studio_last_looked.xml"/>
     <!-- only in a move to a new phone: they point at work that is not in this set -->
     <exclude domain="sharedpref" path="demo_project.xml"/>
     <exclude domain="sharedpref" path="studio_last_playhead.xml"/>

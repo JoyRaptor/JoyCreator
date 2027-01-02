@@ -31,16 +31,19 @@ javac -nowarn -encoding UTF-8 -proc:none -d "$OUT" -cp "$CP" -implicit:class \
   tools/jvm-harness/stubs/com/fadcam/FLog.java \
   app/src/main/java/cc/joycreator/textlab/TlUndo.java \
   app/src/main/java/cc/joycreator/textlab/TlDraft.java \
+  app/src/main/java/cc/joycreator/textlab/TlTitleDraft.java \
   app/src/main/java/cc/joycreator/textlab/StopStream.java \
   app/src/main/java/cc/joycreator/textlab/ExportStopped.java \
   app/src/main/java/cc/joycreator/textlab/TlJoybotStep.java \
   app/src/main/java/cc/joycreator/textlab/TlLookIdentity.java   app/src/main/java/cc/joycreator/textlab/TlTitleBack.java   app/src/main/java/com/fadcam/ui/lobby/PartCard.java   tools/jvm-harness/labs-audit/cc/joycreator/textlab/TextLabCardsTest.java \
   tools/jvm-harness/labs-audit/cc/joycreator/textlab/TextLabAuditTest.java \
+  tools/jvm-harness/labs-audit/cc/joycreator/textlab/TitleDraftTest.java \
   tools/jvm-harness/labs-audit/com/fadcam/joyfolder/studio/PackAuditTest.java || exit 1
 RUNARGS=$(mktemp)
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 rc=0
 echo "TextLab:"; java @"$RUNARGS" cc.joycreator.textlab.TextLabAuditTest || rc=1
 echo "TextLab cards and round trip:"; java @"$RUNARGS" cc.joycreator.textlab.TextLabCardsTest || rc=1
+echo "A Studio title's unsaved changes:"; java @"$RUNARGS" cc.joycreator.textlab.TitleDraftTest || rc=1
 echo "Packs:"; java @"$RUNARGS" com.fadcam.joyfolder.studio.PackAuditTest || rc=1
 exit $rc

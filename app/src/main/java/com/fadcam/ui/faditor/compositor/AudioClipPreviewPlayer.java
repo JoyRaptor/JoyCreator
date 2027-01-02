@@ -37,7 +37,8 @@ import java.util.List;
  *       fresh {@link #refresh()} instead. Call sites that wrote computed gains directly
  *       now write the model first (they already do) and land here. The one thing it takes
  *       from the numbers is MUTE: an effective level of 0 shuts the player
- *       ({@link PreviewMuteGate}), because the processors know nothing of a muted lane.</li>
+ *       ({@link PreviewMuteGate}), because the processors know nothing of a muted lane.
+ *       The sound group's volume and mute are asked of the project ({@code groupGain}).</li>
  *   <li>Position semantics are SOURCE ms (ClippingConfiguration plays in-point-relative),
  *       identical to what every existing seek site computes.</li>
  * </ul>
@@ -60,10 +61,18 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
      * engines back out of step, which is the exact split A9 existed to close.</p>
      */
     private final boolean applyVoiceChain;
+    /** The volume of the sound group this sound is in, now: 1 in none, 0 while the group is muted. Asked on the main thread. */
+    @NonNull private final java.util.function.Supplier<Float> groupGain;
+    /** What a group's volume over 100 % adds, last in the chain as in the film; up to 100 % is the player's own knob, heard at once. */
+    private final com.fadcam.ui.faditor.export.VolumeAudioProcessor groupBoost = new com.fadcam.ui.faditor.export.VolumeAudioProcessor();
 
     @Nullable private ExoPlayer player;
     @Nullable private List<AudioProcessor> chain;
     private boolean prepared = false;
+    /** Of the source's sound track; -1 when it has none, 0 before {@link #prepareAsync}. */
+    private int sourceRate;
+    /** Whether the source is a recorder's film in pieces; null before {@link #readSource}. */
+    @Nullable private Boolean inPieces;
     @Nullable private Long parkTargetMs = null;
     /** The editor's last effective level as a gate (1 open until it says otherwise). */
     private float callerGain = 1f;
@@ -78,25 +87,41 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
                                   @NonNull AudioClip clip,
                                   int projectSampleRate,
                                   boolean fxBypassedSnapshot,
-                                  boolean applyVoiceChain) {
+                                  boolean applyVoiceChain,
+                                  @NonNull java.util.function.Supplier<Float> groupGain) {
         this.context = context.getApplicationContext();
         this.clip = clip;
         this.projectSampleRate = projectSampleRate;
         this.fxBypassedSnapshot = fxBypassedSnapshot;
         this.applyVoiceChain = applyVoiceChain;
+        this.groupGain = groupGain;
     }
 
     @NonNull
-    private static AudioProcessor[] withTail(@NonNull java.util.List<AudioProcessor> chain, @Nullable AudioProcessor tail) {
+    private static AudioProcessor[] withTail(@NonNull java.util.List<AudioProcessor> chain, @NonNull AudioProcessor group, @Nullable AudioProcessor tail) {
         java.util.List<AudioProcessor> all = new java.util.ArrayList<>(chain);
+        all.add(group);
         if (tail != null) all.add(tail);
         return all.toArray(new AudioProcessor[0]);
     }
+
+    /**
+     * What has to be read of the file before a player can be made for it. It can take its time with a long film or one behind a
+     * link: call it from another thread first, and {@link #prepareAsync} does not read.
+     */
+    public void readSource() {
+        sourceRate = sampleRateOfSource();
+        inPieces = new cc.joycreator.film.RawFilm(context).inPieces(clip.getSourceUri());
+    }
+
+    /** Whether {@link #readSource} found a sound track. */
+    public boolean foundSound() { return sourceRate > 0; }
 
     /** Async prepare — mirrors MediaPlayer.prepareAsync(). Safe to call twice. */
     public void prepareAsync() {
         if (player != null) return;
         try {
+            if (inPieces == null) readSource();
             // The chain must exist BEFORE the sink is built (processors configure when the
             // pipeline starts). Built from the ONE factory export uses.
             // The PREVIEW chain mounts the level processor even for a muted clip (export drops
@@ -104,7 +129,7 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
             // processor, and unmuting it later brought back neither its level nor its fades.
             // The mute itself is the player gate below (R2-AUD-02).
             chain = AudioFxChainFactory.buildPreviewLaneChain(
-                    clip, sampleRateOfSource(), projectSampleRate, fxBypassedSnapshot,
+                    clip, sourceRate, projectSampleRate, fxBypassedSnapshot,
                     applyVoiceChain);
             for (AudioProcessor ap : chain) {
                 if (ap instanceof com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor)
@@ -142,7 +167,7 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
                     AudioSink sink = new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(ctx)
                                     .setEnableFloatOutput(enableFloatOutput)
                                     .setEnableAudioTrackPlaybackParams(false)
-                                    .setAudioProcessors(withTail(chain, recorder))
+                                    .setAudioProcessors(withTail(chain, groupBoost, recorder))
                                     .build();
                             // Watches buffer times so the fade keeps its place across a
                             // flush (lead W1; see PreviewStreamClock).
@@ -199,7 +224,17 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
                     prepared = false;
                 }
             });
-            p.setMediaItem(item);
+            // Only its sound: a sound can be a film's (STU-transfade), and the phone has few video decoders to spare.
+            p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, true).build());
+            cc.joycreator.film.RawFilm raw = new cc.joycreator.film.RawFilm(context);
+            if (inPieces) {
+                // A recorder's film in pieces has no list to jump by; its own reader does not cut, so the cut goes round it.
+                p.setMediaSource(new androidx.media3.exoplayer.source.ClippingMediaSource(raw.source(item),
+                        clip.getInPointMs() * 1000L, clip.getOutPointMs() * 1000L));
+            } else {
+                p.setMediaItem(item);
+            }
             if (clip.getSpeed() != 1f) p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(clip.getSpeed(), 1f));
             p.prepare();
             this.player = p;
@@ -209,6 +244,9 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
             release();
         }
     }
+
+    /** Whether it has a sound to play: none before {@link #prepareAsync}, nor for a source without a sound track. */
+    public boolean hasSoundTrack() { return player != null && sourceRate > 0; }
 
     public boolean isReady() {
         return prepared && player != null;
@@ -392,7 +430,11 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
 
     private void applyGate() {
         if (player == null) return;
-        float g = PreviewMuteGate.playerGain(clip.isMuted(), callerGain, callerGain);
+        // The group is asked for here, not taken from the caller: the caller of a sound with a fade or volume keys gives
+        // the curve alone, and a muted group went on playing (STU-w-groupmute); the others' level was cut to on or off (-groupvol).
+        float group = groupGain.get();
+        groupBoost.setVolume(Math.max(1f, group));
+        float g = PreviewMuteGate.playerGain(clip.isMuted(), callerGain, callerGain) * Math.min(1f, group);
         try {
             if (player.getVolume() != g) player.setVolume(g);
         } catch (Exception e) {

@@ -42,7 +42,8 @@ public class SilentMicTest {
         File f = rig.take();
         assertNotNull("the take is gone", f);
         assertTrue("the pictures did not go on: " + TakeRig.track(f, "video/")[1], TakeRig.track(f, "video/")[1] > 12);
-        assertTrue("nobody was told: " + rig.heard(), rig.said(R.string.mic_gave_nothing));
+        assertTrue("nobody was told: " + rig.heard(), rig.said(R.string.sound_stopped));
+        assertFalse("the microphone is well: " + rig.heard(), rig.said(R.string.mic_gave_nothing));
     }
 
     @After public void back() { if (rig != null) rig.back(); }

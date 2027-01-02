@@ -187,6 +187,182 @@ public final class TakeTimesTest {
         check(System.nanoTime() - t >= 2 * S && System.nanoTime() - t < 20 * S && calls[0] > 5, "an encoder that takes nothing for two seconds is given up on, not waited for for ever");
     }
 
+    // ── an encoder that stalls (CAP-soundhole) ──
+
+    /** A second of sound, then an encoder that is full for so many tries of 2 s, then two more seconds from {@code goesOn} on. */
+    static Stalled stall(int tries, long goesOn, boolean stops) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        for (int i = 0; i < 24; i++) f.feed(hum(2000), 4000, S + i * 2000L * S / 48000, () -> true);
+        s.full = true;
+        long since = System.nanoTime();
+        for (int i = 0; i < tries; i++) f.feed(hum(2000), 4000, 2 * S + i * 2 * S, () -> !stops || System.nanoTime() - since < 300 * MS);
+        s.full = false;
+        s.toldInTime = s.told;
+        if (!stops) for (int i = 0; i < 48; i++) f.feed(hum(2000), 4000, S + goesOn + i * 2000L * S / 48000, () -> true);
+        return s;
+    }
+
+    static final class Stalled implements SoundFeed.Into {
+        final List<long[]> pieces = new ArrayList<>();
+        boolean full;
+        int told, toldInTime;
+        ByteBuffer b;
+        @Override public ByteBuffer room() {
+            if (full) try { Thread.sleep(10); } catch (InterruptedException x) { throw new RuntimeException(x); }
+            return b = full ? null : ByteBuffer.allocate(4000);
+        }
+        @Override public void give(int bytes, long at) { pieces.add(new long[]{at, bytes / 2, b.getShort(0)}); }
+        long ms(boolean silent) { long n = 0; for (long[] p : pieces) if ((p[2] == 0) == silent) n += p[1]; return n / 48; }
+        long lastEnds() { long[] p = pieces.get(pieces.size() - 1); return p[0] / 1000 + p[1] / 48; }
+    }
+
+    static void stalls() {
+        Stalled s = stall(1, 3 * S, false);
+        check(Math.abs(s.ms(true) - 2000) < 5 && s.ms(false) == 3000, "a hole of 2 s is filled with silence (" + s.ms(true) + " ms of silence, " + s.ms(false) + " ms of sound), so the film's sound is as long as its picture");
+        check(s.told == 1, "  and that sound was lost is told, once (" + s.told + ")");
+        check(s.toldInTime == 1, "  as soon as it is lost, not when the encoder goes on (" + s.toldInTime + ")");
+        s = stall(3, 7 * S, false);
+        check(s.ms(true) == 0 && s.ms(false) == 3000 && Math.abs(s.lastEnds() - 9000) < 5, "a hole of 6 s is left open: " + s.ms(false) + " ms of sound in a film of " + s.lastEnds() + " ms");
+        check(s.told == 1, "  and that is told, once, however often the encoder was given up on (" + s.told + ")");
+        s = stall(1, 0, true);
+        check(s.told == 0, "a recorder that stops while the encoder is full has lost nothing to tell of (" + s.told + ")");
+    }
+
+    // ── the sound is kept through a stall (CAP-soundkeep) ──
+
+    /** What a sample says of itself: when it was heard, in thirds of a millisecond, going round every 10 s; 0 is silence. */
+    static short mark(long sample) { return (short) (1 + sample / 16 % 30_000); }
+
+    /** What came of a take: which samples are in the film and how far each is from the moment it was heard at. */
+    static final class Kept implements SoundFeed.Into {
+        final long from, until;     // the encoder takes nothing between these two, in ms of the take
+        final TakeClock clock = new TakeClock();
+        long began, words, silence, foreign, offUs, most;
+        int told, own = 1;
+        ByteBuffer b;
+        final java.util.BitSet in = new java.util.BitSet();     // which moments, by their marks counted straight on
+        Kept(long from, long until) { this.from = from; this.until = until; }
+        long ms() { return (System.nanoTime() - began) / MS; }
+        @Override public ByteBuffer room() {
+            long now = ms();
+            if (now < from || now >= until) return b = ByteBuffer.allocate(4096).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            try { Thread.sleep(10); } catch (InterruptedException x) { throw new RuntimeException(x); }
+            return b = null;
+        }
+        @Override public void give(int bytes, long at) {
+            for (int i = 0; i < bytes / 2; i++) {
+                short m = b.getShort(i * 2);
+                if (m == 0) { silence++; continue; }
+                if (m < 0) { foreign++; continue; }
+                words++;
+                long us = at + i * 1_000_000L / 48000, third = m - 1;       // the moment near this one with that mark
+                long film = clock.at(began + third * 1_000_000_000L / 3000);
+                while (film < us - 5_000_000L && third < 600_000) film = clock.at(began + (third += 30_000) * 1_000_000_000L / 3000);
+                offUs = Math.max(offUs, Math.abs(film - us));
+                in.set((int) third);
+            }
+        }
+        /** How many ms of what was said between these two are in the film. */
+        long has(long a, long b) { return in.get((int) a * 3, (int) b * 3).cardinality() / 3; }
+    }
+
+    /** A microphone that keeps one second for whoever is late, as Android's does; it listens on in a pause. */
+    static final class Talk {
+        final Kept k;
+        final SoundQueue q;
+        Talk(Kept k) {
+            this.k = k;
+            q = new SoundQueue(new SoundFeed(k, 48000, 1, k.clock), 48000, 1);
+            q.onLost(() -> { k.told++; return true; });
+            q.start();
+            k.began = System.nanoTime();
+            k.clock.start(k.began);
+        }
+        void talk(long ms, long pause, long resume) throws Exception {
+            byte[] pcm = new byte[4096];
+            ByteBuffer to = ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            long read = 0, all = ms * 48;
+            boolean rests = false;
+            while (read < all) {
+                long now = k.ms();
+                if (pause > 0 && now >= pause && !rests) { k.clock.pause(k.began + pause * MS); rests = true; }
+                if (pause > 0 && now >= resume && k.clock.paused()) k.clock.resume(k.began + resume * MS);
+                long spoken = Math.min(all, now * 48);
+                read = Math.max(read, spoken - 48000);
+                int n = (int) Math.min(2048, all - read);
+                if (spoken - read < n) { Thread.sleep(5); continue; }
+                for (int i = 0; i < n; i++) to.putShort(i * 2, (short) (k.own * mark(read + i)));
+                q.put(pcm, n * 2, k.began + read * S / 48000);
+                k.most = Math.max(k.most, q.waiting());
+                read += n;
+            }
+            q.over(() -> { });
+        }
+    }
+
+    static Kept take(long ms, long from, long until) throws Exception {
+        Talk t = new Talk(new Kept(from, until));
+        t.talk(ms, 0, 0);
+        if (!t.q.done(10_000)) t.q.giveUp();
+        check(t.q.waiting() == 0 && t.q.done(0), "  and after the take nothing waits any more (" + t.k.most / 96 + " ms did, at most)");
+        return t.k;
+    }
+
+    static void keeps() throws Exception {
+        Kept k = take(5000, 1000, 1500);
+        check(k.words > 4990 * 48 && k.told == 0, "an encoder that is busy for half a second costs nothing (" + k.words / 48 + " of 5000 ms)");
+        k = take(7000, 1000, 4000);
+        check(k.words > 6990 * 48 && k.silence == 0, "one that is busy for 3 s costs nothing either (" + k.words / 48 + " of 7000 ms are what was said, " + k.silence / 48 + " are silence put in)");
+        check(k.told == 0, "  so there is nothing to tell (" + k.told + ")");
+        check(k.offUs < 1000, "  and every sample stands at the moment it was heard, those after the stall too (" + k.offUs + " us off at most)");
+        k = take(12000, 1000, 9000);
+        check(k.words > 11990 * 48 && k.silence == 0, "nor one that is busy for 8 s (" + k.words / 48 + " of 12000 ms, " + k.silence / 48 + " silence)");
+        check(k.offUs < 1000, "  in step after it (" + k.offUs + " us)");
+        k = take(4000, 2500, 5500);
+        check(k.words > 3990 * 48, "Stop in the middle of a stall: what was said before it is in the film (" + k.words / 48 + " of 4000 ms)");
+
+        // paused at 2 s and on again at 3 s, all of it while the encoder takes nothing
+        Talk t = new Talk(new Kept(1000, 4000));
+        t.talk(6000, 2000, 3000);
+        t.q.done(10_000);
+        k = t.k;
+        check(k.has(0, 2000) > 1995 && k.has(3002, 6000) > 2990, "a pause in a stall: what was said before it is kept (" + k.has(0, 2000) + " of 2000 ms), and what came after it (" + k.has(3002, 6000) + " of 2998)");
+        check(k.has(2002, 2998) == 0 && k.offUs < 1000 && k.silence == 0, "  what was said in the pause is not in the film (" + k.has(2002, 2998) + " ms), and the rest is in step (" + k.offUs + " us)");
+
+        // a second take begins while the first one's sound still waits
+        Talk one = new Talk(new Kept(500, 4000));
+        one.talk(2000, 0, 0);
+        int left = one.q.waiting();
+        Kept second = new Kept(0, 0);
+        second.own = -1;
+        Talk two = new Talk(second);
+        two.talk(2000, 0, 0);
+        one.q.done(10_000);
+        two.q.done(10_000);
+        check(left > 96_000 && one.k.foreign == 0 && one.k.words > 1990 * 48 && second.words == 0 && second.foreign > 1990 * 48,
+                "a take begun while " + left / 96 + " ms of the one before still wait: each film has its own sound and nothing of the other's");
+
+        // an encoder that never comes back
+        t = new Talk(new Kept(0, Long.MAX_VALUE));
+        byte[] second1 = new byte[96_000];
+        for (int i = 0; i < 40; i++) t.q.put(second1, second1.length, t.k.began + i * S);
+        check(t.q.waiting() == 30 * 96_000 && t.k.told == 1, "it keeps 30 s and no more, and that the rest is lost is told once, at once (" + t.q.waiting() / 96_000 + " s, told " + t.k.told + ")");
+        t.q.over(() -> t_last[0]++);
+        check(!t.q.done(300), "  whoever waits for it waits no longer than was said");
+        t.q.giveUp();
+        check(t.q.done(0) && t.q.waiting() == 0 && t_last[0] == 0, "  and when it is given up, nothing is held and nobody touches the encoder any more");
+        t = new Talk(new Kept(0, Long.MAX_VALUE));
+        t.q.put(second1, second1.length, t.k.began);
+        t.q.over(() -> { });
+        t.q.giveUp();
+        check(t.k.told == 1, "the end of a take that did not get in is told too (" + t.k.told + ")");
+    }
+
+    static final int[] t_last = {0};
     // ── one 0 ──
 
     static final class File implements TakeZero.Out {
@@ -289,6 +465,8 @@ public final class TakeTimesTest {
         clock();
         heard();
         feed();
+        stalls();
+        keeps();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

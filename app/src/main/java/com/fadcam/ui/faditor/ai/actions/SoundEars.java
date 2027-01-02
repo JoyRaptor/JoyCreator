@@ -35,6 +35,8 @@ final class SoundEars {
         @NonNull int[] levels(@NonNull Uri sound, long from, long to) throws Exception;
         /** The stretches of {@code from..to} that are not quiet. */
         @NonNull List<long[]> notQuiet(@NonNull Uri sound, long from, long to, float sensitivity) throws Exception;
+        /** True when the file holds no sound at all, as a screen recording without a microphone. */
+        default boolean silent(@NonNull Uri file) throws Exception { return false; }
         /** A cleaned copy. */
         @NonNull Clean clean(@NonNull File projectDir, @NonNull Uri sound, long from, long to, @NonNull String chain) throws Exception;
         /** A cleaned copy of one stretch, to be heard among the rest as it was. */
@@ -78,6 +80,8 @@ final class SoundEars {
         return once("q|" + sound + "|" + from + "|" + to + "|" + sensitivity, () -> hearing.notQuiet(sound, from, to, sensitivity));
     }
 
+    boolean silent(@NonNull Uri file) throws ActionError { return once("n|" + file, () -> hearing.silent(file)); }
+
     @NonNull
     Clean clean(@NonNull File projectDir, @NonNull Uri sound, long from, long to, @NonNull String chain) throws ActionError {
         return once("c|" + sound + "|" + from + "|" + to + "|" + chain, () -> hearing.clean(projectDir, sound, from, to, chain));
@@ -113,6 +117,21 @@ final class SoundEars {
 
         private static void there(@NonNull Uri sound) throws Exception {
             if ("file".equals(sound.getScheme()) && !new File(String.valueOf(sound.getPath())).exists()) throw new java.io.FileNotFoundException();
+        }
+
+        @Override public boolean silent(@NonNull Uri file) throws Exception {
+            there(file);
+            android.media.MediaExtractor x = new android.media.MediaExtractor();
+            try {
+                x.setDataSource(app, file, null);
+                for (int i = 0; i < x.getTrackCount(); i++) {
+                    String mime = x.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
+                    if (mime != null && mime.startsWith("audio/")) return false;
+                }
+                return true;
+            } finally {
+                x.release();
+            }
         }
 
         @NonNull

@@ -1947,6 +1947,8 @@ public class EditorTimelineView extends View {
          * {@link #onPlayheadSeeked}). {@code timelineMs} is the absolute moment under the playhead.
          */
         default void onSoundOnlyPlayheadScrubbed(long timelineMs) {}
+        /** Two fingers changed how much time a stretch of the screen holds. */
+        default void onZoomed() {}
         void onPlayheadDragFinished();
         void onSegmentReordered(int fromIndex, int toIndex);
         /** The next {@link #onSegmentReordered} is part of the same step as the last (the Reorder window's Done). */
@@ -2095,16 +2097,21 @@ public class EditorTimelineView extends View {
         // AV2: quad-band tape waveform. Style holds the (currently default) look; the cache
         // lazily extracts + shapes per audio clip and invalidates when a tape is ready.
         tapeStyle = new com.fadcam.ui.faditor.waveform.TapeWaveformStyle();
-        // AV4: reflect the user's persisted "Waveform visualizer" settings (crossovers, colors,
-        // lanes, FX, and the eager/lazy analysis choice) so the tape matches Settings on open.
-        tapeStyle.loadFrom(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(getContext()));
+        // The settings a project without its own shows; the project's own come with it (takeTapeLook).
+        cc.joycreator.tape.TapeLooks.fill(getContext(), null, tapeStyle);
         tapeWaveformCache = new com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache(
                 getContext(), tapeStyle, () -> {
                     postInvalidateOnAnimation();
                     post(() -> { if (soundDesk != null) soundDesk.tapeCame(); });
                 });
-        layerRowRenderer.setTapeSource(tapeWaveformCache::get, tapeStyle);
+        layerRowRenderer.setTapeSource(new com.fadcam.ui.faditor.layers.LayerRowRenderer.TapeProvider() {
+            @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(@NonNull AudioClip c) {
+                return tapeWaveformCache.heard(c, tapeWaveformCache.get(c));
+            }
+            @Override public void look(@NonNull AudioClip c, float left, float right, float visLeft, float visRight) {
+                tapeWaveformCache.look(c, c.getInPointMs(), Math.max(1, c.getSourceSpanMs()), left, right, visLeft, visRight);
+            }
+        }, tapeStyle);
         // §2 item preview images (LANE_BADGES spec): the renderer stays pure-draw; THIS view
         // owns every decode/extraction + async load + LRU cache + invalidate (see the
         // image/sprite/video preview helpers below). Video previews REUSE the master T1
@@ -2115,7 +2122,14 @@ public class EditorTimelineView extends View {
         // SPEC_PIP_AUDIO slice D: a PiP's tape comes from the SAME banded cache the master
         // clip-audio drawer uses, via its URI-keyed API — one extraction per unique file
         // serves every trim window (superset reuse), so opening a drawer never re-analyses.
-        layerRowRenderer.setLaneTapeProvider(this::laneTapeFor);
+        layerRowRenderer.setLaneTapeProvider(new com.fadcam.ui.faditor.layers.LayerRowRenderer.LaneTapeProvider() {
+            @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(@NonNull com.fadcam.ui.faditor.model.Clip c) {
+                return tapeWaveformCache.heard(c, laneTapeFor(c));
+            }
+            @Override public void look(@NonNull com.fadcam.ui.faditor.model.Clip c, float left, float right, float visLeft, float visRight) {
+                tapeWaveformCache.look(c, c.getInPointMs(), Math.max(1, c.getTrimmedDurationMs()), left, right, visLeft, visRight);
+            }
+        });
         layerGestureController = new com.fadcam.ui.faditor.layers.LayerGestureController(
                 layerRowRenderer, NOOP_GESTURE_CALLBACK);
 
@@ -2298,6 +2312,8 @@ public class EditorTimelineView extends View {
     /** The film as it is now, and its selected clip, or -1. */
     public void setTimeline(@NonNull Timeline timeline, int selected) {
         liveTimeline = timeline;
+        takeTapeLook();
+        List<String> reordering = isReorderMode ? clipIds() : null;
         segments.clear();
         Set<String> files = new HashSet<>();
         for (Clip clip : timeline.getClips()) {
@@ -2329,6 +2345,7 @@ public class EditorTimelineView extends View {
         // by the time anyone double-taps a drawer open the tape is (being) built, instead of
         // starting a minutes-long analysis at first open (JoyRaptor 2026-07-16, 45-min lecture).
         primeBackgroundTapeAnalysis();
+        if (reordering != null && !reordering.equals(clipIds())) filmChangedUnderReorder();
         access.changed();
     }
 
@@ -2528,8 +2545,24 @@ public class EditorTimelineView extends View {
         }
     }
 
+    @Nullable private String takenTapeLook;
+
+    /** Draws the tapes as the project now says: after it was opened or read again, and after a change of its settings or an Undo. */
+    public void takeTapeLook() {
+        String look = liveTimeline == null ? null : liveTimeline.getTapeLook();
+        cc.joycreator.tape.TapeLooks.opened(look);
+        if (java.util.Objects.equals(look, takenTapeLook)) return;
+        takenTapeLook = look;
+        com.fadcam.ui.faditor.waveform.TapeWaveformStyle now = new com.fadcam.ui.faditor.waveform.TapeWaveformStyle();
+        cc.joycreator.tape.TapeLooks.fill(getContext(), look, now);
+        boolean splits = cc.joycreator.tape.TapeLook.splitsDiffer(now, tapeStyle);
+        if (!splits && cc.joycreator.tape.TapeLook.text(now).equals(cc.joycreator.tape.TapeLook.text(tapeStyle))) return;
+        cc.joycreator.tape.TapeLook.copy(now, tapeStyle);
+        onTapeStyleChanged(splits);
+    }
+
     /**
-     * AV4: the live global {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} shared by
+     * AV4: the live {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} of the open project shared by
      * every audio row — handed to the "Waveform visualizer" settings sheet so its controls edit
      * (and persist) the same instance the renderer draws from.
      */
@@ -3354,6 +3387,7 @@ public class EditorTimelineView extends View {
         // Keep the minimap loading meters animating while anything is mid-load —
         // throttled repaint that stops itself once every meter reads complete.
         if (minimapMetersAnimating) postInvalidateDelayed(120);
+        else if (minimapSoundRead) postInvalidateDelayed(700);   // it creeps; drawing it oftener takes the time from the reading
 
         if (assetDragActive) {
             drawAssetDragPreview(canvas, w);
@@ -3995,12 +4029,16 @@ public class EditorTimelineView extends View {
             canvas.drawRoundRect(seg.left, bandTop, seg.right, bandTop + H, r, r,
                     drawerBodyPaint);
 
+            if (tapeWaveformCache != null && sd.clip != null) {
+                tapeWaveformCache.look(sd.clip, sd.inPointMs, Math.max(1, sd.trimmedMs), seg.left, seg.right, scrollOffsetPx, scrollOffsetPx + getWidth());
+            }
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     (tapeWaveformCache != null && sd.sourceUri != null && !sd.isImageClip
                             && (sd.clip == null || !sd.clip.isGeneratedSlide()))
                             ? tapeWaveformCache.get(sd.sourceUri, sd.inPointMs, sd.outPointMs,
                                     sd.sourceDurationMs)
                             : null;
+            if (tape != null && sd.clip != null) tape = tapeWaveformCache.heard(sd.clip, tape);
             if (tape != null) {
                 // Tape stops CLIP_DRAWER_WORD_BAND_DP short of the drawer bottom — the dark
                 // body shows through as a black word band so the transcript words sit BELOW
@@ -4013,6 +4051,7 @@ public class EditorTimelineView extends View {
                 // Muted clip (its own mute; solo also lands here as a clip mute): greyscale.
                 int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                         canvas, body, sd.clip != null && sd.clip.isAudioMuted());
+                if (sd.clip != null) clipDrawerTapeCache.forSound(sd.clip, !sd.clip.isAudioMuted());
                 clipDrawerTapeCache.draw(canvas, body, tape.raw, tape.tape, tape.serial, tapeStyle,
                         sd.inPointMs, Math.max(1, sd.trimmedMs), drawerKey,
                         scrollOffsetPx, scrollOffsetPx + getWidth());
@@ -4143,6 +4182,8 @@ public class EditorTimelineView extends View {
      */
     /** True during a draw pass iff some minimap meter is mid-load (drives the pulse). */
     private boolean minimapMetersAnimating = false;
+    /** Only the bar of the sound being read has to be kept up. */
+    private boolean minimapSoundRead = false;
 
     /**
      * Per-segment transcription progress, 0..1, or a NEGATIVE value for indeterminate
@@ -4306,6 +4347,7 @@ public class EditorTimelineView extends View {
 
     private void drawMinimap(Canvas canvas, int viewW) {
         minimapMetersAnimating = false;
+        minimapSoundRead = false;
         if (!minimapShows()) return;
         final long spanMs = drawnSpanMs();
         float margin = 8f * density;
@@ -4372,7 +4414,7 @@ public class EditorTimelineView extends View {
                     minimapBlockPaint.setColor(Studio.ARMED);
                     float bw = Math.max(0f, (Math.max(x0 + 1, x1 - gap) - x0) * ap);
                     canvas.drawRect(x0, bot - 2f * density, x0 + bw, bot, minimapBlockPaint);
-                    minimapMetersAnimating = true;
+                    minimapSoundRead = true;
                 }
             }
 
@@ -6731,7 +6773,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (tapeWaveformCache == null) return null;
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped shaped =
                 tapeWaveformCache.get(ac);
-        if (shaped == null || shaped.raw == null) return null;
+        if (shaped == null || shaped.raw == null || shaped.raw.growing != null) return null;   // (only the whole of it is worked with)
         float[] b = shaped.raw.band(band);
         if (b == null || b.length < 8 || shaped.raw.envRate <= 0f) return null;
         float max = 0f;
@@ -7380,6 +7422,13 @@ if (sd.clip.hasVolumeKeyframes()) {
         return true;
     }
 
+    /** Close the reorder window as its own Cancel does. Returns false when it is not open. */
+    public boolean cancelReorder() {
+        if (!isReorderMode) return false;
+        exitReorderMode(false);
+        return true;
+    }
+
     /** True while a clip is held up to be put somewhere else. */
     public boolean isReorderMode() { return isReorderMode; }
 
@@ -7435,6 +7484,22 @@ if (sd.clip.hasVolumeKeyframes()) {
         invalidate();
     }
 
+    private List<String> clipIds() {
+        List<String> ids = new ArrayList<>();
+        for (SegmentData sd : segments) ids.add(sd.clipId);
+        return ids;
+    }
+
+    /**
+     * Other clips, or in another order, while the window is open: Undo, Redo and the Move drawer stay in reach. It starts afresh on
+     * the film as it is now, and goes when there is nothing left to reorder.
+     */
+    private void filmChangedUnderReorder() {
+        reorderEntryPlayheadMs = -1L;   // a place in the film as it was
+        if (segments.size() < 2) exitReorderMode(false);
+        else reorder.open(Math.max(0, Math.min(selectedIndex, segments.size() - 1)));
+    }
+
     // ── What a finger does ──
 
     /** A throw glides on. */
@@ -7465,10 +7530,10 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** Draws where pieces were cut out of a sound, and what is picked in it; a tap on a + puts its piece back. */
     public void setSoundDesk(@Nullable com.fadcam.ui.faditor.sound.SoundDesk desk) { soundDesk = desk; }
 
-    /** The wave of a sound as the timeline draws it; null until it is read. */
+    /** The wave of a sound as the timeline draws it, through its cards; null until it is read. */
     @Nullable
     public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped getTape(@NonNull AudioClip a) {
-        return tapeWaveformCache == null ? null : tapeWaveformCache.get(a);
+        return tapeWaveformCache == null ? null : tapeWaveformCache.heard(a, tapeWaveformCache.get(a));
     }
 
     /** A tap on a seam's +: the touch is taken back from whatever it would have done. */
@@ -11216,9 +11281,12 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (second) listener.onTransitionDoubleTapped(index); else listener.onTransitionSelected(index);
     }
 
-    /** The film clip there, or -1. */
+    /** The film clip there, or -1. At a cut it is the later clip, as in {@link #seekToTimelineMs}; a hair beside the film still counts. */
     private int hitTestSegment(float x, float y) {
         if (y < masterTopPx() - touchSlopPx / 2 || y > masterBotPx() + touchSlopPx / 2) return -1;
+        for (int i = 0; i < segRects.size(); i++) {
+            if (x >= segRects.get(i).left && x < segRects.get(i).right) return i;
+        }
         for (int i = 0; i < segRects.size(); i++) {
             if (x >= segRects.get(i).left - segmentGapPx && x <= segRects.get(i).right + segmentGapPx) return i;
         }
@@ -11610,6 +11678,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             computeRects();
             centerPlayhead();
             invalidate();
+            if (listener != null) listener.onZoomed();
             return true;
         }
 

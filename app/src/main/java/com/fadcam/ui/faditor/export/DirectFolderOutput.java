@@ -152,7 +152,7 @@ final class DirectFolderOutput implements Muxer.Factory {
 
     /**
      * Put the finished export in its place in the folder (beside the project, or in its Exports
-     * folder) and index it. Off the main thread. Returns its path in the folder.
+     * folder). Off the main thread. Returns its path in the folder.
      */
     synchronized String finish(@Nullable String workRel) throws IOException {
         if (!isDirect() || folder == null || writingRel == null) throw new IOException("Nothing written in the folder");
@@ -176,9 +176,13 @@ final class DirectFolderOutput implements Muxer.Factory {
             folder.dropWrite(writingRel);
         }
         writingRel = null;
-        folder.saveIndex();
-        return rel;
+        return rel;   // the app puts it on the folder's list (LibraryArrivals): two processes writing that list lost it (LIB-indexrace)
     }
+
+    private final HalfFile half = new HalfFile();
+
+    /** After {@link #drop}: is the half-written file gone? Waits for the folder at most {@code waitMs}; not on the main thread. */
+    boolean gone(long waitMs) { return half.gone(waitMs); }
 
     /** A failed or stopped export: remove what it wrote. Any thread; the folder work runs off it. */
     synchronized void drop() {
@@ -187,13 +191,7 @@ final class DirectFolderOutput implements Muxer.Factory {
         final String rel = writingRel;
         writingRel = null;
         if (jf == null || rel == null) return;
-        new Thread(() -> {
-            try {
-                jf.dropWrite(rel);
-            } catch (Exception e) {
-                FLog.w(TAG, "Could not remove the stopped export " + rel, e);
-            }
-        }, "faditor-direct-drop").start();
+        half.remove(() -> jf.dropWrite(rel), e -> FLog.w(TAG, "Could not remove the stopped export " + rel, e));
     }
 
     private void dropQuietly() {

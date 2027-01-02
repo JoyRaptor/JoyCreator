@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """class_result.py on outputs in the shape `am instrument -w -r` prints them (taken from real runs of 12-29). Exit 0 = all pass."""
 import os
+import re
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import class_result as c  # noqa: E402
@@ -146,6 +149,9 @@ LOG = "folder chosen\nPASS  1: fine\nFAIL  2: Studio opens with it"
 STILL = "KNOWN FAULT, still there: com.fadcam.ATest#b: too slow"
 is_class("known: with its words", output([("a", 0, ""), ("b", -2, F + LOG), ("c", -4, A + "SKIPPED: needs a phone")], end="FAILURES"),
          STILL, "     left out: c: needs a phone", listed=LIST)
+check("known: a run asked for that one method", c.one(output([("b", -2, F + LOG)], end="FAILURES"), N + "#b", listed=LIST), [STILL])
+check("known: that one method passes now", c.one(output([("b", 0, "")]), N + "#b", listed=LIST)[0],
+      "FAIL com.fadcam.ATest#b (mended: turn this check round; 1 method run, 0 left out)")
 is_class("known: without the list all is as it was, and the line that failed is shown", output([("b", -2, F + LOG)], end="FAILURES"),
          "FAIL com.fadcam.ATest (1 failed; 1 method run, 0 left out)", "     failed: b: FAIL 2: Studio opens with it")
 is_class("known: other words", output([("b", -2, F + "FAIL  3: no sound")], end="FAILURES"),
@@ -190,5 +196,40 @@ check("a run: the parts are counted apart", c.total("PASS a (1 method)\nPARTLY R
 check("a run: one failed", c.total("PASS a (1 method)\nFAIL b (1 failed)\n"), "fail: 1 passed, 1 failed")
 check("a run: nothing ran", c.total("NOT RUN c (0): emulators only\n"), "fail: 0 passed, 1 not run. Nothing ran, so nothing was proved")
 check("a run: no class at all", c.total(""), "fail: 0 passed. Nothing ran, so nothing was proved")
+
+# The kind of machine
+LATE = "FAIL a.One (out of time in b; 0 methods run, 0 left out)\n"
+AGAIN = "slow machine: 267605 map pfn warnings; repeat once before reading code"
+check("machine: none", c.machine(0, LATE), "fast machine: 0 map pfn warnings")
+check("machine: the most a run at full speed had", c.machine(14493, LATE), "fast machine: 14493 map pfn warnings")
+check("machine: the least a slow run had", c.machine(126017, "PASS a.One (1 method)\n"), "slow machine: 126017 map pfn warnings")
+check("machine: slow, a check failed", c.machine(126017, "FAIL a.One (1 failed)\n     failed: b: 2 dp off\n"), "slow machine: 126017 map pfn warnings")
+check("machine: slow, out of time", c.machine(267605, LATE), AGAIN)
+check("machine: slow, not run", c.machine(267605, "PASS a.One (1 method)\nNOT RUN a.Two (0 methods run, 0 left out): x\n"), AGAIN)
+check("machine: slow, a wait of its own timed out", c.machine(267605, "FAIL a.One (1 failed)\n     failed: b: timed out after 20 s\n"), AGAIN)
+
+
+def told(*args):
+    return subprocess.run([sys.executable, "-B", c.__file__] + list(args), stdout=subprocess.PIPE).stdout.decode("utf-8").strip()
+
+
+with tempfile.TemporaryDirectory() as folder:
+    classes, log = os.path.join(folder, "classes.txt"), os.path.join(folder, "logcat-live.txt")
+    with open(classes, "w", encoding="utf-8") as f:
+        f.write(LATE)
+    check("total: no log beside it, as before", told("total", classes), "fail: 0 passed, 1 failed")
+    open(log, "wb").close()
+    check("total: an empty log says nothing of the machine", told("total", classes), "fail: 0 passed, 1 failed")
+    with open(log, "wb") as f:
+        f.write(b"I/Other: \xff\nW/x86/PAT: map pfn RAM range req write-combining, got write-back\n")
+    check("total: one warning is a fast machine", told("total", classes), "fail: 0 passed, 1 failed; fast machine: 1 map pfn warning")
+    with open(log, "ab") as f:
+        f.write(b"W/x86/PAT: map pfn RAM range\n" * (c.SLOW_FROM - 1))
+    slow = "slow machine: %d map pfn warnings; repeat once before reading code" % c.SLOW_FROM
+    check("total: slow, and the verdict is the same", told("total", classes), "fail: 0 passed, 1 failed; " + slow)
+    check("machine: by itself", told("machine", log, classes), slow)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "class-lines.ps1"), encoding="utf-8") as f:
+    check("class-lines.ps1 has the same number", re.findall(r"^\$SlowFrom = (\d+)", f.read(), re.M), [str(c.SLOW_FROM)])
+
 print("class result: %d failed" % bad)
 sys.exit(1 if bad else 0)

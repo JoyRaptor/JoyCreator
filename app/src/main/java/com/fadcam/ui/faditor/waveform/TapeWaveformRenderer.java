@@ -62,6 +62,7 @@ public class TapeWaveformRenderer {
 
     public TapeWaveformRenderer(float density) {
         this.density = density;
+        marks = new cc.joycreator.tape.ClipMarks(density);
         stroke.setStyle(Paint.Style.STROKE);
         spark.setStyle(Paint.Style.FILL);
         baselinePaint.setStyle(Paint.Style.STROKE);
@@ -77,6 +78,22 @@ public class TapeWaveformRenderer {
     public void draw(@NonNull Canvas canvas, @NonNull RectF rect,
                      @NonNull BandedWaveformData raw, @NonNull ShapedTape shaped,
                      @NonNull TapeWaveformStyle style, long clipInMs, long clipDurMs) {
+        draw(canvas, rect, raw, shaped, style, clipInMs, clipDurMs, null);
+    }
+
+    private final cc.joycreator.tape.ClipMarks marks;
+
+    /** The red caps where the sound is over the ceiling, over a tape drawn with the same {@code rect} and times. */
+    public void marks(@NonNull Canvas canvas, @NonNull RectF rect, @NonNull BandedWaveformData raw,
+                      @NonNull cc.joycreator.tape.TapeLevel level, long clipInMs, long clipDurMs) {
+        marks.draw(canvas, rect, raw, level, clipInMs, clipDurMs);
+    }
+
+    /** As above; with {@code level} and the style's tick on, the bands stand as high as the sound is loud there. */
+    public void draw(@NonNull Canvas canvas, @NonNull RectF rect,
+                     @NonNull BandedWaveformData raw, @NonNull ShapedTape shaped,
+                     @NonNull TapeWaveformStyle style, long clipInMs, long clipDurMs,
+                     @androidx.annotation.Nullable cc.joycreator.tape.TapeLevel level) {
         final int W = Math.max(1, (int) rect.width());
         final float pad = 2f * density;
         final float baseY = rect.top + Math.round(rect.height() * 0.60f);
@@ -89,6 +106,7 @@ public class TapeWaveformRenderer {
                     ? columns(shaped, b, raw, W, rect.left, clipInMs, clipDurMs, colScratch[b])
                     : null;
         }
+        if (level != null && style.followVolume) follow(raw, level, W, clipInMs, clipDurMs);
 
         // Each lane: enabled bands low→high; lowest is the solid back layer.
         for (int dir = -1; dir <= 1; dir += 2) {
@@ -124,6 +142,23 @@ public class TapeWaveformRenderer {
         // Baseline.
         baselinePaint.setColor(Studio.alpha(Studio.INK, 0x29));
         canvas.drawLine(rect.left, baseY, rect.right, baseY, baselinePaint);
+    }
+
+    /** Turns the columns from "how the sound goes" into "how loud it is set": 1 is the ceiling. */
+    private void follow(@NonNull BandedWaveformData raw, @NonNull cc.joycreator.tape.TapeLevel level, int W, long clipInMs, long clipDurMs) {
+        final cc.joycreator.tape.PeakLine peaks = raw.peaks;
+        final float loudest = peaks == null ? 1f : peaks.loudest(), full = peaks == null ? 1f : peaks.full();
+        final double perPx = clipDurMs / (double) W, pieces = raw.envRate / 1000.0;
+        for (int x = 0; x <= W; x++) {
+            double ms = clipInMs + x * perPx;
+            float gain = level.at(Math.round(ms));
+            boolean over = false;
+            if (peaks != null && loudest * gain > cc.joycreator.tape.PeakLine.CEILING) {
+                int a = (int) Math.floor((ms - raw.startOffsetMs) * pieces), b = (int) Math.floor((ms + perPx - raw.startOffsetMs) * pieces);
+                over = peaks.max(a, Math.max(a + 1, b)) * gain > cc.joycreator.tape.PeakLine.CEILING;
+            }
+            for (float[] col : colScratch) if (col != null) col[x] = cc.joycreator.tape.PeakLine.stand(col[x], full * gain, over);
+        }
     }
 
     private void drawBand(@NonNull Canvas canvas, int band, @NonNull RectF rect,

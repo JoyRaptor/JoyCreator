@@ -38,11 +38,14 @@ public class AddAssetBottomSheet extends StudioSheet {
         /** GEN-1: a tone or noise of its own on a sound lane. */
         default void onToneSelected() { }
 
-        /** "Add image": opens the ways in ({@link AddImageSheet}), which answer with the four after this one. */
+        /** "Add image": opens the ways in ({@link AddImageSheet}), which answer with the five after this one. */
         default void onAddImageSelected() { }
 
         /** A picture from the phone, on a new layer over the film. */
         default void onImageAsNewLayerSelected() { }
+
+        /** A picture of the person's own, from the Library. */
+        default void onLibraryPictureSelected() { }
 
         /** A picture copied in another app. */
         default void onPastePictureSelected() { }

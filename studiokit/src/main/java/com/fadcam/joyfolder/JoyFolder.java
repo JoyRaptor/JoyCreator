@@ -40,6 +40,11 @@ public final class JoyFolder {
     private static final int ROOM_BYTES = 128 * 1024;
     static final String TMP_SUFFIX = ".joytmp";
     static final String OLD_SUFFIX = ".joyold";
+    /**
+     * A film another of the app's processes is copying in: ".guest-1a2b3c4d.joytmp" beside where it goes. The app's own repairs
+     * ({@link #recoverInterruptedWrites}, {@link #clearHalfCopies}) leave that name alone until it is {@link #WRITING_STALE_MS} old.
+     */
+    static final String GUEST_MARK = ".guest-";
     /** Trash keeps things this long. */
     public static final long TRASH_DAYS = 30;
 
@@ -49,13 +54,32 @@ public final class JoyFolder {
     public final FolderRoles roles;
     public final FolderIndex index;
 
+    /** What this device calls this very folder ({@link FolderNames}); "" when it can't be told which one it is. */
+    public volatile String name = "";
+    /** The folder that notes from before there were names are about: the one in use then. "": not to be told. */
+    public volatile String nameless = "";
+
     /** What the folder's own list said when it was opened, before anything was looked at: each file by its path. */
     private final java.util.Map<String, FolderIndex.Item> atOpening = new java.util.HashMap<>();
 
-    private JoyFolder(JoyFs fs, FolderRoles roles, FolderIndex index) {
+    /**
+     * LIB-indexrace (12-31): opened by a process that is not the app's own (an export runs in ":export"). Only the app itself
+     * writes what the folder keeps for the app ({@link #HIDDEN}: the list, the folders' jobs, the Trash). Each process holds the
+     * whole list in memory and its own locks, so two of them wrote over each other and took each other's temp. A guest reads,
+     * and brings its film in ({@link #beginWrite}, {@link #addFile}); the app lists it ({@link FolderArrivals}).
+     */
+    private final boolean guest;
+
+    /** True while the list was missing, unreadable or cut off and the folder has not been read whole since: see {@link #saveIndex}. */
+    private volatile boolean listLost;
+
+    private JoyFolder(JoyFs fs, boolean guest, FolderRoles roles, FolderIndex index) {
         this.fs = fs;
+        this.guest = guest;
         this.roles = roles;
         this.index = index;
+        String place = fs.place();
+        if (place != null) name = nameless = place;
         for (FolderIndex.Item it : index.items()) atOpening.put(it.path, it);
     }
 
@@ -64,17 +88,93 @@ public final class JoyFolder {
         return atOpening.get(path);
     }
 
-    /** Open a folder, finishing any write a crash interrupted and adopting role folders by name. */
+    /**
+     * Open a folder, finishing any write a crash interrupted and adopting role folders by name. A list that is not there is not an
+     * empty folder: it is made again from what the folder holds.
+     */
     public static JoyFolder open(JoyFs fs) throws IOException {
         fs.mkdirs(HIDDEN);
-        recoverInterruptedWrites(fs, HIDDEN);
+        boolean cutOff = recoverInterruptedWrites(fs, HIDDEN);   // a list put back is one from before: the folder may hold more
         recoverInterruptedWrites(fs, "");
-        JoyFolder jf = new JoyFolder(fs,
-                FolderRoles.fromJson(readJsonQuietly(fs, ROLES_FILE)),
-                FolderIndex.fromJson(readJsonQuietly(fs, INDEX_FILE)));
+        JsonObject jobs = readJsonQuietly(fs, ROLES_FILE);
+        FolderIndex list = listIn(readJsonQuietly(fs, INDEX_FILE));
+        JoyFolder jf = new JoyFolder(fs, false, FolderRoles.fromJson(jobs), list == null ? new FolderIndex() : list);
+        jf.listLost = cutOff || list == null;
         if (jf.roles.reconcile(fs)) jf.saveRoles();
-        jf.recoverInSubfolders();
+        boolean again = jf.listLost;
+        if (again) jf.tryListAgain();
+        if (jf.recoverInSubfolders(again) && again) jf.tryListAgain();   // a file came back into its place since
+        if (jobs == null && !jf.index.items().isEmpty()) {
+            say("folders.json is not there or not readable: folders with a job were looked for by name, " + jf.roles.toJson());
+        }
         return jf;
+    }
+
+    /**
+     * Open a folder from a process that is not the app's own ({@link #isGuest}). Nothing in it is changed: no write of the app's
+     * is finished or cleared away for it, and a folder with a job found by name is known to this process only.
+     */
+    public static JoyFolder openGuest(JoyFs fs) throws IOException {
+        FolderIndex list = listIn(readWhileWritten(fs, INDEX_FILE));
+        JoyFolder jf = new JoyFolder(fs, true, FolderRoles.fromJson(readWhileWritten(fs, ROLES_FILE)), list == null ? new FolderIndex() : list);
+        jf.roles.reconcile(fs);
+        return jf;
+    }
+
+    /** True when this process only visits the folder: what the folder keeps for the app is written by the app itself. */
+    public boolean isGuest() {
+        return guest;
+    }
+
+    /** What is the app's alone to do in the folder. */
+    private void appOnly(String what) throws IOException {
+        if (guest) throw new IOException("Only the app itself does this in the folder: " + what);
+    }
+
+    /** The app may be putting a new one in place this moment: then it is set aside beside, and in place again right after. */
+    private static JsonObject readWhileWritten(JoyFs fs, String rel) {
+        JsonObject o = readJsonQuietly(fs, rel);
+        if (o == null) o = readJsonQuietly(fs, rel + OLD_SUFFIX);
+        return o != null ? o : readJsonQuietly(fs, rel);
+    }
+
+    /** The list as read, or null when it is no list. */
+    private static FolderIndex listIn(JsonObject o) {
+        if (o == null || !o.has("items") || !o.get("items").isJsonArray()) return null;
+        try {
+            return FolderIndex.fromJson(o);
+        } catch (RuntimeException damaged) {
+            return null;
+        }
+    }
+
+    /** The list again from the folder. Throws when the folder can't be read whole: half a list is none. */
+    private void listAgain() throws IOException {
+        listLost = true;
+        index.scan(fs);
+        listLost = false;
+        int n = index.items().size();
+        if (n > 0) say("index.json was missing, not readable or cut off while it was written: the list was made again from the folder, " + n + " files");
+    }
+
+    private void tryListAgain() {
+        try {
+            listAgain();
+        } catch (IOException | RuntimeException away) {
+            say("index.json has to be made again, and the folder can't be read whole now (" + away.getMessage() + "): no list is written until it can");
+        }
+    }
+
+    private static volatile java.util.function.Consumer<String> log;
+
+    /** Where what happened to the folder's own files is told (the phone's log). One per process. */
+    public static void setLog(java.util.function.Consumer<String> to) {
+        log = to;
+    }
+
+    private static void say(String what) {
+        java.util.function.Consumer<String> to = log;
+        if (to != null) to.accept(what);
     }
 
     /** No more subfolders than this are checked when the folder opens (each costs two listings). */
@@ -88,25 +188,30 @@ public final class JoyFolder {
      * A folder that can't be listed is skipped: this must never stop the folder from opening.
      * The folders with a job of their own (Clips, Exports...) are looked in as well: files shared into a new one are not in the
      * index until the last is in, and the half copy of an app closed before that stayed there for good (LIB-KILL, 12-24).
+     * In folders found only now ({@code listMade}) a file set aside comes back, and half copies stay for {@link #clearHalfCopies},
+     * which knows an old one from one being made. True when a file came back into its place.
      */
-    private void recoverInSubfolders() {
+    private boolean recoverInSubfolders(boolean listMade) {
         Set<String> dirs = new java.util.LinkedHashSet<>();
         for (FolderRoles.Role r : FolderRoles.Role.values()) {
             String dir = roles.get(r);
             if (dir != null && !dir.isEmpty()) dirs.add(dir);
         }
+        Set<String> known = new HashSet<>(dirs);
         for (FolderIndex.Item it : index.items()) {
             String dir = Placement.parentOf(it.path);
             if (dir.isEmpty() || dir.startsWith(HIDDEN)) continue;
             dirs.add(dir);
             if (dirs.size() >= MAX_RECOVER_DIRS) break;
         }
+        boolean mended = false;
         for (String dir : dirs) {
             try {
-                if (fs.stat(dir) != null) recoverInterruptedWrites(fs, dir);
+                if (fs.stat(dir) != null) mended |= recoverInterruptedWrites(fs, dir, !listMade || known.contains(dir));
             } catch (IOException | RuntimeException ignored) {
             }
         }
+        return mended;
     }
 
     /**
@@ -114,10 +219,11 @@ public final class JoyFolder {
      * run of the app began: a copy being made right now is not touched. Whole files never are.
      */
     public int clearHalfCopies(String dir, long runBegan) throws IOException {
+        appOnly("half copies in " + dir);
         if (!dir.isEmpty() && fs.stat(dir) == null) return 0;
         int n = 0;
         for (JoyFs.Entry e : fs.list(dir)) {
-            if (e.dir || !e.name.endsWith(TMP_SUFFIX) || e.modified >= runBegan) continue;
+            if (e.dir || !e.name.endsWith(TMP_SUFFIX) || e.modified >= runBegan || e.name.startsWith(GUEST_MARK)) continue;
             if (fs.stat(Placement.join(dir, e.name.substring(0, e.name.length() - TMP_SUFFIX.length()) + OLD_SUFFIX)) != null) continue;   // a save's own pair: open() mends it
             if (fs.delete(Placement.join(dir, e.name))) n++;
         }
@@ -151,6 +257,7 @@ public final class JoyFolder {
 
     /** BR-slow: a file that is not there yet (checked by the caller against one listing), written without listing its folder. */
     public JoyFs.Entry writeNew(String rel, byte[] data) throws IOException {
+        appOnly(rel);
         synchronized (writeLock(rel)) {
             return fs.writeNew(rel, data);
         }
@@ -166,6 +273,7 @@ public final class JoyFolder {
      * not move index.json.joytmp into place" (STU-7, 11-23). Per file, not one for all (12-22): copying a big recording in
      * held it, and this object's own lock, until the last byte, and anything on the screen that asked the folder a small
      * question waited with it. While a file's bytes are copied nothing but that file is held.
+     * It holds within one process; that no other process writes here is what {@link #isGuest} is for.
      */
     private static final java.util.concurrent.ConcurrentHashMap<String, Object> WRITE_LOCKS =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -175,6 +283,7 @@ public final class JoyFolder {
     }
 
     private void writeAtomic(String rel, Body body) throws IOException {
+        appOnly(rel);
         synchronized (writeLock(rel)) {
             writeAtomicLocked(rel, body);
         }
@@ -208,7 +317,16 @@ public final class JoyFolder {
         if (hadOld && !Versions.keepReplaced(this, rel, old)) fs.delete(old);
     }
 
-    static void recoverInterruptedWrites(JoyFs fs, String dir) throws IOException {
+    /**
+     * The app's own only: another process's half copy is left alone until it is a day old. True when a file that was not there
+     * is in its place again.
+     */
+    static boolean recoverInterruptedWrites(JoyFs fs, String dir) throws IOException {
+        return recoverInterruptedWrites(fs, dir, true);
+    }
+
+    private static boolean recoverInterruptedWrites(JoyFs fs, String dir, boolean clearHalf) throws IOException {
+        boolean mended = false;
         Set<String> names = new HashSet<>();
         for (JoyFs.Entry e : fs.list(dir)) names.add(e.name);
         for (String n : names) {
@@ -218,16 +336,32 @@ public final class JoyFolder {
                 if (names.contains(target)) {
                     fs.delete(rel);                                      // the new file landed
                 } else if (names.contains(target + TMP_SUFFIX)) {
-                    fs.rename(Placement.join(dir, target + TMP_SUFFIX), target);   // the temp was complete
+                    mended |= fs.rename(Placement.join(dir, target + TMP_SUFFIX), target);   // the temp was complete
                     fs.delete(rel);
                 } else {
-                    fs.rename(rel, target);                              // put the old one back
+                    mended |= fs.rename(rel, target);                              // put the old one back
                 }
             }
         }
-        for (JoyFs.Entry e : fs.list(dir)) {
-            if (e.name.endsWith(TMP_SUFFIX)) fs.delete(Placement.join(dir, e.name));   // unfinished or unneeded
+        if (!clearHalf) return mended;
+        List<JoyFs.Entry> now = fs.list(dir);
+        names.clear();
+        for (JoyFs.Entry e : now) names.add(e.name);
+        for (JoyFs.Entry e : now) {
+            if (!e.name.endsWith(TMP_SUFFIX)) continue;
+            String rel = Placement.join(dir, e.name), target = e.name.substring(0, e.name.length() - TMP_SUFFIX.length());
+            if (e.name.startsWith(GUEST_MARK) && !(e.modified > 0 && System.currentTimeMillis() - e.modified > WRITING_STALE_MS)) continue;
+            // LIB-indexrace: two processes could leave the list as its temp alone, whole. Deleted, all it knew was gone.
+            String whole = Placement.join(dir, target);
+            if ((whole.equals(INDEX_FILE) || whole.equals(ROLES_FILE)) && !names.contains(target)
+                    && readJsonQuietly(fs, rel) != null && fs.rename(rel, target)) {
+                say(target + " was left as " + e.name + " only: put back in its place");
+                mended = true;
+                continue;
+            }
+            fs.delete(rel);   // unfinished or unneeded
         }
+        return mended;
     }
 
     public byte[] readAll(String rel) throws IOException {
@@ -261,13 +395,26 @@ public final class JoyFolder {
     }
 
     public void saveRoles() throws IOException {
+        if (guest) {
+            say("a guest does not write folders.json; the app does");
+            return;
+        }
         synchronized (writeLock(ROLES_FILE)) {   // read and written as one: a slower writer must not put an older list back
             writeJson(ROLES_FILE, roles.toJson());
         }
     }
 
+    /**
+     * Writes the folder's list. When there was none to read, the folder is read first: a list never goes down shorter than what
+     * the folder holds because a file was missing. Throws, and writes nothing, while the folder can't be read whole.
+     */
     public void saveIndex() throws IOException {
+        if (guest) {
+            say("a guest does not write index.json; the app does");
+            return;
+        }
         synchronized (writeLock(INDEX_FILE)) {
+            if (listLost) listAgain();
             writeJson(INDEX_FILE, index.toJson());
         }
         keepRoom();
@@ -281,7 +428,7 @@ public final class JoyFolder {
      * time. Called once the Library has read the folder. Folder thread.
      */
     public void keepRoom() {
-        if (roomKept) return;
+        if (roomKept || guest) return;
         synchronized (writeLock(ROOM_FILE)) {
             try {
                 JoyFs.Entry e = fs.stat(ROOM_FILE);
@@ -407,7 +554,7 @@ public final class JoyFolder {
 
     private String copyIn(String rel, String name, String dir, String desiredName, InputStream in, Progress progress)
             throws IOException {
-        String tmp = rel + TMP_SUFFIX;
+        String tmp = guest ? Placement.join(dir, GUEST_MARK + java.util.UUID.randomUUID().toString().substring(0, 8) + TMP_SUFFIX) : rel + TMP_SUFFIX;
         try (OutputStream out = fs.create(tmp)) {
             byte[] buf = new byte[256 * 1024];
             int n;
@@ -461,6 +608,7 @@ public final class JoyFolder {
      * where it came from) follows it. Returns the new path, or null when the rename failed.
      */
     public synchronized String renameFile(String rel, String newBase) throws IOException {
+        appOnly("rename " + rel);
         String name = Placement.nameOf(rel);
         // The whole of a two-part ending (".palette.json"): kept to its last part, a renamed colour set, brush, paper or
         // look stopped being one.
@@ -498,6 +646,7 @@ public final class JoyFolder {
 
     /** The Undo of a rename: {@code rel} is called {@code name} again, letter for letter, unless that name is taken now. Null when it failed. */
     public synchronized String renameBack(String rel, String name) throws IOException {
+        appOnly("rename " + rel);
         String dir = Placement.parentOf(rel);
         if (Placement.nameOf(rel).equals(name)) return rel;
         String to = Placement.nameOf(rel).equalsIgnoreCase(name) ? name : freeSame(taken(dir), name);
@@ -512,6 +661,7 @@ public final class JoyFolder {
      * Its index entry follows it. Returns the new path, or null when the move failed.
      */
     public synchronized String moveFile(String rel, String toDir) throws IOException {
+        appOnly("move " + rel);
         String dir = Placement.parentOf(rel);
         if (dir.equals(toDir)) return rel;
         if (!toDir.isEmpty()) fs.mkdirs(toDir);
@@ -694,6 +844,7 @@ public final class JoyFolder {
      * {@code from} (or beside it, if that name is taken). Returns its name in Trash.
      */
     public synchronized String trashCopy(String from, byte[] data, long at) throws IOException {
+        appOnly("Trash");
         fs.mkdirs(TRASH);
         String trashName = freeName(TRASH, ReadableNames.stamp(at, TimeZone.getDefault()) + " " + Placement.nameOf(from));
         JsonObject log = trashLog();   // read before the write, as trash() does
@@ -741,6 +892,7 @@ public final class JoyFolder {
 
     /** Put a Trash item back where it was (or beside it, if that name is taken now). Returns its path. */
     public synchronized String restore(String trashName) throws IOException {
+        appOnly("Trash");
         JsonObject log = trashLog();
         JsonArray items = log.getAsJsonArray("items");
         for (int i = 0; i < items.size(); i++) {
@@ -873,6 +1025,7 @@ public final class JoyFolder {
     }
 
     private synchronized void restoreSome(List<String> trashNames, Many m) throws IOException {
+        appOnly("Trash");
         JsonObject log = trashLog();
         java.util.Map<String, JsonObject> byName = new java.util.HashMap<>();
         for (JsonElement el : log.getAsJsonArray("items")) byName.put(el.getAsJsonObject().get("name").getAsString(), el.getAsJsonObject());
@@ -947,6 +1100,7 @@ public final class JoyFolder {
 
     /** Remove one Trash item for good. False when it isn't in Trash. */
     public synchronized boolean deleteFromTrash(String trashName) throws IOException {
+        appOnly("Trash");
         JsonObject log = trashLog();
         JsonArray items = log.getAsJsonArray("items");
         for (int i = 0; i < items.size(); i++) {
@@ -991,6 +1145,7 @@ public final class JoyFolder {
 
     /** Remove everything in Trash for good. Returns how many items went. */
     public synchronized int emptyTrash() throws IOException {
+        appOnly("Trash");
         JsonObject log = trashLog();
         int n = 0;
         for (JsonElement el : log.getAsJsonArray("items")) {
@@ -1009,6 +1164,7 @@ public final class JoyFolder {
 
     /** Remove for good whatever has been in Trash longer than {@code maxAgeMillis} (the user's Trash setting). */
     public synchronized int emptyOlderThan(long now, long maxAgeMillis) throws IOException {
+        appOnly("Trash");
         JsonObject log = trashLog();
         JsonArray items = log.getAsJsonArray("items");
         JsonArray keep = new JsonArray();
@@ -1034,6 +1190,7 @@ public final class JoyFolder {
     private JsonObject unwritten;
 
     private void makeTrash() throws IOException {
+        appOnly("Trash");
         try {
             fs.mkdirs(TRASH);
         } catch (IOException | RuntimeException noRoom) {

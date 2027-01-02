@@ -55,9 +55,30 @@ public class BandedWaveformData {
         this(rms, envRate, durationMs, startOffsetMs, crossoversHz, presenceOn, true);
     }
 
+    /** The highest sample in each frame, all bands and both sides together; null when it was not read (an older cache, a sampled tape). */
+    @Nullable
+    public final cc.joycreator.tape.PeakLine peaks;
+
     public BandedWaveformData(@NonNull float[][] rms, float envRate, long durationMs,
                               long startOffsetMs, @NonNull int[] crossoversHz, boolean presenceOn,
                               boolean complete) {
+        this(rms, envRate, durationMs, startOffsetMs, crossoversHz, presenceOn, complete, null);
+    }
+
+    public BandedWaveformData(@NonNull float[][] rms, float envRate, long durationMs,
+                              long startOffsetMs, @NonNull int[] crossoversHz, boolean presenceOn,
+                              boolean complete, @Nullable cc.joycreator.tape.PeakLine peaks) {
+        this(rms, envRate, durationMs, startOffsetMs, crossoversHz, presenceOn, complete, peaks, null);
+    }
+
+    /** What of it is read, while a long sound still is; null = all there will be. */
+    @Nullable
+    public final cc.joycreator.tape.TapeGrowth growing;
+
+    public BandedWaveformData(@NonNull float[][] rms, float envRate, long durationMs,
+                              long startOffsetMs, @NonNull int[] crossoversHz, boolean presenceOn,
+                              boolean complete, @Nullable cc.joycreator.tape.PeakLine peaks,
+                              @Nullable cc.joycreator.tape.TapeGrowth growing) {
         this.rms = rms;
         this.envRate = Math.max(1f, envRate);
         this.durationMs = Math.max(1, durationMs);
@@ -65,6 +86,8 @@ public class BandedWaveformData {
         this.crossoversHz = crossoversHz;
         this.presenceOn = presenceOn;
         this.complete = complete;
+        this.peaks = peaks;
+        this.growing = growing;
     }
 
     /** Frame count of the first non-null band (0 if none). */

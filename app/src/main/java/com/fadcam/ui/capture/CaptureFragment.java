@@ -85,7 +85,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private View root;
     private LinearLayout content, side, modes;
     private FrameLayout picture, voiceSlot;
-    private View cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
+    /** A film closed sooner than this says nothing: the words would only flicker. */
+    private static final long SAVING_AFTER_MS = 500;
+    private View saving, cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
     private TextureView texture;
     private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
     private TextView[] modeButtons;
@@ -192,6 +194,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         SheetKit.label(allow, getString(R.string.capture_ui_camera_allow_tip));
         allow.setOnClickListener(x -> cameraAsk.launch(Manifest.permission.CAMERA));
         recLine = v.findViewById(R.id.capture_rec_line);
+        saving = v.findViewById(R.id.capture_saving);
         focusRing = v.findViewById(R.id.capture_focus_ring);
         texture = v.findViewById(R.id.capture_texture);
         eye = v.findViewById(R.id.capture_eye);
@@ -424,7 +427,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     /** F2 + G3 as drawn: torch and flip 96 dp either side of the record button, photo at 162 dp; tighter if narrow. */
     private void placeRow() {
-        if (row == null) return;
+        if (row == null || !isAdded()) return;       // asked for a moment ago, and the page was closed since
         boolean down = full != null && full.rowRunsDown();
         float half = (down ? row.getHeight() : row.getWidth()) / 2f;
         if (half <= 0) return;
@@ -551,7 +554,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (prompter != null) prompter.onLeave();
         if (c == null) return;
         // Leaving lets the idle preview go.
-        if (!camera.live() && (camera.previewOnly || previewAsked)) {
+        if (!camera.live() && (camera.previewOnly || previewAsked || camera.closingFor(c, PREVIEW_AFTER_TAKE_MS))) {
             camera.stopPreview(c);
             previewAsked = false;
             CaptureCamera.torchOn = false;           // the light goes out with it
@@ -680,6 +683,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             return;
         }
         boolean want = shown() && mode == Mode.CAMERA && previewOn() && cameraAllowed(c);
+        if (want && camera.closing(c)) {           // it says when it is done; looked at too, for one that goes without a word
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
+            return;
+        }
         if (want) {
             long now = SystemClock.elapsedRealtime();
             // An unanswered ask is repeated after a while (a start deferred for a surface may never answer);
@@ -1130,6 +1139,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         // D2 and I3.
         whenSlot.setVisibility(cam && !dualChosen() ? View.VISIBLE : View.GONE);   // two at once record straight away
         when.setTake(camera.live(), CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()));
+        saving.setVisibility(cam && previewOn() && camera.closingFor(c, SAVING_AFTER_MS) ? View.VISIBLE : View.GONE);
         boolean marks = live && mode != Mode.AUDIO;
         recLine.setVisibility(marks ? View.VISIBLE : View.GONE);
         timePill.setVisibility(marks ? View.VISIBLE : View.GONE);

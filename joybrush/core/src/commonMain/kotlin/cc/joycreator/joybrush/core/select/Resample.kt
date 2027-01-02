@@ -182,6 +182,8 @@ object Resample {
         if (abs(minY) > ADDRESS_LIMIT || abs(maxY) > ADDRESS_LIMIT) return emptyMap()
         if (maxX - minX > MAX_SELECT_SPAN || maxY - minY > MAX_SELECT_SPAN) return emptyMap()
 
+        slide(h)?.let { (dx, dy) -> return slid(src, dx, dy) }
+
         val tx0 = floor(minX / Tiles.SIZE).toInt()
         val tx1 = floor(maxX / Tiles.SIZE).toInt()
         val ty0 = floor(minY / Tiles.SIZE).toInt()
@@ -191,6 +193,7 @@ object Resample {
         val one = DoubleArray(4)
         val point = DoubleArray(2)
         val scratch = ByteArray(16)
+        val from = Source(src)
         for (ty in ty0..ty1) {
             for (tx in tx0..tx1) {
                 // The minification factor is a property of the TILE, measured once at its centre,
@@ -232,7 +235,7 @@ object Resample {
                                         dy + SUBSAMPLE_OFFSETS[subY],
                                         point,
                                     )
-                                    sample(src, point[0], point[1], filter, scratch, one)
+                                    sample(from, point[0], point[1], filter, scratch, one)
                                     total += one[0]
                                     totalG += one[1]
                                     totalB += one[2]
@@ -245,7 +248,7 @@ object Resample {
                             tile[at + 3] = toByte255(totalA / SUBSAMPLES)
                         } else {
                             mapPoint(inverse, dx, dy, point)
-                            sample(src, point[0], point[1], filter, scratch, one)
+                            sample(from, point[0], point[1], filter, scratch, one)
                             for (c in 0 until 4) tile[at + c] = toByte255(one[c])
                         }
                     }
@@ -309,6 +312,7 @@ object Resample {
         val one = DoubleArray(4)
         val d = DoubleArray(6)
         val sp = DoubleArray(6)
+        val from = Source(src)
         for ((k, pts) in mesh) {
             val ox = Tiles.tx(k).toDouble() * Tiles.SIZE
             val oy = Tiles.ty(k).toDouble() * Tiles.SIZE
@@ -318,17 +322,17 @@ object Resample {
                 // (top-left, top-right, bottom-right) and (top-left, bottom-right, bottom-left)
                 d[0] = pts[a]; d[1] = pts[a + 1]; d[2] = pts[b]; d[3] = pts[b + 1]; d[4] = pts[c]; d[5] = pts[c + 1]
                 sp[0] = sx0; sp[1] = sy0; sp[2] = sx1; sp[3] = sy0; sp[4] = sx1; sp[5] = sy1
-                fillTriangle(src, d, sp, out, scratch, one)
+                fillTriangle(from, d, sp, out, scratch, one)
                 d[2] = pts[c]; d[3] = pts[c + 1]; d[4] = pts[e]; d[5] = pts[e + 1]
                 sp[2] = sx1; sp[3] = sy1; sp[4] = sx0; sp[5] = sy1
-                fillTriangle(src, d, sp, out, scratch, one)
+                fillTriangle(from, d, sp, out, scratch, one)
             }
         }
         return out.filterValues { !allZero(it) }
     }
 
     /** One destination triangle [d] (x, y three times) filled from the source triangle [s] through their affine map. */
-    private fun fillTriangle(src: Map<Long, ByteArray>, d: DoubleArray, s: DoubleArray, out: HashMap<Long, ByteArray>,
+    private fun fillTriangle(src: Source, d: DoubleArray, s: DoubleArray, out: HashMap<Long, ByteArray>,
                              scratch: ByteArray, one: DoubleArray) {
         val area = (d[2] - d[0]) * (d[5] - d[1]) - (d[4] - d[0]) * (d[3] - d[1])
         if (abs(area) < 1e-12) return
@@ -438,6 +442,63 @@ object Resample {
         return out
     }
 
+    /** [h] as a slide by whole pixels (x, y), or null when it is anything else. */
+    private fun slide(h: Homography): Pair<Int, Int>? {
+        val m = h.m
+        if (m[0] != 1.0 || m[1] != 0.0 || m[3] != 0.0 || m[4] != 1.0 || m[6] != 0.0 || m[7] != 0.0 || m[8] != 1.0) return null
+        if (abs(m[2]) > ADDRESS_LIMIT || abs(m[5]) > ADDRESS_LIMIT || floor(m[2]) != m[2] || floor(m[5]) != m[5]) return null
+        return Pair(m[2].toInt(), m[5].toInt())
+    }
+
+    /** [src] slid by whole pixels: every pixel centre lands on one, so rows are copied and no byte changes. */
+    private fun slid(src: Map<Long, ByteArray>, dx: Int, dy: Int): Map<Long, ByteArray> {
+        val size = Tiles.SIZE
+        val out = LinkedHashMap<Long, ByteArray>()
+        // the tile to the right and the one below each take what goes over the edge
+        val atX = tileOfPx(dx)
+        val atY = tileOfPx(dy)
+        val col = dx - atX * size
+        val row = dy - atY * size
+        for (entry in src) {
+            val from = entry.value
+            if (allZero(from)) continue
+            for (down in 0..1) for (right in 0..1) {
+                val x0 = if (right == 0) 0 else size - col
+                val x1 = if (right == 0) size - col else size
+                val y0 = if (down == 0) 0 else size - row
+                val y1 = if (down == 0) size - row else size
+                if (x0 >= x1 || y0 >= y1) continue
+                val to = out.getOrPut(Tiles.key(Tiles.tx(entry.key) + atX + right, Tiles.ty(entry.key) + atY + down)) { ByteArray(TILE_BYTES) }
+                val toCol = if (right == 0) col else 0
+                for (y in y0 until y1) {
+                    val toRow = y + row - down * size
+                    from.copyInto(to, (toRow * size + toCol) * 4, (y * size + x0) * 4, (y * size + x1) * 4)
+                }
+            }
+        }
+        return out.filterValues { !allZero(it) }
+    }
+
+    /**
+     * Tiles that keep hold of the one read last: neighbouring pixels nearly always want the same one, and asking the map
+     * for it four times a pixel (each time with a new boxed key) was most of what a warp cost.
+     */
+    private class Source(private val tiles: Map<Long, ByteArray>) {
+        private var held = false
+        private var heldX = 0
+        private var heldY = 0
+        private var last: ByteArray? = null
+
+        fun tile(tx: Int, ty: Int): ByteArray? {
+            if (held && tx == heldX && ty == heldY) return last
+            last = tiles[Tiles.key(tx, ty)]?.takeIf { it.size == TILE_BYTES }
+            heldX = tx
+            heldY = ty
+            held = true
+            return last
+        }
+    }
+
     // ── sampling ───────────────────────────────────────────────────────────────────
 
     /**
@@ -482,7 +543,7 @@ object Resample {
      * is what makes an identity warp byte-identical rather than byte-nearly-identical.
      */
     private fun sample(
-        src: Map<Long, ByteArray>,
+        src: Source,
         x: Double,
         y: Double,
         filter: Filter,
@@ -508,14 +569,30 @@ object Resample {
         val j0 = floor(uy).toInt()
         val fx = ux - i0.toDouble()
         val fy = uy - j0.toDouble()
-        pixelAt(src, i0, j0, scratch, 0)
-        pixelAt(src, i0 + 1, j0, scratch, 4)
-        pixelAt(src, i0, j0 + 1, scratch, 8)
-        pixelAt(src, i0 + 1, j0 + 1, scratch, 12)
         val w00 = (1.0 - fx) * (1.0 - fy)
         val w10 = fx * (1.0 - fy)
         val w01 = (1.0 - fx) * fy
         val w11 = fx * fy
+        val tx = tileOfPx(i0)
+        val ty = tileOfPx(j0)
+        val col = i0 - tx * Tiles.SIZE
+        val row = j0 - ty * Tiles.SIZE
+        if (col < Tiles.SIZE - 1 && row < Tiles.SIZE - 1) {
+            // All four in one tile, as 255 in 256 are each way: read where they lie. The same sum in the same order as below.
+            val tile = src.tile(tx, ty) ?: return
+            val at = (row * Tiles.SIZE + col) * 4
+            for (c in 0 until 4) {
+                out[c] = (tile[at + c].toInt() and 0xFF) * w00 +
+                    (tile[at + 4 + c].toInt() and 0xFF) * w10 +
+                    (tile[at + ROW_BYTES + c].toInt() and 0xFF) * w01 +
+                    (tile[at + ROW_BYTES + 4 + c].toInt() and 0xFF) * w11
+            }
+            return
+        }
+        pixelAt(src, i0, j0, scratch, 0)
+        pixelAt(src, i0 + 1, j0, scratch, 4)
+        pixelAt(src, i0, j0 + 1, scratch, 8)
+        pixelAt(src, i0 + 1, j0 + 1, scratch, 12)
         for (c in 0 until 4) {
             out[c] = (scratch[c].toInt() and 0xFF) * w00 +
                 (scratch[4 + c].toInt() and 0xFF) * w10 +
@@ -532,15 +609,14 @@ object Resample {
      * negative local indices. Getting that wrong here would be invisible for a document that never
      * goes left of the origin and would paint a seam for every one that does.
      */
-    private fun pixelAt(src: Map<Long, ByteArray>, x: Int, y: Int, scratch: ByteArray, off: Int) {
+    private fun pixelAt(src: Source, x: Int, y: Int, scratch: ByteArray, off: Int) {
         scratch[off] = 0
         scratch[off + 1] = 0
         scratch[off + 2] = 0
         scratch[off + 3] = 0
         val tx = tileOfPx(x)
         val ty = tileOfPx(y)
-        val tile = src[Tiles.key(tx, ty)] ?: return
-        if (tile.size != TILE_BYTES) return
+        val tile = src.tile(tx, ty) ?: return
         val at = ((y - ty * Tiles.SIZE) * Tiles.SIZE + (x - tx * Tiles.SIZE)) * 4
         scratch[off] = tile[at]
         scratch[off + 1] = tile[at + 1]
@@ -620,6 +696,8 @@ object Resample {
 
     /** Bytes in one RGBA8 tile: 256 x 256 x 4. The layout `GlPaintEngine` reads and writes. */
     private const val TILE_BYTES = Tiles.SIZE * Tiles.SIZE * 4
+
+    private const val ROW_BYTES = Tiles.SIZE * 4
 
     /** Coverage bytes in one tile, one per document pixel. */
     private const val PIXELS_PER_TILE = Tiles.SIZE * Tiles.SIZE

@@ -42,13 +42,40 @@ public final class ShapedTape {
         return new ShapedTape(m);
     }
 
+    /** Frames {@code from} up to {@code to} of it, as a tape of its own. */
+    public ShapedTape cut(int from, int to) {
+        byte[][][] m = new byte[mip.length][][];
+        for (int b = 0; b < m.length; b++) if (mip[b] != null) m[b] = up(java.util.Arrays.copyOfRange(mip[b][0], from, to));
+        return new ShapedTape(m);
+    }
+
+    /** New shaped values of a band from frame {@code from} on, in place (a sound that is read stretch by stretch). */
+    public void put(int b, int from, float[] shaped) {
+        byte[][] up = mip[b];
+        if (up == null || shaped.length == 0) return;
+        for (int i = 0; i < shaped.length; i++) up[0][from + i] = quant(shaped[i]);
+        int lo = from, hi = from + shaped.length - 1;
+        for (int L = 1; L < up.length; L++) {
+            byte[] was = up[L - 1], now = up[L];
+            lo >>= 1;
+            hi >>= 1;
+            for (int i = lo; i <= hi; i++) {
+                int a = was[2 * i] & 0xFF, c = 2 * i + 1 < was.length ? was[2 * i + 1] & 0xFF : a;
+                now[i] = (byte) Math.max(a, c);
+            }
+        }
+    }
+
     /** Build the quantized max-pool pyramid for one band (level 0 = full-res quantized). */
     public static byte[][] buildBand(float[] band) {
         byte[] lvl0 = new byte[band.length];
         for (int i = 0; i < band.length; i++) lvl0[i] = quant(band[i]);
+        return up(lvl0);
+    }
 
+    private static byte[][] up(byte[] lvl0) {
         int levels = 1;
-        for (int len = band.length; len > MIN_LEVEL_LEN; ) {
+        for (int len = lvl0.length; len > MIN_LEVEL_LEN; ) {
             len = (len + 1) >> 1;
             levels++;
         }

@@ -59,6 +59,9 @@ final class CaptureCamera {
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
 
+    /** Since when the recorder has been closing the last take's film (elapsed clock), 0 when it is not: till then it gives no picture. */
+    private long closingSince;
+
     /** The take that is running, or being started, films with both cameras. */
     boolean both;
 
@@ -156,6 +159,7 @@ final class CaptureCamera {
                 case Constants.BROADCAST_ON_RECORDING_RESUMED:
                     state = RecordingState.IN_PROGRESS;
                     previewOnly = false;
+                    closingSince = 0L;
                     times(intent);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_PAUSED:
@@ -164,13 +168,23 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
+                    // A take that never filmed closes nothing, and a film still being closed before it goes on.
+                    if (intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)) {
+                        closingSince = android.os.SystemClock.elapsedRealtime();
+                    }
+                    break;
+                case Constants.ACTION_RECORDING_COMPLETE:
+                    if (closingSince == 0L || intent.hasExtra(Constants.EXTRA_RECORDING_URI_STRING)) return;      // or a photo was kept
+                    closingSince = 0L;
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
                     state = s instanceof RecordingState ? (RecordingState) s : RecordingState.NONE;
                     previewOnly = intent.getBooleanExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, false);
-                    if (live()) times(intent);
-                    else startedAt = pauseStartedAt = pausedTotal = 0L;
+                    if (live()) {               // also one that began while nobody listened: the film before it is closed
+                        closingSince = 0L;
+                        times(intent);
+                    } else startedAt = pauseStartedAt = pausedTotal = 0L;
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
@@ -196,6 +210,17 @@ final class CaptureCamera {
             listener.onCameraChanged();
         }
     };
+
+    /** Asked now for its picture, the recorder would show the last one of the film for good. One that is gone has nothing to close. */
+    boolean closing(@NonNull Context c) {
+        if (closingSince > 0L && !serviceRunning(c)) closingSince = 0L;
+        return closingSince > 0L;
+    }
+
+    /** It has been at it for so long that before, the picture would have been asked for already. */
+    boolean closingFor(@NonNull Context c, long ms) {
+        return closing(c) && android.os.SystemClock.elapsedRealtime() - closingSince > ms;
+    }
 
     private void ended() {
         if (live()) torchOn = false;             // the recorder puts the light out with the camera
@@ -253,6 +278,7 @@ final class CaptureCamera {
         f.addAction(Constants.BROADCAST_ON_RECORDING_PAUSED);
         f.addAction(Constants.BROADCAST_ON_RECORDING_STOPPED);
         f.addAction(Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK);
+        f.addAction(Constants.ACTION_RECORDING_COMPLETE);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED);
         f.addAction(Constants.BROADCAST_ON_TORCH_STATE_CHANGED);

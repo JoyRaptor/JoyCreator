@@ -33,6 +33,7 @@ import com.fadcam.media.FilmWatch;
 import com.fadcam.media.PhoneCare;
 import com.fadcam.media.RecorderSays;
 import com.fadcam.media.TakePlace;
+import com.fadcam.services.ClosingFilm;
 import com.fadcam.services.EmptyTake;
 import com.fadcam.ui.faditor.model.WaveformStyle;
 import com.fadcam.ui.library.LibraryArrivals;
@@ -440,8 +441,15 @@ final class ScreenSession implements ScreenWork {
     /** @param why it never began; null for a take that is over */
     private void end(@Nullable Integer why) {
         if (state != State.OPENING && !live()) return;
-        boolean began = live();
+        boolean began = live(), rests = state == State.RESTING;
         state = State.FINISHING;
+        ClosingFilm closing = began ? new ClosingFilm(service, empty) : null;
+        if (began && empty != null) empty.ended(service, (rests ? restingSince : SystemClock.elapsedRealtime()) - startedAt);
+        if (began) {        // its film may take a moment to be whole; the time stands still from here on
+            service.now(ScreenRecordingState.STOPPING);
+            notice.show(ScreenRecordingState.STOPPING, startedAt);
+            service.tellState();
+        }
         care.stop();
         // Set aside before the film is finished, which would close it.
         VirtualDisplay stays = null;
@@ -464,11 +472,16 @@ final class ScreenSession implements ScreenWork {
         service.tellState();
         if (was != null) {
             if (filmed) isKept(true, was);
-            notice.saved();
-            LibraryArrivals.recorded(service, was.file != null ? was.path() : String.valueOf(was.uri),
-                    service.getString(R.string.library_recording_saved));
+            Runnable saved = () -> {
+                notice.saved();
+                LibraryArrivals.recorded(service, was.file != null ? was.path() : String.valueOf(was.uri),
+                        service.getString(R.string.library_recording_saved));
+            };
+            if (closing != null) closing.closed(true, saved);
+            else saved.run();
         } else if (began) {
             isKept(false, null);
+            closing.closed(false, null);
         }
         if (stays != null && yes.there() && !leaves) {
             yes.rest(stays);
@@ -496,6 +509,8 @@ final class ScreenSession implements ScreenWork {
     @Override public void over() {
         leaves = true;
         if (!thread.isAlive()) return;
+        ScreenFilm f = film;
+        if (f != null) f.hurry();       // the film is closed in the time there is; only sound that still waits can miss it
         h.postAtFrontOfQueue(() -> {
             end(null);
             if (state != State.OVER) leave();

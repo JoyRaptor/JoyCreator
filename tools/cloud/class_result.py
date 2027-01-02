@@ -6,17 +6,25 @@ Until 12-30 one assumption made the whole class a SKIP, though its other methods
 
     class_result.py one <output file> <class> [device state]   its line for classes.txt, then one line for each method left out or failed
     class_result.py each <output file> <class,class#method,...> [device state]   the same for a run of several classes in one go
-    class_result.py total <classes.txt>                         "pass" or "fail", then the count in words
+    class_result.py total <classes.txt>                         "pass" or "fail", then the count in words, then the kind of machine when
+                                                                logcat-live.txt lies beside it (so it stands in the run's summary)
+    class_result.py machine <logcat-live.txt> [classes.txt]     only the kind of machine: "slow machine: N map pfn warnings"
     one and each take a list of known faults at their end:      --known tools/cloud/known-red.txt (how it reads: in that file)
 
 A run fails when a class failed, and when no class ran at all: a run that proved nothing may not read as green. A class that did
 not run beside others that did is counted by itself, as in tools/jvm-harness/run-studio-all.sh.
 Used by .github/workflows/avatar-emulator.yml and stu7-motion-emulator.yml. Test: tools/cloud/test_class_result.py
 """
+import os
 import re
 import sys
 
 STATUS = "INSTRUMENTATION_STATUS: "
+
+# The cloud hands out two kinds of machine; on the slow one a test takes about 25 times as long, and the emulator's log fills with
+# "map pfn ... got write-back". A few of these are normal wherever sound or film is played: of 246 runs of 12-25 to 12-31, 163 had none,
+# 80 had 22 to 14,493 (the same classes took about as long as with none), 3 had 126,017 to 267,605 and all ran out of time. class-lines.ps1 has the same number.
+SLOW_FROM = 50000
 
 
 def methods(text, by_class=False):
@@ -88,9 +96,14 @@ def known_faults(text):
     return listed
 
 
+def place(name, method):
+    """class#method, as the list has it. A run may have been asked for one method: its name is class#method already."""
+    return "%s#%s" % (name.split("#")[0], method)
+
+
 def is_known(listed, name, m, text):
     """The listed fault and no other: each line that failed holds listed words. A method that never ended left its words outside itself."""
-    words = listed.get("%s#%s" % (name, m[0]), ([],))[0]
+    words = listed.get(place(name, m[0]), ([],))[0]
     said = failing(m[2]) if m[1] is not None else [" ".join(text.split())]
     return bool(words) and all(any(w in line for w in words) for line in said)
 
@@ -125,13 +138,13 @@ def one(text, name, device="device", did=None, planned=None, listed=None):
     failed = ["     failed: %s: %s" % (m[0], ("; ".join(failing(m[2])) or "no message")[:200]) for m in broke]
     counts = "%s run, %d left out" % (plural(len(ran) + len(broke), "method"), len(out))
 
-    mended = [m[0] for m in ran if "%s#%s" % (name, m[0]) in listed]
+    mended = [m[0] for m in ran if place(name, m[0]) in listed]
     if mended:
         return (["FAIL %s (mended: turn this check round; %s)" % (name, counts)]
                 + ["     mended: %s: it passes now, so its line must go from the list of known faults" % m for m in mended] + failed + left)
     # Known faults only, on an emulator that still lives, and no method that was never reached.
     if (broke or cut) and device == "device" and (planned is None or len(did) >= planned) and all(is_known(listed, name, m, text) for m in broke + cut):
-        return ["KNOWN FAULT, still there: %s#%s: %s" % (name, m[0], listed["%s#%s" % (name, m[0])][1]) for m in broke + cut] + left
+        return ["KNOWN FAULT, still there: %s: %s" % (place(name, m[0]), listed[place(name, m[0])][1]) for m in broke + cut] + left
 
     well = re.search(r"^OK \(", text, re.M) and not re.search(r"^FAILURES!!!", text, re.M)
     if broke or cut or not well:
@@ -189,6 +202,22 @@ def total(text):
     return "pass: " + ", ".join(words)
 
 
+def machine(count, classes=""):
+    """The kind of machine in words; it changes no verdict. classes: the text of classes.txt."""
+    if count < SLOW_FROM:
+        return "fast machine: %s" % plural(count, "map pfn warning")
+    late = re.search(r"^NOT RUN |^FAIL .*\bout of time in |^ +failed: .*\btimed out\b", classes, re.M)
+    return "slow machine: %s%s" % (plural(count, "map pfn warning"), "; repeat once before reading code" if late else "")
+
+
+def machine_of(log, classes=""):
+    """The same from the emulator's log, or "" when there is none (or an empty one): then nothing is known."""
+    if not os.path.isfile(log) or not os.path.getsize(log):
+        return ""
+    with open(log, "rb") as f:
+        return machine(sum(b"map pfn" in line for line in f), classes)
+
+
 def main(args):
     listed = None
     if len(args) > 2 and args[0] in ("one", "each") and args[-2] == "--known":
@@ -200,7 +229,15 @@ def main(args):
             print("\n".join((one if args[0] == "one" else each)(f.read(), *args[2:], listed=listed)))
     elif len(args) == 2 and args[0] == "total":
         with open(args[1], encoding="utf-8", errors="replace") as f:
-            print(total(f.read()))
+            text = f.read()
+        kind = machine_of(os.path.join(os.path.dirname(args[1]), "logcat-live.txt"), text)
+        print(total(text) + ("; " + kind if kind else ""))
+    elif len(args) in (2, 3) and args[0] == "machine":
+        text = ""
+        if len(args) == 3:
+            with open(args[2], encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        print(machine_of(args[1], text) or "machine not known: no log")
     else:
         print(__doc__)
         return 2

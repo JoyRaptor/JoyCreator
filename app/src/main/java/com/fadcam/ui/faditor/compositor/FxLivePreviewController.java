@@ -121,6 +121,24 @@ public final class FxLivePreviewController {
         default boolean spinePoseAt(long absoluteMs, @NonNull float[] out) { return false; }
 
         /**
+         * STU-bendmain: the playhead clip's bend at {@code absoluteMs} (a copy, as the film takes one), or null for
+         * none; {@code clipMsOut[0]} is the clip's own time there, the clock the film reads the bend at.
+         */
+        @Nullable
+        default com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(long absoluteMs, @NonNull long[] clipMsOut) {
+            return null;
+        }
+
+        /**
+         * STU-maskwhere: the playhead clip's mask as it stands at {@code absoluteMs} (its keys resolved on the film's
+         * clock, as the film resolves them), or null for none; {@code idOut[0]} is that clip's id.
+         */
+        @Nullable
+        default com.fadcam.ui.faditor.model.CompositingSpec spineMaskAt(long absoluteMs, @NonNull String[] idOut) {
+            return null;
+        }
+
+        /**
          * The PiP layer, so its decoder can be composited INTO this chain rather than drawn over
          * the graded result. Null on a host that has no PiP support.
          */
@@ -351,6 +369,9 @@ public final class FxLivePreviewController {
      * Main-thread scratch for one resolved spine pose. {@code setSpinePose} clones what it keeps,
      * so this array is never published to the GL thread — see its own note.
      */
+    /** STU-bendmain: the playhead clip's own time, as {@code Host.spineBendAt} gives it. */
+    private final long[] spineBendMs = new long[1];
+    private final String[] spineMaskId = new String[1];
     private final float[] spinePoseScratch =
             new float[com.fadcam.ui.faditor.model.SpineTransform.POSE];
 
@@ -462,7 +483,8 @@ public final class FxLivePreviewController {
                 if (l.rendersAnything()) { anyRenders = true; break; }
             }
         }
-        FxPreviewTextureView.Grade g = gradeOf(host.clipAtPlayhead());
+        Clip looked = host.clipAtPlayhead();
+        FxPreviewTextureView.Grade g = gradeOf(looked);
         // A project whose ONLY effects are on an object still has to route, or those effects
         // render nowhere in the editor — which is the state that made "I don't see anything
         // working in a video layer" true.
@@ -472,6 +494,7 @@ public final class FxLivePreviewController {
             // P010: a BENT video PiP routes too. Only this chain can bend it (the sibling View
             // tier is a rectangle), and the export bends it in GlPipFrameOverlay.
             if (PipBend.bends(c)) { objectFx = true; break; }
+            if (com.fadcam.ui.faditor.effects.LookTablePass.Look.of(c.getEffectStack()) != null) { objectFx = true; break; }   // only this chain draws its look
         }
         // A MASTER (spine) clip's OWN FxStack routes too. This loop walked getOverlayClips()
         // only, so a spine clip's stack reached no renderer at all in the editor while
@@ -612,7 +635,10 @@ public final class FxLivePreviewController {
         // exporter had been honouring it for weeks.
         boolean anySpineTransform = false;
         for (Clip c : timeline.getClips()) {
-            if (c.hasSpineTransform()) { anySpineTransform = true; break; }
+            // STU-bendmain: a bent main clip is drawn here too, per project for the same reason.
+            // STU-maskwhere: and a masked one.
+            if (c.hasSpineTransform() || com.fadcam.ui.faditor.export.ClipBend.bends(c)
+                    || com.fadcam.ui.faditor.model.CompositingSpec.masked(c.getCompositing())) { anySpineTransform = true; break; }
         }
         // R11: a visualizer that blends (Difference, Screen...) is composited here so its blend
         // shows in the preview, as a blended picture's does. Per project, like the rest.
@@ -634,6 +660,8 @@ public final class FxLivePreviewController {
                 && !anySpineTransform
                 && !anyLayerImage && !anyMatte && shutterOverlays.isEmpty() && !shutterSprites && !shutterPiP
                 && !shutterFootage
+                // STU-lookprev: a look whose sliders became effect cards, all since removed, still has its colour table.
+                && (host.clipAtPlayhead() == null || !host.clipAtPlayhead().getEffectStack().hasLut())
                 && orderedLanes == null) {
             // Once the film plays here it stays, passed through untouched. Undoing the only title used to hand it back
             // and Redo took it again: each move slipped the paused film one frame (Note 9, 12-22).
@@ -645,7 +673,6 @@ public final class FxLivePreviewController {
 
         if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);
         inUse = true;
-        view.setGrade(g);
 
         // THE CLIP CROP, from the PLAYHEAD clip — never the selection (getSelectedClip()
         // falls back to clip 0 when nothing is selected and silently crops by the wrong
@@ -674,11 +701,12 @@ public final class FxLivePreviewController {
         // method SpineTransformExportEffect also reads, so scrubbing across clips with different
         // placements re-places this chain exactly as the export cuts between them. Null (the
         // identity) is the no-op the renderer skips whole.
-        if (host.spinePoseAt(playheadMs, spinePoseScratch)) {
-            view.setSpinePose(spinePoseScratch);
-        } else {
-            view.setSpinePose(null);
-        }
+        boolean placed = host.spinePoseAt(playheadMs, spinePoseScratch);
+        view.setSpinePose(placed ? spinePoseScratch : null);
+        // STU-bendmain: the playhead clip's bend, with the place it is drawn at (the film's ClipBendExportEffect).
+        view.setSpineBend(host.spineBendAt(playheadMs, spineBendMs), spineBendMs[0], placed ? spinePoseScratch : null);
+        // STU-maskwhere: the playhead clip's mask (the film's ClipMaskExportEffect).
+        view.setSpineMask(host.spineMaskAt(playheadMs, spineMaskId), spineMaskId[0]);
 
         // An IMAGE master clip's pixels come from a bitmap, not the decoder. The chain then runs
         // at the PICTURE's size and with no rotation — matching export, whose rotate/flip stage is
@@ -760,7 +788,9 @@ public final class FxLivePreviewController {
         }
         view.setBelowBlendBitmap(belowBlend);
         view.setBelowBlendOverlays(belowBlendOverlays);
-        view.setCompositePlan(composite);
+        // The clip's look goes with the plan, which has its effect cards (STU-lookhalf).
+        view.setCompositePlan(composite, looked == null ? null : new FxPreviewTextureView.ClipLook(looked.getId(),
+                com.fadcam.ui.faditor.effects.LookTablePass.Look.of(looked.getEffectStack()), g));
         // Routed even while a still is the base: routing is per-PROJECT (see the class note), and
         // dropping it here would make every image→video crossing pay for a surface swap.
         route();
@@ -1761,7 +1791,9 @@ public final class FxLivePreviewController {
         item.motionPlacementAt(playheadMs, position);
         var p = FxPreviewTextureView.Pip.ofImage(position[0], 1f - position[1],
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
-                -position[3], 1f, null, playheadMs, null, 0f, width, height,
+                -position[3], 1f, null, playheadMs,
+                // STU-maskwhere: the title's mask as it stands now, cut in the frame as a picture's is.
+                com.fadcam.ui.faditor.model.CompositingSpec.masked(item.getCompositing()) ? item.compositingAt(playheadMs, width, height) : null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
         // A letter animation draws sharp, as the export's drawTitleMotion leaves it (its shutter needs one tile).
         if (clock == null || !item.blurInPreview() || !RigidTitleRaster.supportsPlain(item)) {
@@ -1940,6 +1972,9 @@ public final class FxLivePreviewController {
 
     /** Build the content signature for the below-blend bitmap cache (spec §2). */
     @NonNull
+    /** Draw the frame again as it stands: something outside the plan changed how it is drawn (the mask's editing aids). */
+    public void drawAgain() { view.requestFrame(); }
+
     private static String buildBelowBlendSignature(
             @NonNull java.util.List<TextOverlayItem> visTexts,
             @NonNull java.util.List<SpriteOverlayItem> visSprites,
@@ -1974,6 +2009,12 @@ public final class FxLivePreviewController {
             sb.append(tto.getFontFamily()).append(',');
             sb.append(tto.isBold()).append(',').append(tto.isItalic()).append(',').append(tto.isUnderline()).append(',');
             sb.append(tto.getTextAlign()).append(',').append(tto.getTextCase()).append('|');
+            sb.append(tto.getWrapEm()).append(tto.isFitWidth()).append('|');
+            // STU-maskwhere: the mask as it stands now (its keys, and its ride on the title) is part of the picture.
+            if (com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing())) {
+                com.fadcam.ui.faditor.model.CompositingSpec cut = tto.compositingAt(playheadMs, videoW, videoH);
+                if (cut != null) sb.append("mask").append(cut.toJson()).append('|');
+            }
             if (tto.hasStyleSpans() && tto.getStyleSpans() != null) sb.append(tto.getStyleSpans().hashCode());
             sb.append(';');
         }
@@ -2149,12 +2190,17 @@ public final class FxLivePreviewController {
                 float cx = tto.animatedCenterX(playheadMs) * videoW;
                 float cy = tto.animatedCenterY(playheadMs) * videoH;
                 float rot = tto.animatedRotation(playheadMs);
+                // STU-maskwhere: the film's cut (CompositeExportOverlay.drawTextItem), in the same frame.
+                com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut = !com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing()) ? null
+                        : com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, tto.getCompositing(),
+                                tto.maskLinkPose(), playheadMs, videoW, videoH, 0f, 0f);
                 canvas.save();
                 canvas.rotate(rot, cx, cy);
                 TextBoxRenderer.draw(canvas, tto, shown,
                         cx - sz[0] / 2f, cy - sz[1] / 2f, fontPx, playheadMs,
                         timeline.getTotalDurationMs(), true, alpha);
                 canvas.restore();
+                if (cut != null) com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
             }
             SpriteOverlayItem sso = v.item.getSprite();
             if (sso != null && belowSpriteIds.contains(sso.getId()) && sso.isVisibleAt(playheadMs)) {
@@ -2658,8 +2704,7 @@ public final class FxLivePreviewController {
         if (!routed) return;
         routed = false;
         routedPlayer = null;
-        view.setCompositePlan(null);
-        view.setGrade(null);
+        view.setCompositePlan(null, null);
         if (ov != null) ov.setFxCompositeSurface(null);   // give the PiP its own surface back
         host.restoreVideoOutput();
         FLog.i(TAG, "live FX preview released");

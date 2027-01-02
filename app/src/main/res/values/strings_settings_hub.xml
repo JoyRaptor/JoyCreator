@@ -128,9 +128,9 @@
     <string name="settingshub_watermark_names">watermark, timestamp, date, time, overlay, location, gps, speed, altitude, weather, branding, logo, stamp</string>
 
     <!-- Appearance, notifications, security -->
-    <string name="settingshub_appearance">Theme, language and icon</string>
-    <string name="settingshub_appearance_desc">Theme, language, app icon, header logo and eye colour</string>
-    <string name="settingshub_appearance_names">appearance, theme, dark, colour, color, language, translation, icon, app icon, logo, eye, look</string>
+    <string name="settingshub_appearance">Theme and language</string>
+    <string name="settingshub_appearance_desc">The app\'s colours and its language</string>
+    <string name="settingshub_appearance_names">appearance, theme, dark, colour, color, language, translation, look</string>
     <string name="settingshub_notifications">Recording notification</string>
     <string name="settingshub_notifications_desc">How it looks while recording, and its Stop button</string>
     <string name="settingshub_notifications_names">notifications, notification, alerts, stop button, style, preset</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_icon_description">Da khpal app lapara yao icon aw num entekhab ka. Da ba staso pa home screen bandi da shakaridalo tarika badla ki.</string>
     <string name="check_for_updates">Updates kho nesta?</string>
     <string name="fadsec_info">Joy Creator وړیا او خلاص‌کوډ دی. د نورو معلوماتو لپاره لاندې پر \'سرچینه کوډ وګورئ\' کېکاږئ.</string>
     <string name="app_description">
@@ -172,12 +171,6 @@
     <string name="settings_option_theme">Theme Entekhab Ka</string>
     <string name="settings_theme_changed">Theme badal sho. Tabdili tatbiq kegi...</string>
     <string name="note_theme">Khpal khosha theme entekhab ka</string>
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Da App Icon</string>
-    <string name="setting_app_icon_desc">Da app launcher icon aw num badal ka</string>
-    <string name="app_icon_dialog_title">App Icon Entekhab Ka</string>
-    <string name="app_icon_changed">App icon badal sho</string>
-    <string name="app_icon_preview">App icon namoona</string>
     <!-- Tab Lock Strings -->
     <string name="setting_applock_title">Tab Lock</string>
     <string name="setting_applock_desc">Khpal videos pa PIN lock sara da Records tab ke masoon ka. \nSta amniyat da para, kala che app background ta zy ya band shi, Records tab ba automatic lock kegi. Kala che bewapas razy, no ta ba byaa unlock kaway</string>
@@ -473,22 +466,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="annotation_notification_show_menu">Menu woyai</string>
     <string name="annotation_tools">Annotashun Tools</string>
     <string name="annotations">Annotashun</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
     <string name="app_name" translatable="false">Joy Creator</string>
     <string name="applock_helper_create">Da Records tab dapara mahfuziat jor ka: 4-digit PIN, password, ya fingerprint sara. Kala che app pasmanzar ta shi, ba khpala lock shi.</string>
     <string name="applock_helper_enabled">Tab Lock chalu de. Kala che app na wrusta razy, Records tab kholo dapara PIN ba darkar wi.</string>
@@ -943,7 +920,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="header_logo_avatar" translatable="false">Avatar</string>
     <string name="header_logo_default" translatable="false">Joy Creator</string>
     <string name="help_section">Madad</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <string name="helper_audio_advanced">Quality/size balance dapara bitrate aw sampling rate khoso ka.</string>
     <string name="helper_audio_bitrate_detail">Tawsia shwi: 192000 bps da high-quality stereo dapara. Kam qimato file size kam kai kho clarity kamulai shi. Range 64000-384000 bps.</string>
     <string name="helper_audio_bitrate_high_hint">Above 320k: larger files, minor gain</string>
@@ -1583,10 +1559,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="shortcut_take_screenshot">Screenshot</string>
     <string name="shortcuts_add_to_home">Kor screen ta Zaat ka</string>
     <string name="shortcuts_and_widgets">Shortcuts &amp; Widgets</string>
-    <string name="shortcuts_choose_from_app_icons">App icons na intikhab ka</string>
-    <string name="shortcuts_choose_from_gallery">Gallery na intikhab ka</string>
-    <string name="shortcuts_choose_icon_desc">Intikhab Ka an icon for da shortcut. You can choose from the app\'s icon set or select an image from sta / khpal gallery.</string>
-    <string name="shortcuts_choose_icon_title">Change shortcut icon</string>
     <string name="shortcuts_customize_action_change_icon">Icon badal ka</string>
     <string name="shortcuts_customize_action_rename">Num Badal Ka</string>
     <string name="shortcuts_customize_action_reset">Default ta Reset ka</string>
@@ -2241,7 +2213,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="settings_appearance_title">Zahiri</string>
     <string name="setting_theme">Theme</string>
     <string name="setting_language">Zhaba</string>
-    <string name="setting_app_icon">App Icon</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Faal De</string>
@@ -2901,6 +2872,13 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="button_state_tint_title">د لامبو تڼۍ د ثبت رنګ</string>
     <string name="record_no_room_to_start">په دې تلیفون کې د ثبت لپاره بسنه ځای نشته. یو څه ځای خالي کړئ او بیا هڅه وکړئ.</string>
     <string name="record_stopped_low_space">تلیفون نژدې ډک دی، نو ثبت ودرېد. هر څه چې تر اوسه ثبت شوي خوندي دي.</string>
+    <string name="record_saving">ستاسو ثبت خوندي کېږي</string>
+    <string name="record_next_waits">بل ثبت به هغه وخت پیل شي چې دا خوندي شي.</string>
+    <string name="record_next_dark">ثبت نه کېږي. سکرین هغه وخت تیاره شو چې ستاسو وروستی ثبت خوندي کېده.</string>
+    <string name="record_lost">ستاسو د %1$s ثبت خوندي نه شو. اپ یا ټلیفون مخکې له دې ودرېد چې کومه برخه یې زېرمې ته ورسېږي.</string>
+    <string name="record_lost_long">ستاسو د %1$s ثبت (%2$s) خوندي نه شو. اپ یا ټلیفون مخکې له دې ودرېد چې زېرمې ته ورسېږي.</string>
+    <string name="record_maybe_saved">ډاډ نشته چې دا ثبت خوندي شوی وي. مخکې له دې چې بیا ثبت کړئ، خپل Library وګورئ.</string>
+    <string name="record_refused_still_saving">ثبت نه کېږي. ستاسو وروستی ثبت لا خوندي کېږي. یوه شېبه وروسته بیا هڅه وکړئ.</string>
     <string name="record_stopped_write_problem">ثبت نور نه شو خوندي کېدای، نو ودرېد. هر څه چې تر هغه وخته ثبت شوي ساتل شوي دي.</string>
     <string name="faditor_m12_select_clip_first">لومړی په اصلي ټراک کې یو کلیپ غوره کړئ</string>
     <string name="faditor_m12_select_object_first">لومړی په یوه پرت کې یو څیز غوره کړئ</string>

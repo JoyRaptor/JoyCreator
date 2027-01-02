@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Yinele: %1$s</string>
     <string name="textlab_redo_none">Yinelenecek bir şey yok</string>
     <string name="textlab_no_tilt">Bu telefonda eğim sensörü yok: yalnızca Sabit ve Salınım.</string>
-    <string name="textlab_studio_closed">Studio kapatıldı, bu yüzden görünüm başlığa geri dönemedi. Bunun yerine bir görünüm olarak kaydet.</string>
+    <string name="textlab_studio_closed">Studio kapatıldı. Değişikliklerin saklandı ve bu başlığı yeniden açtığında sana sunulacak. Onları bir görünüm olarak da kaydedebilirsin.</string>
     <string name="textlab_save_first_rename">Önce kendi görünümün olarak kaydet; sonra yeniden adlandırılabilir.</string>
     <string name="textlab_save_as_title">Yeni görünüm olarak kaydet</string>
     <string name="textlab_saved">Kaydedildi</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Bu görünüm bu telefonda çizilemedi. Başka bir görünüm dene; başlıkların yine de sade kelimeler olarak görünür.</string>
     <string name="textlab_draft_title">Kaydedilmemiş değişikliklerin</string>
     <string name="textlab_draft_body">%1$s üzerindeki değişikliklerin geçen sefer kaydedilmedi. Geri getirilsin mi?</string>
+    <string name="textlab_draft_title_changed">Başlık o zamandan beri değişti.</string>
     <string name="textlab_draft_bring">Geri getir</string>
     <string name="textlab_draft_let_go">Bırak gitsin</string>
 </resources>

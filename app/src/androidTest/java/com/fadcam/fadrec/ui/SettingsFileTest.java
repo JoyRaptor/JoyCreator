@@ -13,7 +13,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 
 import androidx.fragment.app.FragmentActivity;
@@ -34,6 +36,8 @@ import org.junit.runners.MethodSorters;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import cc.joycreator.settings.SettingsFile;
@@ -127,6 +131,34 @@ public class SettingsFileTest extends CameraRoomCase {
         assertNull("another app's file", read("{\"name\":\"a package\",\"version\":3}"));
         assertNull("no such file at all", read("hello"));
         assertEquals("and nothing changed", 60_000L, p.getLong(EVERY, 0));
+    }
+
+    private String waysIn() {
+        List<String> on = new ArrayList<>();
+        for (ResolveInfo r : rig.app.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER).setPackage(rig.app.getPackageName()), 0)) on.add(r.activityInfo.name);
+        return on.toString();
+    }
+
+    /** A file from when the app could pass for another: it has its own icon after it, and its way in is left alone. */
+    @Test public void d_anIconThatIsNoMore() throws Exception {
+        String icon = "\"app_icon\":{\"t\":\"string\",\"v\":\"notes\"}", every = "\"" + EVERY + "\":{\"t\":\"long\",\"v\":5000}", in = waysIn();
+        for (String file : new String[]{"{\"pref_completed_onboarding\":{\"t\":\"bool\",\"v\":true}," + icon + "," + every + "}",
+                "{\"joy_creator_settings\":1,\"made\":1,\"sets\":{\"" + Constants.PREFS_NAME + "\":{" + icon + "," + every + "}}}"}) {
+            p.edit().putLong(EVERY, 30_000L).commit();
+            SettingsFile f = read(file);
+            assertNotNull("a settings file", f);
+            f.use(rig.app);
+            assertEquals("the rest of it is taken", 5000L, p.getLong(EVERY, 0));
+            assertFalse("the old icon is not", p.contains(Constants.PREF_APP_ICON));
+            assertEquals(R.mipmap.ic_launcher, prefs.getCurrentAppIconResId());
+            assertEquals(rig.app.getString(R.string.app_name), prefs.getAppIconDisplayName());
+            assertEquals("the way in from the home screen", in, waysIn());
+        }
+        p.edit().putString(Constants.PREF_APP_ICON, "notes").commit();      // a phone that had it chosen
+        String now = new String(SettingsFile.now(rig.app).bytes(), StandardCharsets.UTF_8);
+        p.edit().remove(Constants.PREF_APP_ICON).commit();
+        assertFalse("no new file names it", now.contains("app_icon"));
     }
 
     @Test public void c_theSheet() {

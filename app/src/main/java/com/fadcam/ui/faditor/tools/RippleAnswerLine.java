@@ -68,7 +68,7 @@ public final class RippleAnswerLine {
         final RippleAnswer.Times flip = moved == o.moved ? o.other : o.asDone;
         final int undoCount = h.undo().getUndoCount();
         final String undoTop = h.undo().peekUndoDescription();
-        JoyToast.done(a, words(a, moved, o.layersThatDiffer(), changeMs), JoyToast.LENGTH_LONG)
+        JoyToast.done(a, said(a, tl, shown, words(a, moved, o.layersThatDiffer(), changeMs)), JoyToast.LENGTH_LONG)
                 .action(a.getString(moved ? R.string.studio_ripple_leave : R.string.studio_ripple_move), () -> {
                     // Only while nothing has happened since: the same undo step on top, the layers as shown.
                     if (h.timeline() != tl || h.undo().getUndoCount() != undoCount
@@ -76,7 +76,7 @@ public final class RippleAnswerLine {
                             || !RippleAnswer.capture(tl).placedAs(shown, flip)) return;
                     android.util.Log.i("RippleAnswer", "tapped: now moved=" + !moved);
                     fold(a, h, tl, flip, shown);
-                    JoyToast.done(a, words(a, !moved, o.layersThatDiffer(), changeMs), JoyToast.LENGTH_SHORT).show();
+                    JoyToast.done(a, said(a, tl, flip, words(a, !moved, o.layersThatDiffer(), changeMs)), JoyToast.LENGTH_SHORT).show();
                 })
                 .show();
         android.util.Log.i("RippleAnswer", "shown: moved=" + moved);
@@ -91,6 +91,14 @@ public final class RippleAnswerLine {
                 // Undo and Redo refresh the editor themselves once the whole step has run: only the times here.
                 () -> { RippleAnswer.place(tl, to); tl.resyncAttachedVisualizers(); },
                 () -> { RippleAnswer.place(tl, from); tl.resyncAttachedVisualizers(); }));
+    }
+
+    /** The line, and the regions that went with their film ({@link RegionsGone}): here, so no second message covers the button. */
+    @NonNull
+    private static String said(@NonNull Activity a, @NonNull Timeline tl, @NonNull RippleAnswer.Times shown, @NonNull String line) {
+        tl.marks().takeGone();
+        java.util.List<String> gone = shown.goneRegions();
+        return gone.isEmpty() ? line : a.getString(R.string.studio_ripple_line, line, RegionsGone.words(a, gone));
     }
 
     @NonNull

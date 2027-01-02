@@ -213,7 +213,7 @@ public class AIToolExecutor {
             3. detect_silence — Find silent spans in a clip
                args: {"clipId":"...", "sensitivity":0.5}
             4. apply_edit_script — Apply a batch of validated edit operations
-               args: {"script":"<EditScript JSON string>"}
+               args: {"script":"<EditScript JSON string>"}, optional "leaveAsIs":["soundId"] (see remove_span)
             5. split_clip — Split a clip at a source-time position
                args: {"clipId":"...", "splitMs":12345}
             6. delete_clip — Delete a clip from the timeline
@@ -233,7 +233,9 @@ public class AIToolExecutor {
             13. remove_text_overlay — Remove an overlay by id
                 args: {"overlayId":"..."}
             14. remove_span — Cut a stretch out of a clip (the rest closes up)
-                args: {"clipId":"...", "startMs":0, "endMs":0}
+                args: {"clipId":"...", "startMs":0, "endMs":0}, optional "leaveAsIs":["soundId"]
+                Other microphones are cut with it, music is not. leaveAsIs: only sounds the PERSON said to
+                leave as they are; such a one is out of step from the cut on.
             15. add_opacity_keyframe — Add a fade in/out keyframe (opacity 0=invisible, 1=fully visible)
                 args: {"overlayId":"...", "timelineMs":0, "opacity":0.0}
             16. add_transition — Add a transition between/at clips
@@ -763,13 +765,15 @@ public class AIToolExecutor {
     private String toolApplyEditScript(@NonNull JSONObject args) {
         String scriptJson = args.optString("script", "");
         if (scriptJson.isEmpty()) return "Error: 'script' is required";
-        FaditorProject proj = storage.load(projectId);
-        if (proj == null) return "Error: project not found";
 
         try {
             EditScript script = EditScript.fromJson(scriptJson);
+            com.fadcam.ui.faditor.ai.actions.OtherMics mics = com.fadcam.ui.faditor.ai.actions.OtherMics.of(context, () -> storage.load(projectId), script, args);
+            if (mics.stop != null || mics.project == null) return "Error: " + mics.stop;
+            FaditorProject proj = mics.project;
             EditScriptApplier applier = new EditScriptApplier();
             applier.setContext(context);
+            applier.setAlongWithFilm(mics.along);
             // apply() validates internally (statically for normal scripts, by simulation for
             // structural SPLIT/REORDER scripts whose ops depend on each other), so no separate
             // validate() call here — a standalone validate can't see cross-op id dependencies.
@@ -778,7 +782,7 @@ public class AIToolExecutor {
                 storage.save(proj);
                 // The script's description becomes the undo-history label for this step.
                 AIChatState.signalModified(projectId, script.getDescription());
-                return "Applied " + result.appliedCount + " operations successfully.";
+                return "Applied " + result.appliedCount + " operations successfully." + mics.said(proj.getTimeline());
             } else {
                 return "Apply failed: " + result.error;
             }
@@ -3381,6 +3385,7 @@ public class AIToolExecutor {
         Clip clip = findClip(proj, clipId);
         if (clip == null) return "Error: clip not found: " + clipId;
         if (startMs < 0 || endMs <= startMs) return "Error: invalid span";
+        String said;
         // A cut really cuts: it goes through the validated EditScript path, which turns the clip
         // into the pieces that stay and closes up everything behind it (like Studio's Clean).
         try {
@@ -3394,15 +3399,21 @@ public class AIToolExecutor {
             scriptObj.put("description", "Cut part of a clip");
             scriptObj.put("operations", new JSONArray().put(opObj));
             EditScript script = EditScript.fromJson(scriptObj.toString());
-            EditScriptApplier.Result result = new EditScriptApplier().apply(proj, script);
+            com.fadcam.ui.faditor.ai.actions.OtherMics mics = com.fadcam.ui.faditor.ai.actions.OtherMics.of(context, () -> storage.load(projectId), script, args);
+            if (mics.stop != null || mics.project == null) return "Error: " + mics.stop;
+            proj = mics.project;
+            EditScriptApplier applier = new EditScriptApplier();
+            applier.setAlongWithFilm(mics.along);
+            EditScriptApplier.Result result = applier.apply(proj, script);
             if (!result.success) return "Error: " + result.error;
+            said = mics.said(proj.getTimeline());
         } catch (Exception e) {
             return "Error: " + e.getMessage();
         }
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Cut removed: " + startMs + "-" + endMs + "ms of clip " + clipId
-                + ". The rest closes up; the clip may now be several clips (list the clips again).";
+                + ". The rest closes up; the clip may now be several clips (list the clips again)." + said;
     }
 
     private String toolAddOpacityKeyframe(@NonNull JSONObject args) {
@@ -3795,6 +3806,7 @@ public class AIToolExecutor {
             return "Error: clip has no transcript. Run generate_transcript first.";
         java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> words = nt.transcript.words;
         int n = words.size();
+        java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> was = new java.util.ArrayList<>(words);
 
         // Resolve each anchor to a word index + target time.
         // Each anchor: {word:"...", timeMs:N} or {index:N, timeMs:N}
@@ -3846,8 +3858,7 @@ public class AIToolExecutor {
                 for (int w = fromIdx + 1; w < toIdx; w++) {
                     long dur = Math.max(1, words.get(w).endMs - words.get(w).startMs);
                     long end = Math.min(toTime, cursor + dur);
-                    words.set(w, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                            words.get(w).text, cursor, end, words.get(w).struck));
+                    words.set(w, words.get(w).at(cursor, end));
                     cursor = end;
                 }
             } else {
@@ -3864,8 +3875,7 @@ public class AIToolExecutor {
                             : Math.max(1, totalSpan * len / totalChars);
                     long start = fromTime + consumed;
                     long end = Math.min(toTime, start + dur);
-                    words.set(w, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                            words.get(w).text, start, end, words.get(w).struck));
+                    words.set(w, words.get(w).at(start, end));
                     consumed += dur;
                 }
             }
@@ -3877,10 +3887,10 @@ public class AIToolExecutor {
             long t = pair[1];
             com.fadcam.ui.faditor.transcript.TranscriptWord w = words.get(wIdx);
             long dur = Math.max(1, w.endMs - w.startMs);
-            words.set(wIdx, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                    w.text, t, t + dur, w.struck));
+            words.set(wIdx, w.at(t, t + dur));
         }
 
+        com.fadcam.ui.faditor.transcript.WordCutsFollow.follow(nt.transcript, was, proj.getTimeline());
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Retimed " + m + " anchor(s) and interpolated " + (n - m)
@@ -3931,26 +3941,33 @@ public class AIToolExecutor {
             return "No transcript on this clip yet. Run generate_transcript first.";
         }
 
-        List<long[]> spans = new ArrayList<>(clip.getRemovedSpans());
+        List<long[]> spans = new ArrayList<>(clip.getRemovedSpans()), over = new ArrayList<>();
+        long in = clip.getInPointMs(), out = clip.getOutPointMs(), was = clip.getEffectiveDurationMs();
         int cutCount = 0;
         for (var w : target.transcript.words) {
+            if (w.endMs <= in || w.startMs >= out) continue;   // a clip keeps the words of its whole recording
             boolean filler = w.struck || com.fadcam.ui.faditor.ai.joybot.Fillers.isFiller(w.text);
             if (!filler || w.endMs <= w.startMs) continue;
             if (com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(w.startMs, w.endMs, spans)) continue;
             w.struck = true;
-            spans.add(new long[]{w.startMs, w.endMs});
+            // By hand a word over the clip's edge stays; of an um, what the clip plays of it goes.
+            if (w.startMs < in || w.endMs > out) over.add(new long[]{w.startMs, w.endMs});
             cutCount++;
         }
         if (cutCount == 0) {
             return "No filler words left to cut. (Speech engines often drop ums; synthesize_transcript"
                     + " finds hidden ones by comparing two transcriptions.)";
         }
-        clip.setRemovedSpans(mergeSpans(spans));
+        // The hand's own road for struck words (STU-botstrike): cut to the bare word, a bit of every um was still heard.
+        over.addAll(com.fadcam.ui.faditor.transcript.WordCuts.of(target.transcript, in, out, spans));
+        clip.setRemovedSpans(mergeSpans(over));
 
         storage.save(proj);
-        AIChatState.signalModified(projectId, "Cut " + cutCount + " filler words");
+        String cut = "Cut " + cutCount + (cutCount == 1 ? " filler word" : " filler words")
+                + String.format(java.util.Locale.US, " (%.1f s)", (was - clip.getEffectiveDurationMs()) / 1000.0);
+        AIChatState.signalModified(projectId, cut);
         notifyProgress("Filler cuts saved", 100);
-        return "Cut " + cutCount + " filler words from clip " + clipId
+        return cut + " from clip " + clipId
                 + ". The cuts are non-destructive — tap them in the timeline to undo.";
     }
 

@@ -147,24 +147,9 @@ public class ShortcutsManager {
     }
 
 
-    /**
-     * Persists a custom icon for the given shortcut from a drawable resource (including adaptive icons).
-     * The drawable is rasterized to a 192x192 bitmap before saving.
-     */
-    public boolean setCustomIconFromResId(
-        @NonNull String id,
-        @DrawableRes int resId
-    ) {
-        try {
-            // Store the resource id directly so launcher can apply the correct mask/scale
-            prefs.setCustomIconRes(id, resId);
-            // Ensure any stale bitmap path is ignored (handled inside prefs as well)
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
+    public void useJoyPicture(@NonNull String id) {
+        prefs.useJoyPicture(id);
     }
-
 
     public boolean isPinSupported() {
         return ShortcutManagerCompat.isRequestPinShortcutSupported(ctx);
@@ -191,6 +176,17 @@ public class ShortcutsManager {
         add(list, HomeShortcut.STOP, HomeShortcut.STOP.intent(ctx), R.string.stop_recording, R.string.stop_recording);
         int most = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ctx);
         ShortcutManagerCompat.setDynamicShortcuts(ctx, list.subList(0, Math.min(most, list.size())));
+    }
+
+    /** When the app starts: that menu; after an update from a version that kept pictures as numbers, the buttons on the home screen too. */
+    public void start() {
+        List<String> numbers = prefs.numbers();
+        if (numbers.isEmpty()) {
+            publishAllDynamic();
+            return;
+        }
+        refreshShortcuts();
+        prefs.drop(numbers);        // only now: ended in between, it is done at the next start
     }
 
     private void add(List<ShortcutInfoCompat> list, HomeShortcut s, Intent opens, int name, int longName) {

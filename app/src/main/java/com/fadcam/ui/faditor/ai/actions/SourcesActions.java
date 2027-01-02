@@ -191,11 +191,17 @@ final class SourcesActions {
         Timeline tl = ctx.project.getTimeline();
         Clip newClip;
         if (src.kind == Kind.PICTURE) {
-            // newImageClip(uri) + setImageClip(true) + setAudioMuted(true)
-            newClip = new Clip(stored, Math.max(100L, IMAGE_CLIP_DURATION_MS));
-            newClip.setSourceDurationMs(Math.max(IMAGE_CLIP_MAX_MS, Math.max(100L, IMAGE_CLIP_DURATION_MS)));
-            newClip.setImageClip(true);
-            newClip.setAudioMuted(true);
+            com.fadcam.ui.faditor.util.GifFilm.Made gif = com.fadcam.ui.faditor.util.GifFilm.of(ctx.app, stored,
+                    new File(new ProjectStorage(ctx.app).projectDir(ctx.projectId), "assets"), IMAGE_CLIP_DURATION_MS, null, null);
+            if (gif != null && gif.moves()) {
+                newClip = gif.clip(stored);
+            } else {
+                // newImageClip(uri) + setImageClip(true) + setAudioMuted(true)
+                newClip = new Clip(gif != null ? Uri.fromFile(gif.file) : stored, Math.max(100L, IMAGE_CLIP_DURATION_MS));
+                newClip.setSourceDurationMs(Math.max(IMAGE_CLIP_MAX_MS, Math.max(100L, IMAGE_CLIP_DURATION_MS)));
+                newClip.setImageClip(true);
+                newClip.setAudioMuted(true);
+            }
         } else {
             newClip = new Clip(stored, dur);
         }
@@ -261,7 +267,11 @@ final class SourcesActions {
         overlay.setOverlayStartMs(Math.max(0, at));
         assignOverlayClipToFreeLane(tl, overlay, overlay.getOverlayStartMs(),
                 overlay.getOverlayStartMs() + Math.max(0, dur));
-        overlay.setAudioMuted(true);
+        com.fadcam.ui.faditor.model.AddedAtEnd.video(tl, overlay);
+        // Its own sound comes along, as with one added by hand.
+        boolean sound = cc.joycreator.sound.SoundCopy.hasSound(ctx.app, stored);
+        overlay.setOverlayAudioEnabled(sound);
+        overlay.setAudioMuted(!sound);
         KeyframeSet kf = new KeyframeSet();
         kf.getOrCreate(KeyframeSet.X).put(0L, 0.5f, Easing.LINEAR);
         kf.getOrCreate(KeyframeSet.Y).put(0L, 0.5f, Easing.LINEAR);
@@ -453,7 +463,7 @@ final class SourcesActions {
             long d = retrieverMs(ctx.app, uri);
             return d > 0 ? d : AUDIO_FALLBACK_MS;
         }
-        if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+        if ("file".equals(uri.getScheme()) && uri.getPath() != null && com.fadcam.ui.library.VideoLengths.ffprobeRuns()) {
             try {
                 MediaInformationSession session = FFprobeKit.getMediaInformation(uri.getPath());
                 MediaInformation info = session.getMediaInformation();

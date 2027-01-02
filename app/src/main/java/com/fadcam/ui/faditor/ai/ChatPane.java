@@ -6063,7 +6063,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     problem = "There is nothing to export yet.";
                 } else {
                     for (android.content.Intent svc : com.fadcam.ui.faditor.ai.joybot.ExportCard.jobs(this, storage, proj, payload)) {
-                        androidx.core.content.ContextCompat.startForegroundService(this, svc);
+                        com.fadcam.ui.faditor.export.ExportService.ask(this, svc, proj.getId());
                     }
                 }
             } catch (Exception e) {

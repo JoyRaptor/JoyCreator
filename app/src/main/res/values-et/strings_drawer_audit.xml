@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Välja</string>
     <string name="lane_b_audio_env_flat">Ühtlane võimendus — ◇ eemaldab esimese ümbriku punkti</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Ümbrik · %1$d punkt — liugur juhib punkti ▶︎ all</item>
-        <item quantity="other">Ümbrik · %1$d punkti — liugur juhib punkti ▶︎ all</item>
+        <item quantity="one">Ümbrik · %1$d punkt — Tase teeb kõik valjemaks või vaiksemaks</item>
+        <item quantity="other">Ümbrik · %1$d punkti — Tase teeb kõik valjemaks või vaiksemaks</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Töötlen…</string>
     <string name="lane_b_audio_bake_in_use">Kasutusel on töödeldud heli — originaal on alles.</string>

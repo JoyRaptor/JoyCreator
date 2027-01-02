@@ -34,6 +34,8 @@ import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.ui.faditor.undo.UndoManager;
 
+import cc.joycreator.fingers.FingerTime;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
@@ -154,6 +156,7 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     /** Out by Studio's own button at the top, and in again. */
     void leaveAndReopen() {
+        try { AtTheTap.tell(look, a, a.findViewById(R.id.btn_close)); } catch (Exception e) { look.info("who gets the tap could not be told: " + e); }
         look.tap(a.findViewById(R.id.btn_close));
         for (int i = 0; i < 40 && !a.isFinishing(); i++) Look.sleep(100);
         if (!a.isFinishing()) throw new AssertionError("the button at the top did not leave Studio");
@@ -161,6 +164,13 @@ final class StateWalkMaskHand implements AutoCloseable {
         open(id);
     }
 
+    /** Studio goes out of sight, as behind another app, and comes back: its players are let go of and made anew. */
+    void awayAndBack() {
+        scene.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+        Look.sleep(2000);
+        scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+        Look.sleep(3000);
+    }
     FaditorProject project() { return (FaditorProject) Look.get(a, "project"); }
 
     TextOverlayItem item(String name) {
@@ -177,7 +187,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         Look.sleep(1200);
     }
 
-    private Rect canvas() {
+    Rect canvas() {
         Rect at = Look.placeNow((View) Look.get(a, "overlayLayer"));
         RectF r = (RectF) Look.call(a, "computeCanvasRect");
         return new Rect(at.left + Math.round(r.left), at.top + Math.round(r.top), at.left + Math.round(r.right), at.top + Math.round(r.bottom));
@@ -186,11 +196,29 @@ final class StateWalkMaskHand implements AutoCloseable {
     /** 60 ms of finger by the events' own times, not waiting for the app between them: a slow emulator makes a hold of that. */
     void touchPicture(float x, float y) {
         Rect c = canvas();
+        FingerTime told = new FingerTime("picture tap");
+        touchAt(c, SystemClock.uptimeMillis() - 60, x, y, told);
+        told.done();
+    }
+
+    /** Two of them, the second finger down 90 ms after the first went up, by their own times too. */
+    void touchPictureTwice(float x, float y) {
+        Rect c = canvas();
+        FingerTime told = new FingerTime("picture double tap");
         long t = SystemClock.uptimeMillis() - 60;
+        touchAt(c, t, x, y, told);
+        Look.sleep(Math.max(0, t + 210 - SystemClock.uptimeMillis()));
+        touchAt(c, t + 150, x, y, told);
+        told.done();
+    }
+
+    /** Both sent when the finger is up already, so the press is told as sent 60 ms late. */
+    private static void touchAt(Rect c, long t, float x, float y, FingerTime told) {
         for (int i = 0; i < 2; i++) {
             MotionEvent e = MotionEvent.obtain(t, t + 60 * i, i == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP,
                     c.left + x * c.width(), c.top + y * c.height(), 0);
             e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            told.sending(e);
             Look.ins().getUiAutomation().injectInputEvent(e, false);
             e.recycle();
         }
@@ -230,8 +258,8 @@ final class StateWalkMaskHand implements AutoCloseable {
     void maskTab(String object, float x, float y, boolean video) throws Exception {
         choose(object, x, y);
         Look.sleep(1500);
-        touchPicture(x, y);
-        if (video) { Look.sleep(90); touchPicture(x, y); }
+        if (video) touchPictureTwice(x, y);
+        else touchPicture(x, y);
         for (int i = 0; i < 40 && !drawerUp(); i++) Look.sleep(200);
         if (!drawerUp()) { look.shot("no-drawer"); throw new AssertionError("its drawer did not open"); }
         Look.sleep(900);
@@ -254,12 +282,25 @@ final class StateWalkMaskHand implements AutoCloseable {
     }
 
     void tab(String name) {
-        CharSequence[] now = {null};
-        Look.main(() -> now[0] = drawer().currentTabTitle());
-        if (!name.contentEquals(String.valueOf(now[0]))) press(inDrawer(name));
-        Look.sleep(900);
-        Look.main(() -> now[0] = drawer().currentTabTitle());
-        if (!name.contentEquals(String.valueOf(now[0]))) throw new AssertionError("the drawer shows " + now[0] + ", not " + name);
+        // A press while the drawer is still sliding in is not taken (the emulator stalled for seconds right after an export,
+        // run 52999131634): pressed again, as a person would, and said so.
+        for (int i = 0; i < 3 && !name.equals(tabNow()); i++) {
+            if (i > 0) look.info("the " + name + " tab was not taken at press " + i + ", pressed again");
+            press(inDrawer(name));
+            Look.sleep(900);
+        }
+        if (!name.equals(tabNow())) throw new AssertionError("the drawer shows " + tabNow() + ", not " + name);
+    }
+
+    /** The open tab by the word on its button: a title's, a document's and a card's tabs are headed by the object's name. */
+    private String tabNow() {
+        Object[] tab = {null};
+        Look.main(() -> {
+            List<?> tabs = (List<?>) Look.get(drawer(), "tabs");
+            int i = drawer().activeTabIndex();
+            tab[0] = i >= 0 && i < tabs.size() ? tabs.get(i) : null;
+        });
+        return tab[0] == null ? null : String.valueOf(Look.call(tab[0], "pillLabel"));
     }
 
     private View inDrawer(String says) {
@@ -313,13 +354,116 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     /** "+", its place and size in hundredths of the film, and "Show only inside the box": without that tick a mask cuts a hole. */
     void addMask(int x, int y, int w, int h) {
+        addShape(x, y, w, h);
+        tick(INSIDE, true);
+    }
+
+    /** "+", its place and size, and nothing else: the tick boxes stay as the app set them. */
+    void addShape(int x, int y, int w, int h) {
         pressInDrawer("Add a mask shape");
         Look.sleep(700);
         slide("Centre X", -100, x);
         slide("Centre Y", -100, y);
         slide("Width", 0, w);
         slide("Height", 0, h);
-        tick(INSIDE, true);
+    }
+
+    boolean ticked(String says) { return ((CheckBox) inDrawer(says)).isChecked(); }
+
+    /**
+     * The picture as the editor's GPU view draws it right now, the drawer left open. Upright a drawer lies over the picture, so the screen
+     * cannot be read: this is the view's own picture, without what lies over it.
+     */
+    Bitmap pictureNow(String name) throws Exception {
+        Bitmap last = null;
+        for (int i = 0; i < 10; i++) {
+            Look.sleep(1000);
+            Bitmap[] b = {null};
+            Rect[] at = {null};
+            Look.main(() -> {
+                View v = Look.firstIn(a.getWindow().getDecorView(), x -> x instanceof com.fadcam.ui.faditor.compositor.FxPreviewTextureView && x.isShown());
+                if (v == null) return;
+                // Over black, as it lies on the editor's canvas: where a main clip is cut away the view is see-through.
+                Bitmap raw = ((android.view.TextureView) v).getBitmap();
+                b[0] = Bitmap.createBitmap(raw.getWidth(), raw.getHeight(), Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas onBlack = new android.graphics.Canvas(b[0]);
+                onBlack.drawColor(0xFF000000);
+                onBlack.drawBitmap(raw, 0, 0, null);
+                at[0] = Look.place(v);
+            });
+            if (b[0] == null) throw new AssertionError("the picture is not drawn by the GPU view");
+            Rect c = canvas();
+            float sx = b[0].getWidth() / (float) at[0].width(), sy = b[0].getHeight() / (float) at[0].height();
+            int l = Math.max(0, Math.round((c.left - at[0].left) * sx)), t = Math.max(0, Math.round((c.top - at[0].top) * sy));
+            int w = Math.min(b[0].getWidth() - l, Math.round(c.width() * sx)), h = Math.min(b[0].getHeight() - t, Math.round(c.height() * sy));
+            Bitmap now = Bitmap.createScaledBitmap(Bitmap.createBitmap(b[0], l, t, w, h), W, H, true);
+            if (last != null && off(now, last) < 0.002) { last = now; break; }
+            last = now;
+        }
+        save(last, name);
+        return last;
+    }
+
+    /**
+     * The picture while its Mask tab is open: inside the mask the object, outside it the object at {@code faint} of its strength over
+     * what lies under it (0: gone, as in the film); {@code hole}: the other way round. The mask's rim is left out.
+     */
+    void aided(String name, Bitmap seen, Bitmap with, Bitmap without, RectF mask, float faint, boolean hole) throws Exception {
+        int[] s = px(seen), w = px(with), o = px(without), e = new int[W * H];
+        int out = 0, outOff = 0, in = 0, inOff = 0;
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            int k = y * W + x;
+            boolean inside = x >= mask.left && x < mask.right && y >= mask.top && y < mask.bottom;
+            boolean shows = inside != hole;
+            e[k] = shows ? w[k] : Color.rgb(Math.round(Color.red(o[k]) + (Color.red(w[k]) - Color.red(o[k])) * faint),
+                    Math.round(Color.green(o[k]) + (Color.green(w[k]) - Color.green(o[k])) * faint),
+                    Math.round(Color.blue(o[k]) + (Color.blue(w[k]) - Color.blue(o[k])) * faint));
+            boolean edge = x > mask.left - EDGE && x < mask.right + EDGE && y > mask.top - EDGE && y < mask.bottom + EDGE
+                    && !(x > mask.left + EDGE && x < mask.right - EDGE && y > mask.top + EDGE && y < mask.bottom - EDGE);
+            if (edge || !far(w[k], o[k])) continue;
+            boolean bad = far(s[k], e[k]);
+            if (shows) { in++; if (bad) inOff++; } else { out++; if (bad) outOff++; }
+        }
+        save(Bitmap.createBitmap(e, W, H, Bitmap.Config.ARGB_8888), name + "-should-be");
+        String line = name + ": wrong where the object shows " + pct(inOff / (double) Math.max(1, in)) + " of " + in
+                + ", wrong where the mask hides it " + pct(outOff / (double) Math.max(1, out)) + " of " + out + " points";
+        look.info(line);
+        if (in < 100 || out < 100) throw new AssertionError("the pictures cannot show it: " + line);
+        if (inOff > in * SAME || outOff > out * SAME) throw new AssertionError(line);
+    }
+
+    /**
+     * The share of the mask's rim that carries the outline: the layer over the picture drawn by itself, and crossing the rim at many
+     * places a drawn point within a few screen points of it. The outline is drawn there and nowhere else in these films.
+     */
+    double rim(String name, RectF mask) throws Exception {
+        View layer = (View) Look.get(a, "overlayLayer");
+        Bitmap[] b = {null};
+        RectF[] c = {null};
+        Look.main(() -> {
+            b[0] = Bitmap.createBitmap(layer.getWidth(), layer.getHeight(), Bitmap.Config.ARGB_8888);
+            layer.draw(new android.graphics.Canvas(b[0]));
+        });
+        c[0] = (RectF) Look.call(a, "computeCanvasRect");
+        try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + "-layer.png"))) { b[0].compress(Bitmap.CompressFormat.PNG, 100, o); }
+        float sx = c[0].width() / W, sy = c[0].height() / H;
+        int reach = Math.max(4, Math.round(sx * 1.5f));
+        int crossings = 0, lines = 0;
+        for (int side = 0; side < 4; side++) for (int i = 1; i < 20; i++) {
+            boolean flat = side < 2;                                  // top and bottom: walk along x, cross in y
+            float along = flat ? mask.left + mask.width() * i / 20f : mask.top + mask.height() * i / 20f;
+            float at = side == 0 ? mask.top : side == 1 ? mask.bottom : side == 2 ? mask.left : mask.right;
+            int ax = Math.round(c[0].left + (flat ? along : at) * sx), ay = Math.round(c[0].top + (flat ? at : along) * sy);
+            int dx = flat ? 0 : 1, dy = flat ? 1 : 0;
+            if (ax - reach < 0 || ay - reach < 0 || ax + reach >= b[0].getWidth() || ay + reach >= b[0].getHeight()) continue;
+            crossings++;
+            for (int d = -reach; d <= reach; d++) {
+                if (Color.alpha(b[0].getPixel(ax + dx * d, ay + dy * d)) > 60) { lines++; break; }
+            }
+        }
+        double share = lines / (double) Math.max(1, crossings);
+        look.info(name + ": the outline on " + pct(share) + " of " + crossings + " crossings of the mask's rim");
+        return share;
     }
 
     void closeDrawer() {
@@ -365,14 +509,42 @@ final class StateWalkMaskHand implements AutoCloseable {
         if (steps() != steps) throw new AssertionError("Redo came to " + steps() + " steps, not " + steps);
     }
 
+    /** Says where the Mask tab the aids hold on to is, if they still hold one after the drawer closed. */
+    private void aidsState() {
+        Look.main(() -> {
+            try {
+                java.lang.reflect.Field f = com.fadcam.ui.faditor.tools.MaskAids.class.getDeclaredField("tabView");
+                f.setAccessible(true);
+                java.lang.ref.WeakReference<?> r = (java.lang.ref.WeakReference<?>) f.get(null);
+                Object v = r == null ? null : r.get();
+                if (!(v instanceof View)) return;
+                StringBuilder sb = new StringBuilder("aids still hold a tab:");
+                for (Object o = v; o instanceof View; o = ((View) o).getParent()) {
+                    View w = (View) o;
+                    sb.append(' ').append(w.getClass().getSimpleName()).append('[').append(w.getVisibility() == View.VISIBLE ? "vis" : "gone")
+                            .append(' ').append(w.getAlpha()).append(w.isAttachedToWindow() ? "" : " detached").append(']');
+                }
+                look.info(sb.toString());
+            } catch (Throwable t) { look.info("aids state: " + t); }
+        });
+    }
+
     /** Nothing chosen, so nothing but the film stands in the picture. */
     void letGo() {
         closeDrawer();
         Look.main(() -> ((com.fadcam.ui.faditor.timeline.EditorTimelineView) Look.get(a, "editorTimeline")).selectLayerItemById(null));
         Look.sleep(600);
+        aidsState();
     }
 
     // ── the eye ──────────────────────────────────────────────────────────
+
+    /** The preview as it stands on the screen now, settled or not. */
+    Bitmap glance() {
+        Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+        Rect c = canvas();
+        return Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height()), W, H, true);
+    }
 
     /** The paused preview at this moment, once two looks agree. */
     Bitmap preview(long ms, String name) throws Exception {
@@ -381,9 +553,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         Bitmap last = null;
         for (int i = 0; i < 10; i++) {
             Look.sleep(1000);
-            Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
-            Rect c = canvas();
-            Bitmap now = Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height()), W, H, true);
+            Bitmap now = glance();
             if (last != null && off(now, last) < 0.002) { last = now; break; }
             last = now;
         }
@@ -529,11 +699,11 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     private static String pct(double share) { return Math.round(share * 1000) / 10.0 + "%"; }
 
-    private void save(Bitmap b, String name) throws Exception {
+    void save(Bitmap b, String name) throws Exception {
         try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
 
     void end() {
-        if (look.failures() > 0) throw new AssertionError(look.failures() + " step(s) failed, see the FAIL lines under " + Look.TAG);
+        if (look.failures() > 0) throw new AssertionError(look.failures() + " step(s) failed:\n" + look.failedLines());
     }
 }

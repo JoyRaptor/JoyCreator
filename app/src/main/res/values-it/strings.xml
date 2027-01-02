@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Joy Creator</string>
-    <string name="app_icon_description">Scegli un\'icona e un nome per la tua app. Questo cambierà il modo in cui appare sulla schermata home.</string>
     <string name="check_for_updates">Controlla aggiornamenti</string>
     <string name="accessibility_thumbnail_progress">%1$d%% visualizzato</string>
     <string name="fadsec_info">Joy Creator è gratuito e open source. Per maggiori informazioni, tocca \'Visualizza codice sorgente\' qui sotto.</string>
@@ -866,10 +865,6 @@
     <string name="shortcuts_customize_dialog_save">Salva</string>
     <string name="shortcuts_customize_action_rename">Rinomina</string>
     <string name="shortcuts_customize_action_change_icon">Cambia icona</string>
-    <string name="shortcuts_choose_icon_title">Scegli icona</string>
-    <string name="shortcuts_choose_icon_desc">Scegli un\'icona per la tua scorciatoia</string>
-    <string name="shortcuts_choose_from_app_icons">Icone app</string>
-    <string name="shortcuts_choose_from_gallery">Galleria</string>
     <string name="shortcuts_customize_action_reset">Reimposta</string>
     <string name="shortcuts_customize_sheet_desc">Personalizza il nome e l\'icona della scorciatoia.</string>
     <string name="shortcuts_rename_helper">Inserisci un nome personalizzato per questa scorciatoia.</string>
@@ -1283,15 +1278,10 @@
     <string name="version_format">Versione %1$s</string>
     <string name="edit_with_faditorx">Modifica con Studio</string>
     <string name="remote_coming_soon_badge">Prossimamente</string>
-    <string name="setting_app_icon_title">Icona app</string>
     <string name="setting_eye_color_title">Colore occhi</string>
     <string name="setting_eye_color_desc">Scegli il colore del bagliore degli occhi dell’avatar</string>
     <string name="setting_header_logo_title">Logo intestazione</string>
     <string name="setting_header_logo_desc">Scegli lo stile del logo nell’intestazione</string>
-    <string name="setting_app_icon_desc">Cambia l’icona e il nome dell’app nel launcher</string>
-    <string name="app_icon_dialog_title">Scegli icona app</string>
-    <string name="app_icon_changed">Icona app cambiata</string>
-    <string name="app_icon_preview">Anteprima icona app</string>
     <string name="changelog_label">Novità</string>
     <string name="setting_auto_update_check_title">Controllo aggiornamenti automatico</string>
     <string name="storage_location_title">Posizione archiviazione</string>
@@ -1951,7 +1941,6 @@
 
     <!-- translatable="false" strings copied from English -->
     <string name="watermark_disabled_message" translatable="false">Watermark disabled (no watermark will appear in recordings).</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <string name="theme_red" translatable="false">Crimson Bloom</string>
     <string name="theme_gold" translatable="false">Premium Gold</string>
     <string name="theme_silentforest" translatable="false">Silent Forest</string>
@@ -1968,22 +1957,6 @@
     <string name="eye_color_magenta" translatable="false">Magenta</string>
     <string name="header_logo_default" translatable="false">Joy Creator</string>
     <string name="header_logo_avatar" translatable="false">Avatar</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
 
     <string name="remote_server_status">Stato server</string>
@@ -2224,7 +2197,6 @@
     <string name="settings_appearance_title">Aspetto</string>
     <string name="setting_theme">Tema</string>
     <string name="setting_language">Lingua</string>
-    <string name="setting_app_icon">Icona app</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Attivato</string>
@@ -2884,6 +2856,13 @@
     <string name="button_state_tint_title">Colore del pulsante flottante durante la registrazione</string>
     <string name="record_no_room_to_start">Non c\'è abbastanza spazio su questo telefono per registrare. Libera un po\' di spazio e riprova.</string>
     <string name="record_stopped_low_space">Il telefono è quasi pieno, quindi la registrazione si è fermata. Tutto quello registrato finora è salvato.</string>
+    <string name="record_saving">Salvataggio della registrazione</string>
+    <string name="record_next_waits">La prossima registrazione inizia quando questa è salvata.</string>
+    <string name="record_next_dark">Nessuna registrazione in corso. Lo schermo si è spento mentre si salvava la tua ultima registrazione.</string>
+    <string name="record_lost">La tua registrazione delle %1$s non è stata salvata. L\'app o il telefono si è fermato prima che qualcosa arrivasse nella memoria.</string>
+    <string name="record_lost_long">La tua registrazione delle %1$s (%2$s) non è stata salvata. L\'app o il telefono si è fermato prima che arrivasse nella memoria.</string>
+    <string name="record_maybe_saved">Non è certo che questa registrazione sia stata salvata. Guarda nella tua Library prima di filmare di nuovo.</string>
+    <string name="record_refused_still_saving">Nessuna registrazione in corso. La tua ultima registrazione è ancora in fase di salvataggio. Riprova tra un momento.</string>
     <string name="record_stopped_write_problem">La registrazione non si poteva più salvare, quindi si è fermata. Tutto quello registrato fino a quel punto è al sicuro.</string>
     <string name="faditor_m12_select_clip_first">Scegli prima una clip sulla traccia principale</string>
     <string name="faditor_m12_select_object_first">Scegli prima un oggetto su un livello</string>

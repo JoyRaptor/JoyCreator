@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Joy Creator</string>
-    <string name="app_icon_description">Vali ikoon ja nimi oma rakendusele. See muudab seda, kuidas see kuvatakse avalehel.</string>
     <string name="check_for_updates">Kontrolli uuendusi</string>
     <string name="accessibility_thumbnail_progress">%1$d%% vaadatud</string>
     <string name="fadsec_info">Joy Creator on tasuta ja avatud lähtekoodiga. Lisateabe saamiseks puuduta allpool nuppu „vaata lähtekoodi“.</string>
@@ -749,7 +748,6 @@
     <string name="watermark_custom_text_hint">Sisesta kohandatud tekst</string>
     <string name="watermark_custom_text_empty">Pole määratud</string>
     <string name="helper_watermark_custom_text">Lisa kohandatud tekstirida, mis kuvatakse ajatempli ja asukoha all (kui lubatud) sinu vesimärgil.\n\nNäited: ABC-1234 (armatuurlauakaamera), Kaamera nr 3, Konverentsisaal A</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <string name="torch_shortcut_short_label">Taskulamp</string>
     <string name="torch_shortcut_long_label">Lülita taskulamp</string>
     <string name="torch_shortcut_disabled">Taskulambi lüliti ei ole hetkel saadaval</string>
@@ -867,10 +865,6 @@
     <string name="shortcuts_customize_dialog_save">Salvesta</string>
     <string name="shortcuts_customize_action_rename">Nimeta ümber</string>
     <string name="shortcuts_customize_action_change_icon">Muuda ikooni</string>
-    <string name="shortcuts_choose_icon_title">Muuda otsetee ikooni</string>
-    <string name="shortcuts_choose_icon_desc">Vali sellele otseteele ikoon. Saad valida rakenduse ikoonide hulgast või valida pildi galeriist.</string>
-    <string name="shortcuts_choose_from_app_icons">Vali rakenduse ikoonide hulgast</string>
-    <string name="shortcuts_choose_from_gallery">Vali galeriist</string>
     <string name="shortcuts_customize_action_reset">Lähtesta vaikimisi</string>
     <string name="shortcuts_customize_sheet_desc">Määra sellele otseteele kohandatud nimi ja ikoon.</string>
     <string name="shortcuts_rename_helper">Vihje: Jäta tühjaks vaikimisi nime kasutamiseks.</string>
@@ -1303,7 +1297,6 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="version_format">v%s</string>
     <string name="edit_with_faditorx">Muuda Studios</string>
     <string name="remote_coming_soon_badge">Tulekul</string>
-    <string name="setting_app_icon_title">Rakenduse ikoon</string>
     <string name="setting_eye_color_title">Silmavärv</string>
     <string name="setting_eye_color_desc">Vali avatar silmade helenduse värv</string>
     <string name="eye_color_white" translatable="false">White</string>
@@ -1318,25 +1311,6 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="setting_header_logo_desc">Vali päise logo stiil</string>
     <string name="header_logo_default" translatable="false">Joy Creator</string>
     <string name="header_logo_avatar" translatable="false">Avatar</string>
-    <string name="setting_app_icon_desc">Muuda rakenduse käivitaja ikooni ja nime</string>
-    <string name="app_icon_dialog_title">Vali rakenduse ikoon</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_changed">Rakenduse ikoon muudetud</string>
-    <string name="app_icon_preview">Rakenduse ikooni eelvaade</string>
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
     <string name="changelog_label">Mis on uut</string>
     <string name="setting_auto_update_check_title">Automaatne uuenduste kontroll</string>
     <string name="storage_location_title">Salvestusasukoht</string>
@@ -1460,7 +1434,6 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="storage_icon_description">Mälu ikoon</string>
     <string name="location_icon_description">Asukoha ikoon</string>
     <string name="location_embedding_icon_description">Asukoha lisamise ikoon</string>
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
     <string name="onboarding_intro_line1">multimeedia salvestaja—</string>
     <string name="sort_by">Sorteeri</string>
     <string name="records_sort_helper">Vali, kuidas salvestised loendis järjestatakse.</string>
@@ -2244,7 +2217,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="settings_appearance_title">Välimus</string>
     <string name="setting_theme">Teema</string>
     <string name="setting_language">Keel</string>
-    <string name="setting_app_icon">Rakenduse ikoon</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Lubatud</string>
@@ -2904,6 +2876,13 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="button_state_tint_title">Ujuva nupu salvestustoon</string>
     <string name="record_no_room_to_start">Salvestamiseks pole selles telefonis piisavalt ruumi. Vabasta veidi ruumi ja proovi uuesti.</string>
     <string name="record_stopped_low_space">Telefon on peaaegu täis, seega salvestus peatus. Kõik seni salvestatu on salvestatud.</string>
+    <string name="record_saving">Sinu salvestist salvestatakse</string>
+    <string name="record_next_waits">Järgmine salvestis algab, kui see on salvestatud.</string>
+    <string name="record_next_dark">Ei salvestata. Ekraan kustus, kui sinu viimast salvestist salvestati.</string>
+    <string name="record_lost">Sinu salvestist kell %1$s ei saanud salvestada. Rakendus või telefon seiskus enne, kui midagi sellest mällu jõudis.</string>
+    <string name="record_lost_long">Sinu salvestist kell %1$s (%2$s) ei saanud salvestada. Rakendus või telefon seiskus enne, kui see mällu jõudis.</string>
+    <string name="record_maybe_saved">Pole kindel, et see salvestis salvestati. Vaata oma Libraryt, enne kui uuesti filmid.</string>
+    <string name="record_refused_still_saving">Ei salvestata. Sinu viimast salvestist alles salvestatakse. Proovi hetke pärast uuesti.</string>
     <string name="record_stopped_write_problem">Salvestust ei saanud enam salvestada, seega see peatus. Kõik seni salvestatu on alles.</string>
     <string name="faditor_m12_select_clip_first">Vali esmalt klipp põhirajal</string>
     <string name="faditor_m12_select_object_first">Vali esmalt kihil olev objekt</string>

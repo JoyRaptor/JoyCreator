@@ -50,6 +50,9 @@ public final class OverlayTextureCache {
     public static boolean canUseTexture(@NonNull TextOverlayItem t) {
         // Static items stay on the full-frame bitmap path (defect one fix) — texture path is for animated pose.
         if (!t.isAnimated()) return false;
+        // STU-maskwhere: a mask lies in the frame, this texture in the title's own box: a masked title is drawn on
+        // the full-frame path, where the film's cut is made.
+        if (com.fadcam.ui.faditor.model.CompositingSpec.masked(t.getCompositing())) return false;
         // Per-character / per-word pixel-change animation needs per-frame raster, subject to 17 ms wall.
         // Documented as legitimate limit; keep on Canvas fallback.
         if (t.isTextAnimActive()) return false;
@@ -90,6 +93,7 @@ public final class OverlayTextureCache {
         sb.append(t.isBold()).append(',').append(t.isItalic()).append(',').append(t.isUnderline()).append('|');
         sb.append(t.getTextCase()).append('|');
         sb.append(t.getTextAlign()).append('|');
+        sb.append(t.getWrapEm()).append(t.isFitWidth()).append('|');
         sb.append(t.getColorInt()).append('|');
         sb.append(t.getStrokeColorInt()).append('|');
         sb.append(t.getShadowColorInt()).append('|');

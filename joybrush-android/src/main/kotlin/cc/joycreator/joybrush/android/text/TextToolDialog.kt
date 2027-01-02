@@ -44,9 +44,10 @@ internal class TextToolDialog(
     private val wrapPx: Double,
     /**
      * The finished picture (the caller owns it), its recipe ([TextRecipe.w]/[h] filled in, [TextRecipe.letterPx] the size it
-     * was drawn at), the size its letters should show at, and whether to keep it editable.
+     * was drawn at), the size its letters should show at, whether to keep it editable, and what takes the finished words'
+     * putting down once they are shaped (main thread, once): the pop-up stays until then, so nothing changes under them.
      */
-    private val done: (Bitmap, TextRecipe, Double, Boolean) -> Unit,
+    private val done: (Bitmap, TextRecipe, Double, Boolean, ready: (put: () -> Unit) -> Unit) -> Unit,
     private val say: (String) -> Unit,
 ) {
     private var plain = editing?.plain ?: (lastPlain || looks == null)
@@ -86,10 +87,7 @@ internal class TextToolDialog(
             pickerMade = true
             lookPart.addView(heading(R.string.jb_text_look_label))
             val sample = (editing?.words ?: lastWords).ifBlank { context.getString(R.string.jb_text_sample) }
-            // The picker names its first look when the list arrives; on a text layer drawn in a look, that first answer
-            // must not replace the layer's own look (a tap on a chip after it does).
-            var first = editing?.look != null
-            val picker = looks.picker(context, sample) { key -> if (first) first = false else lookKey = key }
+            val picker = looks.picker(context, sample, editing?.look) { key -> lookKey = key }
             lookPart.addView(picker, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         fun showPart() {
@@ -128,6 +126,12 @@ internal class TextToolDialog(
                     return@go false
                 }
                 val px = (baseLetterPx * scale).coerceAtLeast(2.0)
+                fun wait() {
+                    drawing = true
+                    shown.button(DialogInterface.BUTTON_POSITIVE)?.apply { isEnabled = false; text = context.getString(R.string.jb_text_drawing) }
+                }
+                // Cancel while they were drawn or shaped: nothing is placed
+                fun ready(put: () -> Unit) { drawing = false; if (shown.isShowing) { shown.dismiss(); put() } }
                 lastWords = words; lastPlain = plain; lastFamily = family
                 val editable = editing != null || keep.isChecked
                 if (editing == null) lastEditable = keep.isChecked
@@ -135,22 +139,19 @@ internal class TextToolDialog(
                     val wrap = wrapPx / px
                     val drawn = PlainLetters.fit(words, family, colour, px, wrap)
                     if (drawn == null) { say(context.getString(R.string.jb_text_too_big)); return@go false }
+                    wait()
                     done(drawn.picture, TextRecipe(words, font = PlainLetters.family(family).key, argb = colour, letterPx = drawn.letterPx,
-                        w = drawn.picture.width, h = drawn.picture.height, wrapEm = wrap), px, editable)
-                    return@go true
+                        w = drawn.picture.width, h = drawn.picture.height, wrapEm = wrap), px, editable, ::ready)
+                    return@go false   // closed by [ready]
                 }
                 val key = lookKey
                 val host = looks
                 if (key == null || host == null) { say(context.getString(R.string.jb_text_need_look)); return@go false }
-                drawing = true
-                val button = shown.button(DialogInterface.BUTTON_POSITIVE)
-                button?.isEnabled = false
-                button?.text = context.getString(R.string.jb_text_drawing)
-                host.render(context, key, words, px.coerceIn(TextRecipe.MIN_PX, TextRecipe.MAX_PX)) { picture, drawnPx ->
-                    drawing = false
-                    if (shown.isShowing) shown.dismiss()
-                    if (picture == null) say(context.getString(R.string.jb_text_not_drawn))
-                    else done(picture, TextRecipe(words, look = key, letterPx = drawnPx, w = picture.width, h = picture.height), px, editable)
+                wait()
+                host.render(context, key, words, px.coerceIn(TextRecipe.MIN_PX, TextRecipe.MAX_PX), { shown.isShowing }) { picture, drawnPx ->
+                    if (picture == null) ready { say(context.getString(R.string.jb_text_not_drawn)) }
+                    else if (!shown.isShowing) picture.recycle()
+                    else done(picture, TextRecipe(words, look = key, letterPx = drawnPx, w = picture.width, h = picture.height), px, editable, ::ready)
                 }
                 false   // closed by the answer above, once the picture is back
             }

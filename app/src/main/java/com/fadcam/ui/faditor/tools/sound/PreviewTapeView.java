@@ -60,7 +60,7 @@ final class PreviewTapeView extends View {
         this.src = src;
         this.mix = src.hearAfter() ? 1f : 0f;
         renderer = new TapeWaveformRenderer(getResources().getDisplayMetrics().density);
-        style.loadFrom(android.preference.PreferenceManager.getDefaultSharedPreferences(ctx));
+        cc.joycreator.tape.TapeLooks.fillOpen(ctx, style);
     }
 
     /** Melt to what is heard now. */

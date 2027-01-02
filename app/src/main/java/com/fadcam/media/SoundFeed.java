@@ -22,6 +22,8 @@ public final class SoundFeed {
     /** A hole is a sudden one: two clocks that drift apart are no hole. And no more silence than this is made up. */
     static final long HOLE_US = 15_000L, MOST_US = 5_000_000L;
     private static final long BUSY_MS = 2000;
+    /** Tests only: the encoder takes nothing, as on a phone whose processor is busy. */
+    public static volatile boolean busyForTest;
 
     /** Where the samples go. */
     interface Into {
@@ -33,12 +35,19 @@ public final class SoundFeed {
     private final Into into;
     private final TakeClock take;
     private final int rate, frame;
+    @Nullable private BooleanSupplier lost;
+    private boolean gaveUp;
+    private long busy = BUSY_MS;
     private long end, last = -1;        // the sound begins where the take does: Android's own reader puts a late one at 0
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
         this(new Into() {
             private int index;
             @Override public ByteBuffer room() {
+                if (busyForTest) {
+                    SystemClock.sleep(10);
+                    return null;
+                }
                 index = encoder.dequeueInputBuffer(10_000);
                 ByteBuffer b = index < 0 ? null : encoder.getInputBuffer(index);
                 if (b != null) b.clear();
@@ -54,6 +63,12 @@ public final class SoundFeed {
         this.rate = rate;
         this.frame = channels * 2;
     }
+
+    /** Asked when sound is lost because the encoder took none, until it says true: the person was told. On the sound's thread. */
+    public void onLost(@Nullable BooleanSupplier tell) { lost = tell; }
+
+    /** How long an encoder that takes nothing is waited for before a piece is given up. */
+    void waitsFor(long ms) { busy = ms; }
 
     /** The time the last piece got; the end of the sound may not stand before it. */
     public long last() { return Math.max(0, last); }
@@ -71,10 +86,17 @@ public final class SoundFeed {
                 continue;
             }
             long at = take.at(heard), hole = at - end;
-            if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) return;
+            if (gaveUp) {
+                gaveUp = false;
+                FLog.w(TAG, "The sound from " + end / 1000 + " to " + at / 1000 + " ms is lost: " + (hole <= MOST_US ? "silence stands in for it" : "the film has a hole there"));
+            }
+            if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) {
+                if (on.getAsBoolean()) lost(size - offset);
+                return;
+            }
             ByteBuffer room = wait(on);
             if (room == null) {
-                FLog.w(TAG, "The sound encoder takes nothing: " + (size - offset) + " bytes lost");
+                if (on.getAsBoolean()) lost(size - offset);
                 return;
             }
             int n = Math.min(size - offset, room.remaining());
@@ -87,6 +109,12 @@ public final class SoundFeed {
             give(n, at);
             offset += n;
         }
+    }
+
+    private void lost(int bytes) {
+        FLog.w(TAG, "The sound encoder takes nothing: " + bytes + " bytes lost");
+        gaveUp = true;
+        if (lost != null && lost.getAsBoolean()) lost = null;
     }
 
     private boolean silence(long us, @NonNull BooleanSupplier on) {
@@ -117,7 +145,7 @@ public final class SoundFeed {
             if (b != null) return b;
             long now = SystemClock.elapsedRealtime();
             if (since == 0) since = now;
-            if (now - since >= BUSY_MS) return null;
+            if (now - since >= busy) return null;
         }
         return null;
     }

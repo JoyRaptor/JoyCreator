@@ -22,8 +22,10 @@ import java.util.Set;
  *
  * <p>A recording on another lane that plays ACROSS a gap is cut with this one ({@code audio/QuietTogether}); its pieces
  * come here already in their places. So is a picture-in-picture that talks ({@code audio/PipsAlong}).</p>
+ *
+ * <p>Joybot's cuts of a film clip go by the same map ({@link CutPieces}).</p>
  */
-public final class SoundCutRipple {
+public class SoundCutRipple {
 
     /** An object left with less than this (it lay in a cut gap) keeps this much, or its own length: long enough to be seen. */
     private static final long MIN_LEN_MS = 1000;
@@ -123,9 +125,12 @@ public final class SoundCutRipple {
         return Math.min(seam, newEnd);
     }
 
+    /** {@link #map} for the end of something, which lies on the last moment inside it. */
+    long mapOut(long start, long newStart, long end) { return opens ? map(end - 1) + 1 : map(end); }
+
     private long mapEnd(long start, long newStart, long end) {
         if (end == Long.MAX_VALUE) return end;   // "to the end of the project"
-        return Math.max(newStart + Math.min(MIN_LEN_MS, end - start), opens ? map(end - 1) + 1 : map(end));
+        return Math.max(newStart + Math.min(MIN_LEN_MS, end - start), mapOut(start, newStart, end));
     }
 
     /** True when the project has film of the user's own: the automatic black under a layer is not film. */
@@ -177,6 +182,7 @@ public final class SoundCutRipple {
 
     void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces, @NonNull List<Clip> cutPips) {
         moveFades(tl, null);
+        tl.marks().follow(this);
         for (TextOverlayItem o : tl.getTextOverlays()) {
             long s = map(o.getStartMs()), e = mapEnd(o.getStartMs(), s, o.getEndMs());
             if (s == o.getStartMs() && e == o.getEndMs()) continue;
@@ -209,7 +215,7 @@ public final class SoundCutRipple {
                 Clip b = pips.get(j);
                 if (Objects.equals(b.getLayerId(), c.getLayerId())) {
                     long bEnd = b.getOverlayStartMs() + b.getTrimmedDurationMs();
-                    if (bEnd > s) s = Math.min(old, bEnd);
+                    if (bEnd > s) s = Math.max(s, Math.min(old, bEnd));
                 }
             }
             c.moveOverlayTo(s);
@@ -223,7 +229,7 @@ public final class SoundCutRipple {
             long old = a.getOffsetMs(), s = map(old);
             for (AudioClip b : placed) {
                 if (!Objects.equals(b.getLayerId(), a.getLayerId()) || b.getOffsetMs() > s) continue;
-                if (b.getEndOnTimelineMs() > s) s = Math.min(old, b.getEndOnTimelineMs());
+                if (b.getEndOnTimelineMs() > s) s = Math.max(s, Math.min(old, b.getEndOnTimelineMs()));
             }
             a.setOffsetMs(s);
             placed.add(a);

@@ -116,14 +116,14 @@ public final class LiveStrip {
     };
 
     /** A late joiner (the app reopened mid-take) learns the state from the service's reply. */
-    private static void onCameraState(Intent i, long now) {
+    private void onCameraState(Intent i, long now) {
         Object s = i.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
         if (s == RecordingState.IN_PROGRESS) JOBS.start(LiveJobs.Kind.RECORDING, now);
         else if (s == RecordingState.PAUSED) {
             JOBS.start(LiveJobs.Kind.RECORDING, now);
             JOBS.pause(LiveJobs.Kind.RECORDING);
-        } else if (s == RecordingState.NONE) {
-            JOBS.finish(LiveJobs.Kind.RECORDING, now);
+        } else if (s == RecordingState.NONE && !com.fadcam.SharedPreferencesManager.getInstance(context).isScreenRecordingInProgress()) {
+            JOBS.stopped(LiveJobs.Kind.RECORDING, false, now);      // nothing films; only who closed a film calls it saved
         }
     }
 
@@ -250,6 +250,15 @@ public final class LiveStrip {
     @Nullable private static volatile String diedExportProjectId;
 
     /**
+     * An export was asked for: shown, and so watched, from here on. One that Android ends while its process is still loading
+     * never says that it started, and nothing was shown of it.
+     */
+    public static void exportAsked() {
+        diedExportProjectId = null;
+        JOBS.start(LiveJobs.Kind.EXPORT, SystemClock.elapsedRealtime());
+    }
+
+    /**
      * STU-1n: while an export shows as running, ask each tick whether its process is still there.
      * Gone for {@link com.fadcam.ui.faditor.export.ExportLiveness#GRACE_MS} with no ending in the
      * service's ledger means it died: the pill turns to "did not finish" and its tap opens the
@@ -258,6 +267,11 @@ public final class LiveStrip {
     private void watchExport() {
         if (!JOBS.isLive(LiveJobs.Kind.EXPORT)) {
             exportLiveness.reset();
+            if (diedExportProjectId != null
+                    && ExportService.lastExportVerdict(context) != com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
+                diedExportProjectId = null;   // Studio has told it, with Retry: not twice
+                JOBS.dismiss(LiveJobs.Kind.EXPORT);
+            }
             return;
         }
         boolean alive = ExportService.isAlive(context);

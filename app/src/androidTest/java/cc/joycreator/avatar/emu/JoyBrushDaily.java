@@ -115,6 +115,50 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         if (seen("Done: close the layer options") == null) throw new AssertionError("the layer's options do not open");
     }
 
+    /** The names of the drawing's layers, the lowest first. */
+    java.util.List<String> names() {
+        java.util.List<String> n = new java.util.ArrayList<>();
+        try {
+            for (Object l : (Iterable<?>) call(call(get(jb, "canvas"), "getLayers"), "getLayers")) n.add((String) call(l, "getName"));
+        } catch (Exception e) { throw new AssertionError(e); }
+        return n;
+    }
+
+    /** Where the layer in hand is among them, from 0. */
+    int inHand() {
+        try {
+            Object canvas = get(jb, "canvas");
+            String hand = (String) call(canvas, "getActiveLayerId");
+            int i = 0;
+            for (Object l : (Iterable<?>) call(call(canvas, "getLayers"), "getLayers")) { if (hand.equals(call(l, "getId"))) return i; i++; }
+        } catch (Exception e) { throw new AssertionError(e); }
+        return -1;
+    }
+
+    /** That layer taken in hand by a tap in the layer column. */
+    void pick(int at) {
+        layers(true);
+        if (inHand() != at) press(names().get(at) + " — ");
+        if (inHand() != at) throw new AssertionError("layer " + at + " is not in the hand: " + names() + ", in hand " + inHand());
+    }
+
+    /** One row of the options of the layer in hand; the options close by themselves. */
+    void option(String row) { options(); press(row); Emu.sleep(3000); }
+
+    /** The selection's box as it lies on the screen, in pixels: its four corners. */
+    double[][] corners() throws Exception {
+        View box = seen(v -> v instanceof TransformOverlayView && ((TransformOverlayView) v).rotateHandlePosition(new float[2]));
+        if (box == null) throw new AssertionError("no box round the selection");
+        int[] at = new int[2];
+        double[][] c = new double[4][2];
+        float[] q = (float[]) get(box, "quad");
+        Emu.ins().runOnMainSync(() -> {
+            box.getLocationOnScreen(at);
+            for (int i = 0; i < 4; i++) { c[i][0] = q[2 * i] + at[0]; c[i][1] = q[2 * i + 1] + at[1]; }
+        });
+        return c;
+    }
+
     private boolean isInHand(View v) {
         String d = String.valueOf(v.getContentDescription());
         try {
@@ -142,7 +186,7 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         Emu.sleep(3000);
         for (int i = 1; i <= words.length(); i++) {                                         // a letter at a time: the emulator's keyboard loses some of a burst
             String so = words.substring(0, i);
-            Emu.shell("input text " + words.charAt(i - 1));
+            Emu.shell(words.charAt(i - 1) == ' ' ? "input keyevent 62" : "input text " + words.charAt(i - 1));
             until(20_000, () -> Emu.focusedSays(so));
         }
         check(until(20_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");

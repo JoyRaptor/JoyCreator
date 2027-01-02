@@ -74,6 +74,10 @@ final class GlPipFrameOverlay {
     @androidx.annotation.Nullable private MeshStampGl meshStamp;
     private boolean meshDegraded;
     private boolean lastTextureYUp;
+    /** STU-pipfilter: the look of a moving blurred clip goes on before the blur, as on the main clip. */
+    @androidx.annotation.Nullable private com.fadcam.ui.faditor.effects.LookTablePass lookTable;
+    @androidx.annotation.Nullable private com.fadcam.ui.faditor.compositor.LookedPicture lookedPicture;
+    private boolean lastTextureLooked;
     /** False for a clip read only as another clip's track matte: the preview's matte is unbent. */
     private boolean bendAllowed = true;
 
@@ -93,6 +97,8 @@ final class GlPipFrameOverlay {
         motionEndUs = motionStartUs + motionPieceDurationMs * 1000L;
         shutterBreaks = motionPieceDurationMs > 0 && clip.blurOn()
                 && RigidPipMotion.supports(clip) ? RigidPipMotion.fences(clip, motionStartUs, motionEndUs) : null;
+        // A still has no video to decode: PipFrameOverlay draws it, and only its moving blurred frames are drawn here.
+        degraded = clip.isImageClip() && shutterBreaks == null;
     }
 
     void configure(@NonNull Size videoSize) {
@@ -109,9 +115,7 @@ final class GlPipFrameOverlay {
 
     boolean activeAt(long presentationTimeUs) {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        return timelineMs >= start && timelineMs <= end;
+        return FilmMoment.shows(clip, timelineMs);
     }
 
     boolean isDegraded() { return degraded || surfaceReader.isDegraded(); }
@@ -123,20 +127,21 @@ final class GlPipFrameOverlay {
      */
     int getTextureId(long presentationTimeUs) {
         lastTextureYUp = false;
+        lastTextureLooked = false;
         if (degraded) return 0;
         if (!ensureGlInitialized()) return 0;
 
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
         long editorUs = presentationTimeUs + editorTimeOffsetMs * 1000L;
         long periodUs = shutterBreaks != null ? cadence.observe(editorUs) : 0L;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        if (timelineMs < start || timelineMs > end) {
+        if (!FilmMoment.shows(clip, timelineMs)) {
             return getTransparentTexture();
         }
 
         float opacity = RigidPipMotion.opacity(clip, timelineMs);
         if (opacity <= 0.001f) return getTransparentTexture();
+
+        if (clip.isImageClip()) return drawMotion(editorUs, periodUs, opacity) ? overlayTexId : 0;
 
         long sourceMs = clip.overlaySourceMsAt(timelineMs);
         // Surface path — update decoder to this source time
@@ -166,6 +171,9 @@ final class GlPipFrameOverlay {
      * samples it without the V-flip (the same rule {@code ImageBlendGlEffect}'s mesh branch states).
      */
     boolean lastTextureYUp() { return lastTextureYUp; }
+
+    /** True when the last texture has the clip's look already; the caller must not put it on again. */
+    boolean lastTextureLooked() { return lastTextureLooked; }
 
     /** The picture's own size as shown, {0, 0} before its first frame. */
     @NonNull
@@ -322,8 +330,10 @@ final class GlPipFrameOverlay {
     private boolean drawMotion(long editorUs, long periodUs, float opacity) {
         if (periodUs <= 0 || motionUnavailable || shutterBreaks == null
                 || editorUs < motionStartUs || editorUs >= motionEndUs) return false;
-        int sourceW = surfaceReader.getDisplayWidth();
-        int sourceH = surfaceReader.getDisplayHeight();
+        boolean still = clip.isImageClip();
+        if (still && !loadStill()) return false;
+        int sourceW = still ? sourceTextureW : surfaceReader.getDisplayWidth();
+        int sourceH = still ? sourceTextureH : surfaceReader.getDisplayHeight();
         if (sourceW <= 0 || sourceH <= 0) return false;
         if (motionSampler == null || sourceW != sampledSourceW || sourceH != sampledSourceH) {
             motionSampler = MotionItemAdapters.pip(clip, frameW, frameH, sourceW, sourceH,
@@ -343,7 +353,7 @@ final class GlPipFrameOverlay {
             float scale = Math.min(1f, limit / Math.max(sourceW, sourceH));
             int width = Math.max(1, Math.round(sourceW * scale));
             int height = Math.max(1, Math.round(sourceH * scale));
-            if (sourceFbo == 0 || sourceTextureW != width || sourceTextureH != height) {
+            if (!still && (sourceFbo == 0 || sourceTextureW != width || sourceTextureH != height)) {
                 releaseMotionSource();
                 sourceTex = GlUtil.createTexture(width, height, false);
                 sourceFbo = GlUtil.createFboForTexture(sourceTex);
@@ -355,13 +365,17 @@ final class GlPipFrameOverlay {
             }
             GLES20.glDisable(GLES20.GL_BLEND);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sourceFbo);
-            GLES20.glViewport(0, 0, width, height);
-            // Normalize decoder orientation once for the current decoded frame.
-            drawOes(SOURCE_IDENTITY, 1f);
+            if (!still) {
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sourceFbo);
+                GLES20.glViewport(0, 0, width, height);
+                // Normalize decoder orientation once for the current decoded frame.
+                drawOes(SOURCE_IDENTITY, 1f);
+            }
+            int picture = looked(sourceTex);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
             GLES20.glViewport(0, 0, frameW, frameH);
-            shutter.draw(sourceTex, frameW, frameH, plan, 0, opacity);
+            shutter.draw(picture, frameW, frameH, plan, 0, opacity);
+            lastTextureLooked = picture != sourceTex;
             return true;
         } catch (GlUtil.GlException | RuntimeException e) {
             motionUnavailable = true;
@@ -371,6 +385,48 @@ final class GlPipFrameOverlay {
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
             if (blend) GLES20.glEnable(GLES20.GL_BLEND);
             if (cull) GLES20.glEnable(GLES20.GL_CULL_FACE);
+        }
+    }
+
+    /** The shutter's source through the clip's look, or as it is without one. Never keyed: a keyed clip is not blurred. */
+    private int looked(int source) {
+        var look = com.fadcam.ui.faditor.effects.LookTablePass.Look.of(clip.getEffectStack());
+        if (look == null) return source;
+        if (lookTable == null) lookTable = new com.fadcam.ui.faditor.effects.LookTablePass(context);
+        if (lookedPicture == null) lookedPicture = new com.fadcam.ui.faditor.compositor.LookedPicture();
+        if (!lookTable.ready(look)) return source;
+        int t = lookedPicture.draw(lookTable, look, source, false, sourceTextureW, sourceTextureH,
+                com.fadcam.ui.faditor.model.ChromaKey.packColor(null), com.fadcam.ui.faditor.model.ChromaKey.packParams(null));
+        return t != 0 ? t : source;
+    }
+
+    /** The still as the shutter's source, once: bottom row first, as a decoded frame is copied there (STU-stillkey). */
+    private boolean loadStill() {
+        if (sourceTex != 0) return true;
+        android.graphics.Bitmap b = com.fadcam.ui.faditor.compositor.ImageBaseStillCache.decode(context,
+                clip.getSourceUri(), Math.min(2048, 2 * Math.max(frameW, frameH)));
+        if (b == null) {
+            degraded = true;   // PipFrameOverlay tries it its own way, and says so
+            return false;
+        }
+        android.graphics.Bitmap up = null;
+        try {
+            android.graphics.Matrix flip = new android.graphics.Matrix();
+            flip.setScale(1f, -1f);
+            up = android.graphics.Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), flip, false);
+            sourceTex = GlUtil.createTexture(up.getWidth(), up.getHeight(), false);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sourceTex);
+            android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, up, 0);
+            sourceTextureW = up.getWidth();
+            sourceTextureH = up.getHeight();
+            return true;
+        } catch (GlUtil.GlException | RuntimeException | OutOfMemoryError e) {
+            degraded = true;
+            FLog.w(TAG, "a still's shutter picture failed; drawing sharp", e);
+            return false;
+        } finally {
+            if (up != null && up != b) up.recycle();
+            b.recycle();
         }
     }
 
@@ -443,6 +499,8 @@ final class GlPipFrameOverlay {
     void release() {
         surfaceReader.release();
         releaseMotionSource();
+        if (lookTable != null) { lookTable.release(); lookTable = null; }
+        if (lookedPicture != null) { lookedPicture.release(); lookedPicture = null; }
         if (meshCopy != null) { meshCopy.release(); meshCopy = null; }
         if (meshStamp != null) { try { meshStamp.release(); } catch (Exception ignored) { } meshStamp = null; }
         if (shutter != null) {

@@ -34,6 +34,18 @@ stubs = {
         public long getLong(int i){return 0;} public void close(){}""",
     "android.provider.DocumentsContract": """public static class Document {public static final String COLUMN_LAST_MODIFIED="modified";}""",
     "android.provider.OpenableColumns": """public static final String SIZE="size";""",
+    "androidx.annotation.NonNull": None, "androidx.annotation.Nullable": None,
+    # the film's index is read by Android; here ffprobe says when each piece of sound comes
+    "com.fadcam.ui.faditor.export.AacIndex": """public static SoundHoles holes(android.content.Context c, android.net.Uri u) {
+            try {
+                Process p=new ProcessBuilder("ffprobe","-v","error","-select_streams","a:0","-show_entries","packet=pts_time","-of","csv=p=0",u.getPath()).start();
+                if(!u.getPath().endsWith(".mp4")) return null;
+                long[] pts=java.util.Arrays.stream(new String(p.getInputStream().readAllBytes()).split("\\\\s+")).filter(x->!x.isEmpty())
+                    .mapToLong(x->Math.round(Double.parseDouble(x.replace(",",""))*1e6)).toArray();
+                SoundHoles h=SoundHoles.in(pts,48000);
+                return h.none()?null:h;
+            } catch(Exception e){throw new RuntimeException(e);}
+        }""",
     "com.fadcam.FLog": """public static void w(String s,String m){System.err.println(m);}""",
     "com.fadcam.ui.faditor.audio.BakedAudioCache": """public static final String BAKE_DIR="audio_baked";""",
     "com.arthenica.ffmpegkit.ReturnCode": """public static boolean isSuccess(int v){return v==0;}""",
@@ -50,6 +62,8 @@ stubs = {
             decodes++;
             java.util.List<String> cmd=new java.util.ArrayList<>();cmd.add("ffmpeg");
             for(String arg:s.args)cmd.add(arg.replace('\\','/'));
+            // desktop FFmpeg 9.1's slower AAC search never ends on a sound that begins with silence
+            int aac=cmd.indexOf("aac"); if(aac>0)cmd.addAll(aac+1,java.util.Arrays.asList("-aac_coder","fast"));
             try {Process p=new ProcessBuilder(cmd).redirectErrorStream(true).start();
                 s.output=new String(p.getInputStream().readAllBytes());s.status=p.waitFor();}
             catch(Exception e){throw new RuntimeException(e);}
@@ -81,10 +95,11 @@ with tempfile.TemporaryDirectory() as temp:
         package, cls = name.rsplit(".",1)
         path = work / (cls+".java")
         iface = " implements AutoCloseable" if cls=="Cursor" else ""
-        path.write_text(f"package {package}; public class {cls}{iface} {{ {body} }}", encoding="utf-8")
+        path.write_text(f"package {package}; public @interface {cls} {{}}" if body is None else
+                        f"package {package}; public class {cls}{iface} {{ {body} }}", encoding="utf-8")
         files.append(str(path))
     subprocess.run(["javac","-encoding","UTF-8","-d",str(work/"classes"),*files,
-                    str(audio/"StudioVoiceRender.java"),str(audio/"StudioVoiceRecipe.java"),
+                    str(app/"com/fadcam/ui/faditor/export/SoundHoles.java"),str(audio/"StudioVoiceRender.java"),str(audio/"StudioVoiceRecipe.java"),
                     str(Path(__file__).parent/"studio-voice/VoiceRenderCacheTest.java"),
                     str(Path(__file__).parent/"studio-voice/StudioVoiceDenoiser.java")],check=True)
     # Speech-like bursts with a digital-silence floor. A long span exercises the full confirmation pass.
@@ -92,6 +107,11 @@ with tempfile.TemporaryDirectory() as temp:
         wav.setparams((1,2,8000,0,"NONE","not compressed"))
         wav.writeframes(b"".join(struct.pack("<h",int(11000*math.sin(i*2*math.pi/40)) if i//800%4>=2 else 0)
                                  for i in range(16000*8)))
+    # STU-holesread: a film whose recorder lost blocks of its sound, a click each second over a room's hiss
+    sound="0.004*(random(0)*2-1)+0.5*sin(2*PI*1000*t)*gte(t,0.5)*lt(mod(t,1),0.03)"
+    subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-f","lavfi","-i",f"aevalsrc='{sound}':s=48000:c=mono","-t","40","-c:a","aac","-b:a","160k",str(work/"whole.mp4")],check=True)
+    subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(work/"whole.mp4"),"-c","copy","-bsf:a",
+                    r"noise=drop='gte(mod(n\,94)\,70)*lt(mod(n\,94)\,78)'",str(work/"holed.mp4")],check=True)
     if len(sys.argv)>1:
         subprocess.run(["ffmpeg","-v","error","-ss","4","-i",sys.argv[1],"-map","0:a:0","-t","8",
                         "-c:a","pcm_s16le",str(work/"noisy.wav")],check=True)

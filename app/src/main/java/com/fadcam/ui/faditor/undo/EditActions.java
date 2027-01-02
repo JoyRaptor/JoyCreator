@@ -3,7 +3,7 @@ package com.fadcam.ui.faditor.undo;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.ui.faditor.effects.EffectStack;
+import com.fadcam.ui.faditor.fx.ClipGrade;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -206,15 +206,27 @@ public final class EditActions {
         }
     }
 
+    /** A turn, made before the clip is turned. */
     public static final class RotateAction extends Change<Integer> {
         private final Clip clip;
+        private final int was;
+        private final String crop;
+        private final float[] sides;
 
         public RotateAction(@NonNull Clip clip, int was, int now) {
             super(was, now, "Rotate " + was + "° → " + now + "°");
             this.clip = clip;
+            this.was = was;
+            crop = clip.getCropPreset();
+            sides = new float[]{clip.getCropLeft(), clip.getCropTop(), clip.getCropRight(), clip.getCropBottom()};
         }
 
-        @Override void put(Integer degrees) { clip.setRotationDegrees(degrees); }
+        @Override void put(Integer degrees) {
+            clip.turnTo(degrees);
+            if (degrees != was) return;
+            clip.setCustomCropBounds(sides[0], sides[1], sides[2], sides[3]);   // to the last digit as it was
+            clip.setCropPreset(crop);
+        }
     }
 
     /**
@@ -240,20 +252,22 @@ public final class EditActions {
         @NonNull @Override public String getDescription() { return description; }
     }
 
-    /** Color-grade / filter change (whole EffectStack before → after). */
+    /** Color-grade / filter change: the clip's colours before → after, in both places they can be ({@link ClipGrade}). */
     public static final class EffectStackAction implements EditAction {
         private final Clip clip;
-        private final EffectStack before, after;
+        private final ClipGrade.State before, after;
+        private final java.util.function.BiConsumer<Clip, ClipGrade.State> putBack;
 
-        public EffectStackAction(@NonNull Clip clip,
-                                 @NonNull EffectStack before, @NonNull EffectStack after) {
+        public EffectStackAction(@NonNull Clip clip, @NonNull ClipGrade.State before, @NonNull ClipGrade.State after,
+                                 @NonNull java.util.function.BiConsumer<Clip, ClipGrade.State> putBack) {
             this.clip = clip;
-            this.before = new EffectStack(before);
-            this.after = new EffectStack(after);
+            this.before = before;
+            this.after = after;
+            this.putBack = putBack;
         }
 
-        @Override public void execute() { clip.getEffectStack().copyFrom(after); }
-        @Override public void undo() { clip.getEffectStack().copyFrom(before); }
+        @Override public void execute() { putBack.accept(clip, after); }
+        @Override public void undo() { putBack.accept(clip, before); }
         @NonNull @Override public String getDescription() { return "Filter / color"; }
     }
 
@@ -603,6 +617,9 @@ public final class EditActions {
         private final int index;
         private final Clip original;
         private final java.util.List<Clip> replacements;
+        /** The floating videos before, the webcam filmed with the clip among them: closing the edit may cut it along, and Undo puts it back. */
+        private final java.util.List<Clip> floating;
+        private final java.util.List<com.fadcam.ui.faditor.model.WaveformOverlayInstance> riding = new java.util.ArrayList<>();
 
         public ReplaceClipsAction(@NonNull Timeline timeline, int index,
                                   @NonNull Clip original,
@@ -613,6 +630,10 @@ public final class EditActions {
             // Defensive copy: the silence-removal pass reuses/mutates its list after
             // recordAction, and redo must replay what was recorded, not what it became.
             this.replacements = new java.util.ArrayList<>(replacements);
+            floating = new java.util.ArrayList<>(timeline.getOverlayClips());
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : timeline.getWaveformOverlays()) {
+                if (original.getId().equals(w.getAttachedClipId())) riding.add(w);
+            }
         }
 
         @Override public void execute() {
@@ -628,6 +649,8 @@ public final class EditActions {
                 if (i > 0) timeline.unshiftTransitionsAfterInsert(index);
             }
             timeline.addClip(index, original);
+            if (!timeline.getOverlayClips().containsAll(floating)) timeline.setOverlayClips(floating);
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : riding) w.setAttachedClipId(original.getId());
         }
         @NonNull @Override public String getDescription() { return "Remove silence"; }
 
@@ -836,30 +859,59 @@ public final class EditActions {
         }
     }
 
-    /** Transcript word-strikes (S6) — one button press = one undo step, however many words. */
+    /**
+     * Transcript word-strikes (S6): one button press = one undo step, however many words. A struck word is out of the film, so the
+     * step keeps the cuts of its own clip or sound beside the strikes and puts both back, whatever is chosen or open by then
+     * (STU-strikeundo: with another clip chosen, Undo put the words back on the page and left them cut out of the film).
+     */
     public static final class TranscriptStrikesAction implements EditAction {
         @NonNull private final com.fadcam.ui.faditor.transcript.Transcript transcript;
-        @NonNull private final java.util.List<Boolean> beforeStrikes;
-        @NonNull private final java.util.List<Boolean> afterStrikes;
+        @NonNull private final java.util.List<Boolean> beforeStrikes, afterStrikes;
+        @NonNull private final Timeline timeline;
+        /** The film clip or the sound that says these words. */
+        @Nullable private final String ownerId;
+        @NonNull private final java.util.List<long[]> beforeCuts, afterCuts;
 
+        /** To be made right after the strike: the cuts as they are now are what Redo puts back. */
         public TranscriptStrikesAction(@NonNull com.fadcam.ui.faditor.transcript.Transcript transcript,
                                        @NonNull java.util.List<Boolean> before,
-                                       @NonNull java.util.List<Boolean> after) {
+                                       @NonNull java.util.List<Boolean> after,
+                                       @NonNull Timeline timeline, @Nullable String ownerId,
+                                       @NonNull java.util.List<long[]> cutsBefore) {
             this.transcript = transcript;
-            // Defensive copy — see S2; the caller reuses/mutates its list after recordAction
+            // Defensive copy: see S2; the caller reuses/mutates its list after recordAction
             this.beforeStrikes = new java.util.ArrayList<>(before);
             this.afterStrikes = new java.util.ArrayList<>(after);
+            this.timeline = timeline;
+            this.ownerId = ownerId;
+            this.beforeCuts = copy(cutsBefore);
+            this.afterCuts = cutsOf(timeline, ownerId);
         }
 
-        private void apply(@NonNull java.util.List<Boolean> strikes) {
+        /** What is cut out of that clip or sound now; empty when it is not there. */
+        @NonNull
+        public static java.util.List<long[]> cutsOf(@NonNull Timeline tl, @Nullable String ownerId) {
+            for (int i = 0; i < tl.getClipCount(); i++) if (tl.getClip(i).getId().equals(ownerId)) return copy(tl.getClip(i).getRemovedSpans());
+            for (AudioClip a : tl.getAudioClips()) if (a.getId().equals(ownerId)) return copy(a.getRemovedSpans());
+            return new java.util.ArrayList<>();
+        }
+
+        @NonNull
+        private static java.util.List<long[]> copy(@NonNull java.util.List<long[]> of) {
+            java.util.List<long[]> out = new java.util.ArrayList<>();
+            for (long[] s : of) out.add(s.clone());
+            return out;
+        }
+
+        private void apply(@NonNull java.util.List<Boolean> strikes, @NonNull java.util.List<long[]> cuts) {
             int n = Math.min(strikes.size(), transcript.words.size());
-            for (int i = 0; i < n; i++) {
-                transcript.words.get(i).struck = strikes.get(i);
-            }
+            for (int i = 0; i < n; i++) transcript.words.get(i).struck = strikes.get(i);
+            for (int i = 0; i < timeline.getClipCount(); i++) if (timeline.getClip(i).getId().equals(ownerId)) timeline.getClip(i).setRemovedSpans(copy(cuts));
+            for (AudioClip a : timeline.getAudioClips()) if (a.getId().equals(ownerId)) a.setRemovedSpans(copy(cuts));
         }
 
-        @Override public void execute() { apply(afterStrikes); }
-        @Override public void undo() { apply(beforeStrikes); }
+        @Override public void execute() { apply(afterStrikes, afterCuts); }
+        @Override public void undo() { apply(beforeStrikes, beforeCuts); }
         @NonNull @Override public String getDescription() {
             int changed = 0;
             int m = Math.min(beforeStrikes.size(), afterStrikes.size());

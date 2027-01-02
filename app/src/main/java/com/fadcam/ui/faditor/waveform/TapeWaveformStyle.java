@@ -45,6 +45,9 @@ public final class TapeWaveformStyle {
     public boolean fxSparks = true;  // glowing dots on local maxima
     public boolean fxTint = false;   // lift overlay where it crosses the solid band
 
+    /** Off: a tape keeps its size whatever the volume. On: its bands stand as high as the sound is loud, up to the ceiling. */
+    public boolean followVolume = false;
+
     // ── Analysis timing ──
     /** false = lazy (analyze the waveform the first time a clip's audio is opened);
      *  true = eager (analyze immediately at import). Persisted, not used by the renderer. */
@@ -80,35 +83,13 @@ public final class TapeWaveformStyle {
         fxSparks = p.getBoolean(K + "fxSparks", fxSparks);
         fxTint = p.getBoolean(K + "fxTint", fxTint);
 
+        followVolume = p.getBoolean(K + "followVolume", followVolume);
         analyzeEager = p.getBoolean(K + "analyzeEager", analyzeEager);
     }
 
-    /** Write every field to {@code p} under the stable {@code wave_viz_} keys. */
-    public void saveTo(android.content.SharedPreferences p) {
-        if (p == null) return;
-        android.content.SharedPreferences.Editor e = p.edit();
-        e.putInt(K + "low", lowHz);
-        e.putInt(K + "pres", presHz);
-        e.putInt(K + "high", highHz);
-        e.putBoolean(K + "presenceOn", presenceOn);
-
-        for (int i = 0; i < bandColor.length; i++) {
-            e.putInt(K + "bandColor" + i, bandColor[i]);
-            e.putInt(K + "bandLane" + i, bandLane[i]);
-            e.putBoolean(K + "bandOn" + i, bandOn[i]);
-        }
-
-        e.putFloat(K + "smooth", smooth);
-        e.putFloat(K + "contrast", contrast);
-        e.putBoolean(K + "perBandNormalize", perBandNormalize);
-
-        e.putBoolean(K + "fxGlow", fxGlow);
-        e.putBoolean(K + "fxRound", fxRound);
-        e.putBoolean(K + "fxSparks", fxSparks);
-        e.putBoolean(K + "fxTint", fxTint);
-
-        e.putBoolean(K + "analyzeEager", analyzeEager);
-        e.apply();
+    /** The one setting that holds for every project: when the sounds are read. The rest is a project's own (cc.joycreator.tape.TapeLooks). */
+    public static void saveReadAtOnce(android.content.SharedPreferences p, boolean on) {
+        p.edit().putBoolean(K + "analyzeEager", on).apply();
     }
 
     /** midTop crossover the voice band ends at: presence-start when on, else highs-start. */

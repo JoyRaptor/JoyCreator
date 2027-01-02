@@ -163,6 +163,26 @@ public final class ComicLayout {
         return new float[]{w[from] + x * d / l, w[from + 1] + y * d / l};
     }
 
+    /**
+     * A photo in a panel: as large as lets what matters in it ({@code main}: left, top, right, bottom, 0..1) stand clear of the
+     * words and the corner, and never so small that its own edge shows. {@code wordsEnd}: where the words end; {@code over}: how far
+     * it must reach past the window {@code b}. Returns its scale, x and y.
+     */
+    static float[] scene(Panel p, float[] b, float over, float wordsEnd, boolean left, float w, float h, float[] main) {
+        float[] o = box(p.poly), q = box(p.corner);
+        float wide = (main[2] - main[0]) * w, tall = (main[3] - main[1]) * h;
+        float l = o[0] + (left ? q[2] * .5f : 8), r = o[0] + o[2] - (left ? 8 : q[2] * .5f), top = p.nameY + 25, foot = o[1] + o[3] - 7;
+        float s = Math.min((r - l) / wide, (foot - top) / tall);
+        float l2 = wordsEnd + 10, r2 = o[0] + o[2] - q[2] * .8f, top2 = Math.max(p.whole[1], p.whole[3]) + 6, foot2 = Math.min(p.whole[5], p.whole[7]) - 6;
+        float beside = Math.min((r2 - l2) / wide, (foot2 - top2) / tall);
+        float least = Math.max((b[2] + 2 * over) / w, (b[3] + 2 * over) / h);
+        boolean under = least * tall < (foot - top) * 1.12f;       // as small as it may be, it has its place under the words
+        if (!left && (beside > s * 1.2f || !under && r2 - l2 > wide * least * .6f)) { s = beside; l = l2; r = r2; top = top2; foot = foot2; }
+        s = Math.max(s, least);
+        float x = (l + r) / 2 - (main[0] + main[2]) / 2 * w * s, y = (top + foot) / 2 - (main[1] + main[3]) / 2 * h * s;
+        return new float[]{s, Math.max(b[0] + b[2] + over - w * s, Math.min(b[0] - over, x)), Math.max(b[1] + b[3] + over - h * s, Math.min(b[1] - over, y))};
+    }
+
     /** x, y, width and height of what holds these points. */
     public static float[] box(float[] p) {
         float a = p[0], b = p[1], c = a, d = b;

@@ -105,12 +105,13 @@ public final class CaptureFirst extends FrameLayout {
         page.setId(View.NO_ID);
         page.setHead(Math.round(58 * d));
         List<ComicRoom> all = new ArrayList<>();
-        all.add(way(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.lobby_room_capture, R.drawable.capture_first_screen, from, to));
-        all.add(way(Way.WORDS, R.string.capture_first_words, R.string.capture_first_words_for, R.drawable.lobby_room_avatar, R.drawable.capture_first_words, from, to));
-        if (both) all.add(way(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.lobby_room_portal, R.drawable.capture_first_both, from, to));
-        all.add(way(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.lobby_room_sprites, R.drawable.capture_first_four, from, to));
-        all.add(way(Way.VOICE, R.string.capture_first_voice, R.string.capture_first_voice_for, R.drawable.lobby_room_capture, R.drawable.capture_first_voice, from, to));
-        all.add(way(Way.WAITS, R.string.capture_first_waits, R.string.capture_first_waits_for, R.drawable.lobby_room_studio, R.drawable.capture_first_waits, from, to));
+        // the owner's pictures; the four numbers are what of each must be seen
+        all.add(shot(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.capture_photo_screen, from, to, .392f, .487f, .915f, .9f));
+        all.add(shot(Way.WORDS, R.string.capture_first_words, R.string.capture_first_words_for, R.drawable.capture_photo_words, from, to, .553f, .365f, .761f, .639f));
+        if (both) all.add(shot(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.capture_photo_both, from, to, .339f, .388f, .788f, .805f));
+        all.add(shot(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.capture_photo_four, from, to, .14f, .13f, .915f, .63f));
+        all.add(shot(Way.VOICE, R.string.capture_first_voice, R.string.capture_first_voice_for, R.drawable.capture_photo_voice, from, to, .4f, .37f, .84f, .92f));
+        all.add(shot(Way.WAITS, R.string.capture_first_waits, R.string.capture_first_waits_for, R.drawable.capture_photo_waits, from, to, .547f, .34f, .793f, .711f));
         all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, R.drawable.capture_first_film, from, to));
         page.setRows(both ? UPRIGHT : UPRIGHT_ONE, SHARE, both ? ACROSS : ACROSS_ONE);
         page.setRooms(all);
@@ -152,6 +153,13 @@ public final class CaptureFirst extends FrameLayout {
         bp.topMargin = Math.round(7 * d);                  // his sparks and what he holds reach past his own box
         bp.setMarginEnd(Math.round(18 * d));
         addView(bot, bp);
+    }
+
+    /** A way shown by a photo of somebody at it. */
+    private ComicRoom shot(Way w, @StringRes int name, @StringRes int good, @DrawableRes int photo, int from, int to, float... main) {
+        ComicRoom r = way(w, name, good, photo, 0, from, to);
+        r.main = main;
+        return r;
     }
 
     private ComicRoom way(Way w, @StringRes int name, @StringRes int good, @DrawableRes int ground, @DrawableRes int what, int from, int to) {

@@ -764,7 +764,14 @@ public final class ComicPage extends FrameLayout {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
             float y = b[1] - mx - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f);
             float x = b[0] + b[2] / 2 - a.of.getWidth() * s / 2;
-            if (a.still && r.figure == 0 && !r.wide) {     // our own painting: its face under the words, as far as the picture reaches
+            if (a.still && r.main != null) {
+                small.setTypeface(plain);
+                small.setTextSize(line(p));
+                float[] t = ComicLayout.scene(p, b, mx, p.nameX + Math.max(p.nameWide, Math.min(p.words, wide(r))), leftHand, a.of.getWidth(), a.of.getHeight(), r.main);
+                s = t[0];
+                x = t[1];
+                y = t[2];
+            } else if (a.still && r.figure == 0 && !r.wide) {     // our own painting: its face under the words, as far as the picture reaches
                 float tall = a.of.getHeight() * s, foot = b[1] + b[3];
                 y = Math.max(foot + mx - tall, Math.min(b[1] - mx, (p.nameY + 24 + foot) / 2 - tall * r.faceY));
             }
@@ -789,7 +796,8 @@ public final class ComicPage extends FrameLayout {
         // over a warm picture turned to mud.
         float foot = p.nameY + 24 - b[1];
         boolean aside = !leftHand && b[2] > p.nameWide * 1.6f;     // beside a short name the picture is left alone
-        matrix.setScale(1, foot * 1.7f + (aside ? b[2] * .28f : 0));
+        boolean photo = a.still && r.main != null;                 // and a photo has somebody's face close under it
+        matrix.setScale(1, foot * (photo ? 1.42f : 1.7f) + (aside ? b[2] * (photo ? .14f : .28f) : 0));
         if (aside) matrix.postRotate(-35);
         matrix.postTranslate(b[0], b[1]);
         a.dusk.setLocalMatrix(matrix);

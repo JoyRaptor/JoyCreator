@@ -11,10 +11,11 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.fadcam.MainActivity;
 import com.fadcam.forensics.ui.ForensicsEventsFragment;
 import com.fadcam.forensics.ui.ForensicsGalleryFragment;
 import com.fadcam.forensics.ui.ForensicsInsightsFragment;
+
+import cc.joycreator.space.FilmsSpaceActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -37,17 +38,14 @@ public final class DetectTurnedTest {
 
     private static void comesAndGoes(Callable<Fragment> page) {
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(c);
-        boolean intro = prefs.isShowOnboarding();
-        prefs.sharedPreferences.edit().putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true).commit();
-        prefs.setShowOnboarding(false);                          // or the intro takes the window's place
         AtomicInteger fell = new AtomicInteger();
         Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             android.util.Log.e("DetectTurned", "fell over in " + t.getName(), e);
             fell.incrementAndGet();
         });
-        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(new Intent(c, MainActivity.class))) {
+        // a page of the app that the intro and the folder question leave alone
+        try (ActivityScenario<FilmsSpaceActivity> s = ActivityScenario.launch(new Intent(c, FilmsSpaceActivity.class))) {
             for (int i = 0; i < 24; i++) {
                 Fragment[] now = new Fragment[1];
                 s.onActivity(a -> {
@@ -64,7 +62,6 @@ public final class DetectTurnedTest {
             SystemClock.sleep(3000);
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(was);
-            prefs.setShowOnboarding(intro);
         }
         assertEquals("times the app would have closed", 0, fell.get());
     }

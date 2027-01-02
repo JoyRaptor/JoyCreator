@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pashto translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">GIF چمتو کېږي</string>
+    <string name="gif_film_stands">دا GIF دلته د خوځېدو لپاره ډېر لوی دی. پر ځای یې لومړی انځور ور زیات شو.</string>
+    <string name="gif_film_unreadable">دا GIF نه لوستل کېږي.</string>
+    <string name="gif_film_none_added">هېڅ شی ور زیات نه شو.</string>
+    <string name="gif_film_none_replaced">هېڅ شی بدل نه شو.</string>
+    <string name="gif_film_left_out">GIF پرېښودل شو. نور هر څه ور زیات شول.</string>
+    <string name="gif_film_export_phase">GIF چمتو کېږي، %1$d%%</string>
+    <string name="gif_film_export_stands">په دې فلم کې نه خوځېږي: %1$s (GIF ونه چلېد)</string>
+    <string name="gif_lift_stays">دا GIF پر پرت خپل شالید ساتي.</string>
+    <string name="gif_lift_too_big">دا GIF ډېر لوی دی چې پر پرت یې شالید لرې شي.</string>
+</resources>

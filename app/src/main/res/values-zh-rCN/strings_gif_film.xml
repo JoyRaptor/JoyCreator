@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chinese translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">正在准备 GIF</string>
+    <string name="gif_film_stands">这个 GIF 太大，在这里动不起来。已改为添加它的第一张图。</string>
+    <string name="gif_film_unreadable">无法读取这个 GIF。</string>
+    <string name="gif_film_none_added">没有添加任何内容。</string>
+    <string name="gif_film_none_replaced">没有替换任何内容。</string>
+    <string name="gif_film_left_out">GIF 没有加入，其他内容都已添加。</string>
+    <string name="gif_film_export_phase">正在准备 GIF，%1$d%%</string>
+    <string name="gif_film_export_stands">在这部影片里不会动：%1$s（GIF 无法播放）</string>
+    <string name="gif_lift_stays">这个 GIF 在图层上会保留背景。</string>
+    <string name="gif_lift_too_big">这个 GIF 太大，在图层上无法去掉背景。</string>
+</resources>

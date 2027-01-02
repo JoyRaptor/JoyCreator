@@ -715,6 +715,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                 FLog.w(TAG, "document not drawn (file gone or no folder): " + d.rel);
                 loggedDocMissing = true;
             }
+            LeftOut.document(d, o);
             return false;
         }
         long local = Math.max(0L, timelineMs - o.getStartMs());
@@ -1085,6 +1086,8 @@ public class CompositeExportOverlay extends BitmapOverlay {
         if (nothingToDrawAt(timelineMs)) return VisLookFrame.NOTHING;
         WaveformSlot ws = waveformSlots.get(0);
         if (!FilmMoment.shows(ws.instance, timelineMs)) return VisLookFrame.NOTHING;
+        // STU-maskwhere: the look's own GPU pass knows no mask; the Bitmap is cut by it.
+        if (com.fadcam.ui.faditor.model.CompositingSpec.masked(ws.instance.getCompositing())) return null;
         String json = visJsonAt(ws, timelineMs);
         if (json == null) return null;
         SlotPose pose = poseAt(ws, timelineMs);
@@ -1131,9 +1134,9 @@ public class CompositeExportOverlay extends BitmapOverlay {
     private boolean loggedSpriteDrawError = false;
 
     /** STU-8i: a layer that could not be drawn is told to the finished screen, not only logged. */
-    private void noteLeftOut(int subjectRes) {
+    private void noteLeftOut(int subjectRes, long timelineMs) {
         try {
-            ExportNotes.current().add(ExportNotes.Kind.LEFT_OUT, context.getString(subjectRes));
+            ExportNotes.current().leftOut(context.getString(subjectRes), timelineMs, timelineMs);
         } catch (Throwable ignored) {
             // the note is a courtesy: it must never turn a skipped layer into a failed export
         }
@@ -1274,7 +1277,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             if (wfBmp == null || wfBmp.isRecycled()) {
                 // (a clip with no sound has no buckets and draws nothing by design: not a loss)
                 if (visJson != null || ws.data.bucketCount() > 0) {
-                    noteLeftOut(com.fadcam.R.string.faditor_export_note_visualiser);
+                    noteLeftOut(com.fadcam.R.string.faditor_export_note_visualiser, timelineMs);
                 }
                 if (!loggedNullWaveformWarning) {
                     FLog.w(TAG, "WaveformStyleRenderer returned null/recycled bitmap; "
@@ -1297,10 +1300,14 @@ public class CompositeExportOverlay extends BitmapOverlay {
                 wfPaint = hostOpacityPaint;
             }
             drawnWaveform++;
-            canvas.save();
-            canvas.rotate(rot, px + sw / 2f, py + sh / 2f);
-            canvas.drawBitmap(wfBmp, px, py, wfPaint);
-            canvas.restore();
+            final Bitmap picture = wfBmp;
+            final Paint strength = wfPaint;
+            com.fadcam.ui.faditor.waveform.MaskedVisualizer.draw(canvas, ws.instance, timelineMs, outW, outH, () -> {
+                canvas.save();
+                canvas.rotate(rot, px + sw / 2f, py + sh / 2f);
+                canvas.drawBitmap(picture, px, py, strength);
+                canvas.restore();
+            });
             wfBmp.recycle();
         }
         } catch (com.fadcam.vislab.studio.StudioVis.LookFailed e) {
@@ -1310,7 +1317,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             throw new VideoFrameProcessingException(e);
         } catch (Throwable t) {
             canvas.restoreToCount(waveformSaveCount);
-            noteLeftOut(com.fadcam.R.string.faditor_export_note_visualiser);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_visualiser, timelineMs);
             if (!loggedWaveformDrawError) {
                 FLog.w(TAG, "Waveform draw threw; waveforms skipped for this frame "
                         + "(this warning is logged once)", t);
@@ -1337,7 +1344,10 @@ public class CompositeExportOverlay extends BitmapOverlay {
                 // a character draws from its own file, so it exports even when its standing picture is
                 // missing, as the preview draws it (X6 M7); other missing art: preview shows the placeholder, export omits
                 final cc.joycreator.avatar.studio.ItemPuppet fCharacter = characterPuppetFor(o);
-                if ((sheet == null || r == null) && fCharacter == null) continue;
+                if ((sheet == null || r == null) && fCharacter == null) {
+                    LeftOut.sprite(context, o);
+                    continue;
+                }
                 com.fadcam.ui.faditor.avatar.AvatarItemPuppet puppet = puppetFor(o);
                 int cell = sheet == null ? com.fadcam.ui.faditor.sprite.SpriteFrameResolver.NO_CELL
                         : com.fadcam.ui.faditor.sprite.SpriteFrameResolver.resolveCellAt(sheet, o, timelineMs);
@@ -1394,7 +1404,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             }
         } catch (Throwable t) {
             canvas.restoreToCount(spriteSaveCount);
-            noteLeftOut(com.fadcam.R.string.faditor_export_note_sprites);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_sprites, timelineMs);
             if (!loggedSpriteDrawError) {
                 FLog.w(TAG, "Sprite draw threw; sprites skipped for this frame "
                         + "(this warning is logged once)", t);
@@ -1452,7 +1462,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             throw new VideoFrameProcessingException(e);
         } catch (Throwable t) {
             canvas.restoreToCount(textSaveCount);
-            noteLeftOut(com.fadcam.R.string.faditor_export_note_text);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_text, timelineMs);
             if (!loggedTextDrawError) {
                 FLog.w(TAG, "Text overlay draw threw; text skipped for this frame "
                         + "(this warning is logged once)", t);
@@ -1476,7 +1486,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             }
         } catch (Throwable t) {
             canvas.restoreToCount(captionSaveCount);
-            noteLeftOut(com.fadcam.R.string.faditor_export_note_captions);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_captions, timelineMs);
             if (!loggedCaptionDrawError) {
                 FLog.w(TAG, "Caption draw threw; captions skipped for this frame "
                         + "(this warning is logged once)", t);

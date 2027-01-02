@@ -2227,7 +2227,7 @@ open class JoyBrushActivity : Activity() {
     private fun goHome() {
         if (goingToStudio) return
         val doc = canvas.boardDocument
-        if (!sendsToStudio() || exportsOwed > 0 || workingSaveNotice.unsaved || doc == null) { leave(); return }
+        if (!sendsToStudio() || exportsOwed > 0 || (workingSaveNotice.unsaved && !marksAreSafe()) || doc == null) { leave(); return }
         if (owesASave()) saves.request(SaveReason.IDLE, SaveDest.Working)   // the drawing itself stays in JoyBrush
         val page = doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
         startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))?.let { refusedByStudio(); toast(it) }
@@ -2239,6 +2239,12 @@ open class JoyBrushActivity : Activity() {
         studioRefused = true
         backWatch.sync()
     }
+
+    /** [changes] as it was when a copy of the drawing was last saved, which then holds everything up to there; -1 for none. */
+    private var copiedAt = -1
+
+    /** A newer app's file lies in this drawing's place, and every mark is in an earlier save or a copy. */
+    private fun marksAreSafe(): Boolean = workingSaveNotice.newer && (changes == 0 || changes == copiedAt)
 
     private fun leave() {
         if (exportsOwed > 0) {
@@ -2252,12 +2258,15 @@ open class JoyBrushActivity : Activity() {
             else if (!leaveWhenSaved) { leaveWhenSaved = true; saves.request(SaveReason.IDLE, SaveDest.Working) }
             return
         }
-        cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.WARN)
+        val newer = workingSaveNotice.newer
+        // Nothing was drawn since the last good save, or a copy holds it.
+        if (marksAreSafe()) { finish(); return }
+        val ask = cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.WARN)
             .title("Your newest marks aren't saved")
-            .message("The drawing can't be saved just now. If you leave, those marks are lost. " + workingSaveNotice.remedy)
-            .positive("Stay")
             .negative("Leave anyway") { finish() }
-            .show()
+        if (newer) ask.message("If you leave, they are lost. " + workingSaveNotice.remedy).positive("Save a copy") { askWhereToSave() }.neutral("Stay")
+        else ask.message("The drawing can't be saved just now. If you leave, those marks are lost. " + workingSaveNotice.remedy).positive("Stay")
+        ask.show()
     }
 
     /** Closes one thing over the drawing (the chat first, then a menu); false when nothing was open. */
@@ -4311,6 +4320,7 @@ open class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Copy && !destroyed) {
                     // A COPY never touches the working file, so it says nothing about whether the
                     // working file is up to date: `changes` is left exactly as it was.
+                    copiedAt = from
                     toast("Copy saved")
                 } else if (problem == null && dest is SaveDest.Png && (!destroyed || stagedExport(dest) != null)) {
                     if (dest.target.toPart) {
@@ -4351,6 +4361,7 @@ open class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
+                    copiedAt = -1
                     val said = workingSaveNotice.saved(cc.joycreator.joybrush.androidkit.io.JbArchive.nearlyFull)
                     if (savedFromReserve) {
                         savedFromReserve = false
@@ -4420,6 +4431,9 @@ open class JoyBrushActivity : Activity() {
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
+                            cc.joycreator.joybrush.androidkit.io.DrawingVersions.keepOthers(file, savedStamp)?.let {
+                                android.util.Log.i("JoyBrushSave", "what lay there was not this screen's: kept as an earlier version")
+                                ui.post { if (!destroyed && canvas.strokeInProgress) afterStroke += { sayOthersKept() } else sayOthersKept() } }
                             savedStamp = stampOf(file)
                             recovery.rememberWorking(file)
                             val version = if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file) else null
@@ -4627,15 +4641,20 @@ open class JoyBrushActivity : Activity() {
                 if (destroyed) return@post
                 // The last save of this drawing did not finish, so the file holds an earlier one. It is never opened
                 // without saying so: the person chooses to open what was saved.
-                if (problem != null) startupFailed(file, "the previous save failed: $problem", lastSaveFailed = true)
-                else readWorkingFile(file)
+                // Nor can it be opened when a newer app's save lies there, which then is what the person needs to hear.
+                if (problem == null) readWorkingFile(file)
+                // (Asked right here, only after a save that failed: until it is known the canvas must not seem to be loading.)
+                else startupFailed(file, "the previous save failed: $problem", lastSaveFailed = true, newer = JbArchive.isNewer(file))
             }
         }
     }
 
-    /** The working file as this screen's last save left it, by size and date (the file thread's own). */
+    /**
+     * The working file as this screen opened it or last saved it (the file thread's own). Size and date alone took
+     * another app's file for this one's when both were written in the same second.
+     */
     private var savedStamp: String? = null
-    private fun stampOf(file: File) = "${file.length()}|${file.lastModified()}"
+    private fun stampOf(file: File) = cc.joycreator.joybrush.androidkit.io.DrawingRecovery.mark(file)
 
     /** Startup did not put the drawing on the canvas. Leaves the file alone and asks the person; see [drawingUnopened]. */
     private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false, newer: Boolean = false) {
@@ -4686,8 +4705,10 @@ open class JoyBrushActivity : Activity() {
 
     private fun readWorkingFile(file: File) {
         fileIo.execute {
+            val before = stampOf(file)
             val read = try {
                 DrawingHistory.readWorking(file).also {
+                    if (it != null && !it.recoveredBackup && stampOf(file) == before) savedStamp = before
                     if (it != null) recovery.rememberWorking(it.from)
                     // The next two saves would write over a newer file that only would not open this time: set it aside.
                     if (it != null && !benchMode) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(
@@ -5895,6 +5916,9 @@ open class JoyBrushActivity : Activity() {
         ui.removeCallbacks(pauseView)
         canvas.onPause()
     }
+
+    /** Also when this screen has just closed: it is said once, and where the person is then. */
+    private fun sayOthersKept() = cc.joycreator.joybrush.android.chrome.JbPopups.note(applicationContext, WorkingSaveNotice.OTHERS_KEPT)
 
     private fun toast(message: String) {
         // The app's banner (UI-DIALOGS bridge), its kind read from the sentence. No technical errors ever shown

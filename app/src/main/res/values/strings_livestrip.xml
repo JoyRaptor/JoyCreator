@@ -1,19 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The live strip (com.fadcam.ui.livestrip): one small pill that shows a running recording,
-     export, transcribe or AI job in every room, so leaving the editor does not hide it. -->
+<!-- The live strip (com.fadcam.ui.livestrip): one small pill that shows a running export,
+     transcribe or AI job in every room, so leaving the editor does not hide it. -->
 <resources>
-    <string name="livestrip_recording">Recording %1$s</string>
     <string name="livestrip_recording_paused">Recording paused %1$s</string>
     <string name="livestrip_export">Exporting</string>
     <string name="livestrip_export_pct">Exporting %1$d%%</string>
     <string name="livestrip_transcribe">Reading the words</string>
     <string name="livestrip_ai">Joybot is working</string>
     <string name="livestrip_done_export">Export finished</string>
-    <string name="livestrip_done_recording">Recording saved</string>
     <string name="livestrip_done_other">Finished</string>
     <string name="livestrip_failed_export">Couldn\'t export. Tap to dismiss</string>
     <string name="livestrip_died_export">Export did not finish. Tap to try again</string>
     <string name="livestrip_failed_other">Something went wrong. Tap to dismiss</string>
     <string name="livestrip_more">+%1$d more</string>
     <string name="livestrip_hover_done">Finished. Tap to hide this</string>
+
+    <!-- Joybot's button while something is being recorded (com.fadcam.ui.joybot.JoybotRecords), for screen readers, and the
+         first buttons in his chat then, each with its hover label. -->
+    <string name="joybot_records">Recording</string>
+    <string name="joybot_records_rests">Recording paused</string>
+    <string name="joybot_take_stop">Stop recording</string>
+    <string name="joybot_take_stop_camera">Stop and save the camera recording</string>
+    <string name="joybot_take_stop_screen">Stop and save the screen recording</string>
+    <string name="joybot_take_stop_voice">Stop and save the voice recording</string>
+    <string name="joybot_take_show">Show me</string>
+    <string name="joybot_take_show_hint">Go to what is being recorded</string>
+    <string name="joybot_take_pause">Pause</string>
+    <string name="joybot_take_pause_hint">Pause the recording</string>
+    <string name="joybot_take_resume">Resume</string>
+    <string name="joybot_take_resume_hint">Go on recording</string>
 </resources>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lobby as one page of panels: what each room is for, what its corner begins, and what a screen reader says. -->
+<resources>
+    <string name="lobby_comic_portal">Portal</string>
+    <string name="lobby_comic_for_studio">Edit a film</string>
+    <string name="lobby_comic_for_capture">Screen, camera or voice</string>
+    <string name="lobby_comic_for_joybrush">Flowing realistic paint</string>
+    <string name="lobby_comic_for_avatar">Bring it to life</string>
+    <string name="lobby_comic_for_titles">Film titles</string>
+    <string name="lobby_comic_for_sprites">Make it move</string>
+    <string name="lobby_comic_for_music">See your music</string>
+    <string name="lobby_comic_for_library">All you make</string>
+    <string name="lobby_comic_for_portal">Link your PC</string>
+    <string name="lobby_comic_no_portal">Joy Portal isn\'t in this version yet</string>
+    <string name="lobby_comic_new_studio">New film</string>
+    <string name="lobby_comic_new_capture">Record</string>
+    <string name="lobby_comic_new_joybrush">New painting</string>
+    <string name="lobby_comic_new_avatar">New character</string>
+    <string name="lobby_comic_new_titles">New title</string>
+    <string name="lobby_comic_new_sprites">New sprite</string>
+    <string name="lobby_comic_new_music">New scene</string>
+    <string name="lobby_comic_new_library">Bring in</string>
+    <string name="lobby_comic_new_portal">Send</string>
+    <!-- Capture's line while something is being recorded -->
+    <string name="lobby_comic_records">Recording</string>
+    <!-- What is recorded, and how much room is left for it: "Screen · 48 GB free" -->
+    <string name="lobby_comic_take_about">%1$s · %2$s</string>
+    <string name="lobby_comic_paused">Paused</string>
+    <string name="lobby_comic_waits">Waiting</string>
+    <string name="lobby_comic_waits_motion">for movement</string>
+    <string name="lobby_comic_waits_sound">for a sound</string>
+    <!-- Capture's line when the last thing made there is a voice recording -->
+    <string name="lobby_comic_voice_take">Voice recording</string>
+    <string name="lobby_comic_saving">Saving</string>
+    <!-- "Studio: carry on with Moonwalk, 2h ago" -->
+    <string name="lobby_comic_carry">%1$s: carry on with %2$s, %3$s</string>
+    <string name="lobby_comic_enter">%1$s: %2$s</string>
+    <string name="lobby_comic_fresh">%1$s: %2$s</string>
+    <!-- The hidden bench for depth -->
+    <string name="lobby_comic_names">Names</string>
+    <string name="lobby_comic_windows">Windows</string>
+    <string name="lobby_comic_wall">Graffiti</string>
+    <string name="lobby_comic_pictures">Pictures</string>
+    <string name="lobby_comic_reach">Tilt</string>
+    <string name="lobby_comic_rest">Settle</string>
+    <string name="lobby_comic_flip_x">Flip X</string>
+    <string name="lobby_comic_flip_y">Flip Y</string>
+    <string name="lobby_comic_back">Reset</string>
+    <string name="lobby_comic_copy">Copy</string>
+    <string name="lobby_comic_done">Done</string>
+    <string name="lobby_comic_copied">Copied. Paste it to Claude.</string>
+    <!-- What Capture can do: each way to film, and what it is good for -->
+    <string name="capture_first_title">Capture</string>
+    <string name="capture_first_screen">Screen</string>
+    <string name="capture_first_screen_for">Your screen, your face, your voice</string>
+    <string name="capture_first_words">Teleprompter</string>
+    <string name="capture_first_words_for">Read it, eyes on the lens</string>
+    <string name="capture_first_both">Both sides</string>
+    <string name="capture_first_both_for">Front and back at once</string>
+    <string name="capture_first_four">Film together</string>
+    <string name="capture_first_four_for">Link up to 4 phones, every angle</string>
+    <string name="capture_first_voice">Voice</string>
+    <!-- Three lines, one under the other: "Advanced", VOICE, "Recording". -->
+    <string name="capture_first_voice_over">Advanced</string>
+    <string name="capture_first_voice_for">Recording</string>
+    <string name="capture_first_voice_all">Advanced voice recording</string>
+    <string name="capture_first_waits">On its own</string>
+    <string name="capture_first_waits_for">Waits for\nmovement</string>
+    <string name="capture_first_film">Just film</string>
+    <string name="capture_first_film_for">The camera, nothing else</string>
+    <string name="capture_first_leads">This phone leads</string>
+    <string name="capture_first_leads_for">It sees every camera and starts them together</string>
+    <string name="capture_first_joins_for">Another phone starts this one</string>
+    <string name="capture_first_recorder">The red button records. The camera adds your face, the eye adds sound bars.</string>
+    <string name="capture_first_others">Hold the red corner for the other ways to film</string>
+    <string name="capture_first_back">Back to the lobby</string>
+    <string name="capture_first_joybot">Joybot: show me round again</string>
+</resources>

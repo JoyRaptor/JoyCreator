@@ -95,7 +95,7 @@ final class CaptureWhen {
         if (show) chips[chosen().ordinal()].requestFocus();
     }
 
-    private void choose(@NonNull CaptureTrigger t) {
+    void choose(@NonNull CaptureTrigger t) {
         boolean changed = t != chosen();
         prefs.setMotionModeEnabled(t.motionSwitch());
         prefs.setSoundTriggerEnabled(t.soundSwitch());

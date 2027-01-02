@@ -820,6 +820,11 @@ public final class JoybotView extends FrameLayout {
         if (getWidth() > 0) { fit(neutral, getWidth(), getHeight()); fit(smile, getWidth(), getHeight()); }
     }
 
+    /** While something is being recorded he wears that alone (JoybotRecords): no idea's glow and no act under it. */
+    @Override protected void dispatchDraw(@NonNull android.graphics.Canvas c) {
+        if (!com.fadcam.ui.joybot.JoybotRecords.covers(this)) super.dispatchDraw(c);
+    }
+
     // ── "he's got a good idea" ──────────────────────────────────────────────
     //
     // Owner, 2026-10-14: when Joybot has a suggestion you haven't seen, his orb BREATHES — the

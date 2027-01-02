@@ -63,6 +63,7 @@ public class JoybotUnseenTest extends EdgeChecks {
         picker(false);                                                         // the "where your work lives" page stays away
         scale = Emu.shell("settings get global animator_duration_scale").trim();
         animations(true);                                                      // the emulator has them off; a phone does not
+        com.fadcam.ui.lobby.comic.OldLobby.open();
         front();
         lobby = Emu.resumed(MainActivity.class, 40_000);
         check(until(20_000, () -> lobby.findViewById(R.id.lobby_bot) != null), "the lobby is there");
@@ -70,6 +71,7 @@ public class JoybotUnseenTest extends EdgeChecks {
     }
 
     @After public void usual() {
+        com.fadcam.ui.lobby.comic.OldLobby.back();
         if (scale == null) return;
         if (lobby != null) Emu.ins().runOnMainSync(lobby::finish);
         Emu.shell("settings put global animator_duration_scale " + (scale.isEmpty() || scale.equals("null") ? "1" : scale));

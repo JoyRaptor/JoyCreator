@@ -27,9 +27,9 @@ import org.junit.runner.RunWith;
 public class RoomHoldTest {
     private final RoomRig rig = new RoomRig();
 
-    @Before public void start() { rig.start(); }
+    @Before public void start() { com.fadcam.ui.lobby.comic.OldLobby.open(); rig.start(); }
 
-    @After public void end() { rig.end(); }
+    @After public void end() { com.fadcam.ui.lobby.comic.OldLobby.back(); rig.end(); }
 
     private static View word(View v, int room) {
         if (Integer.valueOf(room).equals(v.getTag(R.id.lobby_marquee))) return v;

@@ -1938,9 +1938,14 @@ public final class HelpBook {
                     "setup", null),
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
-                    "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "
-                            + "Library and Settings shows its time or progress. While you film in Capture, its own clock does. It's only a status. A finished one fades after "
+                    "While an export or other job runs, a small pill at the top of the lobby, Capture, "
+                            + "Library and Settings shows its progress. It's only a status. A finished one fades after "
                             + "a few seconds; a failed one stays until you tap it.",
+                    null, null),
+            new Topic("joybot_red", "joybot is red|joybot red|why are you red|red joybot|joybot turned red|joybot blinking|joybot is yellow|yellow joybot"
+                    + "|am i recording|is it recording|still recording|recording pill",
+                    "When I'm red on a black circle, something is being recorded. Yellow and blinking means it's paused or "
+                            + "waiting. Tap me: the first buttons stop it, show you what is being recorded, or pause it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"
                     + "|background from my sprite|key colour on a sheet|key color on a sheet|sprite eyedropper",

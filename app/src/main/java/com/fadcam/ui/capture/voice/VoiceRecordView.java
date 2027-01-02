@@ -84,7 +84,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 62);
         clock.setSingleLine(true);
         clock.setIncludeFontPadding(false);
-        clock.setTypeface(Type.display(c, Type.BLACK));
+        clock.setTypeface(com.fadcam.ui.capture.CaptureSigns.wide(c, Type.EXTRA));
         clock.setFontFeatureSettings("tnum");
         clock.setTextColor(Studio.INK);
         time.addView(clock, wrap());
@@ -354,7 +354,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     }
 
     private void showLookName() {
-        look.setText(getContext().getString(R.string.voice_look_pill, VoiceLooks.chosenName(getContext())));
+        look.setText(R.string.voice_look);
     }
 
     private static LayoutParams wrap() {

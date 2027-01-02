@@ -44,6 +44,8 @@ final class CaptureWall extends Drawable {
     private long last;
     private final java.util.List<android.view.View> covers = new java.util.ArrayList<>();
     private final Runnable next = this::again;
+    /** The page and what lies round it, under the phone's own bars. */
+    private final Rect all = new Rect(), round = new Rect();
 
     CaptureWall(@NonNull Context c) {
         d = c.getResources().getDisplayMetrics().density;
@@ -121,6 +123,13 @@ final class CaptureWall extends Drawable {
         invalidateSelf();
     }
 
+    /** How far the window goes on outside the page on each side: the wall does not end at the phone's bars. */
+    void reach(int left, int top, int right, int bottom) {
+        if (round.left == left && round.top == top && round.right == right && round.bottom == bottom) return;
+        round.set(left, top, right, bottom);
+        invalidateSelf();
+    }
+
     void show(boolean live, boolean paused) {
         int c = paused ? YELLOW : RED;
         float to = !live ? 0f : paused ? 0.55f : 1f;
@@ -144,7 +153,7 @@ final class CaptureWall extends Drawable {
                 new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
         float far = Math.max(1f, Math.min(330f * d, Math.max(b.width(), b.height())));
         int c = colour & 0xFFFFFF;
-        Shader round = new RadialGradient(x, y, far, new int[]{c | 0xFF000000, c | 0x88000000, c}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
+        Shader glow = new RadialGradient(x, y, far, new int[]{c | 0xFF000000, c | 0x88000000, c}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
         haze.setShader(new RadialGradient(x, y, far * 0.8f, c | 0xFF000000, c, Shader.TileMode.CLAMP));
         if (art == null) return;
         BitmapShader tile = new BitmapShader(art, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT), again = new BitmapShader(art, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
@@ -153,12 +162,13 @@ final class CaptureWall extends Drawable {
         tile.setLocalMatrix(m);
         again.setLocalMatrix(m);
         lines.setShader(new ComposeShader(tile, across, PorterDuff.Mode.MULTIPLY));
-        lit.setShader(new ComposeShader(again, round, PorterDuff.Mode.MULTIPLY));
+        lit.setShader(new ComposeShader(again, glow, PorterDuff.Mode.MULTIPLY));
     }
 
     @Override
     public void draw(@NonNull Canvas c) {
-        Rect b = getBounds();
+        Rect in = getBounds(), b = all;
+        b.set(in.left - round.left, in.top - round.top, in.right + round.right, in.bottom + round.bottom);
         long now = SystemClock.uptimeMillis();
         if (light != goal) {
             float by = Math.min(100, now - last) / LIGHT_MS;

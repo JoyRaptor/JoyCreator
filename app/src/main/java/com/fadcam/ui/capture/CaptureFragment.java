@@ -382,7 +382,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         still.setId(R.id.capture_stands);
         still.setPadding(dp(24), 0, dp(24), 0);
         still.setShadowLayer(dp(8), 0, 0, 0xE6000000);
-        still.setTypeface(com.fadcam.ui.type.Type.display(c, com.fadcam.ui.type.Type.BLACK));
+        still.setTypeface(CaptureSigns.wide(c, com.fadcam.ui.type.Type.EXTRA));
         still.setTextColor(ContextCompat.getColor(c, R.color.s_careful));
         still.setGravity(Gravity.CENTER);
         still.setVisibility(View.GONE);
@@ -414,7 +414,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             b.setSelected(on);
             b.setBackground(on ? CaptureSigns.brush(c) : null);
             b.setTextColor(on ? Studio.INK : CaptureSigns.REST);
-            b.setTypeface(com.fadcam.ui.type.Type.display(c, on ? com.fadcam.ui.type.Type.BLACK : com.fadcam.ui.type.Type.SEMIBOLD));
+            b.setTypeface(on ? CaptureSigns.wide(c, com.fadcam.ui.type.Type.EXTRA) : com.fadcam.ui.type.Type.display(c, com.fadcam.ui.type.Type.SEMIBOLD));
         }
     }
 
@@ -422,7 +422,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void fitModes(int width) {
         float size = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 17, getResources().getDisplayMetrics());
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(com.fadcam.ui.type.Type.display(requireContext(), com.fadcam.ui.type.Type.BLACK));
+        p.setTypeface(CaptureSigns.wide(requireContext(), com.fadcam.ui.type.Type.EXTRA));
         p.setTextSize(size);
         float letters = 0, air = 0;
         for (TextView b : modeButtons) {
@@ -551,6 +551,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         sideRoll.setLayoutParams(new LinearLayout.LayoutParams(fill, sideways ? 0 : wrap, sideways ? 1f : 0f));
         paintWhen();
         if (full != null) full.arrange(w, h);
+        if (shown()) edges(true);
         row.post(this::placeRow);
     }
 
@@ -652,6 +653,20 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         b.getLocationInWindow(a);
         root.getLocationInWindow(o);
         wall.from(a[0] - o[0] + b.getWidth() / 2f, a[1] - o[1] + b.getHeight() / 2f);
+    }
+
+    /** The wall goes on under the phone's bars, so the dark bands the other tabs have there are off while this page shows. */
+    private void edges(boolean on) {
+        android.app.Activity a = getActivity();
+        if (a == null) return;
+        View sky = a.findViewById(R.id.status_bar_scrim), foot = a.findViewById(R.id.dock_focus_gradient_scrim);
+        if (sky != null) sky.setAlpha(on ? 0f : 1f);
+        if (foot != null) foot.setVisibility(on ? View.INVISIBLE : View.VISIBLE);      // its alpha is the lobby's
+        if (!on || root == null) return;
+        int[] o = new int[2];
+        root.getLocationInWindow(o);
+        View w = a.getWindow().getDecorView();
+        wall.reach(Math.max(0, o[0]), Math.max(0, o[1]), Math.max(0, w.getWidth() - o[0] - root.getWidth()), Math.max(0, w.getHeight() - o[1] - root.getHeight()));
     }
 
     private static void place(@NonNull View v, float at, boolean down) {
@@ -783,6 +798,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void enter() {
         Context c = requireContext();
+        edges(true);
         camera.catchUp(c);                                 // before the mode is chosen: a running take holds on to it
         screen.catchUp(c);
         if (filming != null) {
@@ -814,6 +830,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void leave() {
         Context c = getContext();
+        edges(false);
         if (hold != null) hold.disable();
         main.removeCallbacks(ticker);
         main.removeCallbacks(previewAgain);

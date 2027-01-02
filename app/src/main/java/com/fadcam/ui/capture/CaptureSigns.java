@@ -24,10 +24,29 @@ import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.type.Type;
 
 /** How Capture's words and signs look: words on the wall itself, glass with a thin outline where a sign is switched on. */
-final class CaptureSigns {
+public final class CaptureSigns {
     static final int PINK = 0xFFFF4F9A, WORD = 0xFFCFCBE2, REST = 0xFFA9A3C0, OFF = 0xFF6F6A85;
 
+    private static final android.util.SparseArray<android.graphics.Typeface> WIDE = new android.util.SparseArray<>();
+
     private CaptureSigns() { }
+
+    /** The app's display letters at their widest, for the time and for the word that is chosen. */
+    @NonNull
+    public static android.graphics.Typeface wide(@NonNull Context c, int weight) {
+        android.graphics.Typeface have = WIDE.get(weight);
+        if (have != null) return have;
+        have = Type.display(c, weight);
+        if (android.os.Build.VERSION.SDK_INT >= 26) try {
+            android.graphics.Paint p = new android.graphics.Paint();
+            p.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(c, com.fadcam.R.font.archivo_variable));
+            if (p.setFontVariationSettings("'wdth' 118, 'wght' " + weight) && p.getTypeface() != null) have = p.getTypeface();
+        } catch (RuntimeException e) {
+            // the plain ones will do
+        }
+        WIDE.put(weight, have);
+        return have;
+    }
 
     /** A word a thumb high. */
     static void word(@NonNull TextView t, int padDp) {
@@ -68,7 +87,7 @@ final class CaptureSigns {
     /** The running time: big on the wall, a small glass pill on a picture that fills the screen. */
     static void time(@NonNull TextView t, boolean onPicture) {
         Context c = t.getContext();
-        t.setTypeface(Type.display(c, Type.BLACK));
+        t.setTypeface(wide(c, Type.EXTRA));
         t.setFontFeatureSettings("tnum");
         t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, onPicture ? 14 : 27);
         t.setMinWidth(dp(c, onPicture ? 78 : 0));
@@ -95,7 +114,7 @@ final class CaptureSigns {
         Path one = new Path();
         return new Plain() {
             @Override public void draw(@NonNull Canvas k) {
-                float w = Math.min(44 * d, getBounds().width() * 0.7f), x = getBounds().exactCenterX() - w / 2, y = getBounds().bottom - 8 * d;
+                float w = Math.min(44 * d, getBounds().width() * 0.7f), x = getBounds().exactCenterX() - w / 2, y = getBounds().bottom - 10 * d;
                 one.rewind();
                 one.moveTo(x, y + 1.6f * d);
                 one.cubicTo(x + w * .3f, y - .6f * d, x + w * .7f, y - 1.3f * d, x + w, y - 1.2f * d);

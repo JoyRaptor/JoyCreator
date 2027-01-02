@@ -34,8 +34,8 @@ final class CaptureJoybot {
         joy.setPadding(p, p, p, p);
         com.fadcam.ui.faditor.SheetKit.label(joy, c.getString(R.string.capture_joybot));
         com.fadcam.ui.faditor.SheetKit.press(joy);
+        com.fadcam.ui.joybot.JoybotRecords.leave(joy);                 // here the big button is the red one; before he is marked
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);
-        com.fadcam.ui.joybot.JoybotRecords.leave(joy);                 // here the big button is the red one
         joy.setOnClickListener(v -> {
             if (!f.isAdded()) return;
             Intent i = new Intent(f.requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);

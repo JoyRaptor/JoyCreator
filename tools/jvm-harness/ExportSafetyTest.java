@@ -134,6 +134,27 @@ public class ExportSafetyTest {
         check("part 1 is reused when only clip 2's source changed", p0a.equals(p0b));
         check("part 2 re-renders when its own source changed", !p1a.equals(p1b));
 
+        // STU-partolddoc: a part shows a document of the Joy Creator folder, its look, and the MusicScape look behind it. The project only names them.
+        String doc = "{\"timeline\":{\"clips\":[{\"id\":\"c1\",\"inPointMs\":0,\"outPointMs\":5000},{\"id\":\"c2\",\"inPointMs\":0,\"outPointMs\":5000}],"
+                + "\"textOverlays\":[{\"id\":\"o1\",\"startMs\":0,\"endMs\":2000,\"doc\":{\"rel\":\"Notes/Talk.md\",\"look\":\"folder:Supplies/Looks/mine.css\",\"vis\":\"my-waves\"}}],"
+                + "\"waveformOverlays\":[{\"id\":\"w1\",\"startMs\":8000,\"endMs\":10000,\"visLook\":\"my-bars\",\"vis\":{\"looks\":{\"9000\":\"my-rings\"}}}],\"audioClips\":[]}}";
+        final java.util.Map<String, String> there = new java.util.HashMap<>();
+        for (String k : new String[]{"joydoc:Notes/Talk.md", "joylook:Supplies/Looks/mine.css", "vislook:my-waves", "vislook:my-bars", "vislook:my-rings"}) there.put(k, "1");
+        RenderCacheKeys.UriStamper folder = there::get;
+        String d0 = RenderCacheKeys.partKey(doc, 0, 1, 0, 5000, 10000, false, "x", folder), d1 = RenderCacheKeys.partKey(doc, 1, 2, 5000, 10000, 10000, true, "x", folder);
+        String dSound = RenderCacheKeys.audioKey(doc, "x", folder);
+        check("a part with a document is kept while nothing changed", d0 != null && d0.equals(RenderCacheKeys.partKey(doc, 0, 1, 0, 5000, 10000, false, "x", folder)));
+        for (String k : new java.util.TreeSet<>(there.keySet())) {
+            there.put(k, "2");
+            boolean first = k.endsWith("Talk.md") || k.endsWith("mine.css") || k.endsWith("my-waves");
+            check(k + " changed: the part that shows it is made again", !(first ? d0 : d1).equals(first
+                    ? RenderCacheKeys.partKey(doc, 0, 1, 0, 5000, 10000, false, "x", folder) : RenderCacheKeys.partKey(doc, 1, 2, 5000, 10000, 10000, true, "x", folder)));
+            check(k + " changed: the other part is kept", (first ? d1 : d0).equals(first
+                    ? RenderCacheKeys.partKey(doc, 1, 2, 5000, 10000, 10000, true, "x", folder) : RenderCacheKeys.partKey(doc, 0, 1, 0, 5000, 10000, false, "x", folder)));
+            check(k + " changed: the sound is kept", dSound != null && dSound.equals(RenderCacheKeys.audioKey(doc, "x", folder)));
+            there.put(k, "1");
+        }
+
         System.out.println("ExportSafetyTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

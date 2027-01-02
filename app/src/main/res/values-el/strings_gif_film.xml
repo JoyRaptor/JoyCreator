@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Greek translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">Ετοιμάζεται το GIF</string>
+    <string name="gif_film_stands">Αυτό το GIF είναι πολύ μεγάλο για να κινηθεί εδώ. Προστέθηκε η πρώτη του εικόνα.</string>
+    <string name="gif_film_unreadable">Αυτό το GIF δεν διαβάζεται.</string>
+    <string name="gif_film_none_added">Δεν προστέθηκε τίποτα.</string>
+    <string name="gif_film_none_replaced">Δεν αντικαταστάθηκε τίποτα.</string>
+    <string name="gif_film_left_out">Το GIF έμεινε έξω. Όλα τα άλλα προστέθηκαν.</string>
+    <string name="gif_film_export_phase">Ετοιμάζεται το GIF, %1$d%%</string>
+    <string name="gif_film_export_stands">Δεν κινείται σε αυτή την ταινία: %1$s (το GIF δεν μπόρεσε να παίξει)</string>
+    <string name="gif_lift_stays">Αυτό το GIF κρατά το φόντο του στο επίπεδο.</string>
+    <string name="gif_lift_too_big">Αυτό το GIF είναι πολύ μεγάλο για να χάσει το φόντο του στο επίπεδο.</string>
+</resources>

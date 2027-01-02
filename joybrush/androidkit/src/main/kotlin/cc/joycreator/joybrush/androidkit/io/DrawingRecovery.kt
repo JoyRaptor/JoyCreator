@@ -187,5 +187,19 @@ class DrawingRecovery(private val opened: File) {
                 java.nio.file.Files.readAttributes(file.toPath(), java.nio.file.attribute.BasicFileAttributes::class.java).fileKey()?.toString()
             } catch (_: Exception) { null } catch (_: LinkageError) { null }
         }
+
+        /**
+         * [file] as it lies there now, to tell later whether it is still that very one: which file it is, its size, and its
+         * date as fine as the phone gives it (nanoseconds from Android 8.1). A file moved onto the path of another has a
+         * number of its own, because both are there at once. The disk may give the number of a file that is gone to a later
+         * one; then the date tells them apart.
+         */
+        fun mark(file: File): String {
+            val fine = try {
+                if (android.os.Build.VERSION.SDK_INT < 27) null
+                else android.system.Os.stat(file.path).st_mtim.let { "${it.tv_sec}.${it.tv_nsec}" }
+            } catch (_: Exception) { null } catch (_: LinkageError) { null }
+            return "${identity(file)}|${file.length()}|${fine ?: file.lastModified()}"
+        }
     }
 }

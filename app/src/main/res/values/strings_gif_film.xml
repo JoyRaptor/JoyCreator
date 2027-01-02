@@ -9,4 +9,7 @@
     <string name="gif_film_left_out">The GIF was left out. Everything else was added.</string>
     <string name="gif_film_export_phase">Getting the GIF ready, %1$d%%</string>
     <string name="gif_film_export_stands">Does not move in this film: %1$s (the GIF could not be made to play)</string>
+    <!-- STU-giflift: a GIF lifted from the film to a layer lets the film show through, where that can be done. -->
+    <string name="gif_lift_stays">This GIF keeps its background on the layer.</string>
+    <string name="gif_lift_too_big">This GIF is too big to lose its background on the layer.</string>
 </resources>

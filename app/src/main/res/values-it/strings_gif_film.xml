@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">Preparazione della GIF</string>
+    <string name="gif_film_stands">Questa GIF è troppo grande per muoversi qui. Al suo posto è stata aggiunta la sua prima immagine.</string>
+    <string name="gif_film_unreadable">Questa GIF non si può leggere.</string>
+    <string name="gif_film_none_added">Non è stato aggiunto nulla.</string>
+    <string name="gif_film_none_replaced">Non è stato sostituito nulla.</string>
+    <string name="gif_film_left_out">La GIF è stata lasciata fuori. Tutto il resto è stato aggiunto.</string>
+    <string name="gif_film_export_phase">Preparazione della GIF, %1$d%%</string>
+    <string name="gif_film_export_stands">Non si muove in questo film: %1$s (non è stato possibile riprodurre la GIF)</string>
+    <string name="gif_lift_stays">Questa GIF mantiene il suo sfondo sul livello.</string>
+    <string name="gif_lift_too_big">Questa GIF è troppo grande per perdere il suo sfondo sul livello.</string>
+</resources>

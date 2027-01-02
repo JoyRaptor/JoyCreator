@@ -255,6 +255,24 @@ public class ComicPageTest {
         assertTrue("read out: " + said, said != null && said.endsWith("BLUE-NOTEBOOKA"));
     }
 
+    /** An empty sheet, or one with hardly a speck on it, is no picture of anybody's work; a few lines on paper are. */
+    @Test
+    public void anEmptySheetIsNoPicture() {
+        Bitmap sheet = Bitmap.createBitmap(1024, 512, Bitmap.Config.ARGB_8888);
+        assertTrue("an empty sheet", ComicCollage.nothingOn(sheet));
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setColor(0xFFFF4080);
+        new Canvas(sheet).drawRect(500, 250, 512, 262, p);
+        assertTrue("a speck on it", ComicCollage.nothingOn(sheet));
+        new Canvas(sheet).drawRect(440, 130, 600, 400, p);
+        assertTrue("a figure on it", !ComicCollage.nothingOn(sheet));
+        Bitmap paper = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888);
+        new Canvas(paper).drawColor(0xFFFFFFFF);
+        p.setColor(0xFF000000);
+        new Canvas(paper).drawRect(100, 400, 500, 412, p);
+        assertTrue("a line on paper", !ComicCollage.nothingOn(paper));
+    }
+
     /** Somebody's second day: a few black lines on white paper, a nearly black film, and one thing in the Library. */
     @Test
     public void whitePaperAndADarkFilm() throws Exception {

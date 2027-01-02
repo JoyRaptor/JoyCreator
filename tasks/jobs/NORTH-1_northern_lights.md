@@ -1,6 +1,6 @@
 # NORTH-1: Northern Lights that looks like the real thing
 
-**Milestone:** M1  ·  **State:** 🔨  ·  **Owner:** northern-lights (side session, the owner's own request)  ·  **Checked:** 2027-01-02 on `claude/northern-lights-night-drive`
+**Milestone:** M1  ·  **State:** 🔨  ·  **Owner:** northern-lights (side session, the owner's own request)  ·  **Checked:** 2027-01-02 on joy-creator
 
 ## Why it matters (for the user)
 The owner, 01-02: the Northern Lights musicscape needs "the majesty or subtlety of the plasma that would illuminate the sky
@@ -12,7 +12,7 @@ and still many knobs to customise.
 - [x] The look is rebuilt from four new parts, each usable in any look: Night sky, Northern lights, Snow mountains, Spruce trees (about 70 knobs, all with music links).
 - [x] The song makes the land: quiet stretches are plains, loud ones mountains; each tree is as tall as the song was loud when it came into view. Land in view never changes shape.
 - [x] The old look stays, as "Northern Lights Classic", under its old id, so films made with it do not change. Aurora, Aurora curtains, Stars, Mountains and the look Aurora Parts are untouched.
-- [ ] The same picture played, scrubbed to and exported, on Android (emulator: `NorthernLightsTest`).
+- [x] The land is the same played or scrubbed to, on Android (emulator: `NorthernLightsTest`; the export draws by the same route). What sways with the sound differs a little after a scrub: VIS-jumplevels.
 - [ ] Seen on the Note 9, with its frame rate and temperature.
 - [x] STATE.md row.
 

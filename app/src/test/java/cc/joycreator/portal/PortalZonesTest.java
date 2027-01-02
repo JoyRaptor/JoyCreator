@@ -82,12 +82,4 @@ public class PortalZonesTest {
             }
         }
     }
-
-    @Test
-    public void aNameBreaksAtItsJoint() {
-        assertEquals("GUN-\nSAMSUNG", PortalZones.twoLines("GUN-SAMSUNG"));
-        assertEquals("Studio of\nthe house", PortalZones.twoLines("Studio of the house"));
-        assertEquals("SURFACESTUDIO", PortalZones.twoLines("SURFACESTUDIO"));
-        assertEquals("My-PC", PortalZones.twoLines("My-PC"));
-    }
 }

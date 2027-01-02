@@ -30,11 +30,20 @@ final class PortalWedge extends View {
     private float level, y0, from;
     private boolean slides;
     private int before;
-    private final Runnable rest = () -> animate().alpha(0).setDuration(PortalOmniNames.still(getContext()) ? 0 : 220);
+    private final Runnable rest = this::rest;
 
-    PortalWedge(Context c, PortalVolume.Ear ear) {
+    /** What else stands in its column steps aside while it is there. */
+    interface Seen {
+        void seen(boolean on);
+    }
+
+    private final Seen seen;
+    private float foot;
+
+    PortalWedge(Context c, PortalVolume.Ear ear, Seen seen) {
         super(c);
         this.ear = ear;
+        this.seen = seen;
         dp = getResources().getDisplayMetrics().density;
         manager = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         paint.setTypeface(PortalSkin.archivo(c));
@@ -42,6 +51,22 @@ final class PortalWedge extends View {
         setContentDescription(c.getString(R.string.portal_side_volume));
         setFocusable(true);
         setAlpha(0);
+    }
+
+    private void rest() {
+        animate().alpha(0).setDuration(PortalOmniNames.still(getContext()) ? 0 : 200);
+        seen.seen(false);
+    }
+
+    private void come() {
+        removeCallbacks(rest);
+        animate().cancel();
+        setAlpha(1);
+        seen.seen(true);
+    }
+
+    private float tall() {
+        return Math.min(210 * dp, getHeight() - 90 * dp);
     }
 
     boolean works() {
@@ -95,9 +120,11 @@ final class PortalWedge extends View {
                 if (!slides) {
                     if (Math.abs(up) < ViewConfiguration.get(getContext()).getScaledTouchSlop()) return false;
                     slides = true;
-                    removeCallbacks(rest);
-                    animate().cancel();
-                    setAlpha(1);
+                    come();
+                    // Its light ends right under the finger, as far as all of it stays on the glass.
+                    int[] here = new int[2];
+                    getLocationOnScreen(here);
+                    foot = Math.max(tall() + 66 * dp, Math.min(getHeight() - 16 * dp, e.getRawY() - here[1] + from * tall()));
                     getParent().requestDisallowInterceptTouchEvent(true);
                     y0 = e.getRawY();
                     up = 0;
@@ -119,7 +146,7 @@ final class PortalWedge extends View {
                     ear.hush();
                 }
                 look();
-                if (slid) postDelayed(rest, 700);
+                if (slid) postDelayed(rest, 120);
                 return slid;
             default:
                 return slides;
@@ -136,11 +163,11 @@ final class PortalWedge extends View {
     }
 
     private float top() {
-        return 22 * dp;
+        return foot - tall();
     }
 
     private float bottom() {
-        return getHeight() - 8 * dp;
+        return foot;
     }
 
     @Override protected void onDraw(@NonNull Canvas c) {
@@ -149,10 +176,10 @@ final class PortalWedge extends View {
         paint.setShadowLayer(3 * dp, 0, 0, 0xB0000000);
         PortalVolume.light(c, paint, x, bottom(), x, top(), 0, 1, on || slides ? level : 0, dp);
         float sp = getResources().getDisplayMetrics().scaledDensity;
-        paint.setTextSize(Math.min(14 * sp, 17 * dp));
+        paint.setTextSize(Math.min(21 * sp, 25 * dp));
         paint.setColor(PortalSkin.INK);
         paint.setShadowLayer(3 * dp, 0, 0, 0xFF000000);
-        c.drawText(String.valueOf(Math.round(level * 100)), x, 12 * dp, paint);
+        c.drawText(String.valueOf(Math.round(level * 100)), x, top() - 22 * dp, paint);
         paint.clearShadowLayer();
     }
 
@@ -168,8 +195,8 @@ final class PortalWedge extends View {
     @Override public boolean performAccessibilityAction(int action, Bundle args) {
         boolean up = action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
         if (!works() || !up && action != AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return super.performAccessibilityAction(action, args);
-        removeCallbacks(rest);
-        setAlpha(1);
+        foot = getHeight() - 60 * dp;
+        come();
         postDelayed(rest, 1200);
         level = Math.max(0, Math.min(1, now() + (up ? 1f : -1f) / most()));
         set();

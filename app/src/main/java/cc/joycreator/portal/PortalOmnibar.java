@@ -415,6 +415,12 @@ final class PortalOmnibar extends LinearLayout {
         return title(keys.page());
     }
 
+    /** Which row this is, and of how many. */
+    int[] where() {
+        List<PortalKeys.Page> ring = ring();
+        return new int[]{Math.max(0, ring.indexOf(keys.page())), ring.size()};
+    }
+
     /** Another row, as a swipe does. */
     void step(int by) {
         List<PortalKeys.Page> ring = ring();
@@ -953,6 +959,7 @@ final class PortalOmnibar extends LinearLayout {
         private PortalProgramPic icon;
         /** Its picture alone, without the name. */
         boolean bare;
+        private boolean roomy;
         private int wears = PLAIN;
         private float mostName = Float.MAX_VALUE, mostSub = Float.MAX_VALUE, mostPair = Float.MAX_VALUE;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -1044,6 +1051,13 @@ final class PortalOmnibar extends LinearLayout {
         void bare(boolean on) {
             if (bare == on) return;
             bare = on;
+            invalidate();
+        }
+
+        /** It has a whole row to itself: its name is a little larger, and smaller letters come before three dots. */
+        void roomy(boolean on) {
+            if (roomy == on) return;
+            roomy = on;
             invalidate();
         }
 
@@ -1335,7 +1349,7 @@ final class PortalOmnibar extends LinearLayout {
             }
             if (bare) return;
             String name = key.sub.trim();
-            float room = getWidth() - words() - 5 * dp, size = called(), small = .86f;
+            float room = getWidth() - words() - 5 * dp, size = roomy ? like(13.5f, 14.5f) : called(), small = roomy ? .76f : .86f;
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(size);
             float one = paint.measureText(name), best = Float.MAX_VALUE;

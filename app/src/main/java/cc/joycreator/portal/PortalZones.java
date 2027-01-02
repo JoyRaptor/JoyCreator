@@ -43,15 +43,9 @@ enum PortalZones {
     /** A column of signs; the least that two columns of keys need, and the most the keys take. */
     static final int COL = 52, TWO = 104, MOST = 236;
 
-    /** A name on two lines, broken at the joint nearest its middle; as it is when short or without one. */
-    static String twoLines(String name) {
-        if (name.length() < 8) return name;
-        int best = -1;
-        for (int i = 1; i < name.length() - 1; i++) {
-            if (" -_.".indexOf(name.charAt(i)) >= 0 && (best < 0 || Math.abs(2 * i - name.length()) < Math.abs(2 * best - name.length()))) best = i;
-        }
-        if (best < 0) return name;
-        return name.substring(0, name.charAt(best) == ' ' ? best : best + 1) + "\n" + name.substring(best + 1);
+    /** How wide the columns are: all there is beside the picture, so that what stands in them stands in its middle. */
+    static double column(double free) {
+        return Math.max(COL, Math.min(120, free / 2));
     }
 
     /** What is free beside the whole picture, both sides together. */

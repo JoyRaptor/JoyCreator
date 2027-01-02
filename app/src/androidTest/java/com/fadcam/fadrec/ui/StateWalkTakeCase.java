@@ -158,7 +158,7 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
     void lobbyToCapture() {
         until("Recording in the lobby's New row", 10_000, () -> says(word(R.string.lobby_a11y_new_recording)) != null);
         tap(says(word(R.string.lobby_a11y_new_recording)));
-        until("Capture", 15_000, () -> shown(byId(R.id.capture_modes)));
+        until("Capture", 15_000, () -> shown(byId(R.id.capture_modes)) || shown(byId(R.id.capture_record)));     // the modes are away while it films
         sleep(2500);
     }
 

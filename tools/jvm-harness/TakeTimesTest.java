@@ -262,6 +262,26 @@ public final class TakeTimesTest {
         return s;
     }
 
+    /** So many minutes in blocks of 42 ms that come a little early or late by chance; {@code lost}: so often 20 ms are really missing. */
+    static Stalled hour(int minutes, int lost, long[] lateMs) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        Random r = new Random(7);
+        long blocks = minutes * 60L * 24, at = S, each = 2000L * S / 48000, sum = 0;
+        for (long i = 0; i < blocks; i++, at += each) {
+            if (lost > 0 && i % (blocks / lost) == 5) at += 20 * MS;
+            long off = r.nextInt(4) == 0 ? r.nextInt(41) : 0;
+            sum += off;
+            f.feed(hum(2000), 4000, at + off * MS, () -> true);
+        }
+        lateMs[0] = sum;
+        over(f, c.at(at));
+        return s;
+    }
+
     static void stands() {
         Stalled s = stood(8000, 1, false, 0);
         check(s.ms(false) == 2000 && s.lastEnds() == 10_000 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
@@ -290,8 +310,17 @@ public final class TakeTimesTest {
         // and what is none
         s = stood(300, 2, false, 0);
         check(s.told == 0, "two holes of 0.3 s are not worth a word (" + s.told + ")");
-        s = stood(20, 600, false, 0);
-        check(s.told == 0, "ten minutes with a jitter of 20 ms each second are not told, though that is 12 s together (" + s.told + ")");
+        long[] late = {0};
+        s = hour(60, 0, late);
+        check(s.told == 0 && late[0] > 60_000, "an hour whose blocks come up to 40 ms late and are all there is not told, though the lateness is " + late[0] / 1000 + " s together (" + s.told + ")");
+        s = hour(54, 950, late);
+        check(s.told == 1, "19 s that are missing in 950 blocks of 20 ms over 54 minutes are told (" + s.told + ")");
+        s = hour(54, 90, late);
+        check(s.told == 0, "1.8 s missing that way are not (" + s.told + ")");
+        s = hour(5, 75, late);
+        check(s.told == 0, "nor 1.5 s of 5 minutes, which is more than a five-hundredth but under 2 s (" + s.told + ")");
+        s = hour(54, 200, late);
+        check(s.told == 0, "nor 4 s of 54 minutes, which is less than a five-hundredth (" + s.told + ")");
         s = stood(0, 3, true, 0);
         check(s.told == 0 && s.ms(true) == 0, "a pause is no hole (" + s.told + ")");
         s = stood(100, 20, true, 0);
@@ -300,12 +329,12 @@ public final class TakeTimesTest {
         check(s.told == 0, "Stop's own last fraction of a second is no hole (" + s.told + ")");
         s = stood(0, 3, false, -2500);
         check(s.told == 0, "pictures that end before the sound make no hole (" + s.told + ")");
-        Stalled late = new Stalled();
-        SoundFeed f = new SoundFeed(late, 48000, 1, c);
-        f.onLost(() -> { late.told++; return true; });
+        Stalled slow = new Stalled();
+        SoundFeed f = new SoundFeed(slow, 48000, 1, c);
+        f.onLost(() -> { slow.told++; return true; });
         f.feed(hum(2000), 4000, 4 * S, () -> true);
         over(f, 3_000_000);
-        check(late.told == 0, "a microphone that comes up late is not a busy phone (" + late.told + ")");
+        check(slow.told == 0, "a microphone that comes up late is not a busy phone (" + slow.told + ")");
     }
 
     // ── the sound is kept through a stall (CAP-soundkeep) ──

@@ -89,6 +89,9 @@ public class SoundHoleTest {
         if (!camera) move();
         t.go(camera, false);
         ended(camera);
+        assertTrue("the sound's thread stands for ever", t.until(30, stood::get));
+        SystemClock.sleep(14_000);      // the old camera's recorder says it is over and waits up to ten seconds more for the sound
+        assertTrue("the film is still being written", t.until(20, com.fadcam.media.FileLine::allWritten));
         List<TakeTrouble.Piece> all = t.kept();
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, until Stop: " : "ours, until Stop: ") + all + ", said " + t.rig.heard());
         assertEquals("films: " + all, 1, all.size());

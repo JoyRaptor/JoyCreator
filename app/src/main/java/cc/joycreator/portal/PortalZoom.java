@@ -50,9 +50,9 @@ final class PortalZoom extends View {
         }
     }
 
-    private static final long MOVE_MS = 320;
+    private static final long MOVE_MS = 440;
     /** The designer's times, in seconds: one pulse, the opening, the name going, and when the signs may come. */
-    private static final float PULSE = 1.5f, OPEN = 1.15f, NAME = .5f, SIGNS = 1;
+    private static final float PULSE = 1.5f, OPEN = 1.15f, CLOSE = .6f, NAME = .5f, SIGNS = 1;
     private static final float DARK = 0.5f;
     @Nullable private static Door waiting;
 
@@ -103,12 +103,15 @@ final class PortalZoom extends View {
     private float open = -1, glowed;
     private boolean told;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final RectF at = new RectF();
+    private final RectF at = new RectF(), seen = new RectF();
     /** The live screen's last picture, on the way back. */
     @Nullable private Bitmap last;
     private RectF start;
     private float grown;
-    private boolean live, moving;
+    private boolean live, moving, drawn, asked;
+    /** What it grows to, following softly where the picture's shape becomes known on the way. */
+    @Nullable private RectF aim;
+    private boolean leaves;
     private ValueAnimator anim;
 
     PortalZoom(Activity a, Door door, Place place, String name, Runnable signs) {
@@ -134,8 +137,22 @@ final class PortalZoom extends View {
         return getWidth() == door.page.getWidth() && getHeight() == door.page.getHeight();
     }
 
+    /**
+     * From now on it stands where the page was. It sets off when this screen has done its heavy work ({@link #go}), or soon in any
+     * case: what begins while the screen is still being made is over before the first picture of it is drawn.
+     */
     void grow() {
         moving = true;
+    }
+
+    /** All is made: the picture may set off. */
+    void go() {
+        asked = true;
+        if (drawn) postOnAnimation(this::off);
+    }
+
+    private void off() {
+        if (!asked || anim != null || !moving || leaves) return;
         run(0, 1, () -> {
             moving = false;
             since = SystemClock.uptimeMillis();
@@ -205,13 +222,36 @@ final class PortalZoom extends View {
         tell();
     }
 
-    void shrink(@Nullable Bitmap picture, RectF from, Runnable done) {
+    void shrink(@Nullable Bitmap picture, @Nullable RectF from, Runnable done) {
+        if (anim != null) anim.cancel();
         last = picture;
         start = from;
-        open = -1;
+        leaves = true;
+        since = 0;
         setClickable(true);
         setVisibility(VISIBLE);
-        run(1, 0, done);
+        if (calm || picture == null) {
+            open = -1;
+            run(grown, 0, done);
+            return;
+        }
+        // The desktop closes to the middle as it came, and its wallpaper goes back to its place.
+        grown = 1;
+        open = OPEN;
+        anim = ValueAnimator.ofFloat(OPEN, 0);
+        anim.setDuration(Math.round(CLOSE * 1000));
+        anim.setInterpolator(null);
+        anim.addUpdateListener(v -> {
+            open = (float) v.getAnimatedValue();
+            invalidate();
+        });
+        then(anim, () -> {
+            open = -1;
+            last = null;
+            if (fits()) run(1, 0, done);
+            else done.run();                        // the phone was turned: its place on the page is not known here
+        });
+        anim.start();
     }
 
     private void run(float a, float b, Runnable then) {
@@ -257,8 +297,22 @@ final class PortalZoom extends View {
         return new RectF(l, t, l + w, t + h);
     }
 
+    private RectF aim() {
+        RectF to = goal();
+        if (start != null || aim == null || grown == 0) return aim = to;
+        float k = open >= 0 ? 1 : .22f;
+        aim.set(aim.left + (to.left - aim.left) * k, aim.top + (to.top - aim.top) * k,
+                aim.right + (to.right - aim.right) * k, aim.bottom + (to.bottom - aim.bottom) * k);
+        return aim;
+    }
+
     @Override protected void onDraw(@NonNull Canvas c) {
-        RectF to = goal(), from = door.from;
+        if (!drawn) {
+            drawn = true;
+            if (asked) postOnAnimation(this::off);
+            else if (moving) postDelayed(this::go, 300);
+        }
+        RectF to = aim(), from = door.from;
         at.set(from.left + (to.left - from.left) * grown, from.top + (to.top - from.top) * grown,
                 from.right + (to.right - from.right) * grown, from.bottom + (to.bottom - from.bottom) * grown);
         ground(c);
@@ -267,18 +321,14 @@ final class PortalZoom extends View {
             c.drawBitmap(door.page, 0, 0, paint);
             paint.setAlpha(255);
         }
-        if (last != null || start != null) {        // the way back: the live picture turns into the wallpaper as it lands
-            c.drawBitmap(door.picture, null, at, paint);
-            if (last == null) return;
-            paint.setAlpha(Math.round(255 * Math.min(1, grown * 2)));
-            c.drawBitmap(last, null, at, paint);
-            paint.setAlpha(255);
-            return;
-        }
-        float half = at.width() / 2, x = at.centerX(), y = at.centerY();
+        if (last != null) c.drawBitmap(last, null, at, paint);
+        // Enlarged, the picture is larger than the glass: what opens and closes is what can be seen of it.
+        seen.set(at);
+        if (!seen.intersect(0, 0, getWidth(), getHeight())) seen.set(at);
+        float half = seen.width() / 2, x = seen.centerX(), y = seen.centerY();
         // Measured in halves of its width, as far as the corners and a little over.
-        float r = open < 0 ? 0 : ease(open / OPEN) * ((float) Math.hypot(half, at.height() / 2) / half + .2f);
-        if (r > 0) c.saveLayer(at, null);
+        float r = open < 0 ? 0 : ease(open / OPEN) * ((float) Math.hypot(half, seen.height() / 2) / half + .2f);
+        if (r > 0) c.saveLayer(seen, null);
         c.drawBitmap(door.picture, null, at, paint);
         paint.setColor(PortalSkin.GROUND);
         paint.setAlpha(Math.round(255 * DARK * grown));
@@ -330,7 +380,7 @@ final class PortalZoom extends View {
     private void name(Canvas c, float x) {
         float a = lit(), size = .34f + .66f * grown;
         if (open >= 0) {
-            a = glowed * (1 - ease(open / NAME));
+            a = (leaves ? .42f : glowed) * (1 - ease(open / NAME));
             size *= 1 + .12f * ease(open / .9f);
         } else if (since != 0 && !calm) {
             size *= 1 + .025f * swell();

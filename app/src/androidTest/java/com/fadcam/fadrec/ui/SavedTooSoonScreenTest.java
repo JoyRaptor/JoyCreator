@@ -117,6 +117,40 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
         }
     }
 
+    /** CAP-oldfilmstopsnew: with "Stay ready to record" the same recorder films the next take, and then the older film's write fails. */
+    @Test public void q_theOlderFilmFailsWhileTheNextFilms() throws Exception {
+        com.fadcam.fadrec.MediaProjectionHelper.setStayReady(rig.app, true);
+        try {
+            toScreen();
+            prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+            prefs.setScreenRecordingMuted(false);
+            hit(R.id.capture_record);
+            until("its file line", 30_000, () -> prefs.isScreenRecordingInProgress() && line(work(ScreenRecordingService.class), 6) != null);
+            Object work = work(ScreenRecordingService.class);
+            standsStill(line(work, 6), -1);
+            FragmentFileWriter older = find(FragmentFileWriter.class, work, 6);
+            until("filming", 30_000, () -> clock() >= 6);
+            stopped = SystemClock.elapsedRealtime();
+            hit(R.id.capture_record);
+            until("the recorder waits no longer for the older film", 50_000, () -> !prefs.isScreenRecordingInProgress());
+            mineToo();
+            sleep(2000);
+            hit(R.id.capture_record);
+            until("the next take films", 40_000, () -> prefs.isScreenRecordingInProgress() && !fresh().isEmpty() && clock() >= 8);
+            Log.i(TAG, "OLDER FAILS | the same recorder films the next take: " + (work == work(ScreenRecordingService.class)));
+            failsNow("the screen", older, prefs::isScreenRecordingInProgress);
+            int second = clock();
+            stopped = SystemClock.elapsedRealtime();
+            hit(R.id.capture_record);
+            until("the take is over", 40_000, () -> !prefs.isScreenRecordingInProgress());
+            written(40_000);
+            sleep(3000);
+            whole("the next take", mineToo(), second);
+        } finally {
+            com.fadcam.fadrec.MediaProjectionHelper.setStayReady(rig.app, false);
+        }
+    }
+
     /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */
     private int stuck() throws Exception {
         prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);

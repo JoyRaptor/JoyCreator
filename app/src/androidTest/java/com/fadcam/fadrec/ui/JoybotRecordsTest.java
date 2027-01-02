@@ -50,7 +50,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         go(MainActivity.TAB_LOBBY);
         sign("lobby");
         View joy = orb();
-        Assume.assumeTrue("his button in the lobby is his own view", joy instanceof JoybotView);
+        Assume.assumeTrue("SKIPPED: his button in the lobby is not his own view here", joy instanceof JoybotView);
         main(() -> { ((JoybotView) joy).setHasIdea(true); return null; });
         sleep(2500);
         assertTrue("an idea does not show through a recording", red(joy));
@@ -233,9 +233,15 @@ public class JoybotRecordsTest extends CameraRoomCase {
         String locked = "cc.joycreator.joybrush.android.quicksketch.LockedJoyBrushActivity";
         rig.app.startActivity(new android.content.Intent().setClassName(rig.app, locked).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         until("red in the sketch over the lock screen", 25_000, () -> inFront(locked) != null && seen(inFront(locked)) == RED);
-        sleep(6000);                                      // a drawing that is still being opened closes what was opened over it
-        HoverRig.tapTwice(inFront(locked), () -> shown(words("Stop recording")));
-        sleep(800);
+        // A drawing that is still being opened closes what was opened over it, and a slow machine takes twenty seconds
+        // to open one: whoever finds the menu gone again taps again, so does this.
+        sleep(6000);
+        for (int i = 0; i < 5; i++) {
+            if (!shown(words("Stop recording"))) HoverRig.tapTwice(inFront(locked), () -> shown(words("Stop recording")));
+            sleep(1500);
+            if (shown(words("Stop recording"))) break;
+            sleep(4000);
+        }
         rig.shot("joybot_9_lock_screen_menu");
         until("Stop in the menu", 8000, () -> shown(words("Stop recording")));
         View stop = words("Stop recording");

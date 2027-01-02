@@ -232,6 +232,7 @@ object DrawingLibrary {
         val working = File(dir, file)
         val jf = JoyFolderHome.open(context) ?: return "your Joy Creator folder can't be reached, so it couldn't be put back later"
         var id: String? = null
+        var trashName: String? = null
         try {
             if (working.isFile) {
                 // Make sure the folder has the latest before it goes to Trash.
@@ -239,13 +240,15 @@ object DrawingLibrary {
                 if (rel != null) {
                     id = docIdIn(jf, rel)
                     PutAwayVersions.toFolder(jf, rel, working)
-                    jf.trash(rel, System.currentTimeMillis())
+                    trashName = jf.trash(rel, System.currentTimeMillis())
                 }
             }
         } catch (e: Exception) {
             return "it couldn't be moved to Trash (${e.message})"
         }
-        return offTheList(dir, file, id)
+        return offTheList(dir, file, id).also {
+            if (it == null) cc.joycreator.joybrush.android.timelapse.TimeLapses.trashed(context, id, file, trashName, System.currentTimeMillis())
+        }
     }
 
     /** [file] is in the Trash with its versions: off the list, and its working file goes. Null when done, else the reason in words. */
@@ -1067,6 +1070,7 @@ object DrawingLibrary {
                 t.place?.let { PutAwayVersions.fromFolder(jf, it, working) }
                 throw java.io.IOException(said ?: "a drawing was opened")
             }
+            cc.joycreator.joybrush.android.timelapse.TimeLapses.trashed(context, id, t.key, trashName, System.currentTimeMillis())
         }
 
         override fun putBack(jf: JoyFolder, t: Shelf.Thing) {

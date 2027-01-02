@@ -171,7 +171,7 @@ public final class JoyTrashBridge {
         if (jf == null) return 0;
         List<JoyFolder.TrashItem> gone = new ArrayList<>();
         int n = delete(context, jf, items, gone);
-        StudioMirror.emptied(context, gone);
+        emptied(context, gone);
         return n;
     }
 
@@ -193,6 +193,14 @@ public final class JoyTrashBridge {
         return n;
     }
 
+    /** What the app had put away of these, and the time-lapses of those that were drawings, go with them. */
+    private static void emptied(Context context, List<JoyFolder.TrashItem> gone) {
+        StudioMirror.emptied(context, gone);
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (JoyFolder.TrashItem t : gone) names.add(t.name);
+        if (!names.isEmpty()) cc.joycreator.joybrush.android.timelapse.TimeLapses.cleared(context, names);
+    }
+
     /** Empty the folder's Trash, as the person asked, with what the app had put away of its items. Returns how many items went. */
     public static int emptyAll(Context context) {
         JoyFolder jf = JoyFolderHome.open(context);
@@ -202,7 +210,7 @@ public final class JoyTrashBridge {
             int n = jf.emptyTrash();
             java.util.Set<String> left = new java.util.HashSet<>(jf.trashed());
             gone.removeIf(t -> left.contains(t.name));
-            StudioMirror.emptied(context, gone);
+            emptied(context, gone);
             return n;
         } catch (Exception e) {
             Log.w(TAG, "Could not empty the folder's Trash", e);

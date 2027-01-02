@@ -998,10 +998,13 @@ public final class JoybotView extends FrameLayout {
      * celebrates, and he hovers {@code hoverDp} above his seat, where his rings land. Elsewhere (a 40 dp button) his
      * travels stay tiny.
      */
-    public void setChatStage(float hoverDp) {
-        roomy = true;
+    public void setChatStage(float hoverDp) { setChatStage(hoverDp, true); }
+
+    /** The same with {@code room} to travel or, beside the words being typed (the chat in a short window), without. */
+    public void setChatStage(float hoverDp, boolean room) {
+        roomy = room;
         seatDp = hoverDp;
-        if (film != null) { film.motion.roomy = true; film.seatDp = hoverDp; }
+        if (film != null) { film.motion.roomy = room; film.seatDp = hoverDp; }
     }
 
     /** True once {@link #markArrived} has been called: his director skips its own entrance flourish. */

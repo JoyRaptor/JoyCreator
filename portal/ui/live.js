@@ -304,6 +304,16 @@
     return w > 8 && h > 8 ? { x: n(b.left + x * k), y: n(b.top + y * k), w: n(w * k), h: n(h * k) } : null;
   }
 
+  // The one under the finger lights up at once: it is a moment before its screen can set off. Only its edge, for it grows from a picture of this.
+  let lit = null;
+  const light = (id, ms) => { lit = id ? { id, end: performance.now() + ms } : null; touch(); };
+  const litUp = id => {
+    if (!lit || lit.id !== id || !id) return 0;
+    const a = Math.max(0, Math.min(1, (lit.end - performance.now()) / 250));
+    if (a) setTimeout(touch, a < 1 ? 16 : 120); else lit = null;
+    return a;
+  };
+
   function oneScreen(c, d, x, y, w, h, big, alone_) {
     seenAt[d.id] = [x, y, w, h];
     const here = d.state === 'online', self = d.id === '', img = picture(d.id), r = Math.min(9, w * .1 + 2), P = new Path2D(), job = jobOf(d), col_ = tone(d);
@@ -320,7 +330,8 @@
     }
     c.restore();
     if (d.state === 'asleep') icon(c, 'moon', x + w / 2, y + h / 2, big ? 26 : 15, '#cfcbe4');
-    if (big && here) halo(c, P, a => col(col_, a), .8);
+    const up_ = litUp(d.id);
+    if (big && here || up_) halo(c, P, a => col(col_, a), (big && here ? .8 : 0) + up_ * 1.6);
     c.save();
     c.lineWidth = big ? 1.8 : 1.2;
     const sought = !here && PortalHome.sought(d, seen.look);
@@ -328,6 +339,7 @@
     if (sought && !still) { c.lineDashOffset = -performance.now() / 45 % 7; setTimeout(touch, 40); }      // its edge runs round while it is looked for
     c.strokeStyle = col(col_, here || sought ? .95 : .4);
     c.stroke(P);
+    if (up_) { c.setLineDash([]); c.lineWidth += up_; c.strokeStyle = `rgba(255,255,255,${.9 * up_})`; c.stroke(P); }
     c.restore();
     if (here && !self) {
       c.save();
@@ -649,15 +661,17 @@
       // Holding a device opens what can be done with it.
       clearTimeout(held);
       const id = what === 'mid' ? middle().id : /^dev:/.test(what || '') ? what.slice(4) : '';
-      if (id) held = setTimeout(() => { what = null; window.PortalLive.left('held', id); }, 450);
+      light(id, 700);
+      if (id) held = setTimeout(() => { light(''); what = null; window.PortalLive.left('held', id); }, 450);
     };
     drw.move = (x, y) => {
-      if (Math.hypot(x - x0, y - y0) > 10) clearTimeout(held);
+      if (Math.hypot(x - x0, y - y0) > 10) { clearTimeout(held); if (lit) light(''); }
       if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]);
       if (V.rt === 1 && Math.abs(x - x0) > 36 && Math.abs(x - x0) > Math.abs(y - y0)) pulled = x < x0 ? 1 : -1;
     };
     drw.up = (x, y) => {
       clearTimeout(held);
+      if (lit) light(lit.id, what === 'mid' ? 700 : 250);
       // A swipe along the lineup brings the next one to the middle.
       if (pulled) {
         const all = lineup(seen.devices, middle() ? middle().id : ''), next = all[all.indexOf(middle()) + pulled];

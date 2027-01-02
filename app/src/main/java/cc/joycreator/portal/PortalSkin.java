@@ -245,6 +245,43 @@ final class PortalSkin {
         };
     }
 
+    /** The wall beside a far screen: the lines on nearly black, hardly more than a texture. How dark is set here alone. */
+    private static final int STILL_LINES = 0xFF131317, STILL_GROUND = 0xFF020203;
+
+    /** The same lines in the same places as on {@link #wall}, without its colours, so that the one can turn into the other. */
+    static Drawable still(Context c) {
+        final Bitmap lines = graffiti(c);
+        final float dp = c.getResources().getDisplayMetrics().density;
+        final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        if (lines != null) {
+            android.graphics.BitmapShader tile = new android.graphics.BitmapShader(lines, android.graphics.Shader.TileMode.REPEAT,
+                    android.graphics.Shader.TileMode.REPEAT);
+            android.graphics.Matrix size = new android.graphics.Matrix();
+            size.setScale(430 * dp / lines.getWidth(), 430 * dp / lines.getHeight());
+            size.postTranslate(-60 * dp, -40 * dp);
+            tile.setLocalMatrix(size);
+            paint.setShader(tile);
+            paint.setColorFilter(new android.graphics.PorterDuffColorFilter(STILL_LINES, android.graphics.PorterDuff.Mode.SRC_IN));
+        }
+        return new Drawable() {
+            @Override public void draw(@NonNull Canvas canvas) {
+                canvas.save();
+                canvas.clipRect(getBounds());
+                canvas.drawColor(STILL_GROUND);
+                if (lines != null) canvas.drawRect(getBounds(), paint);
+                canvas.restore();
+            }
+
+            @Override public void setAlpha(int alpha) { }
+
+            @Override public void setColorFilter(@Nullable ColorFilter filter) { }
+
+            @Override public int getOpacity() {
+                return PixelFormat.OPAQUE;
+            }
+        };
+    }
+
     /** The touchpad, in the style he chose for it. */
     static final class Pad extends View {
         private final float dp;

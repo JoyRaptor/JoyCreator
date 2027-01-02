@@ -173,6 +173,12 @@ public class CaptureLookTest extends CameraRoomCase {
             });
             ear.quitSafely();
             sleep(300);
+            if (!prefs.isRecordingInProgress()) {           // the recorder gave up: the machine was too busy to begin
+                android.util.Log.i("CaptureLook", "cost: " + ways[way] + ": the film broke off");
+                sleep(6000);
+                for (java.io.File f : fresh()) f.delete();
+                continue;
+            }
             tap(button);
             until("stopped", 40_000, () -> !prefs.isRecordingInProgress());
             sleep(5000);

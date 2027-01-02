@@ -360,11 +360,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         // Everything stands on one wall; it glows while something records. What covers the picture shows the wall too.
         wall = new CaptureWall(c);
         wallRound = null;
-        // Painted once and kept by the graphics chip as one finished picture: the camera's picture, the pulsing button and
-        // the turning reels lie over it, and each of their frames would paint its four coats anew (a film lost pictures by it).
         View back = new View(c);
         back.setBackground(wall);
-        back.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ((ViewGroup) root).addView(back, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         for (View v : new View[]{sleep, saving, cameraAsk_}) v.setBackground(wall.behind(v, root));

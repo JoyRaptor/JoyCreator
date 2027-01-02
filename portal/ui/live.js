@@ -480,7 +480,8 @@
     if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 1); else touch();
   }
   // The middle one, tapped: his own computer or phone shows its screen, and a computer that is away is looked for first; for anything else, files are what can be sent.
-  const open_ = d => window.PortalLive.left(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : PortalHome.lost(d) ? 'look' : 'send', d.id);
+  // One that is only quiet for a moment (quiet_ms) still stands there, and is opened like one that answers.
+  const open_ = d => window.PortalLive.left(PortalHome.actions(d.quiet_ms != null && d.quiet_ms < 6000 ? { ...d, state: 'online' } : d).some(a => a[0] === 'screen') ? 'screen' : PortalHome.lost(d) ? 'look' : 'send', d.id);
 
   // The pads, in the region above the touchpad (controls.js). On a phone on its side the sign for the whole screen stands below them.
   let caret = null, padsSeen = false;

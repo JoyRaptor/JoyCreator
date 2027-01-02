@@ -18,24 +18,24 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 549 points**
+**Total open: 555 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 146 |
-| JoyBrush | 89 |
+| JoyBrush | 93 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 125 |
+| FadCam freedom | 127 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **549** |
+| **Total** | **555** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-partolddoc | LANDED 1-1 (ee43842437), walk green. Left: a film of over 5 minutes joined on a real phone. WAS: GROUP A, by reading, red on the PC: films over about 5 minutes are made in parts that are used again, and a part's key does not hold the document's file: edit a document, export again, and the film may show the old one. Mend written (ee43842437), its walk to come | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 
-## JoyBrush (89)
+## JoyBrush (93)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -247,6 +247,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10a | The pencil with a real pen. The Boards / Tile / Sprite sweep, the dark canvas and the tile seam are done (12-16, 12-17), and the black paper swatch's grey ring was seen on black paper (emulator 51551828005, 12-24). **Only the owner's own pen is left:** Draw and shade with the pencil brush and the pen, light and hard, upright and on its side: does it look and feel like a pencil? | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| JB-timelapse | Simple time-lapse of a painting (owner 2 Jan: "do a simple time lapse for now"): a small picture of the canvas alone after each stroke. Two things come of it: a little scrubber in JoyBrush to slide through the painting from its start up to now and back (owner: "you can just kind of see where you are at, which is pretty cool", as in Infinite Painter), and a short film. Works with every brush, no menus in the shot, must not slow the pen; looking back never changes the drawing. Reuse: the small whole-page picture in GlPaintEngine.renderCompositedThumbnail; JoyBrush has no film writer of its own (it exports GIF and PNG), the app has. Only what is painted from then on. The replay that keeps every stroke stays parked (LIVE) | 4 | owner, 1-2 | Surface |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
@@ -346,7 +347,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (125)
+## FadCam freedom (127)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -415,6 +416,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-savedtoosoon | MENDED and landed 1-1 (ad0e2fbdcc): "saved" is said only once the film is written; cut short or lost is told once; storage that stands still: "not certain" after two minutes. Old recorder 11 of 11, ours 8 of 8 of those that ran. Left: cases g, h, j with our recorder (the phone build waits for them), a real phone's time from Stop to "saved" | 1 | Surface, 1-1 | Surface |
 | HOV-visualstill | GROUP A until understood: hover contract, HoverBubbleTest.visualiser ("the dot brings the controls") is unsteady: red 53232948585, 53242702527; green 53238912567, 53247423409; on joy-creator without the recorder pieces the app answered no touch for 5 s after full screen (53247458701). Read why the app stands still there | 1 | Surface, 1-2 | Surface |
 | CAP-writescounted | By reading: failed writes are counted for all films together, so an older film that fails while a newer one closes can make the newer one be called shorter than it is | 1 | Surface, 1-2 | Surface |
+| CAP-pausedunseen | GROUP A, by reading: the OLD camera recorder writes "no recording" down while a take is paused or waits for motion or sound (OldCameraWork 1192, 1200); ours and the two-camera takes keep it. So with a paused take these see none: the folder change (JoyFolderSetupActivity 549), importing settings (SettingsFileSheet 227), the daily update (UpdateDaily 65), the word after the app was killed (AfterKill 24), Joybot (CameraActions 206, CaptureActions 54, ChatPane 5622), the sound page, the remote card, the quick tile. One question asked in one place, red first. The pill and Capture are mended with claude/stop-in-pill | 2 | orchestrator, 1-2 | Surface |
 | CAP-emptypart | Group B: the old recorder's take notes only its first file, so when the storage fills just as a new part begins, an empty "part 2" stays in the list; no film is lost | 1 | Surface, 1-1 | Surface |
 | CAP-failoversmall | Group B, by reading: the camera breaks in the first moments and the take begins again on the main lens (OldCameraWork.failOverEarly): a file under 64 kB is removed without asking whether the storage still writes | 1 | Surface, 1-1 | Surface |
 | CAP-soundencoder | Group B, BEFORE our recorder becomes the default: when the phone's sound encoder dies in a take, our recorder goes on without sound to its end instead of starting a new one; the person is told at once. Seen on the emulator (53177782043) | 1 | Surface, 1-1 | Surface |
@@ -1683,3 +1685,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 Landed surface/next-0102: a changed folder is used by the next export and what is left out is named (STU-filmlosesdoc closed -1), a pasted GIF moves (STU-gifpaste closed -1), another device's drawing within the same second is kept (JB-samesecond closed -1), the webcam no longer closes the app (CAP-webcamdies 2 to 1); STU-partolddoc landed, a phone left; CAP-soundhole raised to A. Total 547
 - 2027-01-01 Landed claude/capture-sideways: the owner's sideways Capture (new CAP-sideways +1 for a real phone); Detect's turning test holds the cause; found by the Surface: CAP-twocamlast +1. Total 549
 - 2027-01-01 Landed surface/cap-screentakes: an older film that fails late no longer ends the take that runs by then (CAP-oldfilmstopsnew closed -1), after Stop the screen recorder stays awake until its film is written, two minutes at most (CAP-screenslowclose closed -1; Android 15 and 16 not measured: ScreenServiceStaysTest before a build for such a phone); new HOV-visualstill, CAP-writescounted +2. Total 549
+- 2027-01-01 Found by the designer, widened by reading: a paused take of the old camera recorder counts as no recording in about ten places (new CAP-pausedunseen +2, group A). Total 551
+- 2027-01-01 The owner asked for a simple time-lapse in JoyBrush, before launch (new JB-timelapse +3). Total 554
+- 2027-01-01 The time-lapse gets a scrubber in JoyBrush, the owner's wish (JB-timelapse 3 to 4). Total 555

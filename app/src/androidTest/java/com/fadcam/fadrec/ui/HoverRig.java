@@ -515,6 +515,27 @@ final class HoverRig {
         sleep(600);
     }
 
+    /**
+     * A finger that lifts {@code lifted} ms after it came down, by its own clock, at another place if it moved. With
+     * {@code busy} the app's main thread stands still that long between the touch and the lift, as it does under load.
+     */
+    static void finger(float x0, float y0, float x1, float y1, long lifted, long busy) {
+        long t = SystemClock.uptimeMillis();
+        event(t, t, MotionEvent.ACTION_DOWN, x0, y0, true);
+        if (busy > 0) {
+            java.util.concurrent.CountDownLatch stands = new java.util.concurrent.CountDownLatch(1);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { stands.countDown(); SystemClock.sleep(busy); });
+            try { stands.await(); } catch (InterruptedException e) { throw new AssertionError(e); }
+        } else {
+            sleep(Math.max(0, t + lifted - SystemClock.uptimeMillis()));
+        }
+        if (x0 != x1 || y0 != y1) event(t, t + lifted / 2, MotionEvent.ACTION_MOVE, x1, y1, false);
+        event(t, t + lifted, MotionEvent.ACTION_UP, x1, y1, false);
+        sleep(busy);
+        main(() -> null);
+        sleep(600);
+    }
+
     static void tap(View v) {
         if (v == null) throw new AssertionError("LOST: the control to tap is not there");
         main(() -> v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()), true));

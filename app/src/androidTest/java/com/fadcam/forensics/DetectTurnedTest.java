@@ -11,6 +11,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.fadcam.forensics.data.local.ForensicsDatabase;
 import com.fadcam.forensics.ui.ForensicsGalleryFragment;
 import com.fadcam.forensics.ui.ForensicsInsightsFragment;
 
@@ -41,10 +42,13 @@ public final class DetectTurnedTest {
             android.util.Log.e("DetectTurned", "fell over in " + t.getName(), e);
             fell.incrementAndGet();
         });
+        java.util.concurrent.Executor readers = ForensicsDatabase.getInstance(c).getQueryExecutor();
         // a page of the app that the intro and the folder question leave alone
         try (ActivityScenario<FilmsSpaceActivity> s = ActivityScenario.launch(new Intent(c, FilmsSpaceActivity.class))) {
-            for (int i = 0; i < 24; i++) {
+            for (int i = 0; i < 6; i++) {
                 Fragment[] now = new Fragment[1];
+                // the list's own threads are kept busy, so the page goes while its read is surely still on
+                for (int k = 0; k < 16; k++) readers.execute(() -> SystemClock.sleep(900));
                 s.onActivity(a -> {
                     try {
                         now[0] = page.call();
@@ -53,10 +57,10 @@ public final class DetectTurnedTest {
                     }
                     a.getSupportFragmentManager().beginTransaction().add(android.R.id.content, now[0]).commitNow();
                 });
-                SystemClock.sleep(i * 3);
+                SystemClock.sleep(150 + i * 50);
                 s.onActivity(a -> a.getSupportFragmentManager().beginTransaction().remove(now[0]).commitNow());
             }
-            SystemClock.sleep(3000);
+            SystemClock.sleep(6000);
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(was);
         }

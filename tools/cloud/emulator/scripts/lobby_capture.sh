@@ -26,27 +26,29 @@ through_intro
 settle 5
 for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 # Capture: what it can do, until something there was picked; then its corner goes straight back to that; held, the page again
+# see <words>: wait until the screen has them, for this phone can be busy drawing and then says nothing at all
+see() { for _ in 1 2 3 4 5 6 7 8; do dump; grep -q "$1" /tmp/ui.xml && return 0; sleep 2; done; return 1; }
+held() { back_home; P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6; see "Voice: Flag"; }
 corner() { P=$(middle "Capture: Record"); [ -n "$P" ] && adb shell input tap $P; settle 9; }
-back_home; corner
+back_home; corner; see "Voice: Flag" || echo "FAIL Capture's first page did not come"
 # the short list holds only what a screen reader is given
 adb shell "uiautomator dump --compressed /sdcard/read.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/read.xml > /tmp/read.xml 2>/dev/null
 grep -q "Voice: Flag" /tmp/read.xml || echo "FAIL the page itself is not read out"
 grep -q "MusicScape: " /tmp/read.xml && echo "FAIL the lobby is still read out under the page" || echo "ok   nothing under the page is read out"
 shot capture_first
 P=$(middle "Voice: Flag"); [ -n "$P" ] && { adb shell input tap $P; settle 12; echo "ok   Voice -> $(where)"; shot capture_voice; } || echo "FAIL no Voice on Capture's first page"
-back_home; corner; dump; grep -q "Voice: Flag" /tmp/ui.xml && echo "FAIL the first page came a second time" || echo "ok   the corner goes straight to the voice recorder"
+back_home; corner; see 'content-desc="Record"'; grep -q "Voice: Flag" /tmp/ui.xml && echo "FAIL the first page came a second time"
+grep -q 'content-desc="Record"' /tmp/ui.xml && echo "ok   the corner goes straight to the voice recorder" || echo "FAIL the corner did not open the voice recorder"
 shot capture_again
 # the voice recorder runs; back on the lobby its panel says so, and its corner stops it
-tap_text "=Record" >/dev/null || tap_text "Start recording" >/dev/null; settle 6; shot voice_runs; back_home; settle 3; dump
+tap_text "=Record" >/dev/null || tap_text "Start recording" >/dev/null; settle 6; shot voice_runs; back_home; see "Capture: Recording"
 grep -q "Capture: Recording" /tmp/ui.xml && echo "ok   the lobby says that something is being recorded" || echo "FAIL the lobby does not say that something is being recorded"
 shot lobby_records; P=$(middle "Capture: Stop recording"); [ -n "$P" ] && adb shell input tap $P || echo "FAIL no Stop on the lobby"; settle 5; dump
 grep -q "Capture: Recording\|Capture: Saving" /tmp/ui.xml && echo "FAIL the Stop did not stop it" || echo "ok   the Stop on the lobby stopped it"
 home && echo "ok   and the lobby stayed" || echo "FAIL the Stop left the lobby: $(where)"
-shot lobby_stopped; back_home
-dump; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
+shot lobby_stopped; held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
 for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Up" "Screen: Your"; do
-    P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6
-    P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }
+    held; P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }
     adb shell input tap $P; settle 12; echo "     $way -> $(where)"
     case "$way" in          # the very thing, not only some screen
         "On its own"*) want="On motion" ;;
@@ -59,17 +61,15 @@ for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film toget
     shot "capture_$(echo "$way" | cut -d: -f1 | tr -d ' ')"; back_home
 done
 # film together: this phone leads, and the corner goes back there
-P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6
-P=$(middle "Film together: Up"); [ -n "$P" ] && adb shell input tap $P; settle 6
-tap_text "=This phone leads" >/dev/null; settle 9; dump
+held; P=$(middle "Film together: Up"); [ -n "$P" ] && adb shell input tap $P; settle 6
+tap_text "=This phone leads" >/dev/null; settle 6; see "Phones nearby"
 grep -q "Phones nearby" /tmp/ui.xml && echo "ok   the one that leads looks for phones" || echo "FAIL it does not look for phones"
 shot leads; back_home; shot after
 
 # the page at other sizes
 at() {
-    settle 8; back_home; P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 7
-    dump; grep -q "Voice: Flag" /tmp/ui.xml && echo "ok   the page, $1" || echo "FAIL no page, $1: $(where)"
-    shot "first_$1"; key 4; settle 3; home && echo "ok   Back closes it, $1" || echo "FAIL Back did not close it, $1"
+    settle 8; held && echo "ok   the page, $1" || echo "FAIL no page, $1: $(where)"
+    shot "first_$1"; key 4; settle 4; see "MusicScape: "; home && echo "ok   Back closes it, $1" || echo "FAIL Back did not close it, $1"
 }
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1; at sideways

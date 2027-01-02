@@ -114,6 +114,7 @@ public final class CaptureFirst extends FrameLayout {
         all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, R.drawable.capture_first_film, from, to));
         page.setRows(both ? UPRIGHT : UPRIGHT_ONE, SHARE, both ? ACROSS : ACROSS_ONE);
         page.setRooms(all);
+        page.setLayerType(LAYER_TYPE_HARDWARE, null);      // kept as one picture: Joybot moves over it, and it is not drawn again for that
         addView(page, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         FrameLayout head = new FrameLayout(c);

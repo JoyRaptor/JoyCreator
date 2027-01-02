@@ -234,7 +234,8 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private volatile boolean soundBroke;
     private final java.util.concurrent.atomic.AtomicBoolean soundSaid = new java.util.concurrent.atomic.AtomicBoolean();
     private final TakeFile file = new TakeFile();
-    @Nullable private com.fadcam.media.SoundFeed feed;
+    @Nullable private volatile com.fadcam.media.SoundFeed feed;
+    private volatile long lastPictureUs;
     /**
      * The phone's own sound is handed to us before its way to the speaker, but every app times its picture by when it is heard
      * there: 73 ms later on a Note 9 (12-23), and much later over Bluetooth. 0 for a microphone.
@@ -1065,7 +1066,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
                 } else if (at >= 0) needsWhole = false;
                 else if (bufferInfo.size > 0) needsWhole = true;
                 if (at >= 0) {
-                    bufferInfo.presentationTimeUs = at;
+                    bufferInfo.presentationTimeUs = lastPictureUs = at;
 
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
@@ -1233,7 +1234,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
         if (feed == null) {
             feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
-            feed.onLost(() -> { if (!audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return !audioMuted; });
+            feed.onLost(() -> { com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return true; });
         }
         try {
             if (!soundBroke) feed.feed(audioData, size, heardAt, () -> isRecording && !isStopped);
@@ -1587,6 +1588,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
      */
     @Override public void setAudioMuted(boolean muted) {
         this.audioMuted = muted;
+        recordingClock.take().mute(muted);
         com.fadcam.media.MicReader m = mic;
         if (m != null) m.muted = muted;
         saySoundStopped();
@@ -1623,6 +1625,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
             file.end(this::writeSound);
+            if (feed != null && !soundBroke) feed.over(lastPictureUs);
         }
         synchronized (encoderDrainLock) {
             if (!muxerStarted && videoTrackIndex >= 0 && !held.isEmpty()) {     // the sound never began: the film is kept without it

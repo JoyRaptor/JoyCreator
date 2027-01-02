@@ -648,6 +648,7 @@ public final class ComicPage extends FrameLayout {
             c.restore();
         }
         int at0 = into < 0 ? -1 : into % 100;
+        near = 1;
         if (at0 >= 0 && at0 < at.length && e > 0) {
             float[] q = into >= 100 ? at[at0].corner : at[at0].whole, b = ComicLayout.box(q);
             float mx = b[0] + b[2] / 2, my = b[1] + b[3] / 2, k = Math.max(w / b[2], h / b[3]) * 4.2f;

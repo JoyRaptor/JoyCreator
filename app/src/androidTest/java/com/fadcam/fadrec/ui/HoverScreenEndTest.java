@@ -90,6 +90,7 @@ public class HoverScreenEndTest extends HoverCase {
         rig.shot("22_take_shown_in_the_app");
         tap(JoybotRecordsTest.orb());
         until("LOST: his chat offers Stop", 15_000, () -> HoverRig.shown(HoverRig.byId(R.id.joybot_take_stop)));
+        assertTrue("LOST: Stop stands first in his chat", JoybotRecordsTest.standsFirst(HoverRig.byId(R.id.joybot_take_stop)));
         sleep(1500);
         rig.shot("22b_his_chat");
         tap(HoverRig.byId(R.id.joybot_take_stop));

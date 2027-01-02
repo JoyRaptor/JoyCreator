@@ -397,8 +397,22 @@ public final class DocDrawer {
         p.setColor(colour);
         p.setUnderlineText(link);
         p.setStrikeThruText(sp != null && sp.strike);
-        if (run.rtl) c.drawTextRun(run.text, 0, run.text.length(), 0, run.text.length(), run.x, y, true, p);
-        else c.drawText(run.text, run.x, y, p);
+        words(c, run.text, run.x, y, run.rtl, p, look);
+    }
+
+    /** One piece of text on its baseline, with the look's halo round its letters when it has one. */
+    public static void words(@NonNull Canvas c, @NonNull String s, float x, float y, boolean rtl, @NonNull Paint p, @NonNull DocLook look) {
+        if (look.halo != 0) {
+            p.setShadowLayer(Math.max(2f, p.getTextSize() * 0.14f), 0f, 0f, look.halo);
+            put(c, s, x, y, rtl, p);                                                     // twice: one soft edge is too thin on a bright face
+        }
+        put(c, s, x, y, rtl, p);
+        if (look.halo != 0) p.clearShadowLayer();                                        // the measurer's paint is shared
+    }
+
+    private static void put(Canvas c, String s, float x, float y, boolean rtl, Paint p) {
+        if (rtl) c.drawTextRun(s, 0, s.length(), 0, s.length(), x, y, true, p);
+        else c.drawText(s, x, y, p);
     }
 
     /** A picture from the Joy folder on a line of its own, its corners a little round. */
@@ -482,7 +496,7 @@ public final class DocDrawer {
         p.setColor(look.muted);
         p.setUnderlineText(false);
         p.setStrikeThruText(false);
-        c.drawText(line.marker, line.rtl ? line.end + gap : line.x - gap - m.width(line.marker, f), y, p);
+        words(c, line.marker, line.rtl ? line.end + gap : line.x - gap - m.width(line.marker, f), y, false, p, look);
     }
 
     /** Draw a heading line's look picture: its em matched to the heading's size, centred on the line, kept on the page. */

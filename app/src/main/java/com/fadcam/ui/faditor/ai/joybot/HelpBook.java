@@ -1490,8 +1490,8 @@ public final class HelpBook {
                     "In Capture, Camera mode, tap the lines button at the top left of the picture and choose a "
                             + "script (a .md or .txt in the Joy Creator folder, or New script). The words roll near the "
                             + "top, close to the lens, past a reading line; only the camera is recorded, never the words. "
-                            + "Under the picture: the look sheet (looks, word size, width, Mirror), back to top, slower, "
-                            + "start or stop, faster. The strip at the right edge sets the speed: the further from its "
+                            + "Under the picture: the look sheet (looks, word size, width, how clear it is behind the words, Mirror), back to top, slower, "
+                            + "start or stop, faster. The strip along the bottom of the picture sets the speed: the further from its "
                             + "middle, the faster. Rehearse rolls the words without recording; a take starts with 3, 2, 1. "
                             + "A finger scrubs the words, and Bluetooth remote or keyboard keys work too.", "record", null),
             new Topic("studio_document", "document in studio|script on the video|markdown on the video"

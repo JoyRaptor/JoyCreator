@@ -78,15 +78,38 @@ ok=1; for d in "Start scrolling" "=Faster" "=Slower" "Back to the top" "Look, si
         "Show the words as a column" "Show the words as a ticker" "Rehearse: roll the words"; do
     has pr_open "$d" || { ok=0; echo "missing: $d"; }; done
 [ $ok = 1 ] && say "PASS the controls are there (start, faster, slower, top, look, hide, script, column/ticker, rehearse)" || say "FAIL a control is missing (pr_open.png)"
-if has pr_open "Speed: drag up or down"; then say "PASS the speed strip is there"; else say "FAIL no speed strip (pr_open.png)"; fi
+if has pr_open "Speed: drag left or right"; then say "PASS the speed strip is there"; else say "FAIL no speed strip (pr_open.png)"; fi
+# Owner, 1-1: the face is seen through the words, they fade in from the bottom, the speed lies below them. For the eye, over
+# the live picture, in both shapes; the places come from the still screen above.
+spot() { local b; b=$(box pr_open "$1"); set -- $b; [ $# = 4 ] && echo "$((($1 + $3) / 2)) $((($2 + $4) / 2))"; }
+WO=$(box pr_open "Teleprompter: # Prompter test"); SO=$(box pr_open "Speed: drag left or right")
+PO=$(python3 "$HERE_LIB/uia.py" find "$OUT/ui_pr_open.xml" capture_picture | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | head -1 | tr -d '(),')
+python3 - "$WO" "$SO" "$PO" <<'PY' | tee -a "$OUT/result.txt"
+import sys
+w, s, p = [[int(n) for n in a.split()] for a in sys.argv[1:4]]
+wide = (w[2] - w[0]) / (p[2] - p[0]); across = (s[2] - s[0]) / (p[2] - p[0])
+print(("PASS" if wide > 0.97 else "FAIL") + " the words take the picture's whole width (%.2f)" % wide)
+print(("PASS" if s[1] >= w[3] and across > 0.8 else "FAIL") + " the speed lies below the words and across (%.2f; words end %d, speed begins %d)" % (across, w[3], s[1]))
+PY
+OEYE=$(spot "Show the picture"); OGO=$(spot "Start scrolling"); OTICK=$(spot "Show the words as a ticker"); OCOLS=$(spot "Show the words as a column")
+tap $OEYE; settle 5
+shot pr_see
+tap $OGO; settle 6; shot pr_see_rolling; tap $OGO; settle 1
+tap $OTICK; settle 3; shot pr_see_ticker; tap $OCOLS; settle 2
+tap $OEYE; settle 3
+tap_text "Back to the top" >/dev/null; settle 2
 tap_text "Look, size and mirror" >/dev/null; settle 3
 shot pr_tune
 ok=1; for d in "=Clean dark" "=Paper" "=Big prompter" "=Obsidian-like" "=Typewriter" "Bigger words" "Narrower column" "Mirror the words" \
+        "=Clearer" "=More solid" \
         "Count down 3-2-1"; do
     has pr_tune "$d" || { ok=0; echo "missing tune part: $d"; }; done
 [ $ok = 1 ] && say "PASS the look sheet: five looks, size, width, mirror, countdown" || say "FAIL the look sheet is missing a part (pr_tune.png)"
 tap_text "=Paper" >/dev/null; settle 2
+# solid from here on: the recorded take is searched for the page's own colour, which a see-through page never has
+for i in 1 2 3 4 5 6 7 8; do tap_text "=More solid" >/dev/null; done; settle 1
 key 4; settle 2
+adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | grep -q 'backing" value="1.0"' && say "PASS behind the words can be made solid, and is kept" || say "FAIL the page did not become solid"
 plog | grep -q "tuned look=paper" && say "PASS the Paper look applies" || say "FAIL the Paper look did not apply"
 shot pr_paper
 dump pr_paper
@@ -95,7 +118,7 @@ dump pr_paper
 # Every place is read now, from this still screen (the picture hidden, the words paused): with the live picture on, the
 # screen reader cannot read the screen, so later taps go by these places.
 mid() { set -- $1; [ $# = 4 ] && echo "$((($1 + $3) / 2)) $((($2 + $4) / 2))"; }
-WB=$(box pr_paper "Teleprompter: # Prompter test"); SB=$(box pr_paper "Speed: drag up or down")
+WB=$(box pr_paper "Teleprompter: # Prompter test"); SB=$(box pr_paper "Speed: drag left or right")
 PB=$(python3 "$HERE_LIB/uia.py" find "$OUT/ui_pr_paper.xml" capture_picture | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | head -1 | tr -d '(),')
 EYE=$(mid "$(box pr_paper "Show the picture")"); REC=$(mid "$(box pr_paper "Start recording")")
 SCR=$(mid "$(box pr_paper "Record the screen")"); AUD=$(mid "$(box pr_paper "Record sound only")")
@@ -105,7 +128,7 @@ if [ -z "$WB" ] || [ -z "$SB" ] || [ -z "$PB" ] || [ -z "$EYE" ] || [ -z "$REC" 
     say "FAIL could not read the screen's places (ui_pr_paper.xml); the rest cannot run"; exit 0
 fi
 set -- $WB; WX=$((($1 + $3) / 2)); WY=$((($2 + $4) / 2)); WBOT=$4
-set -- $SB; SX=$((($1 + $3) / 2)); SY=$((($2 + $4) / 2)); SBOT=$4
+set -- $SB; SX=$((($1 + $3) / 2)); SY=$((($2 + $4) / 2)); SEND=$3
 set -- $PB; PX=$(( $1 + ($3 - $1) / 3 )); PY=$(( (WBOT + $4) / 2 )); PBOT=$4
 TICK=$(mid "$(box pr_paper "Show the words as a ticker")"); COLS=$(mid "$(box pr_paper "Show the words as a column")")
 REH=$(mid "$(box pr_paper "Rehearse: roll the words")")
@@ -154,10 +177,10 @@ key KEYCODE_MEDIA_PAUSE; settle 2
 
 # 7. The strip: its knob sets the speed; long-press then drag moves it.
 adb logcat -c
-tap $SX $((SBOT - 8)); settle 2
+tap $((SEND - 60)) $SY; settle 2
 L=$(plog | grep -o 'speed lps=[-0-9.]*' | tail -1 | sed 's/speed lps=//')
-echo "strip tap near the bottom: lps=$L"
-if [ -n "$L" ] && python3 -c "import sys; sys.exit(0 if float('$L') > 4 else 1)"; then say "PASS a tap near the strip's bottom sets a fast forward speed ($L)"; else say "FAIL the strip's knob did not set the speed ($L)"; fi
+echo "strip tap near its right end: lps=$L"
+if [ -n "$L" ] && python3 -c "import sys; sys.exit(0 if float('$L') > 4 else 1)"; then say "PASS a tap near the strip's right end sets a fast forward speed ($L)"; else say "FAIL the strip's knob did not set the speed ($L)"; fi
 tap $SX $SY; settle 2
 L=$(plog | grep -o 'speed lps=[-0-9.]*' | tail -1 | sed 's/speed lps=//')
 [ "$L" = "0.0" ] && say "PASS the strip's middle stops" || say "FAIL the middle did not stop ($L)"
@@ -165,7 +188,7 @@ L=$(plog | grep -o 'speed lps=[-0-9.]*' | tail -1 | sed 's/speed lps=//')
 adb logcat -c
 swipe $SX $SY $((SX - 14)) $SY 1800; settle 2
 plog | grep -q "strip moved to" && say "PASS long-press then drag moves the strip ($(plog | grep -o 'strip moved to [0-9.,]*' | tail -1))" || say "FAIL the strip did not move on long-press and drag"
-P2=$(adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | tr -d '\r' | grep -o 'strip_sx" value="[0-9.]*"')
+P2=$(adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | tr -d '\r' | grep -o 'strip_hx" value="[0-9.]*"')
 [ -n "$P2" ] && say "PASS the strip's place is remembered ($P2)" || say "FAIL the strip's place is not saved"
 shot pr_strip_moved
 
@@ -186,7 +209,7 @@ else
     M=$(plog | grep "strip moved to" | tail -1); echo "outside: $M"
     if echo "$M" | grep -q "inPicture=false"; then say "PASS long-press-drag takes the strip outside the picture ($(echo "$M" | grep -o 'centre=[0-9,]*'))"
     else say "FAIL the strip did not leave the picture ($M)"; fi
-    P3=$(adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | tr -d '\r' | grep -o 'strip_sy" value="[0-9.]*"')
+    P3=$(adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | tr -d '\r' | grep -o 'strip_hy" value="[0-9.]*"')
     [ -n "$P3" ] && say "PASS the place outside the picture is remembered ($P3)" || say "FAIL the strip's new place is not saved"
     shot pr_strip_outside
     # back where it was, so the later taps are not covered: its middle on screen = the logged centre + the window's offset

@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class StudioManyLooksTest {
     static final String[] LOOKS = {"sound-city", "disco-ocean", "glass-peaks", "record-hop", "trap-halo",
             "halo-lyrics", "lyric-flight", "spiral-banner", "tunnel-ticker", "smoke-words", "weaving-ribbon", "neon-drive",
-            "written-in-stars", "firework-words", "northern-lights", "outrun", "phosphor", "mandala", "neon-bars", "hypno"};
+            "written-in-stars", "firework-words", "northern-drive", "outrun", "phosphor", "mandala", "neon-bars", "hypno"};
 
     private final Context app = MotionEmu.ins().getTargetContext();
 

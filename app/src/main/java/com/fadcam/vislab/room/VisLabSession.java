@@ -1091,6 +1091,19 @@ public final class VisLabSession {
                     unread.add(f.rel + "|" + fingerprint(f.text));
                 }
             }
+            // An untouched built-in look the app has since renamed: its file follows first, so a look that now has
+            // that name gets the file name too ("Northern Lights", 01-02).
+            if (writes) for (String id : factoryCopy.keySet()) {
+                String had = text.get(id), to = names.get(id);
+                if (had == null || to == null || !fingerprint(had).equals(p.getString(PREF_FACTORY + id, null))) continue;
+                String was = mine.get(id).name(), rel = rels.get(id);
+                if (was.equals(to)) continue;
+                String moved = LookFiles.follow(h, rel, was, to);
+                if (moved.equals(rel)) continue;
+                builtIn.removeIf(k -> k.startsWith(rel + "|"));
+                files.put(id, moved);
+                rels.put(id, moved);
+            }
             for (Map.Entry<String, String> e : factoryCopy.entrySet()) {
                 String id = e.getKey(), now = e.getValue();
                 String had = text.get(id);

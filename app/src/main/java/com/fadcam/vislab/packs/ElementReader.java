@@ -105,6 +105,7 @@ public final class ElementReader {
         JsonObject entry = o.deepCopy();
         entry.remove("id");
         entry.remove("kind");
+        entry.remove("maps");   // built-in types only: a pack brings one shader
         entry.addProperty("draw", VisType.DRAW_FULLSCREEN);
         entry.addProperty("frag", fragName);
         entry.addProperty("family", "pack");

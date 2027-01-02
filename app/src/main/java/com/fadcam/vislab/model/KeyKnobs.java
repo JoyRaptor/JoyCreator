@@ -64,6 +64,10 @@ public final class KeyKnobs {
         put("aurora", "wavy:Folds,shimmer:Shimmer,tall:Tall,horizon:Horizon,stars:Stars");
         put("curtains", "wavy:Folds,shimmer:Shimmer,tall:Tall,horizon:Horizon,rays:Rays");
         put("mountains", "height:Height,rim:Rim,haze:Haze,peaks:Peaks,rough:Crags");
+        put("borealis", "tall:Tall,rays:Rays,surge:Glow,folds:Folds,sheets:Sheets,shimmer:Shimmer");
+        put("range", "height:Peaks,snow:Snow,haze:Haze,moon:Moon,forest:Forest,sound:Song");
+        put("spruce", "density:Trees,tall:Tall,snow:Snow,nearest:Near");
+        put("nightsky", "density:Stars,milky:Milky,twinkle:Twinkle,shoot:Shoot,notes:Notes");
         put("stars", "density:Stars,glow:Glow,shoot:Shoot,colour:Tint,depth:Depth");
         put("synthgrid", "lineGlow:Glow,flash:Flash,sunSize:Sun,mountains:Hills");
         put("neongrid", "lineGlow:Glow,flash:Flash,haze:Haze,fill:Floor");

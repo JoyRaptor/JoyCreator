@@ -18,13 +18,13 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 559 points**
+**Total open: 562 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 146 |
 | JoyBrush | 94 |
-| VisLab | 6 |
+| VisLab | 9 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **559** |
+| **Total** | **562** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -261,13 +261,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 
-## VisLab (6)
+## VisLab (9)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VIS-firstlooks | On a NEW Joy folder the built-in looks are all written in one job on the folder's one thread; whatever else needs the folder waits behind it (166 s on an emulator, a document's page and looks came late; seconds on a phone by the code's own note). Write each look as a small job of its own. Note 9: fresh install, new folder, open a document's drawer first thing | 1 | Surface, 1-1 | Surface, behind the wrap-up |
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
+| NORTH-1 | Northern Lights rebuilt: see it on the Note 9 (look, frame rate, temperature; the phone was not plugged in 01-02) | 1 | [card](jobs/NORTH-1_northern_lights.md) | northern-lights |
+| VIS-jumplevels | After a scrub, every look hears the mids and highs too quietly for a while (after a jump mids 0.02, the same moment played through 0.20, in a made song with a loud and a quiet half): `SoundClock` replays 2.2 s, the automatic level in `FeatureExtractor` needs longer. So a paused frame can differ from the film. Found by NORTH-1's test | 2 | [card](jobs/NORTH-1_northern_lights.md) | worker |
 
 ## TextLab (3)
 
@@ -400,7 +402,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD at the end of a take, landed 1-2 (11faa2dcbf): sound missing in the middle of a film or before its end is told from about 1 s on, also where silence stands in for it, once a take and never for pauses, a microphone switched off or the last fraction (before, a hole of 8.3 s passed in silence). Left: our recorder's SCREEN take with a webcam is not proven (the emulator's own encoder breaks first; the old one's is proven); the banner in a picture; a phone. Keeping the sound after a long hole: CAP-soundafterhole | 1 | Surface, 1-2 | Surface |
 | CAP-soundafterhole | GROUP A: what is heard after a hole of more than 5 s is lost to players although it is in the film; holes of any length are to be filled with silence. Built, its runs going (surface/cap-soundafterhole) | 1 | Surface, 1-2 | Surface |
-| CAP-heldcrash | GROUP A, next: the app can crash right after Stop (RecordingService.held takes the first of an empty list), when the preview is asked for while the film still closes. Seen in 53269267860; on joy-creator too. Look also whether the film of such a take is whole | 1 | designer, 1-2 | Surface |
+| CAP-heldends | By reading, no road to it in the app known: if Android ends the camera service itself while a film closes, without another taking over, the film closes on without a service and without keeping the phone awake. The crash after Stop itself is mended and landed 1-2 (85114657ce) | 1 | Surface, 1-2 | Surface |
 | CAP-twosays | Test only: TwoCamerasInTroubleTest asks for exactly one sentence; on a slow machine "Saving the end of the recording" comes too, honestly. Allow that second one and no other | 1 | Surface, 1-1 | Surface |
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
 | CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
@@ -1698,3 +1700,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 Lost sound in a recording is told at its end (CAP-soundhole); new CAP-soundafterhole, HOV-sizetest. Total 557
 - 2027-01-01 The app can crash right after Stop, seen once in the cloud (new CAP-heldcrash, group A). Total 558
 - 2027-01-01 JoyBrush keeps a time-lapse (JB-timelapse 4 to 1, the Note 9 is left); new JB-filesfirsttap, BOT-savedhead, TST-titleslow, TST-unsteady4. Total 559
+- 2027-01-02 NORTH-1 (the owner's ask, Northern Lights rebuilt) landed; its Note 9 look and speed are owed (+1). Found: VIS-jumplevels (+2). Found and fixed: two MusicScape looks in one Studio film, one drew with the other's clock and sound (`LooksInTurnsTest`). Total 562
+- 2027-01-01 The crash right after Stop is mended (CAP-heldcrash closed); new CAP-heldends. Total 562

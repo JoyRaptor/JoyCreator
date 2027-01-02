@@ -1781,6 +1781,10 @@ public final class PortalScreenActivity extends AppCompatActivity
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         if (on) bars.hide(WindowInsetsCompat.Type.systemBars());
         else bars.show(WindowInsetsCompat.Type.systemBars());
+        // A floating keyboard brings the clock back over the keys, whatever was hidden above; only this keeps it away. Not with one
+        // at the foot: older phones then no longer tell how tall it is.
+        boolean floats = beside && typingOn && keysSeen && keysTall == 0;
+        getWindow().setFlags(floats ? android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN : 0, android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
     }
 
     private int dp(int n) {

@@ -1349,7 +1349,7 @@ final class PortalOmnibar extends LinearLayout {
             }
             if (bare) return;
             String name = key.sub.trim();
-            float room = getWidth() - words() - 5 * dp, size = roomy ? like(13.5f, 14.5f) : called(), small = roomy ? .76f : .86f;
+            float room = getWidth() - words() - (roomy ? 11 : 5) * dp, size = roomy ? like(13.5f, 14.5f) : called(), small = roomy ? .76f : .86f;
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(size);
             float one = paint.measureText(name), best = Float.MAX_VALUE;

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portal_side_joybot">Joybot</string>
+    <string name="portal_side_volume">Volume</string>
+    <string name="portal_side_keys">Keys</string>
+    <string name="portal_side_keys_away">Put the keys away</string>
+    <string name="portal_side_hint">Pull down from the top for the buttons</string>
+    <string name="portal_side_say">What should be different on %1$s’s screen?</string>
+    <string name="portal_side_lefty">Left-handed</string>
+    <string name="portal_side_lefty_note">Everything changes sides</string>
+    <string name="portal_side_pace_note">Or slide three fingers sideways</string>
+    <string name="portal_side_screen">Go to its next screen (now %1$d)</string>
+    <string name="portal_side_turn">Hold the phone upright</string>
+    <string name="portal_zone_all">The three buttons at the edge</string>
+    <string name="portal_zone_top">Top</string>
+    <string name="portal_zone_middle">Middle</string>
+    <string name="portal_zone_bottom">Bottom</string>
+    <string name="portal_zone_choose">What should this button do?</string>
+    <!-- In the order of PortalZones. The first word and the rest stand on two lines. -->
+    <string-array name="portal_zones">
+        <item>Right click</item>
+        <item>Middle click</item>
+        <item>Double click</item>
+        <item>Desktop</item>
+        <item>All windows</item>
+        <item>Start</item>
+        <item>Esc</item>
+        <item>Enter</item>
+        <item>Undo</item>
+        <item>Redo</item>
+        <item>Copy</item>
+        <item>Paste</item>
+        <item>Space</item>
+        <item>Hold Ctrl</item>
+        <item>Hold Shift</item>
+        <item>Hold Alt</item>
+    </string-array>
+    <string-array name="portal_zones_say">
+        <item>Right click next</item>
+        <item>Middle click next</item>
+        <item>Double click next</item>
+        <item>Show the desktop</item>
+        <item>See all windows</item>
+        <item>Start menu</item>
+        <item>Esc</item>
+        <item>Enter</item>
+        <item>Undo</item>
+        <item>Redo</item>
+        <item>Copy</item>
+        <item>Paste</item>
+        <item>Space</item>
+        <item>Hold Ctrl until tapped again</item>
+        <item>Hold Shift until tapped again</item>
+        <item>Hold Alt until tapped again</item>
+    </string-array>
+</resources>

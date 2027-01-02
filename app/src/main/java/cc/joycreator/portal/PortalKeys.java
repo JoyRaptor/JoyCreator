@@ -733,6 +733,31 @@ final class PortalKeys {
         }
     }
 
+    /** A shortcut by itself, from a place at the edge of the live screen; what is held by hand counts as at a key. */
+    void shortcut(String send) {
+        List<JSONObject> ev = new ArrayList<>();
+        PortalShortcut s = PortalShortcut.read(send);
+        if (s == null) tap(ev, send.toLowerCase(java.util.Locale.ROOT));        // Win alone is no shortcut
+        else for (PortalShortcut.Chord c : s.chords) around(ev, c.mods, () -> tap(ev, c.key));
+        off(ev, false);
+        give(ev);
+        out.changed();
+    }
+
+    /** Down until it is tapped again, for a place at the edge. */
+    void hold(String mod) {
+        int m = MODS.indexOf(mod);
+        List<JSONObject> ev = new ArrayList<>();
+        if (lit[m] != OFF) {
+            up(ev, m, false);
+        } else {
+            lit[m] = LOCKED;
+            down(ev, m);
+        }
+        give(ev);
+        out.changed();
+    }
+
     /** The button at the right. */
     void right() {
         if (armed() || fn) {

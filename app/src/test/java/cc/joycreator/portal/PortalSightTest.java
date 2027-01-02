@@ -231,6 +231,7 @@ public class PortalSightTest {
                 sight.view(view[0], view[1]);
                 sight.picture(far[0], far[1]);
                 sight.whole();
+                sight.arrive();
                 assertEquals((double) far[0] / far[1], sight.width() / sight.height(), 1e-9);
                 assertTrue(sight.left() >= -1e-9 && sight.top() >= -1e-9);
                 sent.clear();
@@ -312,6 +313,7 @@ public class PortalSightTest {
         s.pan(-9999, -9999);
         assertEquals(600, s.left() + s.width(), 0.01);
         s.whole();
+        s.arrive();
         assertEquals(0, s.left(), 0.01);
     }
 
@@ -445,5 +447,190 @@ public class PortalSightTest {
         sight.down(1, 600, 500, 2000);
         sight.move(1, 700, 500);
         assertEquals("[to 0.70 0.50]", sent.toString());
+    }
+
+    // ---------------------------------------------------------------- the spring, and what two fingers mean
+
+    private long clock;
+
+    private void come() {
+        for (int i = 0; i < 400 && sight.moving(); i++) sight.step(1 / 60.0);
+        assertFalse(sight.moving());
+    }
+
+    /** Two fingers from here to there in ten steps of 8 ms: x and y of one, then of the other. */
+    private void two(double[] from, double[] to, boolean lift) {
+        clock += 1000;
+        sight.down(1, from[0], from[1], clock);
+        sight.down(2, from[2], from[3], clock);
+        go(from, to);
+        if (lift) lift(to);
+    }
+
+    private void go(double[] from, double[] to) {
+        for (int i = 1; i <= 10; i++) {
+            double k = i / 10.0;
+            sight.move(1, from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k);
+            sight.move(2, from[2] + (to[2] - from[2]) * k, from[3] + (to[3] - from[3]) * k);
+            sight.moveDone(clock += 8);
+        }
+    }
+
+    private void lift(double[] to) {
+        sight.up(1, to[0], to[1], clock);
+        sight.up(2, to[2], to[3], clock);
+    }
+
+    @Test
+    public void pinchedSmallerThanWholeItGivesAndComesBackWithoutAJump() {
+        fit();
+        double[] wide = {200, 500, 800, 500}, close = {440, 500, 560, 500};
+        two(wide, close, false);
+        assertTrue(sight.zoom() < 0.95 && sight.zoom() > 0.65);
+        double was = sight.zoom(), most = 0;
+        lift(close);
+        assertEquals(was, sight.zoom(), 0.0001);            // the finger leaves: nothing jumps
+        int frames = 0;
+        while (sight.moving()) {
+            double before = sight.zoom();
+            sight.step(1 / 60.0);
+            most = Math.max(most, Math.abs(sight.zoom() - before));
+            assertTrue(sight.zoom() < 1.06);
+            assertTrue(++frames < 60);
+        }
+        assertTrue(most < 0.12);
+        assertEquals(1, sight.zoom(), 0);
+        assertEquals(0, sight.left(), 0.01);
+        assertEquals(250, sight.top(), 0.01);
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    public void pastTheLargestItGivesToo() {
+        fit();
+        sight.zoomAt(100, 500, 500);
+        two(new double[]{400, 500, 600, 500}, new double[]{100, 500, 900, 500}, false);
+        assertTrue(sight.zoom() > PortalSight.MAX_ZOOM && sight.zoom() < PortalSight.MAX_ZOOM * 1.31);
+        lift(new double[]{100, 500, 900, 500});
+        come();
+        assertEquals(PortalSight.MAX_ZOOM, sight.zoom(), 0);
+    }
+
+    @Test
+    public void whoeverWantsNoMovementHasItThereAtOnce() {
+        fit();
+        two(new double[]{200, 500, 800, 500}, new double[]{440, 500, 560, 500}, true);
+        sight.arrive();
+        assertFalse(sight.moving());
+        assertEquals(1, sight.zoom(), 0);
+        assertEquals(0, sight.left(), 0.01);
+    }
+
+    @Test
+    public void whatIsUnderThePinchStaysUnderIt() {
+        fit();
+        two(new double[]{450, 480, 550, 520}, new double[]{350, 440, 650, 560}, true);
+        come();
+        assertTrue(sight.zoom() > 2);
+        assertEquals(0.5, sight.u(500), 0.06);
+        assertEquals(0.5, sight.v(500), 0.06);
+    }
+
+    @Test
+    public void aSmallWobbleOfTheFingersIsNotAZoom() {
+        fit();
+        two(new double[]{400, 600, 600, 600}, new double[]{395, 480, 610, 470}, true);   // 15 further apart, 125 up
+        come();
+        assertEquals(1, sight.zoom(), 0);
+        assertTrue(sent.contains("scroll 0 -1"));
+        for (String s : sent) assertFalse(s, s.startsWith("scroll 1") || s.startsWith("scroll -1"));   // straight up
+    }
+
+    @Test
+    public void aPinchThatDriftsIsNotAWheel() {
+        fit();
+        two(new double[]{450, 500, 550, 500}, new double[]{370, 470, 670, 470}, true);
+        assertTrue(sent.toString(), sent.isEmpty());
+        assertTrue(sight.zoom() > 1.5);
+    }
+
+    @Test
+    public void aWheelMayBecomeAPinchWithoutLifting() {
+        fit();
+        double[] a = {450, 600, 550, 600}, b = {450, 500, 550, 500}, c = {300, 500, 700, 500};
+        two(a, b, false);
+        assertTrue(sent.contains("scroll 0 -1"));
+        int then = sent.size();
+        go(b, c);
+        lift(c);
+        assertTrue(sight.zoom() > 1.5);
+        assertTrue(sent.size() - then <= 1);
+    }
+
+    @Test
+    public void atWholeAPinchThatTurnsIntoASlideIsTheWheel() {
+        fit();
+        double[] a = {400, 600, 600, 600}, b = {385, 600, 615, 600}, back = {400, 600, 600, 600}, up = {400, 400, 600, 400};
+        two(a, b, false);
+        go(b, back);
+        assertTrue(sent.isEmpty());
+        go(back, up);
+        assertTrue(sent.contains("scroll 0 -1"));
+        lift(up);
+        sight.arrive();
+        assertEquals(1, sight.zoom(), 0);
+    }
+
+    @Test
+    public void aFlickedWheelRollsOnAndATouchStopsIt() {
+        fit();
+        double[] a = {450, 700, 550, 700}, b = {450, 300, 550, 300};
+        two(a, b, true);
+        assertTrue(sight.moving());
+        sent.clear();
+        for (int i = 0; i < 10; i++) sight.step(1 / 60.0);
+        assertTrue(sent.contains("scroll 0 -1"));
+        sent.clear();
+        sight.down(3, 500, 500, clock + 200);
+        assertFalse(sight.moving());
+        sight.up(3, 500, 500, clock + 210);
+        sent.clear();
+        two(a, b, false);                                   // it came to rest before the fingers left: no roll
+        clock += 300;
+        lift(b);
+        assertFalse(sight.moving());
+    }
+
+    @Test
+    public void aFingerDuringTheSpringIsAnsweredAtOnce() {
+        fit();
+        two(new double[]{200, 500, 800, 500}, new double[]{440, 500, 560, 500}, true);
+        sight.step(1 / 60.0);
+        sight.down(1, 300, 500, clock + 30);
+        sight.up(1, 300, 500, clock + 80);
+        assertTrue(sent.contains("left down") && sent.contains("left up"));
+        come();
+        assertEquals(1, sight.zoom(), 0);
+    }
+
+    @Test
+    public void itLeansToOneSideAndTapsStillLandRight() {
+        PortalSight s = sight;
+        s.view(2000, 1000);
+        s.picture(1000, 1000);
+        assertEquals(1000, s.beside(), 0.01);
+        s.lean(1, false);
+        assertEquals(500, s.left(), 0.01);
+        for (int i = 0; i < 200 && s.moving(); i++) s.step(1 / 60.0);
+        assertEquals(1000, s.left(), 0.01);
+        s.down(1, 1250, 250, 0);
+        s.up(1, 1250, 250, 50);
+        assertEquals("[to 0.25 0.25, left down, left up]", sent.toString());
+        s.zoomAt(4, 1500, 500);                             // wider than the glass: there is no side to lean to
+        assertEquals(0.5, s.u(1500), 0.01);
+        s.lean(0, true);
+        s.whole();
+        s.arrive();
+        assertEquals(500, s.left(), 0.01);
     }
 }

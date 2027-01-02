@@ -38,7 +38,7 @@ final class PortalSight {
         if (why == null || why.isEmpty()) return "It stopped.";
         return "It ended: " + why + (why.endsWith(".") ? "" : ".");
     }
-    private static final double MAX_ZOOM = 8, NOTCH = 5;
+    static final double MAX_ZOOM = 8, NOTCH = 5;
 
     /** What the fingers ask for. */
     interface Out {
@@ -116,6 +116,7 @@ final class PortalSight {
      * far as to stand whole above it where there is room.
      */
     void cover(double px) {
+        if (settling) arrive();
         cover = Math.max(0, px);
         if (focus >= 0) {
             panY = kept;
@@ -128,8 +129,9 @@ final class PortalSight {
 
     /** Bring this far place to the middle of what can be seen. */
     void center(double u, double v) {
+        if (settling) arrive();
         focus = -1;
-        panX = (0.5 - u) * width();
+        panX = (0.5 - u) * width() - aside();
         panY = (0.5 - v) * height() - cover / 2;
         clamp();
         out.moved();
@@ -141,9 +143,10 @@ final class PortalSight {
     }
 
     void whole() {
-        zoom = 1;
-        panX = panY = 0;
         focus = -1;
+        rolling = false;
+        zoomV = panXV = panYV = 0;
+        settle(1);
         out.moved();
     }
 
@@ -164,7 +167,11 @@ final class PortalSight {
     }
 
     double left() {
-        return (viewW - width()) / 2 + panX;
+        return (viewW - width()) / 2 + aside() + panX;
+    }
+
+    private double aside() {
+        return Math.max(0, viewW - width()) / 2 * lean;
     }
 
     double top() {
@@ -183,16 +190,37 @@ final class PortalSight {
         return x >= left() && x <= left() + width() && y >= top() && y <= top() + height();
     }
 
+    /** To one side of the glass, so that what lies on the other covers nothing: -1 left, 0 the middle, 1 right. */
+    void lean(double to, boolean now) {
+        if (to == leanTo && !now) return;
+        leanTo = to;
+        if (!now) return;
+        lean = to;
+        leanV = 0;
+    }
+
+    /** Free room beside the whole picture, both sides together. */
+    double beside() {
+        return Math.max(0, viewW - picW * Math.min(viewW / picW, viewH / picH));
+    }
+
     void zoomAt(double factor, double x, double y) {
+        stopMoving();
         double u = (x - left()) / width(), v = (y - top()) / height();
         zoom = Math.max(1, Math.min(MAX_ZOOM, zoom * factor));
         focus = -1;
-        panX = x - u * width() - (viewW - width()) / 2;
-        panY = y - v * height() - (viewH - height()) / 2;
+        hang(u, v, x, y);
         clamp();
     }
 
+    /** This far place, as a share of the picture, comes to stand under this place of the glass. */
+    private void hang(double u, double v, double x, double y) {
+        panX = x - u * width() - (viewW - width()) / 2 - aside();
+        panY = y - v * height() - (viewH - height()) / 2;
+    }
+
     void pan(double dx, double dy) {
+        if (settling) arrive();
         focus = -1;
         panX += dx;
         panY += dy;
@@ -201,13 +229,146 @@ final class PortalSight {
 
     /** Zoomed in, every edge and corner can be brought well into the view, with the wall behind it. */
     private void clamp() {
-        double give = 0.4 * Math.min(1, (zoom - 1) / 0.25);
-        double rx = Math.max(0, (width() - viewW) / 2) + give * viewW;
-        double ry = Math.max(0, (height() - viewH) / 2) + give * viewH;
-        double low = -ry;
+        if (settling || mode == Mode.PINCH) return;         // it may hang over its edges, and comes back by itself
+        panX = within(panX, sides());
+        panY = within(panY, heights());
+    }
+
+    private double give() {
+        return 0.4 * Math.max(0, Math.min(1, (zoom - 1) / 0.25));
+    }
+
+    private double[] sides() {
+        double rx = Math.max(0, (width() - viewW) / 2) + give() * viewW;
+        return new double[]{-rx, rx};
+    }
+
+    private double[] heights() {
+        double ry = Math.max(0, (height() - viewH) / 2) + give() * viewH, low = -ry;
         if (cover > 0) low -= Math.max(0, (viewH + height()) / 2 - ry - (viewH - cover));
-        panX = Math.max(-rx, Math.min(rx, panX));
-        panY = Math.max(low, Math.min(ry, panY));
+        return new double[]{low, ry};
+    }
+
+    private static double within(double v, double[] ends) {
+        return Math.max(ends[0], Math.min(ends[1], v));
+    }
+
+    // ---------------------------------------------------------------- the spring
+
+    /** How fast the spring is, and how much it swings past: below 1 it swings a little. */
+    private static final double QUICK = 21, FIRM = 0.74;
+    /** A pinch past the smallest or largest gives way less and less, up to this much of it. */
+    private static final double GIVE = 0.3;
+    private double lean, leanTo, leanV;
+    private boolean settling;
+    private double zoomTo, panXTo, panYTo, zoomV, panXV, panYV;
+    /** The pinch: what is held under the middle of the fingers, and how large it was when they took it. */
+    private double heldPicU, heldPicV, pinchZoom, pinchApart;
+    /** The fingers' speed: notches a second for the wheel, a share a second for a pinch. */
+    private double wheelX, wheelY, pinchV;
+    private boolean rolling;
+    private long movedAt;
+
+    /** As far as it gives there: one to one at first, then ever less. */
+    private static double soft(double over, double most) {
+        return over <= 0 ? 0 : most * (1 - Math.exp(-over / most));
+    }
+
+    static double softZoom(double raw) {
+        if (raw < 1) return 1 - soft(1 - raw, GIVE);
+        if (raw > MAX_ZOOM) return MAX_ZOOM * (1 + soft(raw / MAX_ZOOM - 1, GIVE));
+        return raw;
+    }
+
+    private double softPan(double v, double[] ends, double most) {
+        return v < ends[0] ? ends[0] - soft(ends[0] - v, most) : v > ends[1] ? ends[1] + soft(v - ends[1], most) : v;
+    }
+
+    private void stopMoving() {
+        settling = rolling = false;
+        zoomV = panXV = panYV = 0;
+    }
+
+    /** Anything still on its way: {@link #step} is to be called for each picture of the phone. */
+    boolean moving() {
+        return settling || rolling || lean != leanTo;
+    }
+
+    /** All of it where it is going, at once: for who has movement switched off. */
+    void arrive() {
+        rolling = false;
+        lean = leanTo;
+        leanV = 0;
+        if (settling) {
+            zoom = zoomTo;
+            panX = panXTo;
+            panY = panYTo;
+        }
+        stopMoving();
+        clamp();
+        out.moved();
+    }
+
+    private void settle(double to) {
+        double was = zoom, x = panX, y = panY;
+        zoomTo = Math.max(1, Math.min(MAX_ZOOM, to));
+        // A hair from whole is meant as whole.
+        if (zoomTo < 1.05) zoomTo = 1;
+        zoom = zoomTo;
+        if (was != zoomTo && zoomTo > 1) hang(heldPicU, heldPicV, midX, midY);
+        panXTo = within(panX, sides());
+        panYTo = within(panY, heights());
+        zoom = was;
+        panX = x;
+        panY = y;
+        settling = true;
+    }
+
+    /** {@code seconds} have gone by. */
+    void step(double seconds) {
+        double left = Math.min(0.05, seconds);
+        boolean was = moving();
+        while (left > 0) {
+            double d = Math.min(0.004, left), k = QUICK * QUICK, c = 2 * FIRM * QUICK;
+            left -= d;
+            if (settling) {
+                zoomV += (k * (zoomTo - zoom) - c * zoomV) * d;
+                zoom += zoomV * d;
+                panXV += (k * (panXTo - panX) - c * panXV) * d;
+                panX += panXV * d;
+                panYV += (k * (panYTo - panY) - c * panYV) * d;
+                panY += panYV * d;
+            }
+            if (lean != leanTo) {
+                leanV += (k * (leanTo - lean) - c * leanV) * d;
+                lean += leanV * d;
+            }
+        }
+        if (Math.abs(lean - leanTo) < 0.002 && Math.abs(leanV) < 0.02) lean = leanTo;
+        if (settling && Math.abs(zoom - zoomTo) < 0.0005 && Math.abs(zoomV) < 0.01 && Math.hypot(panX - panXTo, panY - panYTo) < 0.4
+                && Math.hypot(panXV, panYV) < 8) {
+            zoom = zoomTo;
+            panX = panXTo;
+            panY = panYTo;
+            stopMoving();
+        }
+        if (rolling) {
+            wheel(wheelX * seconds, wheelY * seconds);
+            double slower = Math.exp(-seconds / 0.22);
+            wheelX *= slower;
+            wheelY *= slower;
+            if (Math.hypot(wheelX, wheelY) < 120 * ROLL / 4) rolling = false;
+        }
+        if (was) out.moved();
+    }
+
+    private void wheel(double dx, double dy) {
+        scrollX += dx;
+        scrollY += dy;
+        int sx = (int) scrollX, sy = (int) scrollY;
+        scrollX -= sx;
+        scrollY -= sy;
+        if (sx != 0 || sy != 0) out.scroll(sx, sy);
     }
 
     // ---------------------------------------------------------------- fingers
@@ -227,7 +388,54 @@ final class PortalSight {
     static final long LATE_MS = 150;
     private double x0, y0, tapX, tapY, apart0, apart, midX, midY, scrollX, scrollY;
 
+    /** So far apart or along that it is meant; once they differ this much, it is what there is more of. */
+    private static final double SPREAD = 12, SLIDE = 9;
+    /** Notches a second, in turns of the wheel, from which on it rolls on after the fingers have left. */
+    private static final double ROLL = 9;
+    /** What the fingers did just now, older movement fading: how far apart, and which way along. */
+    private double lateApart, lateX, lateY;
+    /** 1: only up and down, 2: only sideways, 0: both. */
+    private int along;
+
+    private void takePicture() {
+        settling = false;
+        zoomV = panXV = panYV = pinchV = 0;
+        mode = Mode.PINCH;
+        moved = true;
+        focus = -1;
+        heldPicU = (midX - left()) / width();
+        heldPicV = (midY - top()) / height();
+        pinchZoom = zoom;
+        pinchApart = Math.max(apart, 24 * density);
+        lateApart = lateX = lateY = 0;
+    }
+
+    private void startWheel() {
+        mode = Mode.SCROLL;
+        moved = true;
+        scrollX = scrollY = wheelX = wheelY = 0;
+        lateApart = 0;
+        double dx = Math.abs(midX - x0), dy = Math.abs(midY - y0);
+        along = dy >= 1.6 * dx ? 1 : dx >= 1.6 * dy ? 2 : 0;
+        if (!pad) out.point(u(midX), v(midY));      // the wheel turns where the fingers are
+    }
+
+    /** All fingers were lifted from two, or one of them: the picture goes where it belongs, a wheel rolls on. */
+    private void letTwo(long t) {
+        if (mode == Mode.PINCH) {
+            boolean swung = t - movedAt < 60;
+            zoomV = swung ? Math.max(-4, Math.min(4, pinchV * zoom)) : 0;
+            settle(zoom + (zoom > 1 ? zoomV * 0.05 : 0));
+            pinchV = 0;
+            out.moved();
+        } else if (mode == Mode.SCROLL) {
+            rolling = t - movedAt < 50 && Math.hypot(wheelX, wheelY) > 120 * ROLL;
+            if (rolling) out.moved();
+        }
+    }
+
     void down(int id, double x, double y, long t) {
+        rolling = false;
         if (fingers.isEmpty()) {
             mode = Mode.ONE;
             lead = id;
@@ -248,7 +456,11 @@ final class PortalSight {
             apart0 = apart;
             x0 = midX;
             y0 = midY;
-            scrollX = scrollY = 0;
+            lateApart = lateX = lateY = 0;
+            movedAt = t;
+        } else if (fingers.size() == 2 && mode == Mode.PINCH) {     // one was lifted and is back: it goes on from here
+            measure();
+            takePicture();
         } else if (pad && fingers.size() == 3 && mode == Mode.TWO) {
             mode = Mode.PACE;
             moved = true;                           // whatever comes of it, no click
@@ -314,33 +526,58 @@ final class PortalSight {
         midY = (two[0][1] + two[1][1]) / 2;
     }
 
-    /** Call when all of one event's fingers have been moved. */
+    /**
+     * Call when all of one event's fingers have been moved. Two fingers are at first neither: what they do more of, go apart
+     * or go along, says which it is. That may change under way, without lifting them.
+     */
     void moveDone() {
+        moveDone(movedAt + 16);
+    }
+
+    void moveDone(long t) {
         if (fingers.size() < 2 || mode != Mode.TWO && mode != Mode.PINCH && mode != Mode.SCROLL) return;
         double was = apart, wasX = midX, wasY = midY;
         measure();
+        double seconds = Math.max(1, t - movedAt) / 1000.0;
+        movedAt = t;
+        lateApart = .8 * lateApart + apart - was;
+        lateX = .8 * lateX + midX - wasX;
+        lateY = .8 * lateY + midY - wasY;
+        double late = Math.hypot(lateX, lateY);
         if (mode == Mode.TWO) {
-            if (Math.abs(apart - apart0) > 24 * density || finger && Math.hypot(midX - x0, midY - y0) > 10 * density) {
-                mode = Mode.PINCH;
-            } else if (Math.hypot(midX - x0, midY - y0) > 10 * density) {
-                mode = Mode.SCROLL;
-                moved = true;
-                if (!pad) out.point(u(midX), v(midY));      // the wheel turns where the fingers are
-            }
+            double spread = Math.abs(apart - apart0), slide = Math.hypot(midX - x0, midY - y0);
+            if (finger ? spread > SPREAD * density || slide > SLIDE * density : spread > SPREAD * density && spread > 1.1 * slide) takePicture();
+            else if (slide > SLIDE * density && slide > 1.25 * spread) startWheel();
             return;
         }
-        moved = true;
+        if (mode == Mode.SCROLL && Math.abs(lateApart) > 14 * density && Math.abs(lateApart) > 2.2 * late) {
+            takePicture();
+            return;
+        }
+        // The whole picture is seen, and the fingers only go along: there is nothing to move here, so it is the wheel.
+        if (mode == Mode.PINCH && !finger && zoom > 0.85 && zoom < 1.05 && late > 14 * density && late > 3 * Math.abs(lateApart)) {
+            x0 = wasX;
+            y0 = wasY;
+            settle(1);
+            startWheel();
+            out.moved();
+            return;
+        }
         if (mode == Mode.PINCH) {
-            zoomAt(was > 0 ? apart / was : 1, midX, midY);
-            pan(midX - wasX, midY - wasY);
+            double before = zoom;
+            zoom = softZoom(pinchZoom * Math.max(apart, 12 * density) / pinchApart);
+            hang(heldPicU, heldPicV, midX, midY);
+            panX = softPan(panX, sides(), 0.12 * viewW);
+            panY = softPan(panY, heights(), 0.12 * viewH);
+            pinchV = .6 * pinchV + .4 * (zoom / before - 1) / seconds;
             out.moved();
         } else {
-            scrollX += -(midX - wasX) / density * NOTCH;
-            scrollY += (midY - wasY) / density * NOTCH;
-            int sx = (int) scrollX, sy = (int) scrollY;
-            scrollX -= sx;
-            scrollY -= sy;
-            if (sx != 0 || sy != 0) out.scroll(sx, sy);
+            double dx = along == 1 ? 0 : -(midX - wasX) / density * NOTCH, dy = along == 2 ? 0 : (midY - wasY) / density * NOTCH;
+            // Well off its way: he means both after all.
+            if (along != 0 && late > 20 * density && Math.abs(along == 1 ? lateX : lateY) > Math.abs(along == 1 ? lateY : lateX)) along = 0;
+            wheelX = .6 * wheelX + .4 * dx / seconds;
+            wheelY = .6 * wheelY + .4 * dy / seconds;
+            wheel(dx, dy);
         }
     }
 
@@ -423,7 +660,9 @@ final class PortalSight {
     }
 
     void up(int id, double x, double y, long t) {
-        if (fingers.remove(id) == null) return;
+        if (!fingers.containsKey(id)) return;
+        if (fingers.size() == 2) letTwo(t);
+        fingers.remove(id);
         if (finger && mode == Mode.DRAG && id == lead) {
             if (!rests) out.point(u(x), v(y));
             out.button("left", false);
@@ -459,8 +698,14 @@ final class PortalSight {
     void cancel() {
         if (mode == Mode.DRAG) out.button("left", false);
         if (mode == Mode.PACE) out.pace(null);
+        boolean held = mode == Mode.PINCH;
         mode = Mode.NONE;
         rests = false;
         fingers.clear();
+        rolling = false;
+        if (held && !settling) {
+            settle(zoom);
+            out.moved();
+        }
     }
 }

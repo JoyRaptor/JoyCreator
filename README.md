@@ -98,4 +98,4 @@ licence, and use their own name, icons and artwork.
 **What comes next:** FadCam's parts are being replaced. When none is left, Joy Creator will have a licence of its own that
 does not allow reuse or resale.
 
-**The folder [`portal/`](portal/)** is not under that licence: Joy Portal has a stricter one of its own, [portal/LICENSE](portal/LICENSE).
+**The folder [`portal/`](portal/)** is not under the GPL: Joy Portal has a stricter one of its own, [portal/LICENSE](portal/LICENSE).

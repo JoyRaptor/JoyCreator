@@ -1387,6 +1387,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             FLog.d("OverlayDebug", "onBackPressed: dismissed overlay fragment");
             return;
         }
+        // What lies over the lobby closes first. This method goes before the dispatcher, where that page listens too.
+        Fragment front = getCurrentFragment();
+        if (front instanceof com.fadcam.ui.lobby.LobbyFragment && ((com.fadcam.ui.lobby.LobbyFragment) front).back()) return;
 
         // Home is the LOBBY. See the dispatcher callback above for why.
         if (getCurrentFragmentPosition() != TAB_LOBBY) {

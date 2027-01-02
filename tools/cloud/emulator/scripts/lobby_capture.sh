@@ -27,7 +27,11 @@ settle 5
 for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 # Capture: what it can do, until something there was picked; then its corner goes straight back to that; held, the page again
 corner() { P=$(middle "Capture: Record"); [ -n "$P" ] && adb shell input tap $P; settle 9; }
-back_home; corner; dump; grep -q "MusicScape: " /tmp/ui.xml && echo "FAIL the lobby is still read out under the page" || echo "ok   nothing under the page is read out"
+back_home; corner
+# the short list holds only what a screen reader is given
+adb shell "uiautomator dump --compressed /sdcard/read.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/read.xml > /tmp/read.xml 2>/dev/null
+grep -q "Voice: Flag" /tmp/read.xml || echo "FAIL the page itself is not read out"
+grep -q "MusicScape: " /tmp/read.xml && echo "FAIL the lobby is still read out under the page" || echo "ok   nothing under the page is read out"
 shot capture_first
 P=$(middle "Voice: Flag"); [ -n "$P" ] && { adb shell input tap $P; settle 12; echo "ok   Voice -> $(where)"; shot capture_voice; } || echo "FAIL no Voice on Capture's first page"
 back_home; corner; dump; grep -q "Voice: Flag" /tmp/ui.xml && echo "FAIL the first page came a second time" || echo "ok   the corner goes straight to the voice recorder"
@@ -68,4 +72,5 @@ adb shell wm size 720x1280; adb shell wm density 320; at small_phone
 adb shell wm size 1768x2208; adb shell wm density 420; at fold_open
 adb shell wm size 904x2316; adb shell wm density 420; at fold_cover
 adb shell wm size reset; adb shell wm density reset; settle 5
+adb logcat -d | grep -q "dequeueBuffer failed" && echo "NOTE this phone's own graphics failed on the way: its pictures may be old ones, run it again"
 adb logcat -d -s AndroidRuntime:E | head -60

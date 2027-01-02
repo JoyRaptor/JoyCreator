@@ -94,4 +94,5 @@ adb shell wm size 720x1280; adb shell wm density 320; settle 7; page_shot small_
 adb shell wm size 1768x2208; adb shell wm density 420; settle 7; page_shot fold_open
 adb shell wm size 904x2316; adb shell wm density 420; settle 7; page_shot fold_cover
 adb shell wm size reset; adb shell wm density reset; settle 5
+adb logcat -d | grep -q "dequeueBuffer failed" && echo "NOTE this phone's own graphics failed on the way: its pictures may be old ones, run it again"
 adb logcat -d -s AndroidRuntime:E | head -60

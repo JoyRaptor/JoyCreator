@@ -272,7 +272,8 @@ public final class CaptureFirst extends FrameLayout {
         if (!off) page.answered();
     }
 
-    private void leave() {
+    /** Back to the lobby, with nothing picked. */
+    public void leave() {
         if (!off) close(0);
     }
 

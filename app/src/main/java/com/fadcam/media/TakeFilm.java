@@ -143,6 +143,8 @@ public final class TakeFilm {
 
     public long pictures() { return pictures; }
 
+    long lastPicture() { return lastPicture; }
+
     /** For the log: how much is in it, and until when. */
     @NonNull @Override public String toString() {
         return pictures + " pictures to " + lastPicture / 1000 + " ms, " + sounds + " sounds to " + lastSound / 1000 + " ms";

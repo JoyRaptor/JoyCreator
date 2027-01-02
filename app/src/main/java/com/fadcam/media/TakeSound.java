@@ -51,6 +51,8 @@ public final class TakeSound {
     @Nullable private EncoderOut out;
     @Nullable private Thread listens;
     @Nullable private SoundQueue queue;
+    @Nullable private SoundFeed feed;
+    @Nullable private TakeFilm film;
     @Nullable private volatile AudioRecord mic;
     private volatile boolean on, listensInPause, muted;
     /** The encoder broke: no more sound comes into this film. */
@@ -85,6 +87,7 @@ public final class TakeSound {
     /** The film goes on with silence. */
     public void mute(boolean yes) {
         muted = yes;
+        take.mute(yes);
         saySoundStopped();
     }
 
@@ -140,11 +143,12 @@ public final class TakeSound {
         });
         out.start();
 
-        SoundFeed feed = new SoundFeed(c, rate, channels, take);
+        this.film = film;
+        SoundFeed feed = this.feed = new SoundFeed(c, rate, channels, take);
         SoundQueue q = queue = new SoundQueue(feed, rate, channels);
         q.onLost(() -> {
-            if (!muted) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
-            return !muted;
+            RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
+            return true;
         });
         q.start();
         on = true;
@@ -285,6 +289,7 @@ public final class TakeSound {
         if (q != null) {
             while (!(all = q.done(100)) && SystemClock.elapsedRealtime() < until) { }
             if (!all) q.giveUp();
+            if (!broke && feed != null && film != null) feed.over(film.lastPicture());
         }
         if (out != null) out.finish(all ? LAST_MS : SAY_MS);
         AudioRecord m = mic;

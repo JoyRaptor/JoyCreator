@@ -3120,9 +3120,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.when = "";
         String about = getString(running.what == com.fadcam.ui.capture.Running.What.SCREEN ? R.string.capture_mode_screen
                 : running.what == com.fadcam.ui.capture.Running.What.VOICE ? R.string.capture_first_voice : R.string.capture_mode_camera);
+        if (running.waits) about = getString(com.fadcam.SharedPreferencesManager.getInstance(requireContext()).isSoundTriggerEnabled()
+                ? R.string.lobby_comic_waits_sound : R.string.lobby_comic_waits_motion);      // no clock that stands at 0:00: what it waits for
         long room = roomLeft(running.what == com.fadcam.ui.capture.Running.What.VOICE);
         p.take = new com.fadcam.ui.lobby.comic.ComicRoom.Take(p.aloud,
-                stopping || running.ms < 0 ? null : com.fadcam.ui.capture.CaptureRule.clock(running.ms),
+                stopping || running.waits || running.ms < 0 ? null : com.fadcam.ui.capture.CaptureRule.clock(running.ms),
                 room < 0 ? about : getString(R.string.lobby_comic_take_about, about, getString(R.string.lobbyv2_stat_free, humanBytes(room))), runs);
     }
 

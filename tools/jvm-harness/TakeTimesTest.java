@@ -234,8 +234,18 @@ public final class TakeTimesTest {
 
     // ── the sound's own thread stands still, and nobody asks the encoder (CAP-soundhole) ──
 
-    /** A second of sound, then nothing for so long, then two more seconds; {@code paused}: because the take rests. */
-    static Stalled stood(long forMs, boolean paused, int times) {
+    /** The take is over and its last picture stands there. A recorder that cannot be told has nobody to tell. */
+    static void over(SoundFeed f, long pictureUs) {
+        try {
+            java.lang.reflect.Method m = SoundFeed.class.getDeclaredMethod("over", long.class);
+            m.setAccessible(true);
+            m.invoke(f, pictureUs);
+        } catch (NoSuchMethodException e) {     // as it was before
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
+
+    /** A second of sound, a hole, a second of sound, and so on; {@code paused}: the take rests for a hundred seconds as well. */
+    static Stalled stood(long forMs, int times, boolean paused, long tailMs) {
         Stalled s = new Stalled();
         TakeClock c = new TakeClock();
         c.start(S);
@@ -244,39 +254,58 @@ public final class TakeTimesTest {
         long at = S;
         for (int k = 0; k <= times; k++) {
             for (int i = 0; i < 24; i++, at += 2000L * S / 48000) f.feed(hum(2000), 4000, at, () -> true);
-            if (paused) { c.pause(at); c.resume(at + forMs * MS); }
+            if (k == times) break;
             at += forMs * MS;
+            if (paused) { c.pause(at); at += 100 * S; c.resume(at); }
         }
+        over(f, c.at(at) + tailMs * 1000);
         return s;
     }
 
     static void stands() {
-        Stalled s = stood(8000, false, 1);
+        Stalled s = stood(8000, 1, false, 0);
         check(s.ms(false) == 2000 && s.lastEnds() == 10_000 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
-        s = stood(3000, false, 1);
+        s = stood(3000, 1, false, 0);
         check(s.ms(true) == 3000 && s.told == 1, "it stands for 3 s: silence stands in for it, and that is told too (" + s.told + ")");
-        s = stood(8000, false, 3);
+        s = stood(8000, 3, false, 0);
         check(s.told == 1, "three such holes are told once (" + s.told + ")");
-        s = stood(8000, true, 2);
-        check(s.told == 0 && s.ms(true) == 0, "a pause of 8 s is no hole (" + s.told + ")");
-        s = stood(300, false, 3);
-        check(s.told == 0, "a third of a second is not worth a word (" + s.told + ")");
-        Stalled late = new Stalled();
+        s = stood(300, 5, false, 0);
+        check(s.told == 1, "five small holes of 0.3 s are 1.5 s together, and that is told (" + s.told + ")");
+        s = stood(0, 0, false, 7000);
+        check(s.told == 1, "a hole that lasts until Stop, 7 s before the last picture, is told (" + s.told + ")");
+        Stalled ours = new Stalled();
         TakeClock c = new TakeClock();
         c.start(S);
-        SoundFeed f = new SoundFeed(late, 48000, 1, c);
-        f.onLost(() -> { late.told++; return true; });
-        f.feed(hum(2000), 4000, 4 * S, () -> true);
-        check(late.told == 0, "a microphone that comes up late is not a busy phone (" + late.told + ")");
-        Stalled ours = new Stalled();
-        SoundQueue q = new SoundQueue(new SoundFeed(ours, 48000, 1, c), 48000, 1);
+        SoundFeed of = new SoundFeed(ours, 48000, 1, c);
+        SoundQueue q = new SoundQueue(of, 48000, 1);
         q.onLost(() -> { ours.told++; return true; });
         q.start();
         byte[] second = new byte[96_000];
         q.put(second, second.length, S);
         q.put(second, second.length, 10 * S);
         q.over(() -> { });
-        check(q.done(10_000) && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
+        boolean done = q.done(10_000);
+        over(of, 10_000_000);
+        check(done && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
+        // and what is none
+        s = stood(300, 2, false, 0);
+        check(s.told == 0, "two holes of 0.3 s are not worth a word (" + s.told + ")");
+        s = stood(20, 600, false, 0);
+        check(s.told == 0, "ten minutes with a jitter of 20 ms each second are not told, though that is 12 s together (" + s.told + ")");
+        s = stood(0, 3, true, 0);
+        check(s.told == 0 && s.ms(true) == 0, "a pause is no hole (" + s.told + ")");
+        s = stood(100, 20, true, 0);
+        check(s.told == 0, "nor are twenty pauses, each with the tenth of a second a microphone throws away as it stops (" + s.told + ")");
+        s = stood(0, 0, false, 400);
+        check(s.told == 0, "Stop's own last fraction of a second is no hole (" + s.told + ")");
+        s = stood(0, 3, false, -2500);
+        check(s.told == 0, "pictures that end before the sound make no hole (" + s.told + ")");
+        Stalled late = new Stalled();
+        SoundFeed f = new SoundFeed(late, 48000, 1, c);
+        f.onLost(() -> { late.told++; return true; });
+        f.feed(hum(2000), 4000, 4 * S, () -> true);
+        over(f, 3_000_000);
+        check(late.told == 0, "a microphone that comes up late is not a busy phone (" + late.told + ")");
     }
 
     // ── the sound is kept through a stall (CAP-soundkeep) ──

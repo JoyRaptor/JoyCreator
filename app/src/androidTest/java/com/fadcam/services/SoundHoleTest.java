@@ -30,7 +30,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RunWith(AndroidJUnit4.class)
 public class SoundHoleTest {
     private static final String TAG = "SoundHole", WORDS = "sound_has_gaps";
-    private static final long HELD_MS = 8000;
     private TakeTrouble t;
     private boolean webcamWas;
     private int encodersWere = -1;
@@ -63,45 +62,130 @@ public class SoundHoleTest {
 
     @Test public void withWebcamOurs() throws Exception { webcam(); held(false, false, 2); }
 
+    /** It still stands when Stop comes: the film's sound ends long before its pictures. */
+    @Test public void cameraOldUntilStop() throws Exception { untilStop(true, true); }
+
+    @Test public void cameraOursUntilStop() throws Exception { untilStop(true, false); }
+
+    @Test public void screenOldUntilStop() throws Exception { untilStop(false, true); }
+
+    @Test public void screenOursUntilStop() throws Exception { untilStop(false, false); }
+
+    @Test public void quietOld() throws Exception { quiet(true); }
+
+    @Test public void quietOurs() throws Exception { quiet(false); }
+
+    private void untilStop(boolean camera, boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        t.go(camera, true);
+        t.filming();
+        if (!camera) move();
+        SystemClock.sleep(3000);
+        holdMs = 15_000;
+        listensAlong(camera, old);
+        assertTrue("the sound's thread was never held", t.until(20, began::get));
+        if (!camera) move();
+        SystemClock.sleep(5000);
+        if (!camera) move();
+        t.go(camera, false);
+        ended(camera);
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, until Stop: " : "ours, until Stop: ") + all + ", said " + t.rig.heard());
+        assertEquals("films: " + all, 1, all.size());
+        TakeTrouble.Piece p = all.get(0);
+        assertTrue("its sound goes to the end, so this shows nothing: " + p, Math.max(p.soundHole, p.pictureTo - p.soundTo) > 3);
+        assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
+    }
+
+    /** The person rests, another app has the microphone, the sound is switched off: none of it is a phone that is too busy. */
+    private void quiet(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        t.go(false, true);
+        t.filming();
+        SystemClock.sleep(3000);
+        new com.fadcam.fadrec.MediaProjectionHelper(t.rig.app).pauseScreenRecording();
+        SystemClock.sleep(5000);
+        new com.fadcam.fadrec.MediaProjectionHelper(t.rig.app).resumeScreenRecording();
+        SystemClock.sleep(3000);
+        t.allow("RECORD_AUDIO", false);
+        SystemClock.sleep(5000);
+        t.allow("RECORD_AUDIO", true);
+        SystemClock.sleep(3000);
+        ScreenFilm film = (ScreenFilm) TakeTrouble.film(false);
+        film.setAudioMuted(true);
+        SystemClock.sleep(3000);
+        film.setAudioMuted(false);
+        SystemClock.sleep(3000);
+        t.go(false, false);
+        ended(false);
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, "screen, " + (old ? "old, quiet: " : "ours, quiet: ") + all + ", said " + t.rig.heard());
+        assertEquals("told of a hole that is none: " + t.rig.heard() + "; " + all, 0, told());
+    }
+
+    private int told() {
+        int n = 0;
+        for (String w : t.rig.heard().split(" ")) if (w.equals(WORDS)) n++;
+        return n;
+    }
+
+    private void ended(boolean camera) throws Exception {
+        assertTrue("the take does not end", t.until(40, () -> !(camera ? t.rig.prefs.isRecordingInProgress() : t.rig.prefs.isScreenRecordingInProgress())));
+        SystemClock.sleep(4000);
+    }
+
+    /** A still screen sends no pictures. */
+    private void move() {
+        t.rig.ins.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS);
+        SystemClock.sleep(1500);
+        t.rig.ins.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+        SystemClock.sleep(1000);
+    }
+
     private void held(boolean camera, boolean old, int films) throws Exception {
         t.rig.recorder.want(old);
         t.go(camera, true);
         t.filming();
         assertTrue("not so many films", t.until(20, () -> t.rig.fresh().size() == films));
         SystemClock.sleep(3000);
-        Object film = TakeTrouble.film(camera);
-        if (camera) {
-            CameraFilm.Ear was = (CameraFilm.Ear) TakeTrouble.field(film, film.getClass().getSimpleName().equals("CameraTake") ? "ear" : "soundListener");
-            ((CameraFilm) film).setSoundListener((pcm, n) -> {
-                if (was != null) was.onSound(pcm, n);
-                hold();
-            });
-        } else {
-            ScreenFilm.AudioTap was = (ScreenFilm.AudioTap) TakeTrouble.field(film, old ? "audioTap" : "tap");
-            assertEquals("the webcam's film hears the screen's sound", films == 2, was != null);
-            ((ScreenFilm) film).setAudioTap((pcm, n, at) -> {
-                if (was != null) was.onPcm(pcm, n, at);
-                hold();
-            });
-        }
+        ScreenFilm.AudioTap also = listensAlong(camera, old);
+        if (!camera) assertEquals("the webcam's film hears the screen's sound", films == 2, also != null);
         assertTrue("the sound's thread was never held", t.until(40, stood::get));
         SystemClock.sleep(5000);
         t.go(camera, false);
-        assertTrue("the take does not end", t.until(40, () -> !(camera ? t.rig.prefs.isRecordingInProgress() : t.rig.prefs.isScreenRecordingInProgress())));
-        SystemClock.sleep(4000);
+        ended(camera);
         List<TakeTrouble.Piece> all = t.kept();
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old: " : "ours: ") + all + ", said " + t.rig.heard());
         assertEquals("films: " + all, films, all.size());
         // The emulator's own sound encoders break now and then; then there is no sound to have a hole, and other words are said.
         for (TakeTrouble.Piece p : all) assertTrue("no hole in the sound, so this shows nothing: " + p + ", said " + t.rig.heard(), p.soundHole > 5);
-        int told = 0;
-        for (String w : t.rig.heard().split(" ")) if (w.equals(WORDS)) told++;
-        assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told);
+        assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }
+
+    /** Whoever listens along holds the thread up, once. Gives what listened along before. */
+    private ScreenFilm.AudioTap listensAlong(boolean camera, boolean old) throws Exception {
+        Object film = TakeTrouble.film(camera);
+        if (camera) {
+            CameraFilm.Ear was = (CameraFilm.Ear) TakeTrouble.field(film, old ? "soundListener" : "ear");
+            ((CameraFilm) film).setSoundListener((pcm, n) -> {
+                if (was != null) was.onSound(pcm, n);
+                hold();
+            });
+            return null;
+        }
+        ScreenFilm.AudioTap was = (ScreenFilm.AudioTap) TakeTrouble.field(film, old ? "audioTap" : "tap");
+        ((ScreenFilm) film).setAudioTap((pcm, n, at) -> {
+            if (was != null) was.onPcm(pcm, n, at);
+            hold();
+        });
+        return was;
+    }
+
+    private volatile long holdMs = 8000;
 
     private void hold() {
         if (!began.compareAndSet(false, true)) return;
-        SystemClock.sleep(HELD_MS);
+        SystemClock.sleep(holdMs);
         stood.set(true);
     }
 

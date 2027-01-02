@@ -57,8 +57,6 @@ public final class TakeZero {
     private long zero = NONE, firstPicture = NONE, firstSound = NONE, bytes, since = -1;
     private long lastPicture = -1, lastSound = -1;
     private boolean begun;
-    /** As the pieces of the file are cut: at a whole picture, two seconds or more after the last cut. */
-    static final long PIECE_US = 2_000_000L;
     /** A hole from so long on is filled. Sound may come so late: what the microphone keeps. And what the sound may end before the last picture. */
     private static final long HOLE_US = 100_000L, LATE_US = 1_200_000L, TAIL_US = 500_000L;
     private static final int[] RATES = {96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350};
@@ -67,8 +65,8 @@ public final class TakeZero {
             TWO = {0x21, 0, 0x49, (byte) 0x90, 2, 0x19, 0, 0x23, (byte) 0x80};
     @Nullable private byte[] silence;
     private int soundTrack, soundFlags, rate;
-    private long cut, silentTo = NONE;
-    private boolean heard;      // the piece in hand has sound
+    private long silentTo = NONE;
+    private boolean heard;      // since the last whole picture: only there is a piece of the file cut, after two seconds or more
     @Nullable private BooleanSupplier waits;
 
     /** @param both the file has pictures and sound; with one of them there is nothing to wait for */
@@ -153,10 +151,9 @@ public final class TakeZero {
             else if (p <= 0) p = lastPicture + 1;
             begun = true;
             lastPicture = Math.max(lastPicture, p);
-            if (key && p - cut >= PIECE_US) {
-                if (!heard) silent(waits != null && waits.getAsBoolean() ? 0 : p - LATE_US);
+            if (key) {
+                if (!heard && p - lastSound > LATE_US) silent(waits != null && waits.getAsBoolean() ? 0 : p - LATE_US);
                 heard = false;
-                cut = p;
             }
         } else {
             if (p < 0 && !goesOn || p < silentTo) return;       // silence stands there already

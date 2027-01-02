@@ -136,7 +136,7 @@ public class SoundHoleTest extends SoundHoleTake {
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, next file: " : "ours, next file: ") + all + ", said " + t.rig.heard());
         assertTrue("the sound's encoder broke, so this shows nothing: " + all + ", said " + t.rig.heard(), !t.heard("sound_stopped"));
         inThem();
-        double from = 0;
+        double from = 0, between = 0;       // from the last picture of one file to the first of the next: no file says it
         List<Double> at = new java.util.ArrayList<>();
         for (TakeTrouble.Piece p : all) {       // the older first
             for (java.io.File f : t.rig.fresh()) {
@@ -144,9 +144,10 @@ public class SoundHoleTest extends SoundHoleTake {
                 for (double b : Beeps.in(f)) at.add(from + b);
             }
             from += p.pictureTo;
+            if (p != all.get(all.size() - 1)) between += p.pictureHole;
         }
         TakeTrouble.Piece last = all.get(all.size() - 1);
-        assertTrue("LOST or out of place: beeps at " + at + " of the take, and they were " + apart + " s apart; " + all, at.size() == 2 && Math.abs(at.get(1) - at.get(0) - apart) < 0.7);
+        assertTrue("LOST or out of place: beeps at " + at + " of the take, and they were " + apart + " s apart; " + all, at.size() == 2 && at.get(1) - at.get(0) < apart + 0.3 && at.get(1) - at.get(0) > apart - 0.3 - between);
         assertTrue("LOST: the sound ends before the pictures: " + all, last.soundTo > last.pictureTo - 0.8);
         assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }

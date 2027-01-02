@@ -23,6 +23,17 @@ final class Beeps implements MicReader.Feed {
     private static final int LOUD = 12_000, LONG_MS = 300;
     private final List<Long> beeps = new CopyOnWriteArrayList<>();
     private long t0, given;
+    private byte[] soft, loud;
+
+    private static byte[] second(int bytes, int frame, int high) {
+        byte[] b = new byte[bytes];
+        for (int i = 0; i < bytes; i += 2) {
+            short s = (short) (Math.sin((i / frame) * 2 * Math.PI * 440 * frame / bytes) * high);
+            b[i] = (byte) s;
+            b[i + 1] = (byte) (s >> 8);
+        }
+        return b;
+    }
 
     /** One begins this many milliseconds from now. Gives the moment, on {@code elapsedRealtime}. */
     long in(long ms) {
@@ -39,15 +50,18 @@ final class Beeps implements MicReader.Feed {
         int n = (int) Math.min(room, due - given);
         n -= n % frame;
         int rate = bytesPerSecond / frame;
-        for (int i = 0; i < n; i += frame) {
-            long sample = (given + i) / frame, ms = t0 + sample * 1000 / rate;
-            boolean loud = false;
-            for (long b : beeps) loud |= ms >= b && ms < b + LONG_MS;
-            short s = (short) (Math.sin(sample * 2 * Math.PI * 440 / rate) * (loud ? LOUD : 200));
-            for (int c = 0; c < frame; c += 2) {
-                out[at + i + c] = (byte) s;
-                out[at + i + c + 1] = (byte) (s >> 8);
-            }
+        if (soft == null || soft.length != bytesPerSecond) {
+            soft = second(bytesPerSecond, frame, 200);
+            loud = second(bytesPerSecond, frame, LOUD);
+        }
+        // Copied, 5 ms at a time: made one by one they cost the sound's own thread more time than it has
+        for (int i = 0, step = rate / 200 * frame; i < n; ) {
+            long ms = t0 + (given + i) / frame * 1000 / rate;
+            boolean beep = false;
+            for (long b : beeps) beep |= ms >= b && ms < b + LONG_MS;
+            int from = (int) ((given + i) % bytesPerSecond), many = Math.min(Math.min(step, n - i), bytesPerSecond - from);
+            System.arraycopy(beep ? loud : soft, from, out, at + i, many);
+            i += many;
         }
         given += Math.max(0, n);
         return Math.max(0, n);
@@ -85,7 +99,7 @@ final class Beeps implements MicReader.Feed {
                 int got = c.dequeueOutputBuffer(b, 10_000);
                 if (got < 0) continue;
                 ShortBuffer s = c.getOutputBuffer(got).order(ByteOrder.nativeOrder()).asShortBuffer();
-                for (int i = b.offset / 2; i < (b.offset + b.size) / 2; i++) {
+                for (int i = b.offset / 2; i < (b.offset + b.size) / 2; i += 5) {
                     if (Math.abs((int) s.get(i)) < LOUD / 2) continue;
                     double at = b.presentationTimeUs / 1e6;      // a block is 0.02 s long: near enough
                     if (at - last > 0.5) out.add(at);

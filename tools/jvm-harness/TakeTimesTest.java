@@ -616,20 +616,26 @@ public final class TakeTimesTest {
     /** The film as its file is: pieces cut at a whole picture after two seconds, and how many of them have no sound. */
     static final class Pieces implements TakeZero.Out {
         final List<long[]> sounds = new ArrayList<>();      // at, 1 for real sound
-        long cut, lastPicture;
+        long cut, lastPicture, firstSound = -1, lastSound;
+        final boolean byLongest;
+        Pieces(boolean byLongest) { this.byLongest = byLongest; }
         int pieces, without, now;
         boolean back;
         @Override public void write(int track, ByteBuffer d, long at, int flags) {
             if (track == 0) {
-                if (flags == 1 && at - cut >= 2_000_000) end(at);
+                // as Media3 does it: the longer of the two tracks since the last cut, without this picture; or plainly by this picture
+                long had = Math.max(lastPicture - cut, firstSound < 0 ? 0 : lastSound - firstSound);
+                if (flags == 1 && (byLongest ? had : at - cut) >= 2_000_000) end(at);
                 lastPicture = at;
                 return;
             }
             now++;
+            if (firstSound < 0) firstSound = at;
+            lastSound = at;
             back |= !sounds.isEmpty() && at <= sounds.get(sounds.size() - 1)[0];
             sounds.add(new long[]{at, d.remaining() == 8 ? 1 : 0});
         }
-        void end(long at) { pieces++; if (now == 0) without++; now = 0; cut = at; }
+        void end(long at) { pieces++; if (now == 0) without++; now = 0; cut = at; firstSound = -1; }
         long hole() { long h = 0, l = 0; for (long[] s : sounds) { h = Math.max(h, s[0] - l); l = s[0]; } return h; }
         long real() { long n = 0; for (long[] s : sounds) n += s[1]; return n; }
         long last() { return sounds.isEmpty() ? -1 : sounds.get(sounds.size() - 1)[0]; }
@@ -643,7 +649,11 @@ public final class TakeTimesTest {
      * @param late the sound is not missing but comes so many µs late there, all of it, and that is known
      */
     static Pieces take(boolean goesOn, ByteBuffer says, double seconds, double from, double to, double late) throws Exception {
-        Pieces f = new Pieces();
+        return take(goesOn, says, seconds, from, to, late, true, 990_000);
+    }
+
+    static Pieces take(boolean goesOn, ByteBuffer says, double seconds, double from, double to, double late, boolean byLongest, long keyEvery) throws Exception {
+        Pieces f = new Pieces(byLongest);
         TakeZero z = new TakeZero(true, f);
         z.quiet(1, says, 1);
         boolean[] waits = {false};
@@ -659,7 +669,7 @@ public final class TakeTimesTest {
                 if (!in || late > 0) z.add(false, 1, id((int) k), at, 1, true, t / 1000);
                 k++;
             }
-            if (t % 33_000 == 0) z.add(true, 0, id(0), t, t % 990_000 == 0 ? 1 : 0, t % 990_000 == 0, t / 1000);
+            if (t % 33_000 == 0) z.add(true, 0, id(0), t, t % keyEvery == 0 ? 1 : 0, t % keyEvery == 0, t / 1000);
         }
         z.finish();
         f.end(end);
@@ -669,6 +679,15 @@ public final class TakeTimesTest {
     static void missing() throws Exception {
         Pieces f = take(false, LC_MONO, 30, 5, 19, 0);
         check(f.without == 0 && f.hole() < 50_000 && !f.back, "fourteen seconds without sound: every piece of the file has some (" + f.without + " of " + f.pieces + " without, longest hole " + f.hole() + " us)");
+        for (long every : new long[]{33_000, 495_000, 990_000, 2_013_000, 3_960_000}) for (boolean longest : new boolean[]{true, false}) {
+            int without = 0, back = 0;
+            for (double at = 5; at < 7; at += 0.13) {
+                Pieces g = take(false, LC_MONO, 24, at, at + 10.3, 0, longest, every);
+                without += g.without;
+                if (g.back || g.real() < 13.5 * 48_000 / 1024 - 2) back++;
+            }
+            check(without == 0 && back == 0, "  the same wherever it begins, with a whole picture every " + every / 1000 + " ms (" + without + " without)");
+        }
         check(f.real() >= 15.8 * 48_000 / 1024 - 2, "  and all that was heard is there (" + f.real() + ")");
         boolean right = true;
         for (long[] s : f.sounds) if (s[1] == 1 && s[0] % (1024 * 1_000_000L / 48_000) != 0) right = false;

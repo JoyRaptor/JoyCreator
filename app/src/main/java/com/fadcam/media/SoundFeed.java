@@ -9,19 +9,24 @@ import androidx.annotation.Nullable;
 import com.fadcam.FLog;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
 import java.util.function.BooleanSupplier;
 
 /**
  * Gives a take's sound to its encoder (AUD-rec): each piece with the time in the film it was heard at. What was heard in a
  * pause is left out; where a bit is missing (a microphone that is stopped throws its last tenth of a second away) silence
- * stands in for it, because a player runs on over a small hole and everything after it would be early. An encoder that is full
- * is waited for: the microphone keeps a second. The sound's thread only.
+ * stands in for it, because a player runs on over a small hole and everything after it would be early, and behind
+ * a long one Android's own reader finds no sound at all (CAP-soundafterhole). An encoder that is full is waited for: the
+ * microphone keeps a second. The sound's thread only, and at the end whoever closes the film.
  */
 public final class SoundFeed {
     private static final String TAG = "SoundFeed";
-    /** A hole is a sudden one: two clocks that drift apart are no hole. And no more silence than this is made up. */
+    /** A hole is a sudden one: two clocks that drift apart are no hole. After a longer one than this the microphone is not kept waiting for the silence. */
     static final long HOLE_US = 15_000L, MOST_US = 5_000_000L;
     private static final long BUSY_MS = 2000;
+    /** Silence goes in by pieces no bigger than this; while much of it does, each new block gives it so long, and waits with at most so many seconds of others. */
+    private static final int PIECE = 16_384, LATER_S = 60;
+    private static final long TURN_MS = 15, END_MS = 8000;
     /** What is told at the end (CAP-soundhole): holes from BIG on when they are more than MUCH together; smaller ones when they are twice that and a five-hundredth of the film. */
     private static final long BIG_US = 100_000L, MUCH_US = 1_000_000L;
     /** No hole: what a microphone throws away at a pause, and what the sound ends before the last picture at Stop. */
@@ -45,6 +50,15 @@ public final class SoundFeed {
     /** What was really heard: from and to where in the film, and how many samples; holes, and what pauses took. */
     private volatile long first = -1, to, samples, holes, rested;
     private long lastHole, heardLast;
+    private static final class Block {
+        final ByteBuffer pcm;
+        final long heardAt;
+        Block(ByteBuffer pcm, long heardAt) { this.pcm = pcm; this.heardAt = heardAt; }
+    }
+    private final ArrayDeque<Block> later = new ArrayDeque<>();
+    private int laterBytes;
+    private boolean mayWait;            // whoever feeds may be kept waiting: nobody listens on that thread
+    @Nullable private Runnable empty;
     private volatile boolean off;       // the sound was switched off when the last piece came
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
@@ -76,8 +90,35 @@ public final class SoundFeed {
 
     void tellLost() { if (!take.muted()) take.lost(); }
 
-    /** The film ends with the picture at this time: sound that never came is told now, whether silence stands in for it or not. Any thread. */
-    public void over(long pictureUs) {
+    public void over(long pictureUs) { over(pictureUs, null); }
+
+    /** For a recorder that gives it no time of its own. */
+    public boolean over(long pictureUs, @Nullable Runnable empties) {
+        long until = SystemClock.elapsedRealtime() + END_MS;
+        return over(pictureUs, () -> SystemClock.elapsedRealtime() < until, empties);
+    }
+
+    /**
+     * The film ends with the picture at this time. What still waits goes in, a hole that lasts until here becomes silence too, and
+     * what is missing is told. Before the encoder hears that it is over.
+     *
+     * @param on      false: no more time
+     * @param empties takes out what the encoder has made, when nobody else does
+     * @return whether silence was put in up to the last picture
+     */
+    public synchronized boolean over(long pictureUs, @NonNull BooleanSupplier on, @Nullable Runnable empties) {
+        empty = empties;
+        try {
+            work(on, Long.MAX_VALUE);
+            check(pictureUs);
+            return first >= 0 && pictureUs - end >= TAIL_US && silence(pictureUs - end, on);
+        } finally {
+            empty = null;
+        }
+    }
+
+    /** Sound that never came is told, whether silence stands in for it or not. Any thread. */
+    public void check(long pictureUs) {
         if (first < 0 || pictureUs <= 0) return;        // no sound at all, or no film: others tell that
         long tail = pictureUs - to, big = holes + (tail >= TAIL_US && !(off && take.muted()) ? tail : 0);
         long small = to - first - samples * 1_000_000L / rate - holes - rested;     // a block that only came late adds nothing
@@ -112,7 +153,10 @@ public final class SoundFeed {
     }
 
     /** How long an encoder that takes nothing is waited for before a piece is given up. */
-    void waitsFor(long ms) { busy = ms; }
+    void waitsFor(long ms) {
+        busy = ms;
+        mayWait = true;
+    }
 
     /** The time the last piece got; the end of the sound may not stand before it. */
     public long last() { return Math.max(0, last); }
@@ -120,7 +164,43 @@ public final class SoundFeed {
     private long us(long bytes) { return bytes / frame * 1_000_000L / rate; }
 
     /** @param on false: the recorder is stopping, or pausing */
-    public void feed(@NonNull ByteBuffer pcm, int size, long heardAt, @NonNull BooleanSupplier on) {
+    public synchronized void feed(@NonNull ByteBuffer pcm, int size, long heardAt, @NonNull BooleanSupplier on) {
+        if (mayWait || later.isEmpty() && hole(heardAt) <= MOST_US) {
+            put(pcm, size, heardAt, on);
+            return;
+        }
+        if (!on.getAsBoolean()) return;
+        if (laterBytes + size > LATER_S * rate * frame) lost(size);
+        else {
+            ByteBuffer own = ByteBuffer.allocate(size);
+            ByteBuffer from = pcm.duplicate();
+            from.limit(size).position(0);
+            own.put(from);
+            later.add(new Block(own, heardAt));
+            laterBytes += size;
+        }
+        work(on, SystemClock.elapsedRealtime() + TURN_MS);
+    }
+
+    /** What is missing before a block that was heard then. */
+    private long hole(long heardAt) {
+        long from = take.nextIn(heardAt);
+        return from == Long.MAX_VALUE ? 0 : take.at(from) - end;
+    }
+
+    /** Silence, piece by piece, and behind it what was heard meanwhile; until then. */
+    private void work(@NonNull BooleanSupplier on, long until) {
+        BooleanSupplier time = () -> on.getAsBoolean() && SystemClock.elapsedRealtime() < until;
+        for (Block b; (b = later.peek()) != null; ) {
+            long hole = hole(b.heardAt);
+            if (hole > HOLE_US && !silence(hole, time) || !time.getAsBoolean()) return;
+            later.poll();
+            laterBytes -= b.pcm.capacity();
+            put(b.pcm, b.pcm.capacity(), b.heardAt, on);
+        }
+    }
+
+    private void put(ByteBuffer pcm, int size, long heardAt, BooleanSupplier on) {
         int offset = 0;
         while (offset < size && on.getAsBoolean()) {
             long heard = heardAt + (long) (offset / frame) * 1_000_000_000L / rate, from = take.nextIn(heard);
@@ -132,9 +212,9 @@ public final class SoundFeed {
             long at = take.at(heard), hole = at - end;
             if (gaveUp) {
                 gaveUp = false;
-                FLog.w(TAG, "The sound from " + end / 1000 + " to " + at / 1000 + " ms is lost: " + (hole <= MOST_US ? "silence stands in for it" : "the film has a hole there"));
+                FLog.w(TAG, "The sound from " + end / 1000 + " to " + at / 1000 + " ms is lost: silence stands in for it");
             }
-            if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) {
+            if (hole > HOLE_US && !silence(hole, on)) {
                 if (on.getAsBoolean()) lost(size - offset);
                 return;
             }
@@ -163,14 +243,15 @@ public final class SoundFeed {
     }
 
     private boolean silence(long us, @NonNull BooleanSupplier on) {
-        long left = us * rate / 1_000_000L * frame;
+        long left = us * rate / 1_000_000L * frame, from = end, done = 0;
         while (left > 0) {
             ByteBuffer room = on.getAsBoolean() ? wait(on) : null;
             if (room == null) return false;
-            int n = (int) Math.min(left, room.remaining());
+            int n = (int) Math.min(left, Math.min(PIECE, room.remaining()));
             n -= n % frame;
             for (int i = 0; i < n; i++) room.put((byte) 0);
-            give(n, end);
+            give(n, from + us(done));       // not piece upon piece: what is rounded off would add up
+            done += n;
             left -= n;
         }
         return true;
@@ -188,6 +269,7 @@ public final class SoundFeed {
         while (on.getAsBoolean()) {
             ByteBuffer b = into.room();
             if (b != null) return b;
+            if (empty != null) empty.run();
             long now = SystemClock.elapsedRealtime();
             if (since == 0) since = now;
             if (now - since >= busy) return null;

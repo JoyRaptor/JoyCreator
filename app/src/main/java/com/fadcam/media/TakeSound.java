@@ -53,6 +53,8 @@ public final class TakeSound {
     @Nullable private SoundQueue queue;
     @Nullable private SoundFeed feed;
     @Nullable private TakeFilm film;
+    /** The last picture is in the film, so it is known how long the sound must be. */
+    private final java.util.concurrent.CountDownLatch pictured = new java.util.concurrent.CountDownLatch(1);
     @Nullable private volatile AudioRecord mic;
     private volatile boolean on, listensInPause, muted;
     /** The encoder broke: no more sound comes into this film. */
@@ -226,9 +228,22 @@ public final class TakeSound {
             AudioRecord m = mic;
             mic = null;
             if (m != null) m.release();
-            q.over(() -> sayItIsOver(to, feed));
+            q.over(() -> {
+                lastPicture();
+                if (film != null) feed.over(film.lastPicture(), () -> !broke && SystemClock.elapsedRealtime() < until, null);
+                sayItIsOver(to, feed);
+            });
         }
+        lastPicture();
         if (!q.done(SAY_MS)) RecorderSays.tell(context, com.fadcam.R.string.sound_still_saving);
+    }
+
+    private void lastPicture() {
+        try {
+            if (!pictured.await(LAST_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) FLog.w(TAG, "The pictures do not end");
+        } catch (InterruptedException e) {
+            FLog.w(TAG, "The sound ends where it is", e);
+        }
     }
 
     /** Whoever listens along may fail; the film's sound may not. */
@@ -280,8 +295,9 @@ public final class TakeSound {
     /** Android wants the recorder gone: what is in the file is whole already, and the sound that waits gets only the time that is surely left. Any thread. */
     public void hurry() { until = Math.min(until, SystemClock.elapsedRealtime() + HURRY_MS); }
 
-    /** After {@link #stopAt}: all that was heard is in the film, unless the encoder takes nothing for longer than {@link #SAVING_MS}. */
+    /** After {@link #stopAt}, and after the last picture: all that was heard is in the film, unless the encoder takes nothing for longer than {@link #SAVING_MS}. */
     public void finish() {
+        pictured.countDown();
         if (listens != null && !EncoderOut.wait(listens, LATE_MS + LAST_MS)) FLog.w(TAG, "The microphone's thread does not end");
         SoundQueue q = queue;
         queue = null;
@@ -289,7 +305,7 @@ public final class TakeSound {
         if (q != null) {
             while (!(all = q.done(100)) && SystemClock.elapsedRealtime() < until) { }
             if (!all) q.giveUp();
-            if (!broke && feed != null && film != null) feed.over(film.lastPicture());
+            if (!broke && feed != null && film != null) feed.check(film.lastPicture());
         }
         if (out != null) out.finish(all ? LAST_MS : SAY_MS);
         AudioRecord m = mic;

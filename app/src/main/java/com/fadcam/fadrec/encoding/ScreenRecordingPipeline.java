@@ -18,6 +18,7 @@ import android.media.projection.MediaProjection;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 import android.view.Surface;
 import com.fadcam.opengl.FilmPainter;
 import androidx.annotation.Nullable;
@@ -236,6 +237,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private final TakeFile file = new TakeFile();
     @Nullable private volatile com.fadcam.media.SoundFeed feed;
     private volatile long lastPictureUs;
+    private long lastSoundBy;       // the end of the sound is waited for until then
     /**
      * The phone's own sound is handed to us before its way to the speaker, but every app times its picture by when it is heard
      * there: 73 ms later on a Note 9 (12-23), and much later over Bluetooth. 0 for a microphone.
@@ -1369,6 +1371,10 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private void drainSound(boolean endOfStream) {
         if (endOfStream) {
             int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
+            while (inputBufferIndex < 0 && SystemClock.elapsedRealtime() < lastSoundBy) {
+                drainSound(false);
+                inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
+            }
             if (inputBufferIndex >= 0) {
                 audioEncoder.queueInputBuffer(inputBufferIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
             }
@@ -1377,7 +1383,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
         
         while (true) {
-            int outputBufferIndex = audioEncoder.dequeueOutputBuffer(bufferInfo, 0);
+            int outputBufferIndex = audioEncoder.dequeueOutputBuffer(bufferInfo, endOfStream && lastSoundBy > 0 ? 10_000 : 0);
             
             if (outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 MediaFormat newFormat = audioEncoder.getOutputFormat();
@@ -1409,7 +1415,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
                     break;
                 }
-            } else {
+            } else if (!endOfStream || SystemClock.elapsedRealtime() >= lastSoundBy) {
                 break;
             }
         }
@@ -1621,11 +1627,22 @@ class ScreenRecordingPipeline implements ScreenFilm {
         closeFilm();
     }
 
+    /** A hole that lasts until Stop is silence up to the last picture; the encoder gets the time to make sound of it. */
+    private void fillSound() {
+        com.fadcam.media.SoundFeed f = feed;
+        if (f == null || soundBroke) return;
+        try {
+            if (f.over(lastPictureUs, () -> drainAudioEncoder(false))) lastSoundBy = SystemClock.elapsedRealtime() + 3000;
+        } catch (RuntimeException e) {
+            soundStopped(e);
+        }
+    }
+
     private synchronized void closeFilm() {
         if (enableAudio && audioEncoder != null) {
+            fillSound();
             drainAudioEncoder(true);
             file.end(this::writeSound);
-            if (feed != null && !soundBroke) feed.over(lastPictureUs);
         }
         synchronized (encoderDrainLock) {
             if (!muxerStarted && videoTrackIndex >= 0 && !held.isEmpty()) {     // the sound never began: the film is kept without it

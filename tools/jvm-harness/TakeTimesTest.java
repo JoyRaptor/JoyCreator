@@ -305,13 +305,15 @@ public final class TakeTimesTest {
         final List<long[]> pieces = new ArrayList<>();
         final int times;
         int silent;
+        long free;
         ByteBuffer b;
         Eater(int times) { this.times = times; }
         @Override public ByteBuffer room() { return b = ByteBuffer.allocate(1 << 16); }
         @Override public void give(int bytes, long at) {
             pieces.add(new long[]{at, bytes / 2, b.getShort(0)});
             if (b.getShort(0) == 0) silent = Math.max(silent, bytes);
-            java.util.concurrent.locks.LockSupport.parkNanos(bytes / 2 * S / 48000 / times);
+            free = Math.max(free, System.nanoTime()) + bytes / 2 * S / 48000 / times;
+            while (System.nanoTime() < free) Thread.onSpinWait();
         }
         /** Every piece begins where the samples before it end, so a player that only counts samples is right as well. */
         long off() {

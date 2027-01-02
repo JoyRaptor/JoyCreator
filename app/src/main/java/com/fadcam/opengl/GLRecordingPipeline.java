@@ -155,7 +155,7 @@ public class GLRecordingPipeline implements CameraFilm {
     /** Tests only: this take gets no picture into its file. */
     private boolean filmless;
     private long lastAudioPts = 0;
-    private long lastVideoPts = 0;
+    private volatile long lastVideoPts = 0;
     
     // Cached formats so we can recreate muxer for segment rollover without
     // waiting for INFO_OUTPUT_FORMAT_CHANGED (only fired once per encoder start)
@@ -764,7 +764,11 @@ public class GLRecordingPipeline implements CameraFilm {
                 // Wait for audio thread to signal EOS and exit
                 if (audioThread != null) {
                     try {
-                        audioThread.join(3000); // Wait up to 3s for audio thread
+                        long most = System.currentTimeMillis() + 3000; // Wait up to 3s for audio thread
+                        while (audioThread.isAlive() && System.currentTimeMillis() < most) {
+                            drainAudioEncoder();        // or it has no room for the silence that is still to go in
+                            audioThread.join(20);
+                        }
                         FLog.d(TAG, "Audio thread joined successfully");
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
@@ -803,7 +807,7 @@ public class GLRecordingPipeline implements CameraFilm {
         } else {
             FLog.w(TAG, "Audio drain timeout");
         }
-        if (soundFeed != null) soundFeed.over(lastVideoPts);
+        if (soundFeed != null) soundFeed.check(lastVideoPts);
         soundFeed = null;
 
         FLog.d(TAG, "Encoder drain completed - videoEos=" + videoEosReceived + ", audioEos=" + audioEosReceived);
@@ -2756,6 +2760,7 @@ public class GLRecordingPipeline implements CameraFilm {
                     }
                 }
                 if (mic.endedInSilence()) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
+                feed.over(lastVideoPts);
                 // CRITICAL: Signal EOS to audio encoder before exiting
                 // This is mandatory for proper fMP4 finalization
                 FLog.d(TAG, "Audio thread exiting, signaling EOS to encoder");

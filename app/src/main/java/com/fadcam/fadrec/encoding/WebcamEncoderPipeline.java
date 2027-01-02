@@ -5,6 +5,7 @@ import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 import android.view.Surface;
 
 import androidx.annotation.Nullable;
@@ -114,6 +115,7 @@ public class WebcamEncoderPipeline {
     private final TakeFile file = new TakeFile();
     @Nullable private volatile com.fadcam.media.SoundFeed feed;
     private volatile long lastPictureUs;
+    private long lastSoundBy;
     private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
     private MediaFormat videoFormat;
     private MediaFormat audioFormat;
@@ -572,6 +574,10 @@ public class WebcamEncoderPipeline {
         if (endOfStream) {
             try {
                 int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
+                while (inputBufferIndex < 0 && SystemClock.elapsedRealtime() < lastSoundBy) {
+                    drainSound(false);
+                    inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
+                }
                 if (inputBufferIndex >= 0) {
                     audioEncoder.queueInputBuffer(inputBufferIndex, 0, 0, 0,
                             MediaCodec.BUFFER_FLAG_END_OF_STREAM);
@@ -582,7 +588,7 @@ public class WebcamEncoderPipeline {
         }
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
         while (true) {
-            int idx = audioEncoder.dequeueOutputBuffer(bufferInfo, 0);
+            int idx = audioEncoder.dequeueOutputBuffer(bufferInfo, endOfStream && lastSoundBy > 0 ? 10_000 : 0);
             if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 file.lock.lock();
                 try {
@@ -607,7 +613,7 @@ public class WebcamEncoderPipeline {
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
                     break;
                 }
-            } else {
+            } else if (!endOfStream || SystemClock.elapsedRealtime() >= lastSoundBy) {
                 break;
             }
         }
@@ -620,6 +626,17 @@ public class WebcamEncoderPipeline {
             muxer.start();
             muxerStarted = true;
             FLog.d(TAG, "Webcam muxer started");
+        }
+    }
+
+    /** As the screen's film does: see there. */
+    private void fillSound() {
+        com.fadcam.media.SoundFeed f = feed;
+        if (f == null || soundBroke) return;
+        try {
+            if (f.over(lastPictureUs, () -> drainAudioEncoder(false))) lastSoundBy = SystemClock.elapsedRealtime() + 3000;
+        } catch (RuntimeException e) {
+            soundStopped(e);
         }
     }
 
@@ -637,9 +654,9 @@ public class WebcamEncoderPipeline {
             picturesStopped(e);
         }
         if (enableAudio && audioEncoder != null) {
+            fillSound();
             drainAudioEncoder(true);
             file.end(this::writeSound);
-            if (feed != null && !soundBroke) feed.over(lastPictureUs);
         }
         release();
         FLog.d(TAG, "Webcam recording stopped");

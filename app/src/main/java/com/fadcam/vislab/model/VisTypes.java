@@ -173,15 +173,27 @@ public final class VisTypes {
                     else inst.add(e.getAsString());
                 }
             }
+            List<VisMap> maps = new ArrayList<>();
+            JsonArray ma = arr(o, "maps");
+            if (ma != null) for (JsonElement e : ma) maps.add(readMap(e.getAsJsonObject()));
             return new VisType(id, str(o, "label", id), str(o, "family", ""), str(o, "about", ""),
                     str(o, "draw", VisType.DRAW_FULLSCREEN),
                     str(o, "frag", null), str(o, "vert", null), str(o, "sim", null),
                     str(o, "step", null), str(o, "depositVert", null), str(o, "depositFrag", null),
                     str(o, "diffuse", null),
-                    (int) num(o, "verts", 6), inst, num(o, "res", 1f), knobs);
+                    (int) num(o, "verts", 6), inst, num(o, "res", 1f), knobs, maps);
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** A map with no shader or no size breaks its type: the maps after it and the type itself read it by its place. */
+    @NonNull
+    private static VisMap readMap(@NonNull JsonObject o) {
+        String frag = str(o, "frag", null);
+        int w = (int) num(o, "w", 0), h = (int) num(o, "h", 0);
+        if (frag == null || w < 1 || h < 1) throw new IllegalArgumentException("a map has no shader or no size");
+        return new VisMap(frag, w, h, o.has("mips") && o.get("mips").getAsBoolean());
     }
 
     @Nullable

@@ -226,7 +226,7 @@
       bindTex('uLand', this.texLand);
       if (opts.tex) for (const k in opts.tex) bindTex(k, opts.tex[k]);
       let l;
-      if ((l = this._u(p, 'uLandNow')) !== null) gl.uniform1f(l, this.land.held);
+      if ((l = this._u(p, 'uLandNow')) !== null) gl.uniform2f(l, this.land.held, 1);
       if ((l = this._u(p, 'uP')) !== null) gl.uniform4fv(l, opts.params || this.paramBuf);
       if ((l = this._u(p, 'uPal[0]')) !== null) gl.uniform3fv(l, opts.pal || this.palBuf);
       if ((l = this._u(p, 'uPx')) !== null) gl.uniform1f(l, opts.px);
@@ -1030,4 +1030,5 @@
   global.VisEngine = VisEngine;
   global.VisEngine.hexToLinear = hexToLinear;
   global.VisEngine.evalKnob = evalKnob;
+  global.VisEngine.Land = Land;
 })(typeof window !== 'undefined' ? window : globalThis);

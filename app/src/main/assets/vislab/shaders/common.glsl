@@ -64,7 +64,7 @@ uniform sampler2D uSpec;  // 128x1: r smooth, g peak-hold, b raw   (x = log freq
 uniform sampler2D uWave;  // 512x1: r left/mono, g right            (-1..1, triggered, gain-levelled)
 uniform sampler2D uHist;  // 128x64: r = spectrum, row 0 = now, row 63 = ~2 s ago
 uniform sampler2D uLand;  // 1024x8: bass, mids, highs, loudness of each half second of the last 512 s, smoother row by row
-uniform float uLandNow;   // seconds since the newest of them ended
+uniform vec2  uLandNow;   // seconds since the newest of them ended, and song seconds in one second of the look
 
 float spec(float f)     { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).r; }
 float specPeak(float f) { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).g; }
@@ -77,9 +77,9 @@ float hist(float f, float age) { return texture(uHist, vec2(clamp(f, 0.0, 1.0), 
 // since it came into view, so the song makes the land and the land keeps its shape. `over` is how many seconds of song
 // it takes in, all of them before that moment. What is too long ago to remember settles to an even middle.
 vec4 land(float age, float over) {
-    float level = clamp(log2(max(over, 0.05) * 4.9), 0.0, 7.0);
-    vec4 was = texture(uLand, vec2(((max(age, 0.0) - uLandNow) / 0.5 + 1.5) / 1024.0, (level + 0.5) / 8.0));
-    return mix(was, vec4(0.34, 0.32, 0.29, 0.40), smoothstep(330.0, 480.0, age));
+    float level = clamp(log2(max(over * uLandNow.y, 0.05) * 4.9), 0.0, 7.0), back = max(age, 0.0) * uLandNow.y;
+    vec4 was = texture(uLand, vec2(((back - uLandNow.x) / 0.5 + 1.5) / 1024.0, (level + 0.5) / 8.0));
+    return mix(was, vec4(0.34, 0.32, 0.29, 0.40), smoothstep(330.0, 480.0, back));
 }
 vec4 land(float age) { return land(age, 0.0); }
 

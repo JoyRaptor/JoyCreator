@@ -72,9 +72,9 @@ void main() {
         // Snow lies on the top of each bough; the moon catches one side; the sky glows on all of it a little.
         float lie = SNOW * smoothstep(0.42, 0.95, k) * smoothstep(0.03, 0.25, h) * (0.45 + 0.55 * hash11(id + 3.0));
         float lit = clamp(0.5 + 0.5 * sign(MOONSIDE) * dx / max(out_, 1e-3), 0.0, 1.0) * abs(MOONSIDE);
-        vec3 skin = mix(vec3(0.012, 0.018, 0.020), vec3(0.55, 0.63, 0.74), lie * 0.75);
+        vec3 skin = mix(vec3(0.012, 0.018, 0.020), vec3(0.62, 0.70, 0.80), lie * 0.85);
         vec3 light = green * AURORA * 0.065 * (0.35 + 0.65 * h) * beat + vec3(0.55, 0.70, 1.0) * MOON * 0.085 * lit
-                   + vec3(0.30, 0.42, 0.75) * 0.010;
+                   + vec3(0.36, 0.45, 0.64) * 0.040;
         col += skin * light * in_ * (1.0 - cover);
         cover += in_ * (1.0 - cover);
     }

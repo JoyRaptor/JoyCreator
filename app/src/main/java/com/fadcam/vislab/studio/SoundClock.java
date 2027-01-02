@@ -10,6 +10,7 @@ import com.fadcam.ui.faditor.waveform.PcmSidecar;
 import com.fadcam.vislab.audio.FeatureExtractor;
 import com.fadcam.vislab.audio.Features;
 import com.fadcam.vislab.audio.HitCounts;
+import com.fadcam.vislab.audio.Land;
 import com.fadcam.vislab.audio.SpectrumAnalyzer;
 import com.fadcam.vislab.gl.VisRenderer;
 
@@ -28,7 +29,7 @@ import com.fadcam.vislab.gl.VisRenderer;
  * <p>Not thread-safe: one clock per item on the {@link OffscreenGl} thread, or under
  * {@link StudioEars}' lock.</p>
  */
-final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound {
+final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound, VisRenderer.LandSource {
 
     private static final int FFT = 2048;
     private static final double STEP = 1.0 / 60.0;
@@ -132,6 +133,14 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
     public void at(int ticksBack, @NonNull Features out) {
         past.at((int) Math.round(ticksBack * (double) rate), out);
         if (whole != null) whole.place(out, now - ticksBack * STEP * rate);
+    }
+
+    /** The land the whole sound has made by now; until all of it is heard, the look goes by what it hears. */
+    @Override
+    public boolean land(@NonNull Land out, double lookSeconds) {
+        if (whole == null) return false;
+        whole.land(out, now, rate);
+        return true;
     }
 
     /** The source's sound can be read (until then {@link #at} is silence). */

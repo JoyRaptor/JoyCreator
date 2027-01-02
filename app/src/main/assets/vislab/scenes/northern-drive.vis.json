@@ -1,0 +1,64 @@
+{
+  "format": "joy.vis/1",
+  "id": "northern-drive",
+  "name": "Northern Lights",
+  "family": "Calm",
+  "description": "Driving a lonely northern highway at night: curtains of light overhead, stars that glint to the notes, and snow mountains the song makes as you pass. Gentle enough to sit under a voice.",
+  "palette": [
+    "#5CFF8A",
+    "#2FE0A0",
+    "#4FA3CC",
+    "#9A55D6",
+    "#E0609A"
+  ],
+  "background": "#010206",
+  "layers": [
+    {
+      "type": "nightsky",
+      "name": "Stars",
+      "p": {}
+    },
+    {
+      "type": "borealis",
+      "name": "Aurora",
+      "p": {
+        "sheets": 2,
+        "tall": 2,
+        "breaks": 0.25,
+        "brightness": 2.0,
+        "overhead": 1.0,
+        "scale": 0.7,
+        "speed": 0.6,
+        "rays": 0.8
+      }
+    },
+    {
+      "type": "range",
+      "name": "Mountains",
+      "add": 0,
+      "p": {
+        "height": 1.1,
+        "brightness": 1.8
+      }
+    },
+    {
+      "type": "spruce",
+      "name": "Spruce trees",
+      "add": 0,
+      "p": {
+        "brightness": 2.6,
+        "nearest": 1.35,
+        "rows": 5,
+        "density": 0.42
+      }
+    }
+  ],
+  "post": {
+    "p": {
+      "bloom": 0.5,
+      "vignette": 0.3,
+      "grain": 0.03,
+      "saturation": 1.05
+    }
+  }
+}

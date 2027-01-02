@@ -559,6 +559,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void enter() {
         Context c = requireContext();
+        camera.catchUp(c);                                 // before the mode is chosen: a running take holds on to it
+        screen.catchUp(c);
         if (filming != null) {
             filming = null;
             if (mode != Mode.CAMERA && CaptureRule.canSwitchMode(anyLive())) {

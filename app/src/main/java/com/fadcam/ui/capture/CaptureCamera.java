@@ -97,6 +97,12 @@ final class CaptureCamera {
                 || state == RecordingState.STARTING || state == RecordingState.WAITING_FOR_CAMERA;
     }
 
+    /** As {@link CaptureScreen#catchUp}. One that is only being started has not written itself down yet: that one is asked ({@link #query}). */
+    void catchUp(@NonNull Context c) {
+        if ((state == RecordingState.IN_PROGRESS || state == RecordingState.PAUSED)
+                && !SharedPreferencesManager.getInstance(c).isRecordingInProgress()) ended();
+    }
+
     boolean paused() {
         return state == RecordingState.PAUSED;
     }

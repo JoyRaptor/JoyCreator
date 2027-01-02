@@ -4,6 +4,9 @@
 <resources>
     <string name="livestrip_recording">Recording %1$s</string>
     <string name="livestrip_recording_paused">Recording paused %1$s</string>
+    <string name="livestrip_stop">Stop</string>
+    <string name="livestrip_stopping">Stopping</string>
+    <string name="livestrip_hover_stop">Stop and save the recording</string>
     <string name="livestrip_export">Exporting</string>
     <string name="livestrip_export_pct">Exporting %1$d%%</string>
     <string name="livestrip_transcribe">Reading the words</string>

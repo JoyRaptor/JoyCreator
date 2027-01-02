@@ -71,6 +71,10 @@ public final class VoiceEngine {
         return instance;
     }
 
+    /** The one that records or stands paused; null when nothing does, and then none is made. */
+    @Nullable
+    public static VoiceEngine atWork() { return instance != null && instance.isActive() ? instance : null; }
+
     private VoiceEngine(Context app) {
         this.app = app;
         recorder.setPcmListener((samples, count, rate) -> {
@@ -418,6 +422,7 @@ public final class VoiceEngine {
 
     private void changed() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post(this::changed); return; }
+        com.fadcam.ui.livestrip.LiveStrip.voice(state != STOPPED, state == PAUSED);
         for (Listener l : listeners) l.onVoiceChanged();
     }
 }

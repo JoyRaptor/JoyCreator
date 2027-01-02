@@ -136,6 +136,7 @@ public class GLRecordingPipeline implements CameraFilm {
     private volatile android.media.AudioRecord audioRecord;
     private MediaCodec audioEncoder;
     private Thread audioThread;
+    private volatile com.fadcam.media.SoundFeed soundFeed;
     private int audioTrackIndex = -1;
     private int videoTrackIndex = -1; // Track index for video in the muxer
     private boolean audioEncoderStarted = false;
@@ -802,6 +803,8 @@ public class GLRecordingPipeline implements CameraFilm {
         } else {
             FLog.w(TAG, "Audio drain timeout");
         }
+        if (soundFeed != null) soundFeed.over(lastVideoPts);
+        soundFeed = null;
 
         FLog.d(TAG, "Encoder drain completed - videoEos=" + videoEosReceived + ", audioEos=" + audioEosReceived);
     }
@@ -2714,7 +2717,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 final int aacFrameSize = 1024 * audioChannelCount * 2; // 1024 PCM frames of 16 bits per AAC frame
                 // Short reads: a long one held a second of sound back, and left it nowhere to go when the encoder was full.
                 byte[] readBuffer = new byte[aacFrameSize * 2];
-                final com.fadcam.media.SoundFeed feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, audioChannelCount, take);
+                final com.fadcam.media.SoundFeed feed = soundFeed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, audioChannelCount, take);
                 feed.onLost(() -> { com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return true; });
                 
                 while (audioThreadRunning) {

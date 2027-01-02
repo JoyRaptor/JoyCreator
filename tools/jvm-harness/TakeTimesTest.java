@@ -232,6 +232,156 @@ public final class TakeTimesTest {
         check(s.told == 0, "a recorder that stops while the encoder is full has lost nothing to tell of (" + s.told + ")");
     }
 
+    // ── the sound's own thread stands still, and nobody asks the encoder (CAP-soundhole) ──
+
+    /** The take is over and its last picture stands there. A recorder that cannot be told has nobody to tell. */
+    static void over(SoundFeed f, long pictureUs) {
+        try {
+            java.lang.reflect.Method m = SoundFeed.class.getDeclaredMethod("over", long.class);
+            m.setAccessible(true);
+            m.invoke(f, pictureUs);
+        } catch (NoSuchMethodException e) {     // as it was before
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
+
+    /** A second of sound, a hole, a second of sound, and so on; {@code paused}: the take rests for a hundred seconds as well. */
+    static Stalled stood(long forMs, int times, boolean paused, long tailMs) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        long at = S;
+        for (int k = 0; k <= times; k++) {
+            for (int i = 0; i < 24; i++, at += 2000L * S / 48000) f.feed(hum(2000), 4000, at, () -> true);
+            if (k == times) break;
+            at += forMs * MS;
+            if (paused) { c.pause(at); at += 100 * S; c.resume(at); }
+        }
+        over(f, c.at(at) + tailMs * 1000);
+        return s;
+    }
+
+    /** So many minutes in blocks of 42 ms that come a little early or late by chance; {@code lost}: so often 20 ms are really missing. */
+    static Stalled hour(int minutes, int lost, long[] lateMs) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        Random r = new Random(7);
+        long blocks = minutes * 60L * 24, at = S, each = 2000L * S / 48000, sum = 0;
+        for (long i = 0; i < blocks; i++, at += each) {
+            if (lost > 0 && i % (blocks / lost) == 5) at += 20 * MS;
+            long off = r.nextInt(4) == 0 ? r.nextInt(41) : 0;
+            sum += off;
+            f.feed(hum(2000), 4000, at + off * MS, () -> true);
+        }
+        lateMs[0] = sum;
+        over(f, c.at(at));
+        return s;
+    }
+
+    /** Sound to 2 s and from 10 s on ({@code back}), the last picture at 11 s; switched off from one second to another. How often it is told. */
+    static int mutedFor(double from, double until, boolean back) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        for (int i = 0; i < 11 * 24; i++) {
+            double at = i / 24.0;
+            if (at >= 2 && (at < 10 || !back)) continue;
+            c.mute(at >= from && at < until);
+            f.feed(hum(2000), 4000, S + i * 2000L * S / 48000, () -> true);
+        }
+        c.mute(11 >= from && 11 < until);
+        over(f, 11_000_000);
+        return s.told;
+    }
+
+    static void stands() {
+        Stalled s = stood(8000, 1, false, 0);
+        check(s.ms(false) == 2000 && Math.abs(s.lastEnds() - 10_000) < 5 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
+        s = stood(3000, 1, false, 0);
+        check(s.ms(true) == 3000 && s.told == 1, "it stands for 3 s: silence stands in for it, and that is told too (" + s.told + ")");
+        s = stood(8000, 3, false, 0);
+        check(s.told == 1, "three such holes are told once (" + s.told + ")");
+        s = stood(300, 5, false, 0);
+        check(s.told == 1, "five small holes of 0.3 s are 1.5 s together, and that is told (" + s.told + ")");
+        s = stood(0, 0, false, 7000);
+        check(s.told == 1, "a hole that lasts until Stop, 7 s before the last picture, is told (" + s.told + ")");
+        Stalled ours = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed of = new SoundFeed(ours, 48000, 1, c);
+        SoundQueue q = new SoundQueue(of, 48000, 1);
+        q.onLost(() -> { ours.told++; return true; });
+        q.start();
+        byte[] second = new byte[96_000];
+        q.put(second, second.length, S);
+        q.put(second, second.length, 10 * S);
+        q.over(() -> { });
+        boolean done = q.done(10_000);
+        over(of, 10_000_000);
+        check(done && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
+        // and what is none
+        s = stood(300, 2, false, 0);
+        check(s.told == 0, "two holes of 0.3 s are not worth a word (" + s.told + ")");
+        long[] late = {0};
+        Stalled twice = new Stalled(), beside = new Stalled();
+        c = new TakeClock();
+        c.start(S);
+        SoundFeed a = new SoundFeed(twice, 48000, 1, c), w = new SoundFeed(beside, 48000, 1, c);
+        a.onLost(() -> { twice.told++; return true; });
+        for (long at : new long[]{S, 9 * S}) {
+            a.feed(hum(2000), 4000, at, () -> true);
+            w.feed(hum(2000), 4000, at, () -> true);
+        }
+        over(w, 8_041_000);
+        over(a, 8_041_000);
+        check(twice.told == 1, "a hole in the screen's film and in the webcam's beside it is told once (" + twice.told + ")");
+        // the sound switched off: on from..to, in seconds; the hole is from 2 to 10, the last picture at 11, and until Stop when the sound does not come back
+        check(mutedFor(11, 12, true) == 1, "a hole while the sound was on is told, though it is off at Stop");
+        check(mutedFor(1, 12, true) == 0, "a hole while it was off is not, though nothing but that is missing");
+        check(mutedFor(1, 10.5, true) == 0, "nor when it is on again by Stop");
+        check(mutedFor(1, 12, false) == 0, "nor one that lasts until Stop with the sound off");
+        check(mutedFor(20, 21, false) == 1, "but with the sound on it is");
+        s = new Stalled();
+        final Stalled behind = s;
+        c = new TakeClock();
+        c.start(S);
+        a = new SoundFeed(s, 48000, 1, c);
+        a.onLost(() -> { behind.told++; return true; });
+        for (int i = 0; i < 2400; i++) a.feed(hum(2000), 4000, S + i * 2000L * S / 48000 + (i % 100 == 50 ? 150 * MS : 0), () -> true);
+        over(a, 2400L * 2000 * 1_000_000 / 48000);
+        check(s.told == 0, "24 blocks that come 0.15 s late, and the next in time again, are no holes (" + s.told + ")");
+        s = hour(60, 0, late);
+        check(s.told == 0 && late[0] > 60_000, "an hour whose blocks come up to 40 ms late and are all there is not told, though the lateness is " + late[0] / 1000 + " s together (" + s.told + ")");
+        s = hour(54, 950, late);
+        check(s.told == 1, "19 s that are missing in 950 blocks of 20 ms over 54 minutes are told (" + s.told + ")");
+        s = hour(54, 90, late);
+        check(s.told == 0, "1.8 s missing that way are not (" + s.told + ")");
+        s = hour(5, 75, late);
+        check(s.told == 0, "nor 1.5 s of 5 minutes, which is more than a five-hundredth but under 2 s (" + s.told + ")");
+        s = hour(54, 200, late);
+        check(s.told == 0, "nor 4 s of 54 minutes, which is less than a five-hundredth (" + s.told + ")");
+        s = stood(0, 3, true, 0);
+        check(s.told == 0 && s.ms(true) == 0, "a pause is no hole (" + s.told + ")");
+        s = stood(100, 20, true, 0);
+        check(s.told == 0, "nor are twenty pauses, each with the tenth of a second a microphone throws away as it stops (" + s.told + ")");
+        s = stood(0, 0, false, 400);
+        check(s.told == 0, "Stop's own last fraction of a second is no hole (" + s.told + ")");
+        s = stood(0, 3, false, -2500);
+        check(s.told == 0, "pictures that end before the sound make no hole (" + s.told + ")");
+        Stalled slow = new Stalled();
+        SoundFeed f = new SoundFeed(slow, 48000, 1, c);
+        f.onLost(() -> { slow.told++; return true; });
+        f.feed(hum(2000), 4000, 4 * S, () -> true);
+        over(f, 3_000_000);
+        check(slow.told == 0, "a microphone that comes up late is not a busy phone (" + slow.told + ")");
+    }
+
     // ── the sound is kept through a stall (CAP-soundkeep) ──
 
     /** What a sample says of itself: when it was heard, in thirds of a millisecond, going round every 10 s; 0 is silence. */
@@ -466,6 +616,7 @@ public final class TakeTimesTest {
         heard();
         feed();
         stalls();
+        stands();
         keeps();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");

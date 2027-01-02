@@ -34,7 +34,6 @@ final class SoundQueue {
     private int waiting, peak, dropped;
     private boolean over;
     @Nullable private Runnable last;
-    @Nullable private BooleanSupplier lost;
     private volatile boolean enough, broken;
 
     SoundQueue(@NonNull SoundFeed feed, int rate, int channels) {
@@ -46,7 +45,7 @@ final class SoundQueue {
     }
 
     /** Asked when sound is lost, until it says true: the person was told. On the thread that loses it. */
-    void onLost(@Nullable BooleanSupplier tell) { lost = tell; }
+    void onLost(@Nullable BooleanSupplier tell) { feed.onLost(tell); }
 
     void start() { hands.start(); }
 
@@ -66,7 +65,7 @@ final class SoundQueue {
             if (dropped == 0) FLog.w(TAG, "The encoder has taken nothing for " + MOST_S + " s: sound is lost from here on");
             dropped += bytes;
         }
-        tellLost();
+        feed.tellLost();
     }
 
     /** Nothing more comes. @param then done on the queue's thread when all is handed over; not after {@link #giveUp} */
@@ -92,7 +91,7 @@ final class SoundQueue {
         }
         if (left > 0 && !broken) {
             FLog.w(TAG, "The last " + ms(left) + " ms of sound are lost: the encoder did not take them in time");
-            tellLost();
+            feed.tellLost();
         }
         EncoderOut.wait(hands, 1000);
     }
@@ -100,11 +99,6 @@ final class SoundQueue {
     synchronized int waiting() { return waiting; }
 
     private long ms(int bytes) { return bytes * 1000L / second; }
-
-    private void tellLost() {
-        BooleanSupplier l = lost;
-        if (l != null && l.getAsBoolean()) lost = null;
-    }
 
     @Nullable private synchronized Block next() {
         while (blocks.isEmpty() && !over) {

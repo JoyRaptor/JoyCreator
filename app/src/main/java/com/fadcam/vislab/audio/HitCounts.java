@@ -30,8 +30,12 @@ public final class HitCounts {
     /** By step: 0..1 through the bar, bass travelled, level travelled. */
     private final float[] bar, bass, level;
 
+    /** Every half second's bass, mids, highs and loudness, for the land a look drives past ({@link Land}). */
+    private final float[] halves;
+
     HitCounts(double step, @NonNull int[] beatSteps, @NonNull int[] kickSteps,
-              @NonNull float[] bar, @NonNull float[] bass, @NonNull float[] level) {
+              @NonNull float[] bar, @NonNull float[] bass, @NonNull float[] level, @NonNull float[] halves) {
+        this.halves = halves;
         this.bar = bar;
         this.bass = bass;
         this.level = level;
@@ -55,6 +59,8 @@ public final class HitCounts {
         int total = (int) Math.floor(frames / (double) rate / step);
         float lastPhase = -1f;
         float[] bar = new float[Math.max(0, total) + 1], bass = new float[bar.length], level = new float[bar.length];
+        int each = Math.max(1, (int) Math.round(Land.STEP / step));
+        float[] halves = new float[(Math.max(0, total) + each - 1) / each * Land.BANDS];
         for (int n = 1; n <= total; n++) {
             if ((n & 255) == 0 && stop.getAsBoolean()) return null;
             int start = (int) Math.round(n * step * rate) - fft;
@@ -70,8 +76,13 @@ public final class HitCounts {
             bar[n] = f.barPhase;
             bass[n] = f.bassAcc;
             level[n] = f.levelAcc;
+            int h = (n - 1) / each * Land.BANDS;
+            halves[h] += f.bass / each;
+            halves[h + 1] += f.mid / each;
+            halves[h + 2] += f.high / each;
+            halves[h + 3] += f.level / each;
         }
-        return new HitCounts(step, beats.done(), kicks.done(), bar, bass, level);
+        return new HitCounts(step, beats.done(), kicks.done(), bar, bass, level, halves);
     }
 
     /** Beats landed by {@code seconds} into the sound. */
@@ -98,6 +109,11 @@ public final class HitCounts {
         f.levelAcc = level[n] + (level[m] - level[n]) * k;
         long beats = beatsAt(seconds);
         f.beat = beats == 0 ? 0f : (float) Math.exp(-Math.max(0, seconds - beatSteps[(int) beats - 1] * step) / 0.12);
+    }
+
+    /** Stands {@code land} where this sound has it at {@code seconds}, for a clip running at {@code rate}. */
+    public void land(@NonNull Land land, double seconds, float rate) {
+        land.stand(halves, seconds, rate);
     }
 
     private long landed(@NonNull int[] steps, double seconds) {

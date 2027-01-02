@@ -95,6 +95,64 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         assertEquals("and told again at the next start", "", nextStart());
     }
 
+    /** Films go into a folder that the person chose, until its address is taken away again. */
+    androidx.documentfile.provider.DocumentFile chosenFolder() throws Exception {
+        shell("mkdir -p /sdcard/JoyTest");
+        java.lang.reflect.Method choose = Class.forName("cc.joycreator.avatar.emu.AvatarSendToStudioTest")
+                .getDeclaredMethod("chooseFolder", android.content.Context.class, File.class, StringBuilder.class);
+        choose.setAccessible(true);
+        File out = new File(rig.app.getFilesDir(), "avatar-emu/folder");
+        out.mkdirs();
+        picker(true);           // the walk switches it off
+        choose.invoke(null, rig.app, out, new StringBuilder());
+        picker(false);
+        android.net.Uri tree = com.fadcam.joyfolder.android.JoyFolderHome.treeUri(rig.app);
+        prefs.setCustomStorageUri(String.valueOf(tree));
+        return androidx.documentfile.provider.DocumentFile.fromTreeUri(rig.app, tree);
+    }
+
+    /** Opened from the folder as any player does, and played to its end. */
+    private void played(android.net.Uri film) throws Exception {
+        java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
+        int[] broke = {0};
+        android.media.MediaPlayer p = new android.media.MediaPlayer();
+        try {
+            p.setDataSource(rig.app, film);
+            p.setOnErrorListener((m, what, more) -> {
+                broke[0] = what;
+                end.countDown();
+                return true;
+            });
+            p.setOnCompletionListener(m -> end.countDown());
+            p.prepare();
+            p.start();
+            boolean over = end.await(90, java.util.concurrent.TimeUnit.SECONDS);
+            Log.i(TAG, "STUCK | a chosen folder | played " + p.getDuration() + " ms, to its end " + over + ", error " + broke[0]);
+            assertTrue("it does not play to its end, error " + broke[0], over && broke[0] == 0);
+        } finally {
+            p.release();
+        }
+    }
+
+    /** As {@link #stoodStill}, for a film in the chosen folder. */
+    void stoodStillIn(androidx.documentfile.provider.DocumentFile root, List<android.net.Uri> there, int clock) throws Exception {
+        while (SystemClock.elapsedRealtime() - stopped < 45_000) sleep(200);
+        assertTrue("the storage did not stand still", !FileLine.allWritten());
+        goesOn();
+        written(40_000);
+        sleep(4000);
+        List<android.net.Uri> made = PressWaitsTest.films(root);
+        made.removeAll(there);
+        Log.i(TAG, "STUCK | a chosen folder | files " + made + " | said " + said + " " + RecorderSays.saidForTest);
+        assertEquals("one new film in the folder", 1, made.size());
+        try (android.os.ParcelFileDescriptor in = rig.app.getContentResolver().openFileDescriptor(made.get(0), "r")) {
+            Log.i(TAG, "STUCK | a chosen folder | " + in.getStatSize() + " bytes");
+            whole("stuck in a chosen folder", null, in.getFileDescriptor(), clock);
+        }
+        played(made.get(0));
+        once("a chosen folder");
+    }
+
     /** Some of the film is on the card, so that it is kept. */
     void somethingWritten() { until("a piece of the film is on the card", 60_000, () -> !fresh().isEmpty() && only().length() > 5000); }
 

@@ -198,12 +198,17 @@ public final class RippleAnswer {
         Timeline.AnchorShiftResult r = tl.endStructural(before);
         Times done = capture(tl);
         restore(tl, pre);
+        Map<WaveformOverlayInstance, String> ride = new LinkedHashMap<>();
+        for (WaveformOverlayInstance w : tl.getWaveformOverlays()) ride.put(w, w.getAttachedClipId());
+        tl.trying = true;
         try {
             tl.setRippleMode(moved ? "gap" : "ripple");
             tl.applyAnchorShift(before);
         } finally {
             tl.setRippleMode(mode);
+            tl.trying = false;
         }
+        for (Map.Entry<WaveformOverlayInstance, String> w : ride.entrySet()) w.getKey().setAttachedClipId(w.getValue());
         Times other = capture(tl);
         Outcome o = new Outcome(r, done, other, moved);   // (first: it finds what each answer took away)
         restore(tl, done);

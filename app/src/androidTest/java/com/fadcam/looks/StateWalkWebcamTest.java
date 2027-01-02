@@ -1,161 +1,19 @@
 package com.fadcam.looks;
 
-import android.graphics.Bitmap;
-import android.media.MediaMetadataRetriever;
-import android.net.Uri;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.joybot.DirectRunner;
 import com.fadcam.ui.faditor.ai.joybot.Idea;
-import com.fadcam.ui.faditor.keyframe.Easing;
-import com.fadcam.ui.faditor.keyframe.KeyframeSet;
-import com.fadcam.ui.faditor.model.Clip;
-import com.fadcam.ui.faditor.model.FaditorProject;
-import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.transcript.NamedTranscript;
-import com.fadcam.ui.faditor.transcript.Transcript;
-import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Collections;
 
-/**
- * STATE walk (STU-botwebcam): a screen film and the webcam filmed with it, silent as Studio puts it in. Five short
- * stretches go out of the film by Joybot's cut and by his "cut the fillers" (a jump, as a word struck by hand). Film and webcam are
- * the same recording here, so at any moment the small picture must show the frame the large one shows: in the preview and in the film,
- * at three places, and after leaving and opening again.
- */
+/** Joybot takes five short stretches out of a screen film with its webcam ({@link WebcamWalk}). */
 @RunWith(AndroidJUnit4.class)
-public final class StateWalkWebcamTest {
-    private static final long[][] CUTS = {{300, 500}, {800, 1000}, {1300, 1500}, {1800, 2000}, {2300, 2500}};
-    /** In the film's own file: after the first cut, after the third, after all. */
-    private static final long[] MOMENTS = {650, 1650, 3200};
-    private static final float SIZE = 0.4f, DOWN = 0.8f;
-
-    private StateWalkMaskHand h;
-    private StateWalkFilmHand f;
-
-    private void open() throws Exception {
-        FaditorProject films = StateWalkFilmHand.project("films"), p = new FaditorProject("TEST walk webcam");
-        Clip a = films.getTimeline().getClip(0);
-        p.getTimeline().addClip(a);
-        p.getTimeline().addClip(films.getTimeline().getClip(1));
-        p.setTrueLayerOrder(true);
-        Clip c = new Clip(a.getSourceUri(), a.getSourceDurationMs());
-        c.setOutPointMs(a.getOutPointMs());
-        c.setAudioMuted(true);
-        c.setLayerId("video");
-        c.setOverlayStartMs(0);
-        KeyframeSet place = new KeyframeSet();
-        place.getOrCreate(KeyframeSet.X).put(0, 0.5f, Easing.LINEAR);
-        place.getOrCreate(KeyframeSet.Y).put(0, DOWN, Easing.LINEAR);
-        place.getOrCreate(KeyframeSet.SCALE).put(0, SIZE, Easing.LINEAR);
-        c.setOverlayTransform(place);
-        Timeline.linkClips(a, c);
-        p.getTimeline().addOverlayClip(c);
-        p.getTimeline().getOrCreateTrackFlags("video").zIndex = 3;
-        Transcript t = new Transcript();
-        for (long[] x : CUTS) t.words.add(new TranscriptWord("um", x[0] + 70, x[1] - 50));
-        a.addTranscript(new NamedTranscript("words", "vosk", t));
-        h.open(p);
-    }
-
-    /** How far the small picture is from the large one, in ms of the recording. */
-    private long apart(String what, Bitmap b) {
-        int w = b.getWidth(), high = b.getHeight();
-        Bitmap small = Bitmap.createBitmap(b, Math.round(w * (0.5f - SIZE / 2)), Math.round(high * (DOWN - SIZE / 2)), Math.round(w * SIZE), Math.round(high * SIZE) - 1);
-        StateWalkFilmHand.Seen film = StateWalkFilmHand.read(b), cam = StateWalkFilmHand.read(small);
-        long off = Math.round((cam.frame - film.frame) * 1000 / StateWalkFilmHand.FPS);
-        h.look.info(what + ": the film shows " + film + ", the webcam " + cam + (film.film == 'A' && cam.film == 'A' ? ", " + off + " ms apart" : ""));
-        if (film.film != 'A') throw new AssertionError("NOTHING PROVEN, " + what + ": the film's picture is not read: " + film);
-        if (cam.film != 'A') throw new AssertionError(what + ": no webcam where the film shows " + film);
-        return off;
-    }
-
-    private void inStep(String what, Bitmap b) {
-        long off = apart(what, b);
-        if (Math.abs(off) > 100) throw new AssertionError(what + ": the webcam is " + off + " ms off the film");
-    }
-
-    /** The preview at this moment; the webcam's decoder may still be at work, so without one it is looked at again for eight seconds: slow is not wrong. */
-    private Bitmap shown(String name, long at) throws Exception {
-        Bitmap b = h.preview(at, name);
-        for (int i = 0; i < 4; i++) {
-            int w = b.getWidth(), high = b.getHeight();
-            if (StateWalkFilmHand.read(Bitmap.createBitmap(b, Math.round(w * (0.5f - SIZE / 2)), Math.round(high * (DOWN - SIZE / 2)), Math.round(w * SIZE), Math.round(high * SIZE) - 1)).film == 'A') break;
-            h.look.info(name + " at " + at + " ms: no webcam yet");
-            Look.sleep(2000);
-            b = h.preview(at, name + "-later-" + (i + 1));
-        }
-        return b;
-    }
-
-    private static long before(long ms) {
-        long gone = 0;
-        for (long[] c : CUTS) if (c[1] <= ms) gone += c[1] - c[0];
-        return gone;
-    }
-
-    /** @param closed the film closed up; else its words are jumped over and the timeline is as long as it was */
-    private void look(String when, boolean closed) {
-        for (long m : MOMENTS) h.look.step(when + "-preview-" + m, () -> inStep(when + " at " + m, f.preview(when + "-" + m, 3, closed ? m - before(m) : m)));
-    }
-
-    private void film(String film) throws Exception {
-        MediaMetadataRetriever r = new MediaMetadataRetriever();
-        try {
-            if (film.startsWith("content:")) r.setDataSource(Look.app(), Uri.parse(film));
-            else r.setDataSource(film.startsWith("file:") ? Uri.parse(film).getPath() : film);
-            for (long m : MOMENTS) {
-                Bitmap b = r.getFrameAtTime((m - before(m)) * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
-                h.look.step("3-film-" + m, () -> {
-                    if (b == null) throw new AssertionError("no picture in the film at " + m);
-                    h.save(b, "3-film-" + m);
-                    inStep("the film at " + m, b);
-                });
-            }
-        } finally { r.release(); }
-    }
-
-    private interface Cut { void go() throws Exception; }
-
-    private void walk(String name, boolean closed, Cut cut) throws Exception {
-        try (StateWalkMaskHand hand = new StateWalkMaskHand(name)) {
-            h = hand;
-            f = new StateWalkFilmHand(h);
-            open();
-            Look.sleep(4000);
-            for (long m : MOMENTS) inStep("as made at " + m, h.preview(m, "0-made-" + m));
-            int before = h.steps();
-            cut.go();
-            for (int i = 0; i < 20 && h.steps() == before; i++) Look.sleep(500);
-            Look.sleep(2000);
-            h.look.shot("1-cut");
-            h.look.step("1-it-is-cut", () -> {
-                long gone = 0;
-                if (closed) gone = 4000 - Math.round(f.startOf(f.clips() - 1));
-                else for (long[] c : f.timeline().getClip(0).getRemovedSpans()) gone += c[1] - c[0];
-                if (gone != 1000 || h.steps() != before + 1) throw new AssertionError(gone + " ms are out, " + (h.steps() - before) + " steps; " + f.told());
-            });
-            look("2-cut", closed);
-            h.look.step("3-the-film", () -> film(h.export()));
-            h.look.step("4-one-undo", () -> {
-                h.undoTo(before);
-                if (f.timeline().getOverlayClips().size() != 1 || f.timeline().findLinkedClip(f.timeline().getClip(0)) != f.timeline().getOverlayClips().get(0)) throw new AssertionError("the webcam is not one with the film again; " + f.told());
-                inStep("undone", shown("4-undone", MOMENTS[2]));
-                h.redoTo(before + 1);
-            });
-            Look.sleep(4000);
-            h.leaveAndReopen();
-            look("5-opened-again", closed);
-            h.end();
-        }
-    }
-
+public final class StateWalkWebcamTest extends WebcamWalk {
     private void joybot(String name, Idea.Step step) {
         AIChatState.liveWriteRequest = name;
         DirectRunner.Result r = DirectRunner.run(Look.app(), h.project().getId(), Collections.singletonList(step), "Joybot: cut", null, null);

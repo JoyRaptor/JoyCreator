@@ -617,6 +617,9 @@ public final class EditActions {
         private final int index;
         private final Clip original;
         private final java.util.List<Clip> replacements;
+        /** The floating videos before, the webcam filmed with the clip among them: closing the edit may cut it along, and Undo puts it back. */
+        private final java.util.List<Clip> floating;
+        private final java.util.List<com.fadcam.ui.faditor.model.WaveformOverlayInstance> riding = new java.util.ArrayList<>();
 
         public ReplaceClipsAction(@NonNull Timeline timeline, int index,
                                   @NonNull Clip original,
@@ -627,6 +630,10 @@ public final class EditActions {
             // Defensive copy: the silence-removal pass reuses/mutates its list after
             // recordAction, and redo must replay what was recorded, not what it became.
             this.replacements = new java.util.ArrayList<>(replacements);
+            floating = new java.util.ArrayList<>(timeline.getOverlayClips());
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : timeline.getWaveformOverlays()) {
+                if (original.getId().equals(w.getAttachedClipId())) riding.add(w);
+            }
         }
 
         @Override public void execute() {
@@ -642,6 +649,8 @@ public final class EditActions {
                 if (i > 0) timeline.unshiftTransitionsAfterInsert(index);
             }
             timeline.addClip(index, original);
+            if (!timeline.getOverlayClips().containsAll(floating)) timeline.setOverlayClips(floating);
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : riding) w.setAttachedClipId(original.getId());
         }
         @NonNull @Override public String getDescription() { return "Remove silence"; }
 

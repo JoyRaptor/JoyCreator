@@ -82,6 +82,16 @@ public final class FragmentFileWriter {
         }
     }
 
+    /**
+     * The file was shut before all of its film was in. That counts as a write that failed, once; the listener does not hear it, for
+     * another take may be filming by now.
+     */
+    public synchronized void shut() {
+        if (failed) return;
+        failed = true;
+        failures.incrementAndGet();
+    }
+
     /** How many files of any take could not be written to their end. */
     public static int failures() { return failures.get(); }
 

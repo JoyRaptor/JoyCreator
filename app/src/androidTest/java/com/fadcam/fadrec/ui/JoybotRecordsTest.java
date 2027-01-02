@@ -228,9 +228,9 @@ public class JoybotRecordsTest extends CameraRoomCase {
         until("red in the sketch over the lock screen", 25_000, () -> inFront(locked) != null && seen(inFront(locked)) == RED);
         sleep(1500);
         tap(inFront(locked));
-        until("Stop in the menu", 8000, () -> shown(words("Stop recording")));
-        sleep(800);
+        sleep(2500);
         rig.shot("joybot_9_lock_screen_menu");
+        until("Stop in the menu", 8000, () -> shown(words("Stop recording")));
         View stop = words("Stop recording");
         for (View w : new View[]{words("Brush"), words("Kids")}) if (shown(w)) assertTrue("Stop stands first", top(stop) < top(w));
         tap(stop);
@@ -247,10 +247,13 @@ public class JoybotRecordsTest extends CameraRoomCase {
         if (c instanceof android.app.Activity) ((android.app.Activity) c).runOnUiThread(((android.app.Activity) c)::finish);
     }
 
-    /** The first text with just these words in any window of the app. */
+    /** The first text with just these words in a window that can be seen: the app's page behind has the same ones. */
     private static View words(String says) {
         return main(() -> {
-            for (View w : HoverRig.windows()) { View v = words(w, says); if (v != null) return v; }
+            for (View w : HoverRig.windows()) {
+                View v = w.getWindowVisibility() == View.VISIBLE ? words(w, says) : null;
+                if (v != null) return v;
+            }
             return null;
         });
     }
@@ -313,6 +316,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
     }
 
     @org.junit.After public void again_online() {
+        main(() -> { VoiceEngine v = VoiceEngine.get(rig.app); if (v.isActive()) v.stop(); return null; });     // a failed one may not spoil the next
         net(true);
         turn("free");
     }

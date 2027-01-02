@@ -44,7 +44,9 @@ public class JoybotRecordsTest extends CameraRoomCase {
         calm(true);
         room();
         film();
-        sign("capture");
+        sleep(1500);
+        assertTrue("in Capture he stays himself: the big button there is the red one", shown(orb()) && !red(orb()));
+        rig.shot("joybot_room_capture");
         go(MainActivity.TAB_LOBBY);
         sign("lobby");
         View joy = orb();

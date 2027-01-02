@@ -22,7 +22,6 @@ import androidx.core.view.ViewCompat;
 
 import com.fadcam.R;
 import com.fadcam.ui.capture.Running;
-import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.lobby.arrival.JoybotOpen;
 import com.fadcam.ui.motion.Motion;
 
@@ -32,8 +31,8 @@ import java.util.WeakHashMap;
 
 /**
  * While something is being recorded, Joybot's button says so, in every room: he is red on a black disc with a thin red
- * line round it, and he breathes while the recording runs; paused or waiting, he stays red and still (owner, 2027-01-02:
- * no pill, no words, no clock). It comes before anything else his disc can show, his idea's glow and the plug of a
+ * line round it, and he swells while the recording runs (owner, 2027-01-02: no pill, no words, no clock). Paused or
+ * waiting, he is yellow and blinks. Both are the floating button's own colours and pace (FanTab, owner, 2026-12-23). It comes before anything else his disc can show, his idea's glow and the plug of a
  * connected computer, for a recording uses up the phone. A tap opens his chat as ever, where Stop stands first.
  */
 public final class JoybotRecords {
@@ -109,13 +108,15 @@ public final class JoybotRecords {
 
     /** What one button wears. It holds the button weakly: the map's value must not keep its key alive. */
     private static final class Sign extends Drawable {
-        private static final long BREATH_MS = 1700L;
+        /** The floating button's clock, so that the two go together where both are seen; ten steps a second, as there. */
+        private static final long SWELL_MS = 2800L, BLINK_MS = 1000L, STEP_MS = 100L;
         /** His body on the 360x564 canvas of his line art (JoybotView), and how much of the disc he fills. */
         private static final float TOP = .2074f, FOOT = .9663f, LEFT = .0417f, RIGHT = .9611f, FILL = .76f;
 
         private final WeakReference<View> orb;
         private final float d;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int tint;
         @Nullable private Drawable joy;
 
         Sign(@NonNull View v) {
@@ -130,8 +131,10 @@ public final class JoybotRecords {
             if (v == null) return;
             if (on && joy == null) {
                 joy = ContextCompat.getDrawable(v.getContext(), R.drawable.joybot_neutral);
-                if (joy != null) { joy = joy.mutate(); joy.setTint(Studio.LIVE); }
+                if (joy != null) joy = joy.mutate();
             }
+            tint = ContextCompat.getColor(v.getContext(), runs ? R.color.s_danger : R.color.s_careful);
+            if (joy != null) joy.setTint(tint);
             ViewCompat.setStateDescription(v, !on ? null : v.getContext().getString(runs ? R.string.joybot_records : R.string.joybot_records_rests));
             v.invalidate();
             invalidateSelf();
@@ -143,26 +146,28 @@ public final class JoybotRecords {
             float w = getBounds().width(), h = getBounds().height(), r = Math.min(w, h) / 2f, x = w / 2f, y = h / 2f;
             if (v.getBackground() == null && !(v instanceof ViewGroup)) r = Math.min(r, 20 * d);      // a bare icon in a larger field for the finger
             if (r <= 0) return;
-            boolean breathes = runs && !Motion.reduced(v.getContext());
-            float b = breathes ? .5f + .5f * (float) Math.cos(SystemClock.uptimeMillis() % BREATH_MS / (double) BREATH_MS * 2 * Math.PI) : 1;
+            boolean moves = !Motion.reduced(v.getContext());
+            long now = SystemClock.uptimeMillis();
+            float swell = !moves || !runs ? 1 : .5f - .5f * (float) Math.cos(2 * Math.PI * (now % SWELL_MS) / SWELL_MS);
+            boolean lit = runs || !moves || now % BLINK_MS < BLINK_MS * 6 / 10;
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xFF000000);
             c.drawCircle(x, y, r, paint);
             float line = 1.5f * d;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(line);
-            paint.setColor(Studio.LIVE);
-            paint.setAlpha(Math.round(255 * (.45f + .55f * b)));
+            paint.setColor(tint);
+            paint.setAlpha(Math.round(255 * (.45f + .55f * swell)));
             c.drawCircle(x, y, r - line / 2, paint);
             if (joy != null && joy.getIntrinsicWidth() > 0) {
                 float iw = joy.getIntrinsicWidth(), ih = joy.getIntrinsicHeight(), bw = iw * (RIGHT - LEFT), bh = ih * (FOOT - TOP);
                 float s = Math.min(2 * r * FILL / bw, 2 * r * FILL / bh);
                 float l = x - bw * s / 2 - iw * LEFT * s, t = y - bh * s / 2 - ih * TOP * s;
                 joy.setBounds(Math.round(l), Math.round(t), Math.round(l + iw * s), Math.round(t + ih * s));
-                joy.setAlpha(Math.round(255 * (.35f + .65f * b)));
+                joy.setAlpha(Math.round(255 * (lit ? .45f + .55f * swell : .25f)));
                 joy.draw(c);
             }
-            if (breathes) v.postInvalidateDelayed(40);
+            if (moves) v.postInvalidateDelayed(STEP_MS);
         }
 
         @Override public void setAlpha(int a) { }

@@ -1149,9 +1149,7 @@ public final class ComicPage extends FrameLayout {
             c.drawText(line, two + 1, line.length(), x, y + size * 1.15f, small);
             line = line.substring(0, two);
         } else line = line.replace('\n', ' ');
-        float wide = small.measureText(line);
-        if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));
-        CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
+        CharSequence cut = fitted(line, size, room);
         c.drawText(cut, 0, cut.length(), x, y, small);
         if (fresh || r.when.isEmpty() || !r.own) return;
         float used = small.measureText(cut, 0, cut.length()) + 10;
@@ -1160,6 +1158,14 @@ public final class ComicPage extends FrameLayout {
             small.setAlpha(small.getAlpha() * alpha / 255);
             c.drawText(r.when, x + used, y, small);
         }
+    }
+
+    /** As big as {@code size} where it fits; smaller, down to what can still be read, before a word is cut. */
+    private CharSequence fitted(String line, float size, float room) {
+        small.setTextSize(size);
+        float wide = small.measureText(line);
+        if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));
+        return TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
     }
 
     /** There is room under the name for a second line. */
@@ -1215,7 +1221,7 @@ public final class ComicPage extends FrameLayout {
             if (t.runs) c.drawCircle(x + u, y - u, u, flat);
             else for (int k = 0; k < 2; k++) c.drawRoundRect(x + k * u * 1.15f, y - 2 * u, x + k * u * 1.15f + u * .72f, y, 1, 1, flat);
             float from = x + u * 2 + 7;
-            CharSequence cut = TextUtils.ellipsize(says, small, p.words - (from - x), TextUtils.TruncateAt.END);
+            CharSequence cut = fitted(says, size, p.words - (from - x));
             c.drawText(cut, 0, cut.length(), from, y, small);
             next = y + 9;
             if (foot - next < 20) {                        // a low strip: all of it on one line
@@ -1240,7 +1246,7 @@ public final class ComicPage extends FrameLayout {
         small.setTypeface(plain);
         small.setColor(INK_SUB);
         small.setAlpha(Math.round(small.getAlpha() * alpha / 255f));
-        CharSequence cut = TextUtils.ellipsize(t.about, small, Math.max(0, ends(p, y) - x), TextUtils.TruncateAt.END);
+        CharSequence cut = fitted(t.about, size, Math.max(0, ends(p, y) - x));
         c.drawText(cut, 0, cut.length(), x, y, small);
     }
 

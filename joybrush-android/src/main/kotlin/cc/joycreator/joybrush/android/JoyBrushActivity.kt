@@ -902,6 +902,10 @@ open class JoyBrushActivity : Activity() {
 
     /** JBR-d: any tap ends Joybot's hands-free listening (RoomChat). */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> JoyBrushEvents.touching = true
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> JoyBrushEvents.touching = false
+        }
         if (chatMade) roomChat?.onTouch(ev)
         return super.dispatchTouchEvent(ev)
     }
@@ -1395,6 +1399,7 @@ open class JoyBrushActivity : Activity() {
 
     override fun onPause() {
         inFront = false
+        JoyBrushEvents.touching = false
         // A stroke under the finger is kept, and the save further down has it. Said outright: stopping the boards below
         // also finishes it today, but only as a side effect of clearing the tile, and Android's cancel would discard it.
         if (::canvas.isInitialized) canvas.liftInterruptedStroke()
@@ -2329,6 +2334,10 @@ open class JoyBrushActivity : Activity() {
     private fun lockedMenu(anchor: View, open: cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group? = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH) {
         popovers.close()
         val rows = menuCard(open, { lockedMenu(anchor, it) }, { it() })
+        // Joybot is red here too while the app records, and his chat, where Stop stands first, may not open.
+        JoyBrushEvents.stopper()?.let { stop ->
+            (rows as? LinearLayout)?.addView(menuRow("Stop recording", "Stop what is being recorded; it is kept in your Library", dot = kit.p.stateDestroy) { stop.run() }, 0)
+        }
         popovers.show(scrollingBelow(rows, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
     }
 

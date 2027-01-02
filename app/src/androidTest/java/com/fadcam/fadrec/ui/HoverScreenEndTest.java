@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
@@ -57,6 +58,7 @@ public class HoverScreenEndTest extends HoverCase {
         EndlessEncoder.set(false);
         if (prefs == null) return;
         prefs.setMenuAutoPauseEnabled(pauses);
+        CameraRoomCase.picker(true);
         if (had) OldRecorder.set(rig.app, was);
         else OldRecorder.forget(rig.app);
         for (File f : films()) f.delete();      // only what this test filmed
@@ -69,6 +71,35 @@ public class HoverScreenEndTest extends HoverCase {
         until("the bar", 4000, () -> rig.shown(C.BAR));
         // one button for both, told by its icon; Pause is always there and only turns grey
         pressedInTheWait(C.BAR_RECORD, C.BAR_RECORD, () -> "stop".equals(rig.words(C.BAR_RECORD)));
+    }
+
+    /** Begun with the floating button, ended by the Stop in Joybot's chat: the widget shows at once that nothing is recorded. */
+    @Test @Covers("R6") public void stoppedInTheApp() {
+        prefs.sharedPreferences.edit().putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true)
+                .putBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        rig.openMenu();
+        tap(rig.find(C.RECORD));
+        films(1);
+        CameraRoomCase.picker(false);           // no folder picker: the app does not begin with the folder question
+        rig.floorAside(true);
+        rig.app.startActivity(new android.content.Intent(rig.app, com.fadcam.MainActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        until("LOST: Joybot in the app", 40_000, () -> HoverRig.shown(JoybotRecordsTest.orb()));
+        sleep(2500);
+        org.junit.Assert.assertFalse("he stays himself in a film of the screen", JoybotRecordsTest.red(JoybotRecordsTest.orb()));
+        rig.shot("22_take_shown_in_the_app");
+        tap(JoybotRecordsTest.orb());
+        until("LOST: his chat offers Stop", 15_000, () -> HoverRig.shown(HoverRig.byId(R.id.joybot_take_stop)));
+        assertTrue("LOST: Stop stands first in his chat", JoybotRecordsTest.standsFirst(HoverRig.byId(R.id.joybot_take_stop)));
+        sleep(1500);
+        rig.shot("22b_his_chat");
+        tap(HoverRig.byId(R.id.joybot_take_stop));
+        until("the take is saved", 20_000, () -> !prefs.isScreenRecordingInProgress());
+        assertEquals("one film", 1, films().size());
+        rig.floorAside(false);
+        rig.openMenu();
+        until("LOST: ready to record again", 4000, () -> rig.shown(C.RECORD) && !rig.shown(C.STOP));
+        rig.shot("23_ready_after_the_stop_in_the_app");
     }
 
     /** @param take true while the widget shows a take */

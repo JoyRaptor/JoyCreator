@@ -40,6 +40,7 @@ public class LobbySwitchTest {
         shell("appops set " + rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         SharedPreferencesManager.getInstance(rig.app).sharedPreferences.edit()
                 .putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        com.fadcam.ui.lobby.comic.OldLobby.open();
         picker(false);      // no folder picker: the "choose where your work lives" page does not cover the lobby
         main(() -> { OverlayLauncher.stop(rig.app); return null; });
     }
@@ -52,6 +53,7 @@ public class LobbySwitchTest {
     }
 
     @After public void back() {
+        com.fadcam.ui.lobby.comic.OldLobby.back();
         picker(true);
         shell("wm size reset");
         shell("wm density reset");

@@ -69,6 +69,7 @@ public final class JoybotOpen {
         button.setTag(BUTTON_TAG);
         DialogFlight.warm(button.getContext());
         com.fadcam.ui.faditor.ai.bridge.BridgePlugBadge.attach(button);   // BOT6-e: his plug while a computer is connected
+        com.fadcam.ui.joybot.JoybotRecords.attach(button);                 // red on black while something is being recorded
     }
 
     /** Open the chat from {@code button} (null: from where his button usually is, top right). */

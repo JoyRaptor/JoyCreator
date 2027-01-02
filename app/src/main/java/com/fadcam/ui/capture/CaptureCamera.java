@@ -84,7 +84,10 @@ final class CaptureCamera {
         if (s != null) return s;
         CaptureCamera k = new CaptureCamera(() -> { });
         k.both = bothRunning(c);
-        if (SharedPreferencesManager.getInstance(c).isRecordingInProgress() && (k.both || serviceRunning(c))) k.state = RecordingState.IN_PROGRESS;
+        if (Running.filming(c) && (k.both || serviceRunning(c))) {
+            k.state = SharedPreferencesManager.getInstance(c).sharedPreferences.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0) > 0
+                    ? RecordingState.PAUSED : RecordingState.IN_PROGRESS;
+        }
         return k;
     }
 
@@ -95,6 +98,12 @@ final class CaptureCamera {
     boolean live() {
         return state == RecordingState.IN_PROGRESS || state == RecordingState.PAUSED
                 || state == RecordingState.STARTING || state == RecordingState.WAITING_FOR_CAMERA;
+    }
+
+    /** As {@link CaptureScreen#catchUp}. One that is only being started has not written itself down yet: that one is asked ({@link #query}). */
+    void catchUp(@NonNull Context c) {
+        if ((state == RecordingState.IN_PROGRESS || state == RecordingState.PAUSED)
+                && !Running.filming(c)) ended();
     }
 
     boolean paused() {
@@ -404,6 +413,18 @@ final class CaptureCamera {
             return;
         }
         send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
+    }
+
+    /** Ends the running take, whichever recorder has it: asked of Android, for no page may have seen it begin. */
+    static void stopRunning(@NonNull Context c) {
+        if (bothRunning(c)) send(c, dual(c, Constants.INTENT_ACTION_STOP_DUAL_RECORDING));
+        else if (serviceRunning(c)) send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
+    }
+
+    /** Lets the running take rest, or go on, whichever recorder has it and without its picture on a page. */
+    static void restRunning(@NonNull Context c, boolean rest) {
+        if (bothRunning(c)) send(c, dual(c, rest ? Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING : Constants.INTENT_ACTION_RESUME_DUAL_RECORDING));
+        else if (serviceRunning(c)) send(c, new Intent(c, RecordingService.class).setAction(rest ? Constants.INTENT_ACTION_PAUSE_RECORDING : Constants.INTENT_ACTION_RESUME_RECORDING));
     }
 
     void pause(@NonNull Context c) {

@@ -33,8 +33,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * While something is being recorded Joybot is red on black in the rooms, before anything else his disc can show, and his
- * chat begins with what to do about it: stop it, go and see it, pause it. No pill. Pictures: files/avatar-emu/hover/joybot_*.
+ * While something is being recorded Joybot is red on black in the rooms, yellow while it is paused or waits, before
+ * anything else his disc can show, and his chat begins with what to do about it: stop it, go and see it, pause it. No pill. Pictures: files/avatar-emu/hover/joybot_*.
  */
 @RunWith(AndroidJUnit4.class)
 public class JoybotRecordsTest extends CameraRoomCase {
@@ -67,7 +67,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         rig.shot("joybot_4_himself");
     }
 
-    /** From the Library: "Show me" goes to the take, which runs on; paused, he is red still and it can go on from his chat. */
+    /** From the Library: "Show me" goes to the take, which runs on; paused, he is yellow and it can go on from his chat. */
     @Test public void b_showMeAndPause() {
         calm(true);
         room();
@@ -93,8 +93,10 @@ public class JoybotRecordsTest extends CameraRoomCase {
         tap(byId(R.id.joybot_take_rest));
         until("paused again", 15_000, () -> Running.now(rig.app) != null && Running.now(rig.app).paused);
         HoverRig.shell("input keyevent 4");
-        sign("lobby_paused");
+        sign("lobby_paused", true);
         assertEquals("a screen reader hears it", rig.app.getString(R.string.joybot_records_rests), main(() -> String.valueOf(androidx.core.view.ViewCompat.getStateDescription(orb()))));
+        again();                                                    // a window that never saw the take, nor its rest
+        sign("lobby_paused_again", true);
         chat();
         tap(byId(R.id.joybot_take_stop));
         until("stopped", 25_000, () -> Running.now(rig.app) == null);
@@ -112,7 +114,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
             until("armed", 25_000, () -> Running.now(rig.app) != null);
             sleep(6000);
             go(MainActivity.TAB_LOBBY);
-            sign("waits");
+            sign("waits", true);
             chat();
             rig.shot("joybot_7_waits_chat");
             assertFalse("nothing to pause", shown(byId(R.id.joybot_take_rest)));
@@ -132,12 +134,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         until("both are chosen", 5000, () -> prefs.getCameraSelection().isDual() && shown(byId(R.id.capture_both_box)));
         sleep(4000);
         film();
-        rig.app.startActivity(new android.content.Intent(rig.app, MainActivity.class)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        sleep(2000);
-        until("the app opens", 30_000, () -> byId(R.id.nav_container) != null && byId(R.id.nav_container).hasWindowFocus());
-        sleep(2000);
-        go(MainActivity.TAB_LOBBY);
+        again();
         sign("both");
         chat();
         tap(byId(R.id.joybot_take_stop));
@@ -178,13 +175,25 @@ public class JoybotRecordsTest extends CameraRoomCase {
         sleep(4000);
     }
 
+    /** The app's window closed and opened again. */
+    private void again() {
+        rig.app.startActivity(new android.content.Intent(rig.app, MainActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        sleep(2000);
+        until("the app opens", 30_000, () -> byId(R.id.nav_container) != null && byId(R.id.nav_container).hasWindowFocus());
+        sleep(2000);
+        go(MainActivity.TAB_LOBBY);
+    }
+
     private void go(int tab) {
         main(() -> { activity().switchFragment(tab, false); return null; });
         sleep(1500);
     }
 
-    private void sign(String room) {
-        until("Joybot is red, " + room, 10_000, () -> shown(orb()) && red(orb()));
+    private void sign(String room) { sign(room, false); }
+
+    private void sign(String room, boolean rests) {
+        until("Joybot is " + (rests ? "yellow, " : "red, ") + room, 10_000, () -> shown(orb()) && seen(orb()) == (rests ? YELLOW : RED));
         sleep(800);
         rig.shot("joybot_room_" + room);
         assertFalse("and no pill, " + room, shown(byId(R.id.live_pill)));
@@ -217,23 +226,29 @@ public class JoybotRecordsTest extends CameraRoomCase {
         return found;
     }
 
-    /** As it is seen: a black disc with red in it, and no other colour. */
-    static boolean red(View v) {
-        if (v == null || v.getWidth() == 0) return false;
+    private static final int HIMSELF = 0, RED = 1, YELLOW = 2;
+
+    static boolean red(View v) { return seen(v) == RED; }
+
+    /** As it is seen: a black disc with one colour in it, and no other. */
+    private static int seen(View v) {
+        if (v == null || v.getWidth() == 0) return HIMSELF;
         return main(() -> {
-            if (!JoybotRecords.covers(v)) return false;
+            if (!JoybotRecords.covers(v)) return HIMSELF;
             Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
             v.draw(new Canvas(b));
-            int red = 0, black = 0, other = 0;
+            int red = 0, yellow = 0, black = 0, other = 0;
             float r = Math.min(b.getWidth(), b.getHeight()) / 2f - 3;
             for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
                 if (Math.hypot(x + .5 - b.getWidth() / 2f, y + .5 - b.getHeight() / 2f) > r) continue;
                 int p = b.getPixel(x, y), R = Color.red(p), G = Color.green(p), B = Color.blue(p);
                 if (R < 30 && G < 30 && B < 30) black++;
+                else if (R > G && G > B && G > R * .55f) yellow++;
                 else if (R > G && R > B) red++;
                 else other++;
             }
-            return red > 60 && black > red && other == 0;
+            if (other > 0 || black <= red + yellow) return HIMSELF;
+            return red > 60 && yellow == 0 ? RED : yellow > 60 && red == 0 ? YELLOW : HIMSELF;
         });
     }
 }

@@ -2374,7 +2374,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     private final Runnable takeAgain = this::takeFirst;
 
     /**
-     * While something is being recorded his button is red, and the first things he offers are about that: stop it, go and
+     * While something is being recorded his button says so, and the first things he offers are about that: stop it, go and
      * see it, pause it (owner, 2027-01-02). Looked at once a second, for it can end or begin while his chat is open.
      */
     private void takeFirst() {
@@ -2391,10 +2391,11 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         if (r == null) return;
         int at = 0;
-        TextView stop = takeButton(R.id.joybot_take_stop, R.string.joybot_take_stop, R.string.joybot_take_stop_hint, at++, t -> t.stop(this));
+        TextView stop = takeButton(R.id.joybot_take_stop, R.string.joybot_take_stop, r.what == com.fadcam.ui.capture.Running.What.SCREEN ? R.string.joybot_take_stop_screen
+                : r.what == com.fadcam.ui.capture.Running.What.VOICE ? R.string.joybot_take_stop_voice : R.string.joybot_take_stop_camera, at++, t -> t.stop(this));
         float d = getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable red = new android.graphics.drawable.GradientDrawable(), square = new android.graphics.drawable.GradientDrawable();
-        red.setColor(Studio.LIVE);
+        red.setColor(androidx.core.content.ContextCompat.getColor(this, R.color.s_danger));
         red.setCornerRadius(100 * d);
         stop.setBackground(red);
         square.setColor(Studio.INK);

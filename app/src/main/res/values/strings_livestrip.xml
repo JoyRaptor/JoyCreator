@@ -20,7 +20,9 @@
     <string name="joybot_records">Recording</string>
     <string name="joybot_records_rests">Recording paused</string>
     <string name="joybot_take_stop">Stop recording</string>
-    <string name="joybot_take_stop_hint">Stop and save the recording</string>
+    <string name="joybot_take_stop_camera">Stop and save the camera recording</string>
+    <string name="joybot_take_stop_screen">Stop and save the screen recording</string>
+    <string name="joybot_take_stop_voice">Stop and save the voice recording</string>
     <string name="joybot_take_show">Show me</string>
     <string name="joybot_take_show_hint">Go to what is being recorded</string>
     <string name="joybot_take_pause">Pause</string>

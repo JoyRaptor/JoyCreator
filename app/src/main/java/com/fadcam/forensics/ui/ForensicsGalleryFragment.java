@@ -387,8 +387,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
             invalidationCoordinator = null;
         }
         if (executor != null && !executor.isShutdown()) {
-            // not shutdownNow: that breaks off a read of the list in the middle, and turning the phone then closed the whole app
-            executor.shutdown();
+            executor.shutdownNow();
         }
         executor = null;
     }
@@ -667,14 +666,15 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         pendingCustomExportUris.clear();
         JoyToast.makeText(requireContext(), getString(R.string.records_batch_custom_export_started, urisToExport.size()),
                 Toast.LENGTH_SHORT).show();
-        final android.content.Context app = requireContext().getApplicationContext();     // it goes on when the page is gone
-        ensureExecutor().execute(() -> {
+        executor.execute(() -> {
             int success = 0;
             int failed = 0;
-            DocumentFile targetDir = DocumentFile.fromTreeUri(app, treeUri);
+            DocumentFile targetDir = DocumentFile.fromTreeUri(requireContext(), treeUri);
             if (targetDir == null || !targetDir.isDirectory() || !targetDir.canWrite()) {
-                uiHandler.post(() -> JoyToast.makeText(app,
-                        app.getString(R.string.records_batch_custom_export_invalid_folder), Toast.LENGTH_LONG).show());
+                if (getActivity() != null) {
+                    getActivity().runOnUiThread(() -> Toast.makeText(requireContext(),
+                            getString(R.string.records_batch_custom_export_invalid_folder), Toast.LENGTH_LONG).show());
+                }
                 return;
             }
             for (Uri uri : urisToExport) {
@@ -684,8 +684,8 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
                         failed++;
                         continue;
                     }
-                    try (java.io.InputStream in = app.getContentResolver().openInputStream(uri);
-                         java.io.OutputStream os = app.getContentResolver().openOutputStream(out.getUri(), "w")) {
+                    try (java.io.InputStream in = requireContext().getContentResolver().openInputStream(uri);
+                         java.io.OutputStream os = requireContext().getContentResolver().openOutputStream(out.getUri(), "w")) {
                         if (in == null || os == null) {
                             failed++;
                             continue;
@@ -704,9 +704,11 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
             }
             final int successFinal = success;
             final int failedFinal = failed;
-            uiHandler.post(() -> JoyToast.makeText(app,
-                    app.getString(R.string.records_batch_custom_export_done, successFinal, failedFinal),
-                    Toast.LENGTH_LONG).show());
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> Toast.makeText(requireContext(),
+                        getString(R.string.records_batch_custom_export_done, successFinal, failedFinal),
+                        Toast.LENGTH_LONG).show());
+            }
         });
     }
 
@@ -940,13 +942,11 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
             hostSelectionUi.onSummaryChanged(count, cachedBytes);
         }
         // Compute actual file sizes in background to avoid main thread I/O
-        ensureExecutor().execute(() -> {
+        executor.execute(() -> {
             adapter.computeTotalImageBytesAsync(null);
-            android.app.Activity a = getActivity();
-            if (a == null) return;
+            if (!isAdded()) return;
             long totalBytes = adapter.getTotalImageBytes();
-            a.runOnUiThread(() -> {
-                if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
                 if (statSize != null) statSize.setText(Formatter.formatShortFileSize(requireContext(), totalBytes));
                 if (hostSelectionUi != null) {
                     hostSelectionUi.onSummaryChanged(count, totalBytes);

@@ -255,8 +255,7 @@ public class ForensicsInsightsFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        // not shutdownNow: that breaks off a read of the list in the middle, and turning the phone then closed the whole app
-        executor.shutdown();
+        executor.shutdownNow();
     }
 
     // ── Time range chips ─────────────────────────────────────────────────

@@ -172,10 +172,13 @@ public final class GifTrack {
     }
 
     /** The room the films of these GIFs may still take while an export makes them; one made before takes none (STU-gifroom). */
-    public static long bytes(@NonNull Context c, @NonNull List<Clip> gifs, @Nullable int[] film) {
+    public static long bytes(@NonNull Context c, @NonNull List<Clip> gifs, @Nullable int[] film) { return bytes(shelf(c), gifs, film); }
+
+    /** The same for films kept in {@code dir}. */
+    static long bytes(@NonNull File dir, @NonNull List<Clip> gifs, @Nullable int[] film) {
         Map<String, Long> byKey = new HashMap<>();
         lasts(gifs).forEach((gif, ms) -> byKey.put(filmKey(gif, ms, film), ms));
-        return KeptFilms.room(shelf(c), byKey, GifFilm.bitsPerSecond(film == null ? 1920 : film[0], film == null ? 1080 : film[1], 30), GifTrack::reads);
+        return KeptFilms.room(dir, byKey, GifFilm.bitsPerSecond(film == null ? 1920 : film[0], film == null ? 1080 : film[1], 30), GifTrack::reads);
     }
 
     /** How long the film of each GIF is, enough for all its pieces. */

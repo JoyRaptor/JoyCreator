@@ -46,6 +46,20 @@ class WorkingSaveNoticeTest {
         assertTrue(screen.contains("answer(WorkingSaveNotice.TOO_SLOW)"))
     }
 
+    /** The file is from a newer app: waiting or making room never helps, only a copy does. */
+    @Test fun overANewerFileItOffersACopyAndPromisesNothing() {
+        val notice = WorkingSaveNotice()
+        val said = notice.failed(ArchivePlain.NEWER, 0)!!
+        assertTrue(said, said.startsWith("A newer Joy Creator saved this drawing") && said.contains("Save a copy"))
+        assertTrue(said, !said.contains("tries again") && !notice.remedy.contains("free some room"))
+        assertTrue(notice.newer && notice.unsaved)
+        notice.failed(full, 1_000)
+        assertTrue("another failure since", !notice.newer && notice.remedy.contains("free some room"))
+        notice.failed(ArchivePlain.NEWER, 2_000)
+        notice.saved()
+        assertTrue(!notice.newer && !notice.unsaved)
+    }
+
     @Test fun theSameFailureIsNotRepeatedEveryRetry() {
         val notice = WorkingSaveNotice()
         assertNotNull(notice.failed(full, 0))

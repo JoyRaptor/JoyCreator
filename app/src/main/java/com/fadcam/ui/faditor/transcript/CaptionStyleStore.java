@@ -61,6 +61,9 @@ public final class CaptionStyleStore {
         if (appContext == null) appContext = context.getApplicationContext();
     }
 
+    /** The styles are read again at the next use: the app may have written them since this process read them (STU-exportfolder). */
+    public static synchronized void forget() { cache = null; }
+
     /**
      * Caption styles that came in Joy packs (PACK-1, the {@code caption-style} socket: a {@code .caption.json}
      * as a saved style is written). Their id names the pack and the file, so a project that uses one finds it

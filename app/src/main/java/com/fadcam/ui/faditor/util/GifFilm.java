@@ -141,7 +141,12 @@ public final class GifFilm {
         List<Integer> delays = new ArrayList<>();
         GifData is;
         try {
-            is = GifDecoder.decode(gif, (argb, ms) -> delays.add(ms));
+            is = GifDecoder.decode(gif, (argb, ms) -> {
+                delays.add(ms);
+                if (watch != null && !watch.goOn(0)) throw new CancellationException();
+            });
+        } catch (CancellationException stopped) {
+            throw stopped;
         } catch (RuntimeException broken) {
             throw new IOException("not a GIF that can be read", broken);
         }

@@ -11,10 +11,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -58,10 +61,144 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         }
     }
 
+    /** A picture once what was just found has come in: its words are there before the eye can see them. */
+    private void picture(String name) throws Exception {
+        Emu.sleep(1000);
+        look(name);
+    }
+
     private void leave() {
         cc.joycreator.joybrush.android.JoyBrushActivity was = jb;
         for (int i = 0; i < 4 && !was.isFinishing(); i++) { back(); Emu.sleep(1500); }
         check(until(60_000, was::isDestroyed), "the screen is gone");
+    }
+
+    /** No save of any drawing is being made or waited for: what a screen still writes as it goes is written. */
+    private static boolean settled() {
+        boolean[] none = {false};
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Field saves = Class.forName("cc.joycreator.joybrush.android.JoyBrushActivityKt").getDeclaredField("workingSaves");
+                saves.setAccessible(true);
+                Object all = saves.get(null);
+                Field paths = all.getClass().getDeclaredField("paths");
+                paths.setAccessible(true);
+                none[0] = true;
+                for (Object one : ((Map<?, ?>) paths.get(all)).values()) {
+                    Field pending = one.getClass().getDeclaredField("pending");
+                    pending.setAccessible(true);
+                    if (!((Collection<?>) pending.get(one)).isEmpty()) none[0] = false;
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        return none[0];
+    }
+
+    /** Something was drawn or changed that is not saved yet. */
+    private boolean owes() {
+        try {
+            return (Boolean) call(jb, "owesASave");
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** A new drawing with a line in it, saved, and then a newer app's save in its place while it is open. */
+    private File newerUnderIt(String dir) throws Exception {
+        newDrawing(dir);
+        drag(.3, .4, .7, .4);
+        File file = (File) call(jb, "workingFile");
+        check(until(90_000, () -> file.isFile() && !owes()), "the drawing is saved");
+        check(until(60_000, JoyBrushNewerFileTest::settled), "and nothing is being written");
+        File made = new File(file.getPath() + ".made");
+        newer(file, made);
+        check(made.renameTo(file), "a newer app's save lies in its place");
+        return file;
+    }
+
+    /** The save on leaving is refused, with nothing drawn since: nobody is asked about marks, and it opens with the right words. */
+    @Test
+    public void aRefusedSaveBefore_itStillSaysNewer() throws Exception {
+        File file = newerUnderIt("jb-newer-refused");
+        byte[] was = Files.readAllBytes(file.toPath());
+        leave();
+        check(until(60_000, JoyBrushNewerFileTest::settled), "its last save is answered");
+        openIt();
+        check(Emu.find(WORDS, 20_000) != null, "it says: " + WORDS);
+        picture("1-opened");
+        check(Emu.find("=Open saved drawing", 1000) == null, "and does not offer what cannot be");
+        Emu.clickText("Close", 10_000);
+        check(until(60_000, jb::isDestroyed), "Close closes it");
+        check(Arrays.equals(was, Files.readAllBytes(file.toPath())), "the newer file is as it was");
+        end();
+    }
+
+    /** Drawn on since: Back says why it cannot be saved and offers a copy. */
+    @Test
+    public void drawnOnSince_backOffersACopy() throws Exception {
+        File file = newerUnderIt("jb-newer-drawn-on");
+        byte[] was = Files.readAllBytes(file.toPath());
+        drag(.3, .6, .7, .6);
+        back();
+        check(Emu.find("=Leave anyway", 60_000) != null, "Back asks");
+        picture("1-back");
+        android.view.accessibility.AccessibilityNodeInfo asked = Emu.find("If you leave, they are lost", 3000);
+        String said = asked == null ? "" : String.valueOf(asked.getText());
+        check(said.contains("A newer Joy Creator saved this drawing"), "and says what is the matter: " + said);
+        check(!said.contains("free some room"), "and gives no advice that cannot help");
+        check(Emu.find("=Save a copy", 3000) != null, "it offers a copy");
+        Emu.clickText("=Stay", 10_000);
+        Emu.sleep(1500);
+        check(!jb.isFinishing(), "Stay stays");
+        look("2-stayed");
+        back();
+        Emu.clickText("=Leave anyway", 60_000);
+        check(until(60_000, jb::isDestroyed), "Leave anyway leaves");
+        check(Arrays.equals(was, Files.readAllBytes(file.toPath())), "the newer file is as it was");
+        end();
+    }
+
+    /** {@code to} gets {@code from}, its last entry dated otherwise: a whole drawing of the same size, as if made in the same second elsewhere. */
+    private static void othersTwin(File from, File to) throws Exception {
+        byte[] b = Files.readAllBytes(from.toPath());
+        int at = b.length - 4;
+        while (at >= 0 && !(b[at] == 0x50 && b[at + 1] == 0x4b && b[at + 2] == 1 && b[at + 3] == 2)) at--;   // in the zip's list of contents
+        check0(at >= 0, "the drawing is a zip");
+        b[at + 12] ^= 1;
+        Files.write(to.toPath(), b);
+        try (ZipFile whole = new ZipFile(to)) { check0(whole.size() > 0, "the other file is whole"); }
+        check0(to.setLastModified(from.lastModified()) && to.length() == from.length() && to.lastModified() == from.lastModified(),
+                "the other file has the size and date of ours");
+    }
+
+    private static void check0(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
+
+    /** Another device's drawing, of this same version, came onto our place in the second of our own save: our next save leaves it whole. */
+    @Test
+    public void anothersOfTheSameSecondAndSize_isKeptWhenOursIsSaved() throws Exception {
+        newDrawing("jb-same-second");
+        drag(.3, .4, .7, .4);
+        File file = (File) call(jb, "workingFile");
+        check(until(90_000, () -> file.isFile() && !owes()), "the drawing is saved");
+        check(until(60_000, JoyBrushNewerFileTest::settled), "and nothing is being written");
+        File made = new File(file.getPath() + ".made");
+        othersTwin(file, made);
+        byte[] theirs = Files.readAllBytes(made.toPath());
+        check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "and is another drawing");
+        check(made.renameTo(file), "it lies in our place");
+        drag(.3, .6, .7, .6);
+        check(Emu.find("Another device's version was kept under Earlier versions.", 90_000) != null, "it says where the other one is");
+        picture("1-said");
+        check(until(90_000, () -> !owes()) && until(60_000, JoyBrushNewerFileTest::settled), "ours is saved again");
+        check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "ours is in its place");
+        int kept = 0;
+        File[] versions = new File(new File(file.getParentFile(), "recent"), file.getName().replace(".joybrush", "")).listFiles();
+        if (versions != null) for (File v : versions) if (Arrays.equals(theirs, Files.readAllBytes(v.toPath()))) kept++;
+        check(kept == 1, "and the other one is among its earlier versions, whole: " + kept);
+        leave();
+        end();
     }
 
     @Test
@@ -70,7 +207,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         drag(.3, .4, .7, .4);
         File file = (File) call(jb, "workingFile");
         leave();
-        check(until(60_000, file::isFile), "the drawing is saved");
+        check(until(60_000, () -> file.isFile() && settled()), "the drawing is saved, and nothing is still to be written");
         File bak = new File(file.getPath() + ".bak"), made = new File(file.getPath() + ".made");
         newer(file, made);
         Files.copy(file.toPath(), bak.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -78,15 +215,15 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         byte[] was = Files.readAllBytes(file.toPath()), behind = Files.readAllBytes(bak.toPath());
 
         openIt();
-        look("1-opened");
         check(Emu.find(WORDS, 20_000) != null, "it says: " + WORDS);
+        picture("1-opened");
         check(Emu.find("Recovered your drawing", 1000) == null, "no older picture is brought up in its place");
         check(Emu.find("=Try again", 1000) == null, "and does not offer to try again");
         Emu.ins().runOnMainSync(jb::recreate);                                              // as when the phone is turned
         Emu.sleep(8000);
         jb = (cc.joycreator.joybrush.android.JoyBrushActivity) Emu.resumed();
-        look("2-turned");
         check(Emu.find(WORDS, 20_000) != null, "turned, it still says so");
+        picture("2-turned");
         Emu.clickText("Close", 10_000);
         check(until(60_000, jb::isDestroyed), "Close closes it");
         Emu.sleep(5000);
@@ -108,7 +245,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
 
         openIt();
         check(Emu.find(WORDS, 20_000) != null, "opened once more it says so again");
-        look("3-again");
+        picture("3-again");
         Emu.clickText("New drawing", 10_000);
         Emu.sleep(8000);
         look("4-new");

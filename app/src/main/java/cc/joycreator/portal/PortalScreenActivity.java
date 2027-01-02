@@ -711,6 +711,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             j.setMargins(dp(now ? PortalZones.COL : 40), dp(now ? 8 : 48), dp(now ? PortalZones.COL : 8), dp(8));
             jump.setLayoutParams(j);
             omniPlace();
+            int seen = getPreferences(MODE_PRIVATE).getInt("sides_told", 0);
+            if (now && seen < 3) {                  // what the three marks are, the first times
+                getPreferences(MODE_PRIVATE).edit().putInt("sides_told", seen + 1).apply();
+                sides.tell();
+            }
         }
         sides.setVisibility(now ? View.VISIBLE : View.GONE);
         sides.glass.setVisibility(omniOn ? View.VISIBLE : View.INVISIBLE);
@@ -756,7 +761,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         wasCovered = covered();
         boolean replaced = keysOut && omniOn || typingOn;
         // His chat stands where the signs are, and the picture where the places are.
-        sides.show(!joybotOut && (!wasCovered || bar.shown()), replaced, PortalZones.stays(free()), still());
+        sides.show(!joybotOut && (!wasCovered || bar.shown()), replaced, still());
     }
 
     private boolean still() {
@@ -2700,14 +2705,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
 
         @Override protected void onDraw(Canvas c) {
-            if (picW > 0) {                         // a thin line where the computer ends
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(dp(1));
-                paint.setColor(PortalSkin.FAINT);
-                float l = (float) sight.left(), t = (float) sight.top();
-                c.drawRect(l, t, l + (float) sight.width(), t + (float) sight.height(), paint);
-                paint.setStyle(Paint.Style.FILL);
-            }
             if (!paceNow.isEmpty()) {
                 paint.setTypeface(PortalSkin.plex(getContext()));
                 paint.setTextAlign(Paint.Align.CENTER);

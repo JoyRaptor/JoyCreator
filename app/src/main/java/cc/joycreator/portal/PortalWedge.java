@@ -17,9 +17,9 @@ import androidx.annotation.NonNull;
 import com.fadcam.R;
 
 /**
- * How loud the computer is on this phone, standing under the ear at the side of the live screen: wide at the top, where it is
- * loud, and thin where it is quiet, so nobody takes it for a place in a film. A finger moves it from where it is, one to one,
- * here or on the ear itself. It is the phone's own volume.
+ * How loud the computer is on this phone, at the side of the live screen: it grows out of the ear while a finger slides there, and
+ * is not to be seen otherwise. Wide at the top, where it is loud, and thin where it is quiet, so nobody takes it for a place in a
+ * film. A finger moves it from where it is, one to one. It is the phone's own volume.
  */
 final class PortalWedge extends View {
 
@@ -30,6 +30,7 @@ final class PortalWedge extends View {
     private float level, y0, from;
     private boolean slides;
     private int before;
+    private final Runnable rest = () -> animate().alpha(0).setDuration(PortalOmniNames.still(getContext()) ? 0 : 220);
 
     PortalWedge(Context c, PortalVolume.Ear ear) {
         super(c);
@@ -40,6 +41,7 @@ final class PortalWedge extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         setContentDescription(c.getString(R.string.portal_side_volume));
         setFocusable(true);
+        setAlpha(0);
     }
 
     boolean works() {
@@ -78,35 +80,31 @@ final class PortalWedge extends View {
     /** A slide that begins on the ear is this one's. */
     @SuppressLint("ClickableViewAccessibility")
     void on(View sign) {
-        if (works()) sign.setOnTouchListener((v, e) -> touch(v, e, false));
+        if (works()) sign.setOnTouchListener((v, e) -> touch(v, e));
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        return works() && touch(this, e, true);
-    }
-
-    private boolean touch(View v, MotionEvent e, boolean mine) {
+    private boolean touch(View v, MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 y0 = e.getRawY();
                 from = now();
                 slides = false;
-                return mine;
+                return false;
             case MotionEvent.ACTION_MOVE:
                 float up = y0 - e.getRawY();
                 if (!slides) {
-                    if (Math.abs(up) < ViewConfiguration.get(getContext()).getScaledTouchSlop() * (mine ? .5f : 1)) return mine;
+                    if (Math.abs(up) < ViewConfiguration.get(getContext()).getScaledTouchSlop()) return false;
                     slides = true;
+                    removeCallbacks(rest);
+                    animate().cancel();
+                    setAlpha(1);
                     getParent().requestDisallowInterceptTouchEvent(true);
                     y0 = e.getRawY();
                     up = 0;
-                    if (!mine) {
-                        MotionEvent no = MotionEvent.obtain(e);
-                        no.setAction(MotionEvent.ACTION_CANCEL);
-                        v.onTouchEvent(no);
-                        no.recycle();
-                    }
+                    MotionEvent no = MotionEvent.obtain(e);
+                    no.setAction(MotionEvent.ACTION_CANCEL);
+                    v.onTouchEvent(no);
+                    no.recycle();
                 }
                 level = Math.max(0, Math.min(1, from + up / Math.max(1, bottom() - top())));
                 set();
@@ -121,9 +119,10 @@ final class PortalWedge extends View {
                     ear.hush();
                 }
                 look();
-                return slid || mine;
+                if (slid) postDelayed(rest, 700);
+                return slid;
             default:
-                return slides || mine;
+                return slides;
         }
     }
 
@@ -149,8 +148,6 @@ final class PortalWedge extends View {
         boolean on = ear.hears();
         paint.setShadowLayer(3 * dp, 0, 0, 0xB0000000);
         PortalVolume.light(c, paint, x, bottom(), x, top(), 0, 1, on || slides ? level : 0, dp);
-        paint.clearShadowLayer();
-        if (!slides) return;
         float sp = getResources().getDisplayMetrics().scaledDensity;
         paint.setTextSize(Math.min(14 * sp, 17 * dp));
         paint.setColor(PortalSkin.INK);
@@ -171,6 +168,9 @@ final class PortalWedge extends View {
     @Override public boolean performAccessibilityAction(int action, Bundle args) {
         boolean up = action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
         if (!works() || !up && action != AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return super.performAccessibilityAction(action, args);
+        removeCallbacks(rest);
+        setAlpha(1);
+        postDelayed(rest, 1200);
         level = Math.max(0, Math.min(1, now() + (up ? 1f : -1f) / most()));
         set();
         look();

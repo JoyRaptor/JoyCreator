@@ -34,7 +34,7 @@ public class PortalZonesTest {
                 double left = free / 2 * (1 + PortalZones.lean(free, true, lefty)), right = g[0] - left - pic;
                 double atKeys = lefty ? left : right, other = lefty ? right : left;
                 assertTrue(atKeys >= keys - 0.01);
-                assertEquals(PortalZones.stays(free) ? PortalZones.COL : 0, other, 0.01);
+                assertEquals(0, other, 0.01);
             }
             assertTrue(keys >= 96);
             assertEquals(0, PortalZones.lean(free, false, false), 0);

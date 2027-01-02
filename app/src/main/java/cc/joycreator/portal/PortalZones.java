@@ -68,19 +68,13 @@ enum PortalZones {
         return free >= 2 * COL;
     }
 
-    /** With the keys out there is still a column for the three places. */
-    static boolean stays(double free) {
-        return free - COL >= TWO;
-    }
-
     static double keys(double free) {
-        return Math.min(MOST, Math.max(TWO - 8, free - (stays(free) ? COL : 0)));
+        return Math.min(MOST, Math.max(TWO - 8, free));
     }
 
     /** How far the picture leans out of the way, -1 to the left and 1 to the right. */
     static double lean(double free, boolean out, boolean lefty) {
         if (!out || free <= 0) return 0;
-        double to = stays(free) ? 2 * COL / free - 1 : -1;
-        return lefty ? -to : to;
+        return lefty ? 1 : -1;                      // to the very edge (the owner, 2027-01-02): all that is free is the keys'
     }
 }

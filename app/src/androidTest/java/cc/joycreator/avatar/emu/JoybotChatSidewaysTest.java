@@ -84,6 +84,8 @@ public class JoybotChatSidewaysTest {
             }
         });
         t.check(!first.isEmpty() && chips.contains(first) && panel.contains(first), "the first button is whole (" + first + " in " + chips + ")");
+        float dp = t.room.getResources().getDisplayMetrics().density;
+        t.check(at(R.id.chat_input_bar).height() <= 92 * dp, "the empty typing line is one line (" + at(R.id.chat_input_bar).height() / dp + " dp)");
         t.check(!cut[0], "its words are whole");
         t.check(!Rect.intersects(first, him), "he is not over it (" + him + ")");
         t.done();

@@ -30,7 +30,8 @@ final class ShortChat {
     private final float d;
     private final View header, buttons, seat, attach, mic, fade;
     private final ViewGroup titleBlock, row, bar;
-    private final TextView model;
+    private final TextView model, input;
+    private final int inputLines;
     private final ScrollView scroll;
     private final View title, chips, messages;
     private boolean on;
@@ -48,6 +49,13 @@ final class ShortChat {
         chips = chatRoot.findViewById(R.id.chat_chips_scroll);
         bar = chatRoot.findViewById(R.id.chat_input_bar);
         attach = chatRoot.findViewById(R.id.chat_attach);
+        input = chatRoot.findViewById(R.id.chat_input);
+        inputLines = input.getMaxLines();
+        input.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int at, int n, int after) { }
+            @Override public void onTextChanged(CharSequence s, int at, int before, int n) { }
+            @Override public void afterTextChanged(android.text.Editable s) { inputLines(); }
+        });
         mic = chatRoot.findViewById(R.id.chat_mic);
         scroll = chatRoot.findViewById(R.id.chat_scroll);
         messages = chatRoot.findViewById(R.id.chat_messages);
@@ -73,6 +81,7 @@ final class ShortChat {
         model.setLayoutParams(ml);
         model.setEllipsize(on ? TextUtils.TruncateAt.END : null);
         besideButtons();
+        inputLines();
 
         // his seat, and the picture button that gives him its place
         if (seat.getParent() != null) ((ViewGroup) seat.getParent()).removeView(seat);
@@ -104,6 +113,12 @@ final class ShortChat {
         fl.height = px(on ? 16 : 56);
         fade.setLayoutParams(fl);
         return true;
+    }
+
+    /** With nothing typed, one line when short: at the largest text the grey words alone took three. */
+    private void inputLines() {
+        int n = on && input.length() == 0 ? 1 : inputLines;
+        if (input.getMaxLines() != n) input.setMaxLines(n);
     }
 
     /** The AI's name: after the buttons and before the X when short, else under them. */

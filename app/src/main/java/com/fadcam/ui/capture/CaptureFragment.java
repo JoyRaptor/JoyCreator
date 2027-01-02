@@ -229,7 +229,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         for (TextView b : modeButtons) com.fadcam.ui.WordFit.bigWhileKeeping(b, orb, 12f);
         TextView room = v.findViewById(R.id.capture_title);
         com.fadcam.ui.WordFit.hideWhenCut(room, null);   // no room for the name: left out, not one letter of it
-        info = new CaptureInfo(v.findViewById(R.id.capture_info));
+        info = new CaptureInfo(v.findViewById(R.id.capture_info), this::openSettings);
         whenSlot = v.findViewById(R.id.capture_when);
         when = new CaptureWhen(v.findViewById(R.id.capture_when));
         voiceSlot.setClickable(true);   // the voice recorder's empty space is not the camera picture's
@@ -1058,6 +1058,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             OverlayNavUtil.show(getActivity(), CameraPageFragment.both(), "CameraPageFragment");
         }
     };
+
+    /** The settings of what is filmed here, over this page; they show the picture themselves meanwhile. */
+    private void openSettings() {
+        if (getActivity() == null) return;
+        leaveFull();
+        Fragment p = mode == Mode.SCREEN ? new com.fadcam.ui.livepage.ScreenPageFragment() : new CameraPageFragment();
+        OverlayNavUtil.show(getActivity(), p, p.getClass().getSimpleName());
+    }
 
     /** The small camera's box is there while two are chosen and the picture shows. */
     private void paintBoth() {

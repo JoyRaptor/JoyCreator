@@ -71,6 +71,7 @@ public class CaptureHeldTest extends CameraRoomCase {
         until("held upright the film is tall", 8000, () -> !wide());
         until("the turn button", 8000, () -> shown(byId(R.id.capture_turn)));
         inSight("upright");
+        assertTrue("the door to the settings", shown(byId(R.id.capture_settings)));
         rig.shot("held_1_upright");
         PhoneHold.holdForTest(90);                                   // the screen's own turning is locked
         until("on its side the film is wide", 8000, this::wide);
@@ -99,6 +100,7 @@ public class CaptureHeldTest extends CameraRoomCase {
         until("wide", 8000, this::wide);
         until("the picture", 20_000, CameraRoomCase::live);
         inSight("sideways");
+        assertTrue("the door to the settings", shown(byId(R.id.capture_settings)));
         Rect p = place(byId(R.id.capture_picture));
         int tall = screen().getHeight();
         assertTrue("the picture takes the height: " + p + " of " + tall, p.height() > tall * 0.85f);

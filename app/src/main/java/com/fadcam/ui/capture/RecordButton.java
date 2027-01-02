@@ -39,7 +39,7 @@ public class RecordButton extends View {
     private static final long PULSE_MS = 1400L;
     /** One blink, and how much of it he is lit. */
     private static final long BLINK_MS = 1000L;
-    private static final float LIT = 0.6f, DIM = 0.25f;
+    private static final float LIT = 0.6f, DIM = 0.4f;
 
     private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -230,8 +230,7 @@ public class RecordButton extends View {
             face.setColor(yellow);
             face.setAlpha(lit);
             if (neutral != null) canvas.drawBitmap(neutral, offX, offY, face);
-            ring.setColor(yellow);
-            ring.setAlpha(lit);
+            ring.setColor(yellow);                     // it stays lit: resting is not switched off
             ring.setStrokeWidth(stroke);
             canvas.drawCircle(cx, cy, outer, ring);
             return;

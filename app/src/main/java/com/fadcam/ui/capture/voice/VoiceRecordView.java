@@ -195,8 +195,8 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
 
     /** The places by the red button are the camera's own, so nothing moves from page to page. */
     private void placeRow(int w) {
-        float near = Math.min(VoiceUi.dp(getContext(), 86), w * 0.215f), far = Math.min(VoiceUi.dp(getContext(), 160), w * 0.395f);
-        play.setTranslationX(-far);
+        float near = Math.min(VoiceUi.dp(getContext(), 86), w * 0.215f);
+        play.setTranslationX(near);
         bookmark.setTranslationX(-near);
         pause.setTranslationX(near);
     }

@@ -60,10 +60,11 @@ public final class CaptureSigns {
         t.setTextColor(WORD);
     }
 
-    /** The chosen word is white and glows pink; the others rest. */
+    /** The chosen word is white, wide and heavy, and glows pink; the others rest. */
     static void lit(@NonNull TextView t, boolean on, boolean can) {
         t.setSelected(on);
-        t.setTextColor(on ? can ? Studio.INK : REST : can ? WORD : OFF);
+        t.setTextColor(on ? can ? Studio.INK : WORD : can ? REST : OFF);
+        t.setTypeface(on ? wide(t.getContext(), Type.EXTRA) : Type.display(t.getContext(), Type.SEMIBOLD));
         t.setShadowLayer(on && can ? dp(t.getContext(), 7) : 0, 0, 0, 0xCCFF4F9A);
     }
 

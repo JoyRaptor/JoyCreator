@@ -630,12 +630,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         boolean down = full != null && full.rowRunsDown(), column = !isFull() && root.getWidth() > root.getHeight();
         float half = (down ? row.getHeight() : row.getWidth()) / 2f;
         if (half <= 0) return;
-        boolean live = mode == Mode.SCREEN ? screen.live() : camera.live();
         float scale = Math.min(1f, (half - dp(28)) / dp(162)), near = column ? Math.min(dp(86), half - dp(26)) : dp(86) * scale, far = dp(162) * scale;
-        View outerLeft = live ? flip : last;
+        // Each has one place for good: a thumb that goes to turn the camera while it films must not find Pause there.
+        // Only what was made last gives its place up, to Pause, while something is filmed.
+        put(flip, -far, 1, down, column);
         for (View v : new View[]{photo, face}) put(v, -near, 0, down, column);
-        for (View v : new View[]{last, flip}) put(v, v == outerLeft ? -far : near, v == outerLeft ? 1 : 0, down, column);
-        put(pause, near, 0, down, column);
+        for (View v : new View[]{last, pause}) put(v, near, 0, down, column);
         for (View v : new View[]{torch, hover}) put(v, far, 1, down, column);
         record.setTranslationY(column ? -dp(27) : 0);
         for (View v : new View[]{photo, face, last, flip, pause, torch, hover}) if (column) {

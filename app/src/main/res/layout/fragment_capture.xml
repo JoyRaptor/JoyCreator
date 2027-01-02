@@ -227,8 +227,10 @@
                 android:fontFamily="@font/joy_body"
                 android:gravity="center"
                 android:text="@string/capture_ui_hint"
-                android:textColor="#BFE4E4E7"
-                android:textSize="11sp"
+                android:textColor="#F2F0EDFA"
+                android:textSize="13sp"
+                android:shadowColor="#E6000000"
+                android:shadowRadius="6"
                 android:visibility="gone" />
 
             <!-- G3 hint -->
@@ -241,8 +243,10 @@
                 android:fontFamily="@font/joy_body"
                 android:gravity="center"
                 android:text="@string/capture_ui_fullscreen_hint"
-                android:textColor="#99E4E4E7"
-                android:textSize="11sp"
+                android:textColor="#F2F0EDFA"
+                android:textSize="13sp"
+                android:shadowColor="#E6000000"
+                android:shadowRadius="6"
                 android:visibility="gone" />
 
             <!-- I3: the thin line over a full-screen picture while recording -->

@@ -150,6 +150,7 @@ public final class TakeSound {
             RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
             return true;
         });
+        film.soundWaits(q::late);
         q.start();
         on = true;
         listens = new Thread(() -> listen(c, feed, q), "Microphone");

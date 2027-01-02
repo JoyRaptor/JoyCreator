@@ -14,6 +14,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
+import java.util.function.BooleanSupplier;
 
 /**
  * The film of a take, in one file or several: pictures and sound go in, each from its own thread. It begins when both have
@@ -71,6 +72,7 @@ public final class TakeFilm {
     private long bytes, waitingBytes, firstWaiting = -1;
     private final WholeDue due = new WholeDue();
     private final Object news = new Object();
+    @Nullable private volatile BooleanSupplier waits;
     @Nullable private Runnable lost;
     private boolean isLost, toldLost;
     private volatile long pictures, sounds, lastPicture, lastSound;
@@ -102,6 +104,10 @@ public final class TakeFilm {
     private void about(FilmFile f) {
         if (onRemote) f.showOnRemote();
         f.leads(zero);
+        f.soundWaits(() -> {
+            BooleanSupplier w = waits;
+            return w != null && w.getAsBoolean();
+        });
         f.setWriteFailureListener(this::lose);
         if (place != null) f.setLocation(place[0], place[1]);
     }
@@ -144,6 +150,9 @@ public final class TakeFilm {
     public long pictures() { return pictures; }
 
     long lastPicture() { return lastPicture; }
+
+    /** Asked: sound that was heard waits for its encoder. */
+    void soundWaits(@NonNull BooleanSupplier w) { waits = w; }
 
     /** For the log: how much is in it, and until when. */
     @NonNull @Override public String toString() {

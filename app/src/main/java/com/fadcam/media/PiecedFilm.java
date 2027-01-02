@@ -24,6 +24,7 @@ import com.fadcam.streaming.RemoteStreamManager;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.function.BooleanSupplier;
 
 /** Joy Creator's own {@link FilmFile}: Media3 makes the pieces, {@link FragmentFileWriter} puts each in the file whole or not at all. */
 @OptIn(markerClass = UnstableApi.class)
@@ -49,6 +50,8 @@ final class PiecedFilm implements FilmFile {
     private int turn, pictureTrack = -1, soundTrack = -1;
     private boolean goesOn, follows, remote;
     @Nullable private TakeZero.Shared shared;
+    @Nullable private ByteBuffer soundSays;
+    @Nullable private BooleanSupplier waits;
 
     private State state = State.GETTING_READY;
     @Nullable private TakeZero zero;
@@ -98,6 +101,8 @@ final class PiecedFilm implements FilmFile {
     }
 
     @Override public void showOnRemote() { remote = true; }
+
+    @Override public void soundWaits(@Nullable BooleanSupplier w) { waits = w; }
 
     @Override public void setOrientationHint(int degrees) {
         synchronized (lock) {
@@ -153,6 +158,7 @@ final class PiecedFilm implements FilmFile {
                 throw new IllegalStateException("This track cannot go in the film: " + format, e);
             }
             if (picture) pictureTrack = track; else soundTrack = track;
+            if (!picture) soundSays = format.getByteBuffer("csd-0");
             return track;
         }
     }
@@ -167,6 +173,8 @@ final class PiecedFilm implements FilmFile {
 
             zero = new TakeZero(pictureTrack >= 0 && soundTrack >= 0, (track, data, atUs, flags) ->
                     pieces.writeSampleData(track, data, new BufferInfo(atUs, data.remaining(), flags)));
+            if (soundTrack >= 0) zero.quiet(soundTrack, soundSays, C.BUFFER_FLAG_KEY_FRAME);
+            zero.waits(waits);
             if (goesOn) zero.goesOn();
             if (follows) zero.follows(shared); else zero.leads(shared);
             state = State.FILMING;

@@ -112,6 +112,10 @@ public final class ComicPage extends FrameLayout {
         LinearGradient corner, dusk;
         android.graphics.ColorFilter tone;
         boolean still;
+        /** Its paint has run, and lies as it will stay; until then since when it runs, and how much of the way. */
+        boolean dry;
+        long began;
+        float run;
         int from, to;
         Bitmap who;
         BitmapShader whoShader;
@@ -352,9 +356,11 @@ public final class ComicPage extends FrameLayout {
         invalidate();
     }
 
-    /** How wide its line is. One that counts keeps its width from second to second, or what stands beside it would shake. */
+    /** How wide its line is, or the longer one of two. */
     private float wide(ComicRoom r) {
-        return r.live || r.aloud != null ? small.measureText(r.last.replaceAll("[0-9]", "0")) + (r.live ? small.getTextSize() * .95f : 0) : small.measureText(r.last);
+        float w = 0;
+        for (String s : r.last.split("\n")) w = Math.max(w, small.measureText(s));
+        return w;
     }
 
     private void spotWords(boolean anew) {
@@ -370,8 +376,9 @@ public final class ComicPage extends FrameLayout {
         }
         for (int i = 0; i < rooms.size(); i++) {
             ComicRoom r = rooms.get(i);
-            String open = r.over != null && r.aloud != null ? r.aloud : r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, r.last, r.when)
-                    : getContext().getString(R.string.lobby_comic_enter, r.title, r.last);
+            String last = r.last.replace('\n', ' ');
+            String open = r.over != null && r.aloud != null ? r.aloud : r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, last, r.when)
+                    : getContext().getString(R.string.lobby_comic_enter, r.title, last);
             String fresh = getContext().getString(R.string.lobby_comic_fresh, r.title, r.fresh);
             say(spots.get(i * 2), open);
             spots.get(i * 2 + 1).setVisibility(r.fresh.isEmpty() ? GONE : VISIBLE);
@@ -533,6 +540,7 @@ public final class ComicPage extends FrameLayout {
             touch(-1);
         }
         before = 0;
+        flow(now);
         invalidate();
         removeCallbacks(turning);
         if (now) postDelayed(turning, STANDS);
@@ -566,6 +574,7 @@ public final class ComicPage extends FrameLayout {
         stopWaiting();
         removeCallbacks(stayed);
         removeCallbacks(turning);
+        flow(false);
         super.onDetachedFromWindow();
     }
 
@@ -612,6 +621,10 @@ public final class ComicPage extends FrameLayout {
         if (lamp != null) for (int i = 0; i < lamp.length; i++) if (lamp[i] != lampTo[i]) {
             float way = calm ? 1 : dt * 4.5f;
             lamp[i] = lampTo[i] > lamp[i] ? Math.min(lampTo[i], lamp[i] + way) : Math.max(lampTo[i], lamp[i] - way);
+            more = true;
+        }
+        for (Art a : arts) if (a != null && a.began > 0 && !a.dry && !left) {      // the view goes down with the paint
+            a.run = Math.min(1, (now - a.began) / (ComicFlow.MS * pace()));
             more = true;
         }
         for (Art a : arts) if (a != null && a.next != null && !left) {
@@ -717,8 +730,68 @@ public final class ComicPage extends FrameLayout {
     private float[] scene(ComicLayout.Panel p, ComicRoom r, float[] b, float mx, Bitmap of, float[] main, @Nullable String says) {
         small.setTypeface(plain);
         small.setTextSize(line(p));
-        float wide = says == null || r.live ? wide(r) : small.measureText(says);
-        return ComicLayout.scene(p, b, mx, p.nameX + Math.max(p.nameWide, Math.min(p.words, wide)), leftHand, of.getWidth(), of.getHeight(), main);
+        float wide = says == null ? wide(r) : small.measureText(says);
+        return ComicLayout.scene(p, b, mx, p.nameX + Math.max(p.nameWide, Math.min(p.words, wide)), says == null && twoLines(p, r.last) ? small.getTextSize() * 1.15f : 0, leftHand, of.getWidth(), of.getHeight(), main);
+    }
+
+    // ---- paint that runs, once each time somebody comes here -----------------------------------------------
+
+    /** Another number: whoever still pours stops. */
+    private volatile int pours;
+
+    private void flow(boolean on) {
+        int mine = ++pours;
+        for (int i = 0; i < arts.length && i < rooms.size(); i++) {
+            ComicRoom r = rooms.get(i);
+            Art a = arts[i];
+            if (a == null || r.wet == 0 || r.picture != null || r.standIn == 0) continue;
+            a.dry = !on;
+            a.began = 0;
+            a.run = 0;
+            a.still = false;                               // read again: wet when somebody comes, dry when they are away
+        }
+        if (on && !Motion.reduced(getContext())) postDelayed(() -> pour(mine), 400);
+    }
+
+    private void pour(int mine) {
+        if (mine != pours) return;
+        if (!shows() || arts.length < rooms.size()) { postDelayed(() -> pour(mine), 300); return; }
+        for (int i = 0; i < rooms.size(); i++) {
+            ComicRoom r = rooms.get(i);
+            Art a = arts[i];
+            if (a == null || !a.still || a.dry || r.wet == 0 || r.standIn == 0) continue;
+            new Thread(() -> pour(mine, a, r.wet, r.standIn, r.ran), "comic-flow").start();
+        }
+    }
+
+    private void pour(int mine, Art a, int wet, int dry, int ran) {
+        ComicFlow f;
+        try {
+            f = ComicFlow.read(getResources(), wet, dry, ran);
+            Bitmap[] sheet = f == null ? null : new Bitmap[]{f.sheet(), f.sheet(), f.sheet()};
+            long began = android.os.SystemClock.uptimeMillis();
+            post(() -> { if (mine == pours) { a.began = began; invalidate(); } });
+            for (int n = 0; f != null && mine == pours; n++) {
+                long from = android.os.SystemClock.uptimeMillis();
+                float t = Math.min(1, (from - began) / (ComicFlow.MS * pace()));
+                Bitmap to = sheet[n % 3];                  // three: one is shown, one may still be on its way there
+                f.at(t, to);
+                java.util.concurrent.CountDownLatch hung = new java.util.concurrent.CountDownLatch(1);
+                post(() -> {
+                    if (mine == pours && a.still && !a.dry) {
+                        a.of = to;
+                        a.shader = new BitmapShader(to, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                        a.dry = t >= 1;
+                        invalidate();
+                    }
+                    hung.countDown();
+                });
+                if (t >= 1 || !hung.await(2, java.util.concurrent.TimeUnit.SECONDS)) return;
+                Thread.sleep(Math.max(8, 40 - (android.os.SystemClock.uptimeMillis() - from)));
+            }
+        } catch (InterruptedException | OutOfMemoryError e) {
+            post(() -> { if (mine == pours) { a.dry = true; a.still = false; invalidate(); } });      // it just lies there
+        }
     }
 
     // ---- a panel that shows what its room can do: one picture after the other ------------------------------
@@ -743,13 +816,13 @@ public final class ComicPage extends FrameLayout {
         for (int i = 0; i < arts.length; i++) {
             ComicRoom r = rooms.get(i);
             Art a = arts[i];
-            if (a == null || !a.still || a.next != null || r.slides == null || r.slides.size() < 2 || r.live) continue;
+            if (a == null || !a.still || a.next != null || r.slides == null || r.slides.size() < 2 || r.take != null) continue;
             int was = 0;
             for (int k = 0; a.slide != null && k < r.slides.size(); k++) if (r.slides.get(k).photo == a.slide.photo) was = k;
             ComicRoom.Slide n = r.slides.get((was + 1) % r.slides.size());
             READ.execute(() -> {
                 Bitmap b = BitmapFactory.decodeResource(getResources(), n.photo, still());
-                post(() -> { if (b != null && a.still && a.next == null && r.slides != null && shows()) { let(a, b, n, 0); before = 0; } });
+                post(() -> { if (b != null && a.still && a.next == null && r.slides != null && r.take == null && shows()) { let(a, b, n, 0); before = 0; } });
             });
         }
     }
@@ -813,7 +886,7 @@ public final class ComicPage extends FrameLayout {
         if (want != null) a.still = false;
         else if (r.standIn != 0 && !a.still) {             // none, or not any more: the room's own picture
             a.still = true;
-            want = BitmapFactory.decodeResource(getResources(), r.standIn, still());
+            want = BitmapFactory.decodeResource(getResources(), r.wet != 0 && !a.dry && front && !Motion.reduced(getContext()) ? r.wet : r.standIn, still());
         } else if (r.standIn == 0) {                       // their work, and no picture of it: the room's own colours
             a.still = false;
             a.of = null;
@@ -886,6 +959,14 @@ public final class ComicPage extends FrameLayout {
                 float tall = a.of.getHeight() * s, foot = b[1] + b[3];
                 y = Math.max(foot + mx - tall, Math.min(b[1] - mx, (p.nameY + 24 + foot) / 2 - tall * r.faceY));
             }
+            if (r.wet != 0 && a.still && !a.dry) {         // nearer at first, and down with the paint to where it rests
+                float far = 1 - ease(a.run), k = 1 + .2f * far, mid = b[0] + b[2] * .46f, low = b[1] + b[3] * .6f;
+                x = mid + (x - mid) * k;
+                y = low + (y - low) * k + b[3] * .11f * far;
+                s *= k;
+                x = Math.max(b[0] + b[2] + mx - a.of.getWidth() * s, Math.min(b[0] - mx, x));
+                y = Math.max(b[1] + b[3] + mx - a.of.getHeight() * s, Math.min(b[1] - mx, y));
+            }
             if (r.wide) {                                  // whole, in the middle of what the name and the corner leave free
                 s = Math.min(b[2] * .82f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
                 x = b[0] + b[2] * (leftHand ? .54f : .46f) - a.of.getWidth() * s / 2;
@@ -916,6 +997,10 @@ public final class ComicPage extends FrameLayout {
         shade.setShader(a.dusk);
         shade.setAlpha(Math.round(255 * (1 - eq)));
         c.drawPath(path, shade);
+        if (r.take != null) {                              // the display: its picture steps back into the room's night
+            flat.setColor(Math.round(150 * (1 - eq)) << 24 | blend(blend(r.from, r.to, .5f), 0xFF03030A, .88f) & 0xFFFFFF);
+            c.drawPath(path, flat);
+        }
         float[] f = who(p, r, a, b);
         if (f != null) {                                   // in front of the shade, and nearer than what is behind
             matrix.setScale(f[2], f[2]);
@@ -951,6 +1036,7 @@ public final class ComicPage extends FrameLayout {
             mark(c, r.mark, p.markX, p.markY, fresh ? (size + (64 - size) * e) / near : size, ink, Math.round(255 * (1 - eq)));
         }
 
+        if (r.take != null && eq < 1) lit(c, poly, p, r.take, eq);
         if (lamp != null && i < lamp.length && lamp[i] < 1) {
             flat.setColor(Math.round(122 * (1 - lamp[i])) << 24 | 0x06060C);
             rounded(path, p.corner, 5.5f);
@@ -963,11 +1049,12 @@ public final class ComicPage extends FrameLayout {
             boolean anew = touched == 100 + i;
             String line = r.last;
             float seen = 1;
-            if (a.still && r.slides != null && !r.live) {  // the words go as the picture goes, and come with the next
+            if (a.still && r.slides != null) {  // the words go as the picture goes, and come with the next
                 line = (a.next != null && a.turn > .5f ? a.nextSlide : a.slide != null ? a.slide : r.slides.get(0)).says;
                 if (a.next != null) seen = Math.abs(a.turn * 2 - 1);
             }
-            words(c, p, r, anew, line, seen, Math.round(255 * (1 - eq / .7f)));
+            if (r.take != null) display(c, p, r, anew, Math.round(255 * (1 - eq / .7f)));
+            else words(c, p, r, anew, line, seen, Math.round(255 * (1 - eq / .7f)));
         }
         c.restore();
     }
@@ -1056,13 +1143,11 @@ public final class ComicPage extends FrameLayout {
             room -= p.nameWide + 12 + ComicLayout.box(p.corner)[2];
         }
         String line = fresh ? r.fresh : last;
-        if (r.live && !fresh) {                            // the red light of a recorder
-            flat.setColor(0xFFFF4560);
-            flat.setAlpha(alpha);
-            c.drawCircle(x + size * .33f, y - size * .34f, size * .33f, flat);
-            x += size * .95f;
-            room -= size * .95f;
-        }
+        int two = line.indexOf('\n');
+        if (two >= 0 && twoLines(p, line)) {
+            c.drawText(line, two + 1, line.length(), x, y + size * 1.15f, small);
+            line = line.substring(0, two);
+        } else line = line.replace('\n', ' ');
         float wide = small.measureText(line);
         if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));
         CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
@@ -1074,6 +1159,132 @@ public final class ComicPage extends FrameLayout {
             small.setAlpha(small.getAlpha() * alpha / 255);
             c.drawText(r.when, x + used, y, small);
         }
+    }
+
+    /** There is room under the name for a second line. */
+    private boolean twoLines(ComicLayout.Panel p, String line) {
+        return line.indexOf('\n') >= 0 && p.nameY + line(p) * 2.15f + 14 < Math.min(p.whole[5], p.whole[7]);
+    }
+
+    // ---- while something is recorded, the panel is its display ------------------------------------------------
+
+    private static final int RUNS = 0xFFFF3B57, RESTS = 0xFFFFC24D;
+    /** For tests: how bright it is, held there. */
+    @androidx.annotation.VisibleForTesting
+    float breath = -1;
+
+    /** A take that runs breathes; one that stands still does not, and neither does a phone that wants no movement. */
+    private float breath(ComicRoom.Take t) {
+        if (breath >= 0) return breath;
+        if (!t.runs || !front || Motion.reduced(getContext())) return 1;
+        postInvalidateDelayed(50);
+        return .5f + .5f * (float) Math.cos(android.os.SystemClock.uptimeMillis() % 2200 / 2200d * 2 * Math.PI);
+    }
+
+    /** The light round the window. */
+    private void lit(Canvas c, float[] poly, ComicLayout.Panel p, ComicRoom.Take t, float eq) {
+        float much = (.38f + .62f * breath(t)) * (1 - eq);
+        rounded(path, poly, 6.5f * (1 - eq));
+        flat.setStyle(Paint.Style.STROKE);
+        flat.setStrokeJoin(Paint.Join.ROUND);
+        for (int k = 0; k < 3; k++) {
+            flat.setColor(t.runs ? RUNS : RESTS);
+            flat.setAlpha(Math.round((k == 0 ? 34 : k == 1 ? 74 : 255) * much));
+            flat.setStrokeWidth(k == 0 ? 11 : k == 1 ? 6 : 2.2f);
+            c.drawPath(path, flat);
+        }
+        flat.setStyle(Paint.Style.FILL);
+    }
+
+    /** How it stands, large how long it is, and under that what is recorded. */
+    private void display(Canvas c, ComicLayout.Panel p, ComicRoom r, boolean anew, int alpha) {
+        ComicRoom.Take t = r.take;
+        float size = line(p), top = p.nameY - p.nameSize * .74f, foot = Math.min(p.whole[5], p.whole[7]) - 12, y = top + size * .74f;
+        String says = (anew ? r.fresh : t.says).toUpperCase(java.util.Locale.getDefault());
+        small.setTypeface(strong);
+        small.setTextSize(size);
+        small.setLetterSpacing(.07f);
+        small.setColor(INK);
+        small.setAlpha(alpha);
+        float x = p.nameX, next = top;
+        if (t.clock != null || anew) {
+            flat.setColor(t.runs ? RUNS : RESTS);
+            flat.setAlpha(Math.round(alpha * (.3f + .7f * breath(t))));
+            float u = size * .37f;
+            if (t.runs) c.drawCircle(x + u, y - u, u, flat);
+            else for (int k = 0; k < 2; k++) c.drawRoundRect(x + k * u * 1.15f, y - 2 * u, x + k * u * 1.15f + u * .72f, y, 1, 1, flat);
+            float from = x + u * 2 + 7;
+            CharSequence cut = TextUtils.ellipsize(says, small, p.words - (from - x), TextUtils.TruncateAt.END);
+            c.drawText(cut, 0, cut.length(), from, y, small);
+            next = y + 9;
+            if (foot - next < 20) {                        // a low strip: all of it on one line
+                x = from + small.measureText(cut, 0, cut.length()) + 12;
+                next = top;
+            }
+        }
+        small.setLetterSpacing(0);
+        String big = t.clock == null ? t.says.toUpperCase(java.util.Locale.getDefault()) : t.clock;
+        String fits = big.length() < 5 && t.clock != null ? "00:00" : big;      // it does not shrink when the tenth minute comes
+        float under = x == p.nameX && foot - next > size * 3.4f ? size + 8 : 0;
+        float s = Math.min((foot - next - under) / .74f, 92);
+        while (s > 12 && wideClock(fits, s) > ends(p, next + s * .74f) - starts(p, x, next + s * .74f)) s *= .96f;
+        y = next + s * .74f;
+        x = starts(p, x, y);
+        name.setColor(t.clock == null ? RESTS : INK);
+        name.setAlpha(alpha);
+        clock(c, big, x, y, s);
+        if (under == 0) return;
+        y += size + 8;
+        x = starts(p, p.nameX, y);
+        small.setTypeface(plain);
+        small.setColor(INK_SUB);
+        small.setAlpha(Math.round(small.getAlpha() * alpha / 255f));
+        CharSequence cut = TextUtils.ellipsize(t.about, small, Math.max(0, ends(p, y) - x), TextUtils.TruncateAt.END);
+        c.drawText(cut, 0, cut.length(), x, y, small);
+    }
+
+    /** How far to the right the words may go whose lower edge is at {@code y}: the corner leaves less the lower they stand. */
+    private float ends(ComicLayout.Panel p, float y) {
+        float[] q = ComicLayout.box(p.corner);
+        float side = Math.min(p.whole[2], p.whole[4]) - 10;
+        return leftHand || y < q[1] ? side : Math.min(side, q[0] + q[2] * (1 - (y - q[1]) / q[3]) - 8);
+    }
+
+    private float starts(ComicLayout.Panel p, float x, float y) {
+        float[] q = ComicLayout.box(p.corner);
+        return !leftHand || y < q[1] ? x : Math.max(x, q[0] + q[2] * (y - q[1]) / q[3] + 10);
+    }
+
+    private float wideClock(String s, float size) {
+        name.setTextSize(size);
+        float w = 0, one = name.measureText("0");
+        for (int k = 0; k < s.length(); k++) w += Character.isDigit(s.charAt(k)) ? one : name.measureText(s, k, k + 1);
+        return w;
+    }
+
+    /** Every figure has the same width, or the others would shake each second. */
+    private void clock(Canvas c, String s, float x, float y, float size) {
+        name.setTextSize(size);
+        float one = name.measureText("0");
+        for (int k = 0; k < s.length(); k++) {
+            float w = name.measureText(s, k, k + 1), cell = Character.isDigit(s.charAt(k)) ? one : w;
+            c.drawText(s, k, k + 1, x + (cell - w) / 2, y, name);
+            x += cell;
+        }
+    }
+
+    /** Paint that runs in panel {@code i}, at {@code t} of its way: for tests that look at it. */
+    @androidx.annotation.VisibleForTesting
+    void pours(int i, float t) {
+        ComicRoom r = rooms.get(i);
+        Art a = art(i);
+        ComicFlow f = ComicFlow.read(getResources(), r.wet, r.standIn, r.ran);
+        a.of = f.sheet();
+        f.at(t, a.of);
+        a.shader = new BitmapShader(a.of, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        a.run = t;
+        a.dry = t >= 1;
+        invalidate();
     }
 
     private void mark(Canvas c, ComicRoom.Mark m, float x, float y, float s, int ink, int alpha) {

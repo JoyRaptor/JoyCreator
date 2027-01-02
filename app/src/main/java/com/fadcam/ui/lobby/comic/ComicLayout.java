@@ -172,16 +172,21 @@ public final class ComicLayout {
      * would leave half the window empty (a square one). Returns its scale, x and y.
      */
     static float[] scene(Panel p, float[] b, float over, float wordsEnd, boolean left, float w, float h, float[] main) {
-        float[] t = place(p, b, over, wordsEnd, left, w, h, main, 0);
-        float fills = (main[2] - main[0]) * w * t[0] * (main[3] - main[1]) * h * t[0] / (b[2] * b[3]);
-        return main.length > 4 && fills < .55f ? place(p, b, over, wordsEnd, left, w, h, main, 4) : t;
+        return scene(p, b, over, wordsEnd, 0, left, w, h, main);
     }
 
-    private static float[] place(Panel p, float[] b, float over, float wordsEnd, boolean left, float w, float h, float[] all, int at) {
+    /** {@code deep}: how much lower than one line the words under the name reach. */
+    static float[] scene(Panel p, float[] b, float over, float wordsEnd, float deep, boolean left, float w, float h, float[] main) {
+        float[] t = place(p, b, over, wordsEnd, deep, left, w, h, main, 0);
+        float fills = (main[2] - main[0]) * w * t[0] * (main[3] - main[1]) * h * t[0] / (b[2] * b[3]);
+        return main.length > 4 && fills < .55f ? place(p, b, over, wordsEnd, deep, left, w, h, main, 4) : t;
+    }
+
+    private static float[] place(Panel p, float[] b, float over, float wordsEnd, float deep, boolean left, float w, float h, float[] all, int at) {
         float[] main = {all[at], all[at + 1], all[at + 2], all[at + 3]};
         float[] o = box(p.poly), q = box(p.corner);
         float wide = (main[2] - main[0]) * w, tall = (main[3] - main[1]) * h;
-        float l = o[0] + (left ? q[2] * .5f : 8), r = o[0] + o[2] - (left ? 8 : q[2] * .5f), top = p.nameY - p.lower + 25, foot = o[1] + o[3] - 7;
+        float l = o[0] + (left ? q[2] * .5f : 8), r = o[0] + o[2] - (left ? 8 : q[2] * .5f), top = p.nameY - p.lower + 25 + deep, foot = o[1] + o[3] - 7;
         float s = Math.min((r - l) / wide, (foot - top) / tall);
         float l2 = wordsEnd + 10, r2 = o[0] + o[2] - q[2] * .8f, top2 = Math.max(p.whole[1], p.whole[3]) + 6, foot2 = Math.min(p.whole[5], p.whole[7]) - 6;
         float beside = Math.min((r2 - l2) / wide, (foot2 - top2) / tall);

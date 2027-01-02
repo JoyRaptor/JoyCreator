@@ -24,8 +24,23 @@ public final class ComicRoom {
     @Nullable public String aloud;
     /** A small word over the name that is read with it ("Advanced", VOICE, "Recording"); then {@link #aloud} is the whole. */
     @Nullable public String over;
-    /** Something is being recorded here now: a red light stands before the line. */
-    public boolean live;
+    /** Something is being recorded now: the picture stands still and the panel is its display. Null: nothing is. */
+    @Nullable public Take take;
+
+    /** What the display says: how it stands, how long it is (null: nobody knows), what is recorded and the room left for it. */
+    public static final class Take {
+        final String says, about;
+        @Nullable final String clock;
+        final boolean runs;
+
+        public Take(@NonNull String says, @Nullable String clock, @NonNull String about, boolean runs) {
+            this.says = says;
+            this.clock = clock;
+            this.about = about;
+            this.runs = runs;
+        }
+    }
+
     /** False: nothing made yet, and the picture shows what can be done here. */
     public boolean own;
     @NonNull public Mark mark = Mark.PLUS;
@@ -38,6 +53,8 @@ public final class ComicRoom {
     @DrawableRes public int standIn;
     /** It is a photo, and this of it must be seen: left, top, right, bottom, 0..1; four more: what to go closer to in a square window. Null: a painting, which may be cut anywhere. */
     @Nullable public float[] main;
+    /** {@link #standIn} is paint that has run: how it lay before, and when it came to each place ({@link ComicFlow}). 0: it does not move. */
+    @DrawableRes public int wet, ran;
     /** What the room can do, one picture after the other, until something is made there; {@link #standIn} is the first of them. */
     @Nullable public java.util.List<Slide> slides;
 

@@ -338,6 +338,48 @@ public class ComicPageTest {
         return n;
     }
 
+    private void shell(String cmd) throws Exception {
+        try (java.io.InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand(cmd))) { while (in.read() >= 0) { } }
+    }
+
+    /** Left, top, right and bottom of what differs. */
+    private static int[] changed(Bitmap a, Bitmap b) {
+        int[] p = new int[W * H], q = new int[W * H], r = {W, H, 0, 0};
+        a.getPixels(p, 0, W, 0, 0, W, H);
+        b.getPixels(q, 0, W, 0, 0, W, H);
+        for (int i = 0; i < p.length; i++) if (p[i] != q[i]) {
+            r[0] = Math.min(r[0], i % W); r[1] = Math.min(r[1], i / W);
+            r[2] = Math.max(r[2], i % W); r[3] = Math.max(r[3], i / W);
+        }
+        return r;
+    }
+
+    /** The owner's painting drips down its wall, the view goes with it, and it comes to rest under the room's name. */
+    @Test
+    public void thePaintRuns() throws Exception {
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        ComicRoom c = all.get(2);
+        c.standIn = R.drawable.joybrush_drip_dry;
+        c.wet = R.drawable.joybrush_drip_wet;
+        c.ran = R.drawable.joybrush_drip_when;
+        c.main = new float[]{.13f, .37f, .70f, .90f};
+        c.last = "Flowing realistic paint";
+        ins.runOnMainSync(() -> { page.setRooms(all); page.pose(-1, 0, 0, 0); });
+        draw();
+        List<Bitmap> few = new ArrayList<>();
+        for (int k = 0; k <= 30; k++) {
+            final float t = k / 30f;
+            ins.runOnMainSync(() -> page.pours(2, t));
+            Bitmap now = draw();
+            if (k % 10 == 0) few.add(now);
+            Bitmap half = Bitmap.createScaledBitmap(Bitmap.createBitmap(now, W / 2 - W / 12, H / 4, W / 2 + W / 12, H / 3), (W / 2 + W / 12) * 2 / 3, H * 2 / 9, true);
+            File dir = new File(ins.getTargetContext().getFilesDir(), "avatar-emu/lobby");
+            try (FileOutputStream o = new FileOutputStream(new File(dir, String.format(java.util.Locale.US, "drip_%02d.jpg", k)))) { half.compress(Bitmap.CompressFormat.JPEG, 86, o); }
+        }
+        assertTrue("it runs", compare(few.get(0), few.get(1)) > 2000 && compare(few.get(2), few.get(3)) > 2000);
+        keep("drip", few.toArray(new Bitmap[0]));
+    }
+
     @Test
     public void twoFingersBringTheBenchAndItWorks() throws Exception {
         draw();
@@ -375,10 +417,12 @@ public class ComicPageTest {
         c.slides = CaptureFirst.slides(screen);
         c.standIn = c.slides.get(0).photo;
         ins.runOnMainSync(() -> { page.setRooms(all); page.pose(-1, 0, 0, 0); });
+        shell("settings put global animator_duration_scale 1");      // it rests on a phone that wants no movement
         Bitmap still = draw();
         long until = SystemClock.uptimeMillis() + 15_000;
         int moved = 0;
         while (moved < 20_000 && SystemClock.uptimeMillis() < until) { SystemClock.sleep(500); moved = compare(still, draw()); }
+        shell("settings put global animator_duration_scale 0");
         assertTrue("nobody touches it and the next one comes: " + moved, moved >= 20_000);
         Bitmap last = null;
         for (int k = 0; k < c.slides.size(); k++) {
@@ -401,17 +445,29 @@ public class ComicPageTest {
         List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
         ComicRoom c = all.get(1);
         c.mark = ComicRoom.Mark.STOP;
-        c.live = true;
-        c.last = "Recording 12:07";
-        c.aloud = "Recording";
+        c.slides = CaptureFirst.slides(screen);
+        c.standIn = c.slides.get(0).photo;
+        c.last = c.aloud = "Recording";
         c.fresh = "Stop recording";
-        ins.runOnMainSync(() -> page.setRooms(all));
+        c.take = new ComicRoom.Take("Recording", "12:07", "Screen · 48 GB free", true);
+        ins.runOnMainSync(() -> { page.breath = 1; page.setRooms(all); });
+        draw();
+        SystemClock.sleep(4500);
         Bitmap before = draw();
-        ins.runOnMainSync(() -> { c.last = "Recording 12:08"; page.said(); });
+        ins.runOnMainSync(() -> { c.take = new ComicRoom.Take("Recording", "12:08", "Screen · 48 GB free", true); page.said(); });
         Bitmap after = draw();
-        keep("recording", before, after);
-        int changed = compare(before, after);
-        assertTrue("only the last figure changes, not what stands beside it: " + changed, changed > 0 && changed < 3000);
+        int[] at = changed(before, after);
+        float d = screen.getResources().getDisplayMetrics().density;
+        assertTrue("the picture stands still and only the last figure changes: " + java.util.Arrays.toString(at), at[2] > at[0] && at[2] - at[0] < 64 * d && at[3] - at[1] < 80 * d);
+        List<Bitmap> looks = new ArrayList<>();
+        looks.add(after);
+        ins.runOnMainSync(() -> { c.take = new ComicRoom.Take("Paused", "1:02:07", "Camera · 48 GB free", false); page.said(); });
+        looks.add(draw());
+        ins.runOnMainSync(() -> { c.take = new ComicRoom.Take("Waiting", null, "Camera · 900 MB free", false); page.said(); });
+        looks.add(draw());
+        ins.runOnMainSync(() -> { c.take = new ComicRoom.Take("Recording", "0:09", "Voice", true); page.breath = 0; page.said(); });
+        looks.add(draw());
+        keep("recording", looks.toArray(new Bitmap[0]));
         float[] m = corner(1);
         tap(m[0], m[1], 60);
         until("new b");

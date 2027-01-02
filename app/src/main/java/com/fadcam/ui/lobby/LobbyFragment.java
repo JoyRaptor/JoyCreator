@@ -3007,7 +3007,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 hint = R.string.lobby_comic_for_capture; fresh = R.string.lobby_comic_new_capture; still = R.drawable.lobby_room_capture;
                 p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.RECORD;
                 p.aloud = null;
-                p.live = false;
+                p.take = null;
                 newestTake = null;
                 for (Recent t : recents) {
                     if (t.kind != Kind.RECORDING && t.kind != Kind.SCREEN && t.kind != Kind.STREAM && t.kind != Kind.PHOTO) continue;
@@ -3046,7 +3046,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             }
             default:
                 p.faceY = .5f;
-                hint = R.string.lobby_comic_for_joybrush; fresh = R.string.lobby_comic_new_joybrush; still = R.drawable.lobby_room_joybrush;
+                hint = R.string.lobby_comic_for_joybrush; fresh = R.string.lobby_comic_new_joybrush; still = R.drawable.joybrush_drip_dry;
                 if (!drawings.isEmpty()) { name = drawings.get(0).name; art = drawings.get(0).thumbPath; when = drawings.get(0).modified; }
                 break;
         }
@@ -3054,6 +3054,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.last = p.own ? name : getString(hint);
         p.when = p.own && when > 0 ? ago(when) : "";
         p.fresh = getString(fresh);
+        boolean drips = still == R.drawable.joybrush_drip_dry;        // the owner's own painting
+        p.wet = drips ? R.drawable.joybrush_drip_wet : 0;
+        p.ran = drips ? R.drawable.joybrush_drip_when : 0;
+        p.main = drips ? new float[]{.13f, .37f, .70f, .90f} : null;
         p.standIn = p.own ? 0 : still;                     // our picture never stands under the name of their work
         if (r.id == ROOM_CAPTURE) {                        // what it can do, one picture after the other, until something is recorded
             p.slides = p.own ? null : com.fadcam.ui.lobby.comic.CaptureFirst.slides(requireContext());
@@ -3105,12 +3109,41 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         boolean runs = !stopping && !running.paused;
         p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.STOP;
         p.fresh = getString(R.string.capture_ui_record_stop);
-        p.live = runs;
-        p.aloud = getString(stopping ? R.string.lobby_comic_saving : running.waits ? R.string.lobby_comic_waits
+        p.aloud = p.last = getString(stopping ? R.string.lobby_comic_saving : running.waits ? R.string.lobby_comic_waits
                 : running.paused ? R.string.lobby_comic_paused : R.string.lobby_comic_records);
-        p.last = runs ? getString(R.string.lobby_comic_records_for, com.fadcam.ui.capture.CaptureRule.clock(running.ms)) : p.aloud;
         p.when = "";
+        String about = getString(running.what == com.fadcam.ui.capture.Running.What.SCREEN ? R.string.capture_mode_screen
+                : running.what == com.fadcam.ui.capture.Running.What.VOICE ? R.string.capture_first_voice : R.string.capture_mode_camera);
+        long room = roomLeft(running.what == com.fadcam.ui.capture.Running.What.VOICE);
+        p.take = new com.fadcam.ui.lobby.comic.ComicRoom.Take(p.aloud,
+                stopping || running.ms < 0 ? null : com.fadcam.ui.capture.CaptureRule.clock(running.ms),
+                room < 0 ? about : getString(R.string.lobby_comic_take_about, about, getString(R.string.lobbyv2_stat_free, humanBytes(room))), runs);
     }
+
+    private boolean askingRoom;
+
+    /** The room left where this is written, asked for twice a minute; -1: not known (a voice take may be written elsewhere than the films). */
+    private long roomLeft(boolean voice) {
+        com.fadcam.utils.StorageInfoCache.StorageInfo known = com.fadcam.utils.StorageInfoCache.getCachedStorageInfo();
+        if (known != null) {
+            roomKnown = known.availableBytes;
+            roomElsewhere = known.usingCustomStorage && !known.customIsOnPrimary;
+        } else if (!askingRoom) {
+            askingRoom = true;
+            final android.content.Context app = requireContext().getApplicationContext();
+            THUMB_IO.execute(() -> {
+                try {
+                    com.fadcam.utils.StorageInfoCache.calculateAndCacheStorageInfo(app, SharedPreferencesManager.getInstance(app));
+                } catch (RuntimeException e) {
+                    com.fadcam.FLog.w("Lobby", "How much room is left was not told", e);
+                }
+                ui.post(() -> askingRoom = false);
+            });
+        }
+        return voice && roomElsewhere ? -1 : roomKnown;
+    }
+    private long roomKnown = -1;
+    private boolean roomElsewhere;
 
     private void stopRunning() {
         if (running == null || stopping) return;

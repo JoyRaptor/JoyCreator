@@ -136,6 +136,8 @@ ul.clips>li{position:relative;padding:0 0 7px calc(var(--n)*10px + 6px)}ul.clips
 /*KEYS END*/
 #home .hk{display:flex;flex-direction:column;min-height:calc(100dvh - 118px - env(safe-area-inset-bottom) - env(safe-area-inset-top));box-sizing:border-box}#home .hk .lock{flex:none;margin-top:auto}#home .hk ul{flex:none}#home .hk .end{margin-top:auto}@media(max-height:480px){#home .hk{min-height:0}#home .hk .end{margin-top:18px}}
 body.live.choosing #livebar>*{visibility:hidden}
+/* Held sideways Type and Screen stand under the drawer, and the touchpad has the whole height (owner, 2027-01-02) */
+body.live.aside #livebar{position:absolute;left:0;bottom:0;width:var(--left,48%);height:56px;background:none}body.live.aside #livebar.bad{background:#5a1230;height:auto;min-height:56px;border-radius:0 18px 0 0;padding-top:6px}
 /* Joybot and the lost link (gag.js) */
 #gag{display:none}#gag.on{position:fixed;inset:0;z-index:60;display:grid;align-content:center;justify-items:center;text-align:center;background:#030208a6;color:#fff;animation:gin .4s;-webkit-tap-highlight-color:#0000}
 #gag .gr{--z:min(38vw,36vh,210px);display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:0 18px}#gag .gb{width:var(--z);height:var(--z);flex:none;z-index:1;margin:0 calc(var(--z)*-.14)}#gag .gb span{display:block;width:100%;height:100%;background-size:800% 200%}

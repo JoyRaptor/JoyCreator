@@ -613,6 +613,10 @@ public final class ComicPage extends FrameLayout {
         else if (r.standIn != 0 && !a.still) {             // none, or not any more: the room's own picture
             a.still = true;
             want = BitmapFactory.decodeResource(getResources(), r.standIn, still());
+        } else if (r.standIn == 0) {                       // their work, and no picture of it: the room's own colours
+            a.still = false;
+            a.of = null;
+            a.shader = null;
         }
         if (want != null && want != a.of) {
             a.of = want;
@@ -670,6 +674,10 @@ public final class ComicPage extends FrameLayout {
             gradient(a, b);
         }
         c.drawPath(path, fill);
+        if (a.shader == null) {                            // calmer than its corner
+            flat.setColor(0x8C05050C);
+            c.drawPath(path, flat);
+        }
         if (i == 0) reel(c, b, mx, px, py);
         // The shade behind the words, in the room's own night: whole as far as the words reach, gone soon after. Plain black
         // over a warm picture turned to mud.

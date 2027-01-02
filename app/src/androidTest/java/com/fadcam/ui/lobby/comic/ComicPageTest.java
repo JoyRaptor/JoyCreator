@@ -203,6 +203,19 @@ public class ComicPageTest {
         t.quitSafely();
     }
 
+    /** Their work with no picture of it: the room's own colours, never our picture under their name. */
+    @Test
+    public void workWithoutAPictureStandsOnItsRoomsColours() throws Exception {
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        Bitmap ours = pose(-1, 0, 0, 0);
+        for (ComicRoom r : all) { r.own = true; r.last = "Drawing 1"; r.standIn = 0; }
+        ins.runOnMainSync(() -> page.setRooms(all));
+        Bitmap bare = pose(-1, 0, 0, 0);
+        keep("no_pictures", ours, bare);
+        int x = W / 4, y = Math.round(corner(1)[1]) - 60;
+        assertNotEquals("our picture stayed", ours.getPixel(x, y), bare.getPixel(x, y));
+    }
+
     private static int compare(Bitmap a, Bitmap b) {
         int[] p = new int[W * H], q = new int[W * H];
         a.getPixels(p, 0, W, 0, 0, W, H);

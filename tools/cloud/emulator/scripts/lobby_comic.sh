@@ -19,13 +19,14 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot day_one
 
 # each room, in and out
-for room in "Studio: Cut" "Capture: Film" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See" "Library: All"; do
+for room in "Library: All" "Studio: Cut" "Capture: Film" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See"; do
     P=$(middle "$room"); [ -n "$P" ] || { echo "FAIL no panel $room"; continue; }
     adb shell input tap $P; settle 8
     for _ in 1 2 3 4; do home || break; settle 5; done      # a slow machine still has the last room to put away
     home && echo "FAIL $room opened nothing" || echo "ok   $room -> $(where)"
     shot "in_$(echo "$room" | cut -d: -f1 | tr -d ' ')"; back_home
 done
+settle 30; back_home                                       # MusicScape takes a slow machine a long time to put away
 shot after_rooms
 
 # Portal: no such room in this version, and then with a computer it once knew
@@ -52,7 +53,7 @@ adb shell "run-as $PKG sh -c 'mkdir -p no_backup/lobby_portal; cat /data/local/t
 
 # a painting, made from the corner
 P=$(middle "JoyBrush: New")
-adb shell input tap $P; settle 8
+adb shell input tap $P; settle 20
 for k in 1 2 3 4 5; do swipe $((250 + k * 90)) 700 $((350 + k * 80)) 1500 250; done
 shot painted; where
 back_home; settle 2; shot with_a_painting

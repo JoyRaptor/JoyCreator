@@ -2910,7 +2910,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             p.own = libraryItems > 0 && !folderAway;
             p.last = p.own ? getResources().getQuantityString(R.plurals.library_count, libraryItems, libraryItems) : getString(hint);
             p.fresh = getString(fresh);
-            p.standIn = still;
+            p.standIn = p.own ? 0 : still;
             if (p.own) collage(p); else { p.picture = null; p.source = null; }
             return p;
         }
@@ -2973,7 +2973,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.last = p.own ? name : getString(hint);
         p.when = p.own && when > 0 ? ago(when) : "";
         p.fresh = getString(fresh);
-        p.standIn = still;
+        p.standIn = p.own ? 0 : still;                     // our picture never stands under the name of their work
         panelPicture(p, p.own ? art : null);
         return p;
     }
@@ -3031,7 +3031,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         final List<String> uris = new ArrayList<>();
         for (Recent t : recents) if (t.thumbUri != null && !t.thumbUri.isEmpty() && uris.size() < 7) uris.add(t.thumbUri);
         String source = android.text.TextUtils.join("|", uris);
-        if (uris.size() < 2) { p.picture = null; p.source = null; return; }
+        if (uris.size() < 2) { panelPicture(p, uris.isEmpty() ? null : uris.get(0)); return; }
         if (source.equals(p.source)) return;
         p.source = source;
         THUMB_IO.execute(() -> {

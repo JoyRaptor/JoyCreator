@@ -16,7 +16,7 @@ uniform sampler2D uMap0;
 #define SHOOT    uP[2].y
 #define HUESPIN  uP[2].z
 #define COLOURK  uP[2].w
-#define HORIZON  uP[3].x
+#define HORIZON  skyline(uP[3].x)
 #define DRIFT    uP[3].z
 #define GLOWK    uP[3].w
 
@@ -25,6 +25,7 @@ vec3 field(vec2 p, float cells, float seed, float share, float faint, float low)
     vec2 q = p * cells + vec2(TIME * DRIFT * cells * 0.05, 0.0) + seed * 17.3;
     vec2 cell = floor(q);
     vec4 r = vec4(hash22(cell + seed), hash22(cell + seed + 31.7));
+    share *= 0.30 + 1.10 * smoothstep(-0.6, 0.7, snoise(cell / cells * 2.3 + seed * 5.0));   // they gather and thin out
     if (r.x > share) return vec3(0.0);
     float u = r.x / share;
     vec2 at = fract(q) - 0.5 - (r.zw - 0.5) * 0.72;
@@ -65,9 +66,9 @@ void main() {
     float up = p.y - HORIZON;
     float low = exp(-max(up, 0.0) * 2.6);
     vec3 col = vec3(0.0);
-    col += field(p, 9.0, 1.0, 0.30 * DENSITY, 0.85, low);
-    col += field(p, 24.0, 2.0, 0.55 * DENSITY, 0.26, low);
-    col += field(p, 62.0, 3.0, DENSITY * (0.36 + 0.50 * far.a), 0.085, low);
+    col += field(p, 5.0, 1.0, 0.34 * DENSITY, 0.80, low);
+    col += field(p, 17.0, 2.0, 0.42 * DENSITY, 0.15, low);
+    col += field(p, 58.0, 3.0, DENSITY * (0.34 + 0.55 * far.a), 0.040, low);
     col *= 1.0 - 0.80 * low;
     if (SHOOT > 0.0) col += meteor(p);
     o = vec4((col + far.rgb) * smoothstep(-0.04, 0.02, up) * BRIGHTN, 0.0) * uOpacity;

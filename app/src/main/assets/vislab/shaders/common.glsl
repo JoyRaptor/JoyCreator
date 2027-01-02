@@ -63,8 +63,8 @@ uniform vec4  uView;      // where this layer sits: move x, y (scene units), log
 uniform sampler2D uSpec;  // 128x1: r smooth, g peak-hold, b raw   (x = log frequency 30Hz..16kHz)
 uniform sampler2D uWave;  // 512x1: r left/mono, g right            (-1..1, triggered, gain-levelled)
 uniform sampler2D uHist;  // 128x64: r = spectrum, row 0 = now, row 63 = ~2 s ago
-uniform sampler2D uLand;  // 1024x1: bass, mids, highs, loudness, averaged over each half second of the last 512 s
-uniform float uLandNow;   // seconds already in its first, unfinished half second
+uniform sampler2D uLand;  // 1024x8: bass, mids, highs, loudness of each half second of the last 512 s, smoother row by row
+uniform float uLandNow;   // seconds since the newest of them ended
 
 float spec(float f)     { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).r; }
 float specPeak(float f) { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).g; }
@@ -73,9 +73,15 @@ float waveL(float t)    { return texture(uWave, vec2(clamp(t, 0.0, 1.0), 0.5)).r
 float waveR(float t)    { return texture(uWave, vec2(clamp(t, 0.0, 1.0), 0.5)).g; }
 float hist(float f, float age) { return texture(uHist, vec2(clamp(f, 0.0, 1.0), clamp(age, 0.0, 1.0))).r; }
 
-// What the song was doing `age` seconds ago (0..510): bass, mids, highs, loudness. A place that rolls by asks with the
-// seconds since it came into view, so the song makes the land and the land keeps its shape.
-vec4 land(float age) { return texture(uLand, vec2(((clamp(age, 0.0, 510.0) - uLandNow) / 0.5 + 1.0) / 1024.0, 0.5)); }
+// What the song was doing `age` seconds ago: bass, mids, highs, loudness. A place that rolls by asks with the seconds
+// since it came into view, so the song makes the land and the land keeps its shape. `over` is how many seconds of song
+// it takes in, all of them before that moment. What is too long ago to remember settles to an even middle.
+vec4 land(float age, float over) {
+    float level = clamp(log2(max(over, 0.05) * 4.9), 0.0, 7.0);
+    vec4 was = texture(uLand, vec2(((max(age, 0.0) - uLandNow) / 0.5 + 1.5) / 1024.0, (level + 0.5) / 8.0));
+    return mix(was, vec4(0.34, 0.32, 0.29, 0.40), smoothstep(330.0, 480.0, age));
+}
+vec4 land(float age) { return land(age, 0.0); }
 
 // Ages of the last kicks, for shockwaves and anything that wants beat history.
 float shockAge(int i) {
@@ -122,6 +128,9 @@ vec4 viewBox() {
     vec2 h = abs(r[0]) * EXT.x + abs(r[1]) * EXT.y;
     return vec4(placeIn(vec2(0.0)), h * exp2(-uView.z));
 }
+// Where a landscape puts its horizon: an upright picture has more sky to fill and less use for the ground, so it sits
+// lower there. Every part of one scene asks here, so they agree.
+float skyline(float h) { return h * mix(1.0, EXT.y, 0.55); }
 vec2 viewUv(vec2 p) { vec4 b = viewBox(); return (p - b.xy) / b.zw * 0.5 + 0.5; }
 
 // ---- Hashes (no sin, stable on mobile) ----

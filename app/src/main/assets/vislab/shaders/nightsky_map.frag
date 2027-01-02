@@ -8,13 +8,13 @@ out vec4 o;
 #define MILKY    uP[1].w
 #define TILT     uP[2].x
 #define HUESPIN  uP[2].z
-#define HORIZON  uP[3].x
+#define HORIZON  skyline(uP[3].x)
 #define DUSK     uP[3].y
 
 void main() {
     vec2 p = vPos;
     float up = max(p.y - HORIZON, 0.0);
-    vec3 col = vec3(0.020, 0.040, 0.085) * DUSK * (0.16 + 0.55 * exp(-up * 1.5) + 0.5 * exp(-up * 5.0));
+    vec3 col = vec3(0.034, 0.047, 0.072) * DUSK * (0.16 + 0.55 * exp(-up * 1.5) + 0.5 * exp(-up * 5.0));
 
     vec2 q = rot2(TILT * 1.5708) * (p - vec2(0.25, 0.35)) + uSeed;
     float across = q.y - uSeed + 0.16 * snoise(vec2(q.x * 0.5, 3.0));

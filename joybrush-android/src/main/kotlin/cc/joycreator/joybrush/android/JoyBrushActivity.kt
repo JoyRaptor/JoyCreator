@@ -254,7 +254,8 @@ private const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
 /** + drawing id: "on"/"off" once the person has chosen the paper for Studio by hand (StudioPaper.onPaper). */
 internal const val PREF_STUDIO_PAPER_PICK = "joybrush.studioPaper."
 /** EVD-f: exports go straight into the Joy Creator folder (true, the default) or to a place chosen each time. */
-private const val PREF_EXPORT_TO_FOLDER = "joybrush.exportToFolder"
+private const val PREF_TIMELAPSE = "keep_timelapse"
+        const val PREF_EXPORT_TO_FOLDER = "joybrush.exportToFolder"
 
 /** Layer thumbnails are re-drawn this long after the last change, so a burst of strokes costs one refresh. */
 private const val THUMBS_AFTER_MS = 250L
@@ -702,7 +703,7 @@ open class JoyBrushActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
-        penTrickAdapter.onKey(event) || super.onKeyDown(keyCode, event)
+        lapse?.isOpen != true && penTrickAdapter.onKey(event) || super.onKeyDown(keyCode, event)
 
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
         penTrickAdapter.onKey(event) || super.onKeyUp(keyCode, event)
@@ -1286,6 +1287,7 @@ open class JoyBrushActivity : Activity() {
             }
             saves.strokeFinished()
             requestOverdueStrokeSave()
+            lapse?.strokeEnded()
             // D.02c Decision 3: a colour joins the history when a stroke is FINISHED with it (not on every live change in the
             // picker). An eraser stroke used no colour. The history is only written when this colour is not already first.
             if (!erasing) {
@@ -1300,6 +1302,7 @@ open class JoyBrushActivity : Activity() {
         canvas.onMediaClipReleased = {
             if (reliftWhenMediaLetsGo) { reliftWhenMediaLetsGo = false; if (PAINT_CLIP_WIRED) selection?.tool?.reliftPaint() }
         }
+        if (!benchMode) lapse = cc.joycreator.joybrush.android.timelapse.TimeLapse(this, kit, canvas, lapseHost)
         canvas.onEyedrop = { state -> ring.setState(state) }
         canvas.onColorPicked = { argb ->
             ColorRecents.push(this, argb)
@@ -1408,6 +1411,7 @@ open class JoyBrushActivity : Activity() {
         paperTilt.onPause()
         boardController?.stop()
         popovers.close()
+        lapse?.paused()
         stopBrushLab()
         // GLSurfaceView DEFERS a GL event that was queued before its GL thread is paused until the
         // next resume — and after a force-stop there is no next resume, so the autosave would never
@@ -1475,6 +1479,7 @@ open class JoyBrushActivity : Activity() {
         destroyed = true
         unopenedDialog?.dismiss(); unopenedDialog = null
         restoreSaveWait?.close(); restoreSaveWait = null
+        lapse?.close(); lapse = null
         if (::canvas.isInitialized) canvas.onPaperBackdropChanged = null
         ui.removeCallbacks(iconCheck)
         iconCheckPending = false
@@ -2198,7 +2203,7 @@ open class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || backSends() },
+            anyOpen = { lapse?.isOpen == true || brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || backSends() },
             closeOne = { closeOneOver() || run { goBack(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
@@ -2276,12 +2281,34 @@ open class JoyBrushActivity : Activity() {
 
     /** Closes one thing over the drawing (the chat first, then a menu); false when nothing was open. */
     private fun closeOneOver(): Boolean {
+        if (lapse?.back() == true) return true
         if (chatMade && roomChat?.back() == true) return true
         if (popovers.isOpen) { popovers.close(); return true }
         // JBW-1: Back with the standing panels open (a tablet, a phone sideways) left JoyBrush.
         if (settingsDock != null) { closeSettingsDock(); return true }
         if (brushDock != null) { closeBrushDock(); return true }
         return false
+    }
+
+    /** JB-TIMELAPSE: small pictures of the board in hand while it is painted, and looking back through them. */
+    private var lapse: cc.joycreator.joybrush.android.timelapse.TimeLapse? = null
+    private val lapseHost = object : cc.joycreator.joybrush.android.timelapse.TimeLapse.Host {
+        override fun file() = workingFile()
+        override fun boardInHand() = boardController?.selectedBoardId ?: canvas.boardDocument?.boards?.singleOrNull()?.id
+        override fun keeps() = prefs.getBoolean(PREF_TIMELAPSE, true)
+        override fun title() = joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "Drawing"
+        override fun stage(title: String) = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, title)
+        override fun say(words: String) { if (!destroyed) toast(words) }
+        override fun openChanged() {
+            overlaysView.importantForAccessibility = if (lapse?.isOpen == true) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            backWatch.sync()
+        }
+        override fun film(made: File, seconds: Int) {
+            if (cc.joycreator.joybrush.android.board.FolderExport.on(applicationContext, prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true))) { fileInFolder(made, "Saved a video of $seconds seconds"); return }
+            if (destroyed) { prefs.edit().putString(PREF_STAGED, made.path).apply(); return }   // asked about when JoyBrush opens again
+            stagedToSave = made.path
+            if (inFront) askWhereForStaged(null) else whenInFront += { askWhereForStaged(null) }
+        }
     }
 
     /** Joybot finished a step while JoyBrush stayed in front: show what he changed (layers, brush, frames). */
@@ -2527,6 +2554,9 @@ open class JoyBrushActivity : Activity() {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(this))
             })
             box.addView(goRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            box.addView(goRow("Time-lapse", "Look back at how this drawing came about, from the first mark to now, and save it as a short video") {
+                lapse?.open(boardOverlay.parent.parent as android.view.ViewGroup)
+            })
             // EVD-i: a lecture: the screen records with the person's voice while they draw; the pill under the top bar stops it.
             if (JbScreenRecorder.installed()) {
                 if (JbScreenRecorder.state(this) == JbScreenRecorder.IDLE) {
@@ -2575,6 +2605,12 @@ open class JoyBrushActivity : Activity() {
                 })
             }
 
+            val keepsLapse = prefs.getBoolean(PREF_TIMELAPSE, true)
+            box.addView(menuRow(if (keepsLapse) "☑  Keep a time-lapse" else "☐  Keep a time-lapse",
+                "A small picture after each change while you paint, kept on this device only. See it under Files, Time-lapse") {
+                prefs.edit().putBoolean(PREF_TIMELAPSE, !keepsLapse).apply()
+                again()
+            })
             box.addView(goRow("Put everything back", "Move the tool strip and the reference picture back to where they started") { putEverythingBack() })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LOOK) {
@@ -5846,11 +5882,15 @@ open class JoyBrushActivity : Activity() {
     private fun exported(dest: SaveDest, words: String, warnings: List<String>) {
         val staged = stagedExport(dest)
         if (staged == null) { toast((listOf(words) + warnings).joinToString(". ")); return }
+        fileInFolder(staged, words, warnings) { chosenPlace(dest)?.let(exportNote::end) }
+    }
+
+    private fun fileInFolder(staged: File, words: String, warnings: List<String> = emptyList(), tried: () -> Unit = {}) {
         val app = applicationContext
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
             val (rel, why) = try { cc.joycreator.joybrush.android.board.FolderExport.file(app, staged) to null }
                 catch (e: Exception) { android.util.Log.w("JoyBrushExport", "not filed into the folder", e); null to (e.message ?: "it could not be saved there") }
-            chosenPlace(dest)?.let(exportNote::end)
+            tried()
             ui.post {
                 if (rel == null) {
                     if (!staged.isFile) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }
@@ -5874,7 +5914,7 @@ open class JoyBrushActivity : Activity() {
     /** The folder would not take a finished export: Android's save screen, so it is not thrown away. */
     private fun askWhereForStaged(why: String?) {
         val staged = stagedToSave?.let { File(it) }?.takeIf { it.isFile } ?: return
-        toast("Couldn't put it in your Joy Creator folder: $why. Choose where to save it instead. Your drawing is safe.")
+        if (why != null) toast("Couldn't put it in your Joy Creator folder: $why. Choose where to save it instead. Your drawing is safe.")
         val type = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(staged.extension.lowercase(Locale.US))
         launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(type ?: "application/octet-stream").putExtra(Intent.EXTRA_TITLE, staged.name), REQUEST_SAVE_STAGED)

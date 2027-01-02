@@ -29,11 +29,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 @RunWith(AndroidJUnit4.class)
 public final class DetectTurnedTest {
 
-    @Test public void thePicturesPage() { comesAndGoes(ForensicsGalleryFragment::newInstance); }
+    @Test public void thePicturesPage() { comesAndGoes(ForensicsGalleryFragment::new); }
 
-    @Test public void theMomentsPage() { comesAndGoes(ForensicsEventsFragment::newInstance); }
+    @Test public void theMomentsPage() { comesAndGoes(ForensicsEventsFragment::new); }
 
-    @Test public void theInsightsPage() { comesAndGoes(ForensicsInsightsFragment::newInstance); }
+    @Test public void theInsightsPage() { comesAndGoes(ForensicsInsightsFragment::new); }
 
     private static void comesAndGoes(Callable<Fragment> page) {
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();

@@ -110,13 +110,11 @@ public class FloatingControlsService extends Service {
         // Set up touch listener for dragging and clicking
         floatingView.setOnTouchListener(new View.OnTouchListener() {
             private static final int CLICK_DRAG_TOLERANCE = 10;
-            private long touchStartTime = 0;
             
             @Override
             public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                        touchStartTime = System.currentTimeMillis();
                         initialX = params.x;
                         initialY = params.y;
                         initialTouchX = event.getRawX();
@@ -130,7 +128,7 @@ public class FloatingControlsService extends Service {
                         return true;
                         
                     case MotionEvent.ACTION_UP:
-                        long touchDuration = System.currentTimeMillis() - touchStartTime;
+                        long touchDuration = event.getEventTime() - event.getDownTime();
                         float deltaX = Math.abs(event.getRawX() - initialTouchX);
                         float deltaY = Math.abs(event.getRawY() - initialTouchY);
                         

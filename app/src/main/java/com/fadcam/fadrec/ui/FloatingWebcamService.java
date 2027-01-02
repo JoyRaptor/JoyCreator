@@ -288,13 +288,11 @@ public class FloatingWebcamService extends Service {
         overlayView.setOnTouchListener(new View.OnTouchListener() {
             private int initialX, initialY;
             private float touchX, touchY;
-            private long downTime;
 
             @Override
             public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        downTime = System.currentTimeMillis();
                         initialX = layoutParams.x;
                         initialY = layoutParams.y;
                         touchX = event.getRawX();
@@ -309,7 +307,7 @@ public class FloatingWebcamService extends Service {
                     case MotionEvent.ACTION_UP:
                         float dx = Math.abs(event.getRawX() - touchX);
                         float dy = Math.abs(event.getRawY() - touchY);
-                        if (System.currentTimeMillis() - downTime < 250 && dx < 10 && dy < 10) {
+                        if (event.getEventTime() - event.getDownTime() < 250 && dx < 10 && dy < 10) {
                             if (isMinimized) {
                                 setMinimized(false);
                             } else {

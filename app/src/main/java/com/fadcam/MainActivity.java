@@ -465,6 +465,11 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
         // One strip in every room for a running recording or export (SHELL-20).
         liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this, this::clockInFront);
+        liveStrip.panelInFront(() -> {
+            View over = findViewById(R.id.overlay_fragment_container);
+            Fragment front = over != null && over.getVisibility() == View.VISIBLE ? null : getCurrentFragment();
+            return front instanceof com.fadcam.ui.lobby.LobbyFragment && ((com.fadcam.ui.lobby.LobbyFragment) front).tellsTakes();
+        });
 
         // Enable edge-to-edge display for Android 15 compatibility
         enableEdgeToEdge();
@@ -1955,8 +1960,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     /** Capture shows the running take's time itself, filling the screen or not, and no page lies over it. */
     private boolean clockInFront() {
         if (fullPicture) return true;
-        View over = findViewById(R.id.overlay_fragment_container), clock = findViewById(R.id.capture_time_pill);
-        return clock != null && clock.isShown() && (over == null || over.getVisibility() != View.VISIBLE);
+        View over = findViewById(R.id.overlay_fragment_container), clock = findViewById(R.id.capture_time_pill), voice = findViewById(R.id.capture_voice_slot);
+        return (clock != null && clock.isShown() || voice != null && voice.isShown() && com.fadcam.ui.capture.voice.VoiceEngine.atWork() != null) && (over == null || over.getVisibility() != View.VISIBLE);
     }
 
     /**

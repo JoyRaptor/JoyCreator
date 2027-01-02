@@ -36,8 +36,9 @@ import com.fadcam.ui.faditor.export.ExportService;
  *
  * <p>Attach once from {@code MainActivity.onCreate}; detach from {@code onDestroy}. The decisions
  * (which job leads, how long "done" stays, failures stay until tapped) live in {@link LiveJobs},
- * which is host-tested. This class only listens, draws and ticks the clock. It never
- * intercepts touches while a job is running; a finished or failed pill is tapped away.</p>
+ * which is host-tested. This class only listens, draws and ticks the clock. A running export or
+ * the like lets the room underneath have the touches; a finished or failed pill is tapped away; a
+ * recording has its Stop here, for the owner could not find how to stop one (1-1).</p>
  */
 public final class LiveStrip {
 
@@ -183,6 +184,10 @@ public final class LiveStrip {
         pill.setOnClickListener(v -> s.onPillTapped());
         s.start();
         holder.getViewTreeObserver().addOnGlobalLayoutListener(s.looked);
+        pill.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {      // as large as a finger, though it is drawn small
+            int more = Math.round(8 * d);
+            holder.setTouchDelegate(new android.view.TouchDelegate(new android.graphics.Rect(l - more, t - more, r + more, b + more), pill));
+        });
         return s;
     }
 
@@ -287,8 +292,42 @@ public final class LiveStrip {
         }
     }
 
+    /** The voice recorder tells it here: it sends nothing round. */
+    public static void voice(boolean on, boolean paused) {
+        long now = SystemClock.elapsedRealtime();
+        if (on) {
+            JOBS.start(LiveJobs.Kind.RECORDING, now);
+            if (paused) JOBS.pause(LiveJobs.Kind.RECORDING);
+        } else if (spoken) {
+            JOBS.finish(LiveJobs.Kind.RECORDING, now);
+        }
+        spoken = on;
+    }
+    private static boolean spoken;
+
+    /** Stop was pressed here; the recorder is given this long to answer before it can be pressed again. */
+    private static final long ANSWERS_MS = 15_000L;
+    private long stopAsked;
+
+    private boolean stopping(long now) { return stopAsked > 0 && now - stopAsked < ANSWERS_MS; }
+
+    private void stopRecording(long now) {
+        com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(context);
+        if (r == null) {                                   // it broke off, and nobody said so
+            JOBS.dismiss(LiveJobs.Kind.RECORDING);
+            return;
+        }
+        stopAsked = now;
+        r.stop(context);
+        render();
+    }
+
     private void onPillTapped() {
         LiveJobs.Job j = JOBS.lead(SystemClock.elapsedRealtime());
+        if (records(j)) {
+            if (!stopping(SystemClock.elapsedRealtime())) stopRecording(SystemClock.elapsedRealtime());
+            return;
+        }
         if (j != null && (j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED)) {
             String died = j.kind == LiveJobs.Kind.EXPORT && j.state == LiveJobs.State.FAILED
                     ? diedExportProjectId : null;
@@ -313,11 +352,17 @@ public final class LiveStrip {
 
     private final java.util.function.BooleanSupplier clockInFront;
     private boolean takeShownBelow;
+    /** The lobby's own panel says that something is recorded, stops it and then shows it: not twice. */
+    private java.util.function.BooleanSupplier panelInFront = () -> false;
+
+    public void panelInFront(@NonNull java.util.function.BooleanSupplier s) { panelInFront = s; }
+
+    private boolean toldBelow() { return panelInFront.getAsBoolean() || clockInFront.getAsBoolean(); }
     /** Another room, or a page over this one: then its clock may have come or gone. */
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener looked = this::look;
 
     private void look() {
-        if (takeShownBelow != clockInFront.getAsBoolean()) render();
+        if (takeShownBelow != toldBelow()) render();
     }
 
     /** A take is this old before the pill comes: Capture's own clock needs a moment, and the room must not jump for that. */
@@ -330,12 +375,18 @@ public final class LiveStrip {
         ViewCompat.requestApplyInsets(holder.getRootView());
     }
 
+    private static boolean records(@Nullable LiveJobs.Job j) {
+        return j != null && j.kind == LiveJobs.Kind.RECORDING && (j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED);
+    }
+
     private void render() {
         long now = SystemClock.elapsedRealtime();
         LiveJobs.Job j = JOBS.lead(now);
-        takeShownBelow = clockInFront.getAsBoolean();
+        takeShownBelow = toldBelow();
+        if (j != null && j.kind == LiveJobs.Kind.RECORDING && panelInFront.getAsBoolean()) j = null;
         ui.removeCallbacks(later);
-        if (j != null && j.kind == LiveJobs.Kind.RECORDING && (j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED)) {
+        if (!records(j)) stopAsked = 0;
+        else {
             long young = FIRST_MS - (now - j.sinceMs);
             if (takeShownBelow) j = null;
             else if (young > 0 && pill.getVisibility() != View.VISIBLE) {
@@ -351,7 +402,17 @@ public final class LiveStrip {
         String text = text(j, now);
         int more = JOBS.runningCount() - ((j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED) ? 1 : 0);
         if (more > 0) text += "  " + context.getString(R.string.livestrip_more, more);
-        pill.setText(text);
+        boolean stops = records(j), busy = stops && stopping(now);
+        float d = context.getResources().getDisplayMetrics().density;
+        if (busy) text = context.getString(R.string.livestrip_stopping);
+        if (stops && !busy) {
+            android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder(text).append("   ");
+            int from = s.length();
+            s.append(context.getString(R.string.livestrip_stop));
+            s.setSpan(new StopSpan(d), from, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            pill.setText(s);
+        } else pill.setText(text);
+        pill.setPaddingRelative((int) (14 * d), 0, (int) ((stops && !busy ? 4 : 14) * d), 0);
 
         boolean finished = j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED;
         int accent = j.state == LiveJobs.State.FAILED ? Studio.DANGER
@@ -359,11 +420,12 @@ public final class LiveStrip {
                 : j.kind == LiveJobs.Kind.RECORDING ? Studio.LIVE : Studio.ARMED;
         GradientDrawable bg = (GradientDrawable) pill.getBackground();
         bg.setStroke((int) Math.max(1, context.getResources().getDisplayMetrics().density), accent);
-        // Only a finished pill takes touches; a running one lets the room underneath have them.
-        pill.setClickable(finished);
-        pill.setContentDescription(text);
-        // A hover label makes a view take every touch, so only the finished (tappable) pill has one.
-        TooltipCompat.setTooltipText(pill, finished ? context.getString(R.string.livestrip_hover_done) : null);
+        // A finished pill takes touches, and one that stops a recording; any other lets the room underneath have them.
+        pill.setClickable(finished || stops && !busy);
+        pill.setContentDescription(stops && !busy ? text + ". " + context.getString(R.string.livestrip_hover_stop) : text);
+        // A hover label makes a view take every touch, so only a pill that can be tapped has one.
+        TooltipCompat.setTooltipText(pill, finished ? context.getString(R.string.livestrip_hover_done)
+                : stops && !busy ? context.getString(R.string.livestrip_hover_stop) : null);
         if (pill.getVisibility() != View.VISIBLE) {
             show(true);
             ui.removeCallbacks(tick);
@@ -376,6 +438,8 @@ public final class LiveStrip {
         switch (j.kind) {
             case RECORDING:
                 if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_recording);
+                com.fadcam.ui.capture.Running r = j.state == LiveJobs.State.RUNNING ? com.fadcam.ui.capture.Running.now(context) : null;
+                if (r != null && r.ms > 0) return context.getString(R.string.livestrip_recording, LiveJobs.elapsed(r.ms));      // its own clock: without the pauses
                 return context.getString(j.state == LiveJobs.State.PAUSED
                         ? R.string.livestrip_recording_paused : R.string.livestrip_recording,
                         LiveJobs.elapsed(now - j.sinceMs));
@@ -393,6 +457,31 @@ public final class LiveStrip {
                 if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_other);
                 if (j.state == LiveJobs.State.FAILED) return context.getString(R.string.livestrip_failed_other);
                 return context.getString(R.string.livestrip_ai);
+        }
+    }
+
+    /** "Stop" as the button it is: a square and the word, on the red of a recorder. */
+    private static final class StopSpan extends android.text.style.ReplacementSpan {
+        private final float d;
+        private final android.graphics.RectF box = new android.graphics.RectF();
+
+        StopSpan(float d) { this.d = d; }
+
+        @Override
+        public int getSize(@NonNull android.graphics.Paint p, CharSequence t, int from, int to, @Nullable android.graphics.Paint.FontMetricsInt fm) {
+            return Math.round(p.measureText(t, from, to) + 30 * d);
+        }
+
+        @Override
+        public void draw(@NonNull android.graphics.Canvas c, CharSequence t, int from, int to, float x, int top, int y, int bottom, @NonNull android.graphics.Paint p) {
+            int ink = p.getColor();
+            float middle = y + (p.ascent() + p.descent()) / 2, half = 10 * d, side = 7 * d;
+            box.set(x, middle - half, x + getSize(p, t, from, to, null), middle + half);
+            p.setColor(Studio.LIVE);
+            c.drawRoundRect(box, half, half, p);
+            p.setColor(ink);
+            c.drawRect(x + 9 * d, middle - side / 2, x + 9 * d + side, middle + side / 2, p);
+            c.drawText(t, from, to, x + 21 * d, y, p);
         }
     }
 }

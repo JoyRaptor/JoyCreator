@@ -47,6 +47,13 @@ public class LivePillPlaceTest extends CameraRoomCase {
     private String letters, language;
     private boolean sized;
 
+    /** In the lobby before this one: the new one says itself what is recorded, and no pill comes there. */
+    @org.junit.BeforeClass public static void theLobbyBefore() { comic(false); }
+    @org.junit.AfterClass public static void theNewLobby() { comic(true); }
+    private static void comic(boolean on) {
+        com.fadcam.ui.lobby.comic.ComicPrefs.setOn(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(), on);
+    }
+
     @After public void asItWas() {
         LiveStrip.JOBS.dismiss(LiveJobs.Kind.RECORDING);
         if (letters != null) shell("settings put system font_scale " + (letters.isEmpty() || letters.equals("null") ? "1.0" : letters));
@@ -130,6 +137,53 @@ public class LivePillPlaceTest extends CameraRoomCase {
         until("the pill is gone", 15_000, () -> !shown(pill()));
         sleep(1500);
         assertEquals("the room has all its height again", bars(), (int) main(() -> byId(R.id.fragment_container).getPaddingTop()));
+    }
+
+    /** Stopped from the lobby: the pill says so, one tap ends the take and keeps it, and nobody goes anywhere. */
+    @Test public void h_stoppedFromTheLobby() {
+        calm(true);
+        room();
+        until("live", 25_000, CameraRoomCase::live);
+        before = takes();
+        tap(byId(R.id.capture_record));
+        until("filming", 25_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
+        sleep(4000);
+        go(MainActivity.TAB_LOBBY);
+        until("the pill in the lobby", 8000, () -> shown(pill()));
+        sleep(1500);
+        rig.shot("pill_stop_1_lobby");
+        assertTrue("it says what a tap does", String.valueOf(main(() -> pill().getContentDescription())).contains(rig.app.getString(R.string.livestrip_hover_stop)));
+        assertTrue("it can be tapped", main(() -> pill().isClickable()));
+        tap(pill());
+        sleep(300);
+        rig.shot("pill_stop_2_pressed");
+        until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
+        until("one film more", 20_000, () -> takes().size() > before.size());
+        until("saved", 8000, () -> shown(pill()) && rig.app.getString(R.string.livestrip_done_recording).contentEquals(pill().getText()));
+        rig.shot("pill_stop_3_saved");
+        go(0);
+        sleep(3000);
+        assertFalse("Capture knows it is over", shown(byId(R.id.capture_time_pill)));
+        rig.shot("pill_stop_4_capture");
+    }
+
+    /** The voice recorder: no second clock on its own page, and the same Stop in another room. */
+    @Test public void i_theVoiceRecorderToo() {
+        calm(true);
+        room();
+        com.fadcam.ui.capture.voice.VoiceEngine v = main(() -> com.fadcam.ui.capture.voice.VoiceEngine.get(rig.app));
+        go(MainActivity.TAB_LOBBY);
+        assertTrue("the microphone opens", main(v::record));
+        until("the pill in the lobby", 8000, () -> shown(pill()));
+        sleep(2500);
+        rig.shot("pill_voice_1_lobby");
+        main(() -> { v.pause(); return null; });
+        sleep(1200);
+        rig.shot("pill_voice_2_paused");
+        assertTrue("paused, it can still be stopped", main(() -> pill().isClickable()));
+        tap(pill());
+        until("stopped", 8000, () -> !main(v::isActive));
+        rig.shot("pill_voice_3_saved");
     }
 
     // ---- hands and eyes

@@ -66,6 +66,20 @@ public class SilentMicTest {
         assertEquals("and no sound track", 0, TakeRig.track(rig.take(), "audio/")[0], 0);
     }
 
+    /**
+     * The owner's report, 1-1: with a take going on behind it, the app in front heard nothing. Android gives a microphone that
+     * counts as private to nobody else, and the camera's does unless told otherwise. Only Android 11 and later can be told.
+     */
+    @Test public void theMicrophoneIsNotKeptFromOtherApps() {
+        android.media.AudioRecord mic = com.fadcam.media.Microphone.open(androidx.test.platform.app.InstrumentationRegistry
+                .getInstrumentation().getTargetContext(), 48_000, 1, null, false);
+        try {
+            assertTrue("other apps hear silence while it records", android.os.Build.VERSION.SDK_INT < 30 || !mic.isPrivacySensitive());
+        } finally {
+            mic.release();
+        }
+    }
+
     /** An ordinary take, in a quiet room: not a word either. */
     @Test public void aWorkingMicrophone() throws Exception {
         film(true, 15);

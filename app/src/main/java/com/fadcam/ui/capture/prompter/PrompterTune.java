@@ -30,14 +30,14 @@ import java.util.List;
 final class PrompterTune {
 
     interface Host {
-        void onTune(@NonNull String look, float size, float width, boolean mirror);
+        void onTune(@NonNull String look, float size, float width, boolean mirror, float backing);
     }
 
     private PrompterTune() {}
 
     static void show(@NonNull Activity a, @NonNull PrompterPrefs prefs, @NonNull Host host) {
         final String[] look = {prefs.look()};
-        final float[] size = {prefs.size()}, width = {prefs.width()};
+        final float[] size = {prefs.size()}, width = {prefs.width()}, backing = {prefs.backing()};
         final boolean[] mirror = {prefs.mirror()};
         BottomSheetDialog d = new BottomSheetDialog(a);
         ScrollView scroll = new ScrollView(a);
@@ -46,7 +46,7 @@ final class PrompterTune {
         int inset = SheetKit.dp(a, SheetKit.ROW_INSET_DP);
         body.setPadding(0, 0, 0, SheetKit.dp(a, 14));
         body.addView(SheetKit.header(a, a.getString(R.string.capture_prompter_tune), null).view);
-        Runnable apply = () -> host.onTune(look[0], size[0], width[0], mirror[0]);
+        Runnable apply = () -> host.onTune(look[0], size[0], width[0], mirror[0], backing[0]);
 
         // the five looks
         body.addView(section(a, R.string.capture_prompter_look_title, inset));
@@ -82,6 +82,13 @@ final class PrompterTune {
         body.addView(stepper(a, inset, "remove", R.string.capture_prompter_narrower, "add",
                 R.string.capture_prompter_wider, () -> Math.round(width[0] * 100) + "%", dir -> {
                     width[0] = PrompterPlace.stepWidth(width[0], dir);
+                    apply.run();
+                }));
+
+        body.addView(section(a, R.string.capture_prompter_backing_title, inset));
+        body.addView(stepper(a, inset, "remove", R.string.capture_prompter_clearer, "add",
+                R.string.capture_prompter_more_solid, () -> Math.round(backing[0] * 100) + "%", dir -> {
+                    backing[0] = PrompterPlace.stepBacking(backing[0], dir);
                     apply.run();
                 }));
 

@@ -3,6 +3,8 @@ package com.fadcam.ui.capture.prompter;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.KeyEvent;
@@ -62,6 +64,12 @@ public final class PrompterView extends View {
     private String lookId = DocLooks.CLEAN_DARK;
     private float size = 1f, share = PrompterPlace.DEFAULT_WIDTH, lensX = -1f;
     private boolean mirror;
+    /** How solid the page behind the words is: 0 none of it, 1 hides the picture. */
+    private float backing = PrompterPlace.DEFAULT_BACKING;
+    private final Paint back = new Paint(), soft = new Paint();
+    { soft.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)); }
+    private int softFor = -1, backFor;
+    private float backW = -1f, backSide;
     private float colLeft, colW, linePx = 40f;
     private long lastFrame, lastLog;
     @Nullable private String flash;
@@ -147,6 +155,19 @@ public final class PrompterView extends View {
             }
             invalidate();
         }
+    }
+
+    /** How much of the page shows behind the words, 0 to 1. */
+    public void setBacking(float k) {
+        if (k == backing) return;
+        backing = k;
+        if (page != null) pendingProgress = progress();
+        rebuild();
+    }
+
+    /** The page's colour as see-through as it is set. */
+    private int backColour(DocLook look) {
+        return (look.background & 0x00FFFFFF) | Math.round(255 * backing) << 24;
     }
 
     /** The lens's x in this view's px (a cutout), or negative when the phone does not say. */
@@ -325,6 +346,20 @@ public final class PrompterView extends View {
         // a look is proportions; on the prompter its body starts at 18 dp at size 1 (the engine's default is px of width)
         float base = look.style(colW).base / look.bodyScale;
         look.bodyScale *= size * (18f * getResources().getDisplayMetrics().density) / Math.max(1f, base);
+        if (backing < PrompterPlace.PAGE_FROM && look.light()) {
+            // dark words need their paper behind them; without it they are lost on a picture, so they turn to the paper's colour
+            int paper = 0xFF000000 | look.background, ink = 0xFF000000 | look.text;
+            look.background = look.codeBg = look.tableHeaderBg = ink;
+            look.text = look.heading = look.quoteText = look.codeText = paper;
+            look.muted = (paper & 0x00FFFFFF) | 0xB4000000;
+        }
+        // the strips hold the words only: the page behind them is drawn here, as see-through as it is set
+        look.background &= 0x00FFFFFF;
+        if (backing < 1f) {
+            look.halo = 0xFF000000 | look.background;
+            look.codeBg = (look.codeBg & 0x00FFFFFF) | Math.round(255 * Math.max(0.45f, backing)) << 24;
+            look.tableHeaderBg = (look.tableHeaderBg & 0x00FFFFFF) | Math.round(255 * Math.max(0.45f, backing)) << 24;
+        }
         int keep = pendingWord >= 0 ? pendingWord : (words != null && pendingProgress < 0f ? wordNow() : -1);
         DocPage was = keepLine ? page : null;
         PrompterWords wasWords = words;
@@ -382,15 +417,17 @@ public final class PrompterView extends View {
 
         if (shape == Prompter.Shape.TICKER && words != null) {
             float d = getResources().getDisplayMetrics().density;
-            ticker.draw(c, words, measurer, p.look, motion.scroll, getWidth(), h, tickerReadX(), mirror, d);
+            ticker.draw(c, words, measurer, p.look, motion.scroll, getWidth(), h, tickerReadX(), mirror, d, backColour(p.look));
         } else {
-            c.save();
+            int whole = c.saveLayer(colLeft, 0f, colLeft + colW, h, null);
             if (mirror) c.scale(-1f, 1f, colLeft + colW / 2f, 0f);
             c.translate(colLeft, 0f);
-            line.setColor(p.look.background);
-            c.drawRect(0f, 0f, colW, h, line);                               // past the script's end: the page goes on
+            pageBehind(p.look);
+            c.drawRect(0f, 0f, colW, h, back);                               // past the script's end: the page goes on
             drawer.draw(c, motion.scroll, h);
-            c.restore();
+            softEnds(h);
+            c.drawRect(0f, 0f, colW, h, soft);
+            c.restoreToCount(whole);
             readingLine(c, p.look, h);
         }
         drawCount(c, h);
@@ -406,6 +443,28 @@ public final class PrompterView extends View {
         } else {
             lastFrame = 0;
         }
+    }
+
+    /** The page's colour; a column narrower than the picture has soft sides too. */
+    private void pageBehind(DocLook look) {
+        int k = backColour(look);
+        float side = colW < getWidth() - 1f ? Math.min(0.5f, 20f * getResources().getDisplayMetrics().density / colW) : 0f;
+        if (k == backFor && colW == backW && side == backSide) return;
+        backFor = k;
+        backW = colW;
+        backSide = side;
+        back.setColor(0xFF000000);
+        back.setShader(side <= 0f ? new LinearGradient(0f, 0f, colW, 0f, k, k, Shader.TileMode.CLAMP)
+                : new LinearGradient(0f, 0f, colW, 0f, new int[]{k & 0x00FFFFFF, k, k, k & 0x00FFFFFF},
+                        new float[]{0f, side, 1f - side, 1f}, Shader.TileMode.CLAMP));
+    }
+
+    /** Words fade in from the bottom and out at the top: no hard edge across the face (owner, 1-1). */
+    private void softEnds(int h) {
+        if (softFor == h) return;
+        softFor = h;
+        soft.setShader(new LinearGradient(0f, 0f, 0f, h, new int[]{0, 0xFF000000, 0xFF000000, 0},
+                new float[]{0f, PrompterPlace.FADE_TOP, 1f - PrompterPlace.FADE_BOTTOM, 1f}, Shader.TileMode.CLAMP));
     }
 
     /** The faint line where the eyes rest, with a small mark at each end of the column. */

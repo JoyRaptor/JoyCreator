@@ -17,7 +17,6 @@ import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.fadcam.Constants;
@@ -248,7 +247,8 @@ final class ScreenSession implements ScreenWork {
             f.setAudioMuted(prefs.isScreenRecordingMuted());
             look(f);
             f.setPreviewSurface(page, pageW, pageH);
-            f.setWriteFailureListener(room::writeFailed);
+            ScreenFilm mine = f;
+            f.setWriteFailureListener(() -> writeFailed(mine));
             f.startRecording();
             began(f, to, source != null);
         } catch (Exception e) {
@@ -261,6 +261,9 @@ final class ScreenSession implements ScreenWork {
         }
     }
 
+    /** A film that was put away may still fail: that is no reason to stop the take that films by then. */
+    private void writeFailed(ScreenFilm of) { if (film == of) room.writeFailed(); }
+
     private void began(ScreenFilm f, TakePlace to, boolean hears) {
         if (!again || !filmedBefore) startedAt = SystemClock.elapsedRealtime();     // else its clock goes on
         state = State.FILMING;
@@ -268,7 +271,7 @@ final class ScreenSession implements ScreenWork {
         // A still screen may give no pictures at all: only where it is drawn again is that a fault, once it has filmed.
         watch.start(again ? FilmWatch.AGAIN_S : FilmWatch.FIRST_S, f::picturesWritten,
                 () -> state == State.FILMING && (f.picturesWritten() == 0 || f.drawsStillScreens()), () -> noPicture(f));
-        webcam = WebcamFilm.begin(service, f, to, hears, room::writeFailed, () -> h.post(this::webcamClosed));
+        webcam = WebcamFilm.begin(service, f, to, hears, () -> writeFailed(f), () -> h.post(this::webcamClosed));
         keepTime();
         service.now(ScreenRecordingState.IN_PROGRESS);
         notice.show(ScreenRecordingState.IN_PROGRESS, startedAt);
@@ -445,7 +448,7 @@ final class ScreenSession implements ScreenWork {
         if (state != State.OPENING && !live()) return;
         boolean began = live(), rests = state == State.RESTING;
         state = State.FINISHING;
-        ClosingFilm closing = began ? new ClosingFilm(service, empty) : null;
+        ClosingFilm closing = began ? service.closes(empty) : null;
         if (began && empty != null) empty.ended(service, (rests ? restingSince : SystemClock.elapsedRealtime()) - startedAt);
         if (began) {        // its film may take a moment to be whole; the time stands still from here on
             service.now(ScreenRecordingState.STOPPING);
@@ -503,7 +506,6 @@ final class ScreenSession implements ScreenWork {
     private void leave() {
         state = State.OVER;
         yes.end();
-        ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
         thread.quitSafely();
         main.post(() -> service.done(this, false));
     }

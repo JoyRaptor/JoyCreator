@@ -10,7 +10,6 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -71,9 +70,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     @Override public void over() { onDestroy(); }
 
-    private void stopSelf() { host.stopSelf(); }
-
-    private void stopForeground(int how) { host.stopForeground(how); }
+    private void stopSelf() { host.letGo(); }
 
     private void startForeground(int id, Notification n) { host.startForeground(id, n); }
 
@@ -112,7 +109,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
     private VirtualDisplay previewOnlyVirtualDisplay;
     
     // Recording pipeline (MediaCodec + FragmentedMp4)
-    private ScreenFilm recordingPipeline;
+    private volatile ScreenFilm recordingPipeline;
     private File outputFile;
     private com.fadcam.services.EmptyTake emptyTake = new com.fadcam.services.EmptyTake();   // one for each take
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
@@ -335,7 +332,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         releasePreviewOnlyVirtualDisplay();
         if (recordingState == ScreenRecordingState.NONE) {
             releaseProjectionIfIdle();
-            stopForeground(Service.STOP_FOREGROUND_REMOVE);
             stopSelf();
         } else {
             handleQueryRecordingState();
@@ -471,7 +467,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                         handleStopRecording();
                     } else {
                         releaseProjectionIfIdle();
-                        stopForeground(Service.STOP_FOREGROUND_REMOVE);
                         stopSelf();
                     }
                 }
@@ -569,7 +564,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingState != ScreenRecordingState.NONE) return;
         forgetReady();
         releaseProjectionIfIdle();
-        stopForeground(Service.STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
@@ -845,7 +839,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.IN_PROGRESS.name());
             
             // NOW start recording pipeline with correct internal state
-            recordingPipeline.setWriteFailureListener(roomWatch::writeFailed);
+            final ScreenFilm mine = recordingPipeline;
+            mine.setWriteFailureListener(() -> writeFailed(mine));
             recordingPipeline.startRecording();
             recordingStartTime = SystemClock.elapsedRealtime();
             roomWatch.start();
@@ -976,6 +971,9 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     private final com.fadcam.utils.RecordingRoomWatch roomWatch = new com.fadcam.utils.RecordingRoomWatch(
             mainHandler, this::freeBytesWhereRecording, this::stopForStorage);
+
+    /** A film that was put away may still fail: that is no reason to stop the take that films by then. */
+    private void writeFailed(ScreenFilm of) { if (recordingPipeline == of) roomWatch.writeFailed(); }
 
     /** Free bytes on the volume of the file being recorded, or -1 when that cannot be told. */
     private long freeBytesWhereRecording() {
@@ -1181,7 +1179,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 return;
             }
 
-            pipeline.setWriteFailureListener(roomWatch::writeFailed);
+            final ScreenFilm beside = recordingPipeline;
+            pipeline.setWriteFailureListener(() -> writeFailed(beside));
             pipeline.setSoundStoppedListener(() -> {
                 if (sharedPreferencesManager.isScreenRecordingMuted()) return false;
                 com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_sound_stopped);
@@ -1455,7 +1454,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
-        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this, emptyTake);
+        final com.fadcam.services.ClosingFilm film = host.closes(emptyTake);
         if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
@@ -1560,7 +1559,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 releaseProjectionIfIdle();
 
                 // Stop service
-                stopForeground(Service.STOP_FOREGROUND_REMOVE);
                 stopSelf();
             });
             

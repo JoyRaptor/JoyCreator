@@ -284,7 +284,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         sight.finger = phone;
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackground(PortalSkin.wall(this));  // where the computer ends, Joy Creator begins
+        root.setBackground(PortalSkin.still(this)); // where the computer ends, the same wall without its colours
 
         stage = new FrameLayout(this);
         surface = new SurfaceView(this);
@@ -355,12 +355,20 @@ public final class PortalScreenActivity extends AppCompatActivity
         });
         PortalZoom.Door door = PortalZoom.take();
         if (door != null) {
-            zoom = new PortalZoom(this, door, () -> picW > 0 ? pictureNow() : null);
+            zoom = new PortalZoom(this, door, () -> picW > 0 ? pictureNow() : null, computer, this::arrived);
+            if (sides != null) sides.setAlpha(0);
             addContentView(zoom, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
             zoom.grow();
         }
         cover("Asking " + computer + "…", false);
+    }
+
+    /** The desktop has opened: the signs beside it come last. */
+    private void arrived() {
+        if (sides == null || leaving) return;
+        sides.animate().alpha(1).setDuration(still() ? 0 : 450);
+        if (shown && !still()) sides.joybot.laugh();
     }
 
     private void tooLong() {

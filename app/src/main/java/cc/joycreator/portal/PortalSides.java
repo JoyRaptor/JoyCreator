@@ -236,6 +236,20 @@ final class PortalSides extends FrameLayout {
             picture.setTint(0xFFDCD9EC);                // he is all one surface, and would be brighter than thin lines
         }
 
+        /** Joybot is glad for a moment. */
+        void laugh() {
+            picture(R.drawable.joybot_smile);
+            postDelayed(() -> picture(R.drawable.joybot_neutral), 1500);
+        }
+
+        private void picture(int id) {
+            picture = ContextCompat.getDrawable(getContext(), id).mutate();
+            edge = ContextCompat.getDrawable(getContext(), id).mutate();
+            edge.setTint(0x70000000);
+            small(side);
+            invalidate();
+        }
+
         void says(int id, int words) {
             picture = ContextCompat.getDrawable(getContext(), id).mutate();
             edge = ContextCompat.getDrawable(getContext(), id).mutate();

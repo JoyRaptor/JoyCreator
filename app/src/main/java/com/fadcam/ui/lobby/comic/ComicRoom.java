@@ -30,6 +30,22 @@ public final class ComicRoom {
     public boolean wide;
     /** Shown until there is one. */
     @DrawableRes public int standIn;
+    /** Who or what stands in front of that picture, always under the words and seen whole or from the knees up; 0 for nobody. */
+    @DrawableRes public int figure;
+    /** Where its face is, from its upper left corner, 0..1: the page flies there. */
+    public float faceX = .5f, faceY = .5f;
+    /** How tall it is against the room under the words: over 1 its feet are outside. */
+    public float tall = .96f;
+    /** The room's own sign, for work that has no picture. */
+    @DrawableRes public int sign;
+
+    /** Somebody to meet in this room. */
+    public void meets(@DrawableRes int who, float faceX, float faceY, float tall) {
+        figure = who;
+        this.faceX = faceX;
+        this.faceY = faceY;
+        this.tall = tall;
+    }
 
     public ComicRoom(@NonNull String key, @NonNull String title, int from, int to) {
         this.key = key;

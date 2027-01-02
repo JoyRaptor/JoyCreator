@@ -7,6 +7,8 @@ package com.fadcam.ui.lobby.comic;
 public final class ComicLayout {
 
     public static final float SIDE = 9f, GAP = 8f;
+    /** What a panel needs beside its name: the edge, the air round it, its half of the gap. */
+    private static final float WORDS_ROUND = 36;
     /** The slit beside the cut corner, measured along the panel's sides: as wide as the gaps when looked at straight. */
     private static final float SLIT = 11f;
     /** How long the cut corner's two sides are; a small panel gets a smaller one. */
@@ -22,7 +24,7 @@ public final class ComicLayout {
         public float[] corner;
         public float markX, markY;
         /** The name's left end, its baseline and its size. */
-        public float nameX, nameY, nameSize;
+        public float nameX, nameY, nameSize, nameWide;
         /** How wide a line of words may be. */
         public float words;
         public int row;
@@ -91,10 +93,13 @@ public final class ComicLayout {
             int q = count[i];
             float mean = 0, sum = 0;
             for (int j = 0; j < q; j++) mean += names[k + j] / q;
-            float[] part = new float[q], x = new float[q + 1];
+            float even = Math.max(1, (w - 2 * SIDE - q * WORDS_ROUND) / (mean * q));       // the size at which every name of the row just fits
+            float[] part = new float[q], calm = new float[q], x = new float[q + 1];
+            float rest = 0;
             for (int j = 0; j < q; j++) {
                 float big = wide && i == 0 && j == 0 ? 1.7f : 1f;
-                sum += part[j] = big * (.45f + .55f * names[k + j] / mean) * (1 + lit[k + j] * FLEX_WIDE);
+                rest += calm[j] = big * Math.max(.72f, (names[k + j] * even + WORDS_ROUND) / (mean * even + WORDS_ROUND));
+                sum += part[j] = calm[j] * (1 + lit[k + j] * FLEX_WIDE);
             }
             x[0] = SIDE;
             for (int j = 0; j < q; j++) x[j + 1] = x[j] + (w - 2 * SIDE) * part[j] / sum;
@@ -109,12 +114,13 @@ public final class ComicLayout {
                 out[k + j] = panel(new float[]{ax, ay, bx, by, cx, cy, dx, dy}, k + j == 0, left, i);
             }
             // one size for the names of a row
-            float size = q == 1 ? 46 : wide && i == 0 ? 38 : 30;
-            for (int j = 0; j < q; j++) size = Math.min(size, (out[k + j].box()[2] - 27) / names[k + j]);
+            float size = Math.min(q == 1 ? 46 : wide && i == 0 ? 38 : 30, Math.max(15, (y[i + 1] - y[i]) * .23f));   // a low row keeps room for its pictures
+            for (int j = 0; j < q; j++) size = Math.min(size, ((w - 2 * SIDE) * calm[j] / rest - WORDS_ROUND) / names[k + j]);
             for (int j = 0; j < q; j++) {
                 Panel p = out[k + j];
-                float s = Math.min(size, p.words / names[k + j]);
+                float s = Math.min(size, p.words / names[k + j]);      // less only while another one swells
                 p.nameSize = s;
+                p.nameWide = s * names[k + j];
                 p.nameY = Math.max(p.whole[1], p.whole[3]) + 10 + s * .74f;
             }
         }

@@ -19,7 +19,7 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot day_one
 
 # each room, in and out
-for room in "Library: All" "Studio: Cut" "Capture: Film" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See"; do
+for room in "Library: All" "Studio: Edit" "Capture: Screen" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See"; do
     P=$(middle "$room"); [ -n "$P" ] || { echo "FAIL no panel $room"; continue; }
     adb shell input tap $P; settle 8
     for _ in 1 2 3 4; do home || break; settle 5; done      # a slow machine still has the last room to put away
@@ -51,13 +51,6 @@ PY
 adb push /tmp/wall.png /data/local/tmp/wall.png >/dev/null; adb shell chmod 644 /data/local/tmp/wall.png
 adb shell "run-as $PKG sh -c 'mkdir -p no_backup/lobby_portal; cat /data/local/tmp/wall.png > no_backup/lobby_portal/wall.jpg; printf \"Claude test PC\" > no_backup/lobby_portal/name; ls -l no_backup/lobby_portal'"
 
-# a painting, made from the corner
-P=$(middle "JoyBrush: New")
-adb shell input tap $P; settle 20
-for k in 1 2 3 4 5; do swipe $((250 + k * 90)) 700 $((350 + k * 80)) 1500 250; done
-shot painted; where
-back_home; settle 2; shot with_a_painting
-
 # Joybot and his five places
 tap_text "=Joybot"; settle 5; shot joybot
 for w in Setup Bits Remote Detect Packs; do
@@ -65,6 +58,13 @@ for w in Setup Bits Remote Detect Packs; do
     settle 4; echo "ok   Joybot $w -> $(where)"; shot "joybot_$w"; back_home; tap_text "=Joybot"; settle 4
 done
 key 4; settle 2; back_home
+
+# a painting, made from the corner
+P=$(middle "JoyBrush: New")
+adb shell input tap $P; settle 20
+for k in 1 2 3 4 5; do swipe $((250 + k * 90)) 700 $((350 + k * 80)) 1500 250; done
+shot painted; where
+back_home; settle 2; shot with_a_painting
 
 # the swipe down is still the search; the sizes
 swipe 540 900 540 1700 200; settle 3; shot search; key 4; settle 1; key 4; settle 2; back_home

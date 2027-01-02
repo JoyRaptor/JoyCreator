@@ -341,7 +341,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             com.fadcam.ui.faditor.SheetKit.label(stat, getString(R.string.hover_lobby_stat));
             // No room for it beside the wordmark (small screen): gone from sight, not a 4dp sliver nobody can read or hit.
             stat.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
-                int want = r - l < dp(56) ? View.INVISIBLE : View.VISIBLE;
+                int want = r - l < dp(56) || comic != null && !statLow ? View.INVISIBLE : View.VISIBLE;
                 if (x.getVisibility() != want) x.post(() -> x.setVisibility(want));
             });
             Motion.press(stat);
@@ -1602,7 +1602,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         View box = root.findViewById(R.id.lobby_overlay_switch);
         android.widget.ImageView icon = root.findViewById(R.id.lobby_overlay_switch_icon);
         if (box == null || icon == null) return;
-        icon.setColorFilter(on ? Studio.GROUND : Studio.INK_FAINT);
+        icon.setColorFilter(on ? Studio.GROUND : comic != null ? Studio.INK : Studio.INK_FAINT);
         if (on) {
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
             d.setCornerRadius(dp(999));
@@ -1772,6 +1772,21 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             registerForActivityResult(
                     new androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
                     this::onImportPicked);
+
+    /** A new film begins over the lobby, in Studio's own picture; its beginnings used to come up over an empty Library. */
+    private com.fadcam.ui.studio.NewProjectFlow newFilm;
+
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        newFilm = new com.fadcam.ui.studio.NewProjectFlow(this, null);
+        getChildFragmentManager().registerFragmentLifecycleCallbacks(new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+            @Override
+            public void onFragmentDestroyed(@NonNull androidx.fragment.app.FragmentManager fm, @NonNull androidx.fragment.app.Fragment f) {
+                if (comic != null && f instanceof androidx.fragment.app.DialogFragment) comic.answered();
+            }
+        }, false);
+    }
 
     private void openImport() {
         try {
@@ -2848,12 +2863,21 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             if (k != bar && k != hairline) k.setVisibility(View.GONE);
         }
         v.findViewById(R.id.lobby_banner_scrim).setVisibility(View.GONE);      // nothing lies over the graffiti
+        android.widget.ImageView banner = v.findViewById(R.id.lobby_banner);   // the same logo without its black ground, gone before the buttons begin
+        banner.setImageResource(R.drawable.lobby_comic_logo);
+        fitBanner(banner);
+        ((TextView) v.findViewById(R.id.lobby_search)).setTextColor(Studio.INK);
         comic = new com.fadcam.ui.lobby.comic.ComicPage(requireContext(), new com.fadcam.ui.lobby.comic.ComicPage.Host() {
             @Override public void open(@NonNull String key, boolean fresh) { if (isAdded()) openPanel(key, fresh); }
             @Override public boolean hold(@NonNull String key) {
                 return isAdded() && cc.joycreator.rooms.RoomHold.menu(requireActivity(), key);
             }
             @Override public void tune() { if (isAdded() && comic != null) com.fadcam.ui.lobby.comic.ComicTuner.show(comic); }
+            @Override public boolean asking() {
+                if (isAdded()) for (androidx.fragment.app.Fragment f : getChildFragmentManager().getFragments())
+                    if (f instanceof androidx.fragment.app.DialogFragment && !f.isRemoving()) return true;
+                return false;
+            }
             @Override public void away(float e) { bar.setAlpha(1f - e); }
         });
         FrameLayout page = (FrameLayout) column.getParent();
@@ -2911,6 +2935,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             p.last = p.own ? getResources().getQuantityString(R.plurals.library_count, libraryItems, libraryItems) : getString(hint);
             p.fresh = getString(fresh);
             p.standIn = p.own ? 0 : still;
+            p.sign = com.fadcam.studiokit.R.drawable.ic_room_library;
             if (p.own) collage(p); else { p.picture = null; p.source = null; }
             return p;
         }
@@ -2922,15 +2947,19 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             p.when = "";
             p.fresh = getString(R.string.lobby_comic_new_portal);
             p.standIn = R.drawable.lobby_room_portal;
+            p.meets(R.drawable.lobby_figure_computer, .5f, .45f, .96f);
             portalPicture(p);
             return p;
         }
+        p.sign = r.icon;
         switch (r.id) {
             case ROOM_STUDIO:
+                p.meets(R.drawable.lobby_figure_bear, .34f, .36f, 1.22f);
                 hint = R.string.lobby_comic_for_studio; fresh = R.string.lobby_comic_new_studio; still = R.drawable.lobby_room_studio;
                 if (!projects.isEmpty()) { ProjectStorage.ProjectSummary s = projects.get(0); name = s.name; art = s.coverUri; when = s.usedAt; }
                 break;
             case ROOM_CAPTURE:
+                p.meets(R.drawable.lobby_figure_recorder, .5f, .48f, 1);
                 hint = R.string.lobby_comic_for_capture; fresh = R.string.lobby_comic_new_capture; still = R.drawable.lobby_room_capture;
                 p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.RECORD;
                 newestTake = null;
@@ -2941,10 +2970,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 }
                 break;
             case ROOM_SPRITE:
+                p.meets(R.drawable.lobby_figure_star, .5f, .56f, .9f);
                 hint = R.string.lobby_comic_for_sprites; fresh = R.string.lobby_comic_new_sprites; still = R.drawable.lobby_room_sprites;
                 if (newestSheet != null) { name = newestSheet.name; art = newestSheet.thumb; when = newestSheet.modified; }
                 break;
             case ROOM_AVATAR: {
+                p.meets(R.drawable.lobby_figure_dino, .32f, .4f, 1.25f);
                 hint = R.string.lobby_comic_for_avatar; fresh = R.string.lobby_comic_new_avatar; still = R.drawable.lobby_room_avatar;
                 cc.joycreator.avatar.AvatarLobbyHero.Shown a = cc.joycreator.avatar.AvatarLobbyHero.read(requireContext());
                 if (a != null) { name = a.name; art = a.image; }
@@ -2965,6 +2996,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 break;
             }
             default:
+                p.faceY = .5f;
                 hint = R.string.lobby_comic_for_joybrush; fresh = R.string.lobby_comic_new_joybrush; still = R.drawable.lobby_room_joybrush;
                 if (!drawings.isEmpty()) { name = drawings.get(0).name; art = drawings.get(0).thumbPath; when = drawings.get(0).modified; }
                 break;
@@ -3029,9 +3061,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** The Library's panel: the newest things in it, side by side. */
     private void collage(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p) {
         final List<String> uris = new ArrayList<>();
-        for (Recent t : recents) if (t.thumbUri != null && !t.thumbUri.isEmpty() && uris.size() < 7) uris.add(t.thumbUri);
+        for (Recent t : recents) if (t.thumbUri != null && !t.thumbUri.isEmpty() && uris.size() < 9) uris.add(t.thumbUri);
         String source = android.text.TextUtils.join("|", uris);
-        if (uris.size() < 2) { panelPicture(p, uris.isEmpty() ? null : uris.get(0)); return; }
+        if (uris.isEmpty()) { p.picture = null; p.source = null; return; }
         if (source.equals(p.source)) return;
         p.source = source;
         THUMB_IO.execute(() -> {
@@ -3041,7 +3073,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 if (b == null) b = com.fadcam.ui.lobby.comic.ComicCollage.atMost(decodeFrame(u), 480);
                 if (b != null) got.add(b);
             }
-            Bitmap page = com.fadcam.ui.lobby.comic.ComicCollage.of(got);
+            Bitmap page = com.fadcam.ui.lobby.comic.ComicCollage.of(got, p.from, p.to);
             ui.post(() -> {
                 if (comic == null || page == null || !source.equals(p.source)) return;
                 p.picture = page;
@@ -3067,7 +3099,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             active = i;
             avatarShown = r.id == ROOM_AVATAR ? cc.joycreator.avatar.AvatarLobbyHero.read(requireContext()) : null;
             heroPart = r.id == ROOM_SPRITE ? newestSheet : r.id == ROOM_AVATAR && avatarShown == null ? newestCharacter : null;
-            if (fresh) startNewInRoom();
+            if (r.id == ROOM_STUDIO && (fresh || projects.isEmpty())) newFilm.start();
+            else if (fresh) startNewInRoom();
             else if (r.id == ROOM_CAPTURE && newestTake != null) openRecent(newestTake);
             else if (r.id == ROOM_JOYBRUSH && !drawings.isEmpty()) openDrawing(drawings.get(0).file);   // the one on the panel
             else enterRoom();
@@ -3176,6 +3209,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * low it STOPS CYCLING and stays on the warning in amber, which is the only time that
      * number has ever deserved attention.
      */
+    private boolean statLow;
+
     private void startStatCycle() {
         statTick = new Runnable() {
             @Override public void run() {
@@ -3185,6 +3220,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 long free = freeBytes;
                 boolean known = free > 0;
                 boolean low = known && free < 2L * 1024 * 1024 * 1024;
+                if (comic != null && low != statLow) {     // on the page of panels this line speaks up only when it matters
+                    statLow = low;
+                    View line = (View) statText.getParent();
+                    line.setVisibility(low && line.getWidth() >= dp(56) ? View.VISIBLE : View.INVISIBLE);
+                }
                 if (low) {
                     statIcon.setText("warning");
                     statIcon.setTextColor(WARN);

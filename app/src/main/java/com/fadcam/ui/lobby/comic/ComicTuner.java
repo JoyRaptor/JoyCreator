@@ -145,8 +145,18 @@ public final class ComicTuner {
             c.drawCircle(x, y, 8 * d, p);
         }
 
+        /** While a value is pulled only its own line stays, so that the whole page can be seen moving. */
+        private void alone(boolean on) {
+            if (!(getParent() instanceof ViewGroup)) return;
+            ViewGroup box = (ViewGroup) getParent();
+            if (box.getBackground() != null) box.getBackground().setAlpha(on ? 0 : 255);
+            for (int i = 0; i < box.getChildCount(); i++) if (box.getChildAt(i) != this) box.getChildAt(i).setAlpha(on ? 0 : 1);
+        }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            int a = e.getActionMasked();
+            alone(a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL);
             float q = Math.max(0, Math.min(1, (e.getX() - left()) / (right() - left())));
             set.to(Math.round(lo + q * (hi - lo)));
             invalidate();

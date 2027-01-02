@@ -60,6 +60,9 @@ public final class ComicPage extends FrameLayout {
         /** Two fingers rest on the page. */
         void tune();
 
+        /** A question stands over the page (what shall the new film begin with?): it stays in the room it flew into. */
+        boolean asking();
+
         /** How far the page has flown into a room, 0..1. */
         void away(float e);
     }
@@ -86,7 +89,7 @@ public final class ComicPage extends FrameLayout {
 
     // flying in and out
     private int into = -1;
-    private float gone, pace = 1;
+    private float gone, pace = 1, near = 1;
     private boolean leaving, left;
 
     /** The big panel's moving picture, which the lobby plays ({@code LobbyHeroMotion}). */
@@ -107,8 +110,13 @@ public final class ComicPage extends FrameLayout {
         Bitmap of;
         BitmapShader shader;
         LinearGradient corner, dusk;
+        android.graphics.ColorFilter tone;
         boolean still;
         int from, to;
+        Bitmap who;
+        BitmapShader whoShader;
+        int whoOf, signOf;
+        android.graphics.drawable.Drawable sign;
     }
 
     private Art[] arts = new Art[0];
@@ -145,6 +153,13 @@ public final class ComicPage extends FrameLayout {
             if (Math.abs(x - eyeX) > .014f || Math.abs(y - eyeY) > .014f) postInvalidateOnAnimation();
         });
         tuned();
+    }
+
+    /** With see-through parts. */
+    private static BitmapFactory.Options cut() {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inScaled = false;
+        return o;
     }
 
     private static BitmapFactory.Options still() {
@@ -248,7 +263,7 @@ public final class ComicPage extends FrameLayout {
         if (at.length == 0) return;
         if (reel != null) {
             float[] q = at[0].box();
-            float mx = spare(ComicDepth.PICTURE), w = q[2] + 2 * mx, h = q[3] + 2 * mx;
+            float mx = spare(ComicDepth.PICTURE, much(q)), w = q[2] + 2 * mx, h = q[3] + 2 * mx;
             int pw = Math.round(w * d), ph = Math.round(h * d);
             reel.measure(MeasureSpec.makeMeasureSpec(pw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY));
             reel.layout(0, 0, pw, ph);
@@ -264,7 +279,10 @@ public final class ComicPage extends FrameLayout {
     }
 
     /** How much more of a picture there must be round its window, so that its edge never shows. */
-    private float spare(int layer) { return Math.abs(depth.depth[layer]) + Math.abs(depth.depth[ComicDepth.WINDOW]) + 1; }
+    private float spare(int layer, float much) { return Math.abs(depth.depth[layer]) * much + Math.abs(depth.depth[ComicDepth.WINDOW]) + 1; }
+
+    /** A small window shows less of what is behind it, so less of that passes by: as much of itself as in the big one. */
+    private static float much(float[] box) { return Math.max(.42f, Math.min(1, (float) Math.sqrt(box[2] * box[3]) / 300)); }
 
     // ---- what the screen reader, the keyboard and the hover label meet -----------------------------------
 
@@ -472,7 +490,17 @@ public final class ComicPage extends FrameLayout {
     }
 
     /** The room did not open (a question came instead, or nothing could be opened). */
-    private final Runnable stayed = () -> { if (front && left) comeBack(); };
+    private final Runnable stayed = this::backIfNothing;
+
+    private void backIfNothing() {
+        if (front && left && !host.asking()) comeBack();
+    }
+
+    /** The question over the page is gone, with nothing opened. */
+    public void answered() {
+        removeCallbacks(stayed);
+        postDelayed(stayed, 250);
+    }
 
     @Override
     protected void onDetachedFromWindow() {
@@ -580,10 +608,17 @@ public final class ComicPage extends FrameLayout {
         int at0 = into < 0 ? -1 : into % 100;
         if (at0 >= 0 && at0 < at.length && e > 0) {
             float[] q = into >= 100 ? at[at0].corner : at[at0].whole, b = ComicLayout.box(q);
-            float mx = b[0] + b[2] / 2, my = b[1] + b[3] / 2;
+            float mx = b[0] + b[2] / 2, my = b[1] + b[3] / 2, k = Math.max(w / b[2], h / b[3]) * 4.2f;
             if (into >= 100) { mx = at[at0].markX; my = at[at0].markY; }
-            float k = Math.max(w / b[2], h / b[3]) * (into >= 100 ? 4.2f : 1.35f);
-            float s = (float) Math.exp(Math.log(Math.max(1, k)) * e);
+            else {                                         // to the one who is there, and the window wide enough to be out of sight
+                float[] f = who(at[at0], rooms.get(at0), art(at0), b);
+                if (f != null) {
+                    mx += (Math.max(b[0] + b[2] * .3f, Math.min(b[0] + b[2] * .7f, f[3])) - mx) * .8f;
+                    my += (Math.max(b[1] + b[3] * .3f, Math.min(b[1] + b[3] * .7f, f[4])) - my) * .8f;
+                }
+                k = 1.3f * Math.max(w / 2 / Math.min(mx - b[0], b[0] + b[2] - mx), h / 2 / Math.min(my - b[1], b[1] + b[3] - my));
+            }
+            float s = near = (float) Math.exp(Math.log(Math.max(1, k)) * e);
             c.translate(mx + (w / 2 - mx) * e, my + (h / 2 - my) * e);
             c.scale(s, s);
             c.translate(-mx, -my);
@@ -618,11 +653,22 @@ public final class ComicPage extends FrameLayout {
             a.of = null;
             a.shader = null;
         }
+        int now = a.still ? r.figure : 0;
+        if (a.whoOf != now) {
+            a.whoOf = now;
+            a.who = now == 0 ? null : BitmapFactory.decodeResource(getResources(), now, cut());
+            a.whoShader = a.who == null ? null : new BitmapShader(a.who, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        }
+        if (a.signOf != r.sign) {
+            a.signOf = r.sign;
+            a.sign = r.sign == 0 ? null : androidx.appcompat.content.res.AppCompatResources.getDrawable(getContext(), r.sign);
+            if (a.sign != null) { a.sign = a.sign.mutate(); a.sign.setTint(blend(r.from, INK, .12f)); }
+        }
         if (want != null && want != a.of) {
             a.of = want;
-            // words are fitted to the panel's width: above and below them their own ground goes on, mirrored
-            Shader.TileMode on = r.wide ? Shader.TileMode.MIRROR : Shader.TileMode.CLAMP;
-            a.shader = new BitmapShader(want, on, on);
+            a.tone = a.still ? null : ComicCollage.tone(want, blend(r.from, r.to, .5f));
+            // its edge goes on where it ends: words fitted to the panel's width keep their own ground, and never stand on their heads
+            a.shader = new BitmapShader(want, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         }
         if (a.corner == null || a.from != r.from || a.to != r.to) {
             a.from = r.from;
@@ -656,38 +702,62 @@ public final class ComicPage extends FrameLayout {
         }
         float[] b = ComicLayout.box(poly);
         rounded(path, poly, 6.5f * (1 - eq));
-        float mx = spare(ComicDepth.PICTURE);
+        float much = much(ComicLayout.box(p.poly)), mx = spare(ComicDepth.PICTURE, much);
+        px = px * much - wx * (1 - much);                  // the window's own way stays whole
+        py = py * much - wy * (1 - much);
         if (a.shader != null) {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
             float y = b[1] - mx - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f);
             float x = b[0] + b[2] / 2 - a.of.getWidth() * s / 2;
+            if (a.still && r.figure == 0 && !r.wide) {     // our own painting: its face under the words, as far as the picture reaches
+                float tall = a.of.getHeight() * s, foot = b[1] + b[3];
+                y = Math.max(foot + mx - tall, Math.min(b[1] - mx, (p.nameY + 24 + foot) / 2 - tall * r.faceY));
+            }
             if (r.wide) {                                  // whole, in the middle of what the name and the corner leave free
                 s = Math.min(b[2] * .82f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
                 x = b[0] + b[2] * (leftHand ? .54f : .46f) - a.of.getWidth() * s / 2;
-                y = b[1] + b[3] * .58f - a.of.getHeight() * s / 2;
+                y = (b[2] > b[3] * 1.6f ? (p.nameY + 24 + b[1] + b[3]) / 2 : b[1] + b[3] * .57f) - a.of.getHeight() * s / 2;
             }
             matrix.setScale(s, s);
             matrix.postTranslate(x + px, y + py);
             a.shader.setLocalMatrix(matrix);
             fill.setShader(a.shader);
-        } else {
-            gradient(a, b);
-        }
-        c.drawPath(path, fill);
-        if (a.shader == null) {                            // calmer than its corner
-            flat.setColor(0x8C05050C);
+            fill.setColorFilter(a.tone);
+            c.drawPath(path, fill);
+            fill.setColorFilter(null);
+        } else {                                           // no picture of it: the room's own sign, lit in its night
+            flat.setColor(blend(blend(r.from, r.to, .5f), 0xFF06060F, .76f));
             c.drawPath(path, flat);
         }
         if (i == 0) reel(c, b, mx, px, py);
         // The shade behind the words, in the room's own night: whole as far as the words reach, gone soon after. Plain black
         // over a warm picture turned to mud.
         float foot = p.nameY + 24 - b[1];
-        matrix.setScale(1, foot * 1.7f);
-        matrix.postTranslate(0, b[1]);
+        boolean aside = !leftHand && b[2] > p.nameWide * 1.6f;     // beside a short name the picture is left alone
+        matrix.setScale(1, foot * 1.7f + (aside ? b[2] * .28f : 0));
+        if (aside) matrix.postRotate(-35);
+        matrix.postTranslate(b[0], b[1]);
         a.dusk.setLocalMatrix(matrix);
         shade.setShader(a.dusk);
         shade.setAlpha(Math.round(255 * (1 - eq)));
         c.drawPath(path, shade);
+        float[] f = who(p, r, a, b);
+        if (f != null) {                                   // in front of the shade, and nearer than what is behind
+            matrix.setScale(f[2], f[2]);
+            matrix.postTranslate(f[0] + px * .55f, f[1] + py * .55f);
+            a.whoShader.setLocalMatrix(matrix);
+            fill.setShader(a.whoShader);
+            c.drawPath(path, fill);
+        } else if (a.shader == null && a.sign != null) {
+            float[] o = ComicLayout.box(p.poly);
+            float free = o[1] + o[3] - p.nameY - 30, side = Math.min(free * .9f, o[2] * .56f);
+            if (side > 24) {
+                int x = Math.round(o[0] + o[2] * (leftHand ? .56f : .44f) - side / 2 + px * .55f), y = Math.round(p.nameY + 28 + (free - side) * .4f + py * .55f);
+                a.sign.setBounds(x, y, x + Math.round(side), y + Math.round(side));
+                a.sign.setAlpha(Math.round(225 * (1 - eq * .5f)));
+                a.sign.draw(c);
+            }
+        }
 
         if (eq < 1) {
             rounded(path, p.corner, 5.5f);
@@ -698,10 +768,12 @@ public final class ComicPage extends FrameLayout {
             fill.setAlpha(255);
             int mid = blend(r.from, r.to, .5f), ink = light(mid) ? DARK : INK;
             if (fresh && e > 0) {                          // something new begins in the dark, not in a flood of colour
-                flat.setColor(Math.round(238 * e) << 24 | 0x07070D);
+                flat.setColor(Math.round(206 * e) << 24 | 0x07070D);
                 c.drawPath(path, flat);
+                ink = blend(ink, blend(mid, INK, .3f), e);  // and its mark stays lit, or a slow phone would seem to have gone out
             }
-            mark(c, r.mark, p.markX, p.markY, i == 0 ? 20 : 16, ink, Math.round(255 * (1 - eq) * (fresh ? Math.max(0, 1 - 2.5f * e) : 1)));
+            float size = i == 0 ? 20 : 16;
+            mark(c, r.mark, p.markX, p.markY, fresh ? (size + (64 - size) * e) / near : size, ink, Math.round(255 * (1 - eq)));
         }
 
         if (eq < .7f) {
@@ -709,6 +781,30 @@ public final class ComicPage extends FrameLayout {
             words(c, p, r, touched == 100 + i, Math.round(255 * (1 - eq / .7f)));
         }
         c.restore();
+    }
+
+    /**
+     * Where the one in this panel stands: upper left, size, and its face. Always under the words and clear of the corner,
+     * whatever the shape of the panel, so that no face is ever written over. Null: nobody is there.
+     */
+    @Nullable
+    private float[] who(ComicLayout.Panel p, ComicRoom r, Art a, float[] b) {
+        if (a.whoShader == null || !a.still) return null;
+        float[] o = ComicLayout.box(p.poly);
+        float top = p.nameY + 27, free = o[1] + o[3] - top, w = a.who.getWidth(), h = a.who.getHeight();
+        boolean thing = r.tall <= 1;                       // a thing is seen whole, somebody from the knees up
+        float s = Math.min(free * r.tall / h, o[2] * (thing ? .9f : .98f) / w);
+        float x = o[0] + o[2] * (leftHand ? .56f : thing ? .47f : .43f) - w * s * (thing ? .5f : r.faceX);
+        float y = thing ? top + (free - h * s) * .42f : Math.max(top, o[1] + o[3] - h * s * .94f);
+        // a low and long panel: beside the name there is more room than under it
+        float from = p.nameX + p.nameWide + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12;
+        float beside = Math.min(high * r.tall / h, side / w);
+        if (!leftHand && beside > s * 1.2f) {
+            s = beside;
+            x = from + (side - w * s) / 2;
+            y = thing ? o[1] + 6 + (high - h * s) / 2 : Math.max(o[1] + 8, o[1] + o[3] - h * s * .94f);
+        }
+        return new float[]{x, y, s, x + w * s * r.faceX, y + h * s * r.faceY};
     }
 
     private void gradient(Art a, float[] b) {
@@ -744,18 +840,6 @@ public final class ComicPage extends FrameLayout {
         small.setAlpha(small.getAlpha() * alpha / 255);
         float x = p.nameX, room = p.words;
         String line = fresh ? r.fresh : r.last;
-        if (!fresh && !r.own && !line.isEmpty()) {         // a play mark: this shows what can be done, it is nobody's work
-            flat.setColor(blend(r.from, INK, .35f));
-            flat.setAlpha(alpha);
-            path.rewind();
-            path.moveTo(x, y - size * .72f);
-            path.lineTo(x + size * .62f, y - size * .35f);
-            path.lineTo(x, y + size * .02f);
-            path.close();
-            c.drawPath(path, flat);
-            x += size * .95f;
-            room -= size * .95f;
-        }
         float wide = small.measureText(line);
         if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));
         CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);

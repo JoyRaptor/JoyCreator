@@ -49,6 +49,7 @@ public class ComicPageTest {
     private Activity screen;
     private FrameLayout over;
     private ComicPage page;
+    private volatile boolean asking;
 
     @Before
     public void open() {
@@ -67,6 +68,7 @@ public class ComicPageTest {
                 @Override public void open(@androidx.annotation.NonNull String key, boolean fresh) { said.add((fresh ? "new " : "open ") + key); }
                 @Override public boolean hold(@androidx.annotation.NonNull String key) { said.add("hold " + key); return true; }
                 @Override public void tune() { said.add("tune"); ComicTuner.show(page); }
+                @Override public boolean asking() { return asking; }
                 @Override public void away(float e) {}
             });
             page.setHead(230);
@@ -98,6 +100,9 @@ public class ComicPageTest {
         int[] to = {0xFF9CFF7A, 0xFFFF0A78, 0xFF4B8DFF, 0xFF7A2BFF, 0xFF4B5BFF, 0xFFB51BD8, 0xFF7AD0FF, 0xFF3CF0B0, 0xFFFF6A10};
         int[] art = {R.drawable.lobby_room_studio, R.drawable.lobby_room_capture, R.drawable.lobby_room_joybrush, R.drawable.lobby_room_avatar,
                 R.drawable.lobby_room_titles, R.drawable.lobby_room_sprites, R.drawable.lobby_room_library, R.drawable.lobby_room_portal, R.drawable.lobby_room_music};
+        int[] sign = {com.fadcam.studiokit.R.drawable.ic_room_studio, com.fadcam.studiokit.R.drawable.ic_room_capture, com.fadcam.studiokit.R.drawable.ic_room_joybrush,
+                com.fadcam.studiokit.R.drawable.ic_room_avatar, com.fadcam.studiokit.R.drawable.ic_room_textlab, com.fadcam.studiokit.R.drawable.ic_room_spritelab,
+                com.fadcam.studiokit.R.drawable.ic_room_library, com.fadcam.studiokit.R.drawable.ic_room_joybrush, com.fadcam.studiokit.R.drawable.ic_room_vislab};
         List<ComicRoom> all = new ArrayList<>();
         for (String k : keys) {
             int i = k.charAt(0) - 'a';
@@ -108,6 +113,12 @@ public class ComicPageTest {
             r.wide = i == 4;
             r.fresh = "New one";
             r.standIn = art[i];
+            r.sign = sign[i];
+            if (i == 0) r.meets(R.drawable.lobby_figure_bear, .34f, .36f, 1.22f);
+            if (i == 1) r.meets(R.drawable.lobby_figure_recorder, .5f, .48f, 1);
+            if (i == 3) r.meets(R.drawable.lobby_figure_dino, .32f, .4f, 1.25f);
+            if (i == 5) r.meets(R.drawable.lobby_figure_star, .5f, .56f, .9f);
+            if (i == 7) r.meets(R.drawable.lobby_figure_computer, .5f, .45f, .96f);
             r.mark = i == 1 ? ComicRoom.Mark.RECORD : i == 7 ? ComicRoom.Mark.ARROW : ComicRoom.Mark.PLUS;
             all.add(r);
         }
@@ -208,12 +219,56 @@ public class ComicPageTest {
     public void workWithoutAPictureStandsOnItsRoomsColours() throws Exception {
         List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
         Bitmap ours = pose(-1, 0, 0, 0);
-        for (ComicRoom r : all) { r.own = true; r.last = "Drawing 1"; r.standIn = 0; }
+        for (ComicRoom r : all) { r.own = true; r.last = "Drawing 1"; r.standIn = r.figure = 0; }
         ins.runOnMainSync(() -> page.setRooms(all));
         Bitmap bare = pose(-1, 0, 0, 0);
         keep("no_pictures", ours, bare);
         int x = W / 4, y = Math.round(corner(1)[1]) - 60;
         assertNotEquals("our picture stayed", ours.getPixel(x, y), bare.getPixel(x, y));
+    }
+
+    /** Somebody's second day: a few black lines on white paper, a nearly black film, and one thing in the Library. */
+    @Test
+    public void whitePaperAndADarkFilm() throws Exception {
+        Bitmap paper = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888), film = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        new Canvas(film).drawColor(0xFF080809);
+        Canvas c = new Canvas(paper);
+        c.drawColor(0xFFFFFFFF);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(14);
+        c.drawCircle(300, 420, 150, p);
+        c.drawLine(120, 700, 480, 640, p);
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        for (int i : new int[]{1, 2, 6}) {
+            ComicRoom r = all.get(i);
+            r.own = true;
+            r.standIn = 0;
+            r.last = i == 1 ? "Video" : i == 2 ? "Drawing 1" : "1 item";
+            r.picture = i == 1 ? film : i == 2 ? paper : ComicCollage.of(java.util.Collections.singletonList(paper), r.from, r.to);
+        }
+        ins.runOnMainSync(() -> page.setRooms(all));
+        Bitmap got = pose(-1, 0, 0, 0);
+        keep("second_day", got);
+        float[] m = corner(2);
+        int sheet = got.getPixel(Math.round(m[0]) - 330, Math.round(m[1]) - 30);
+        assertTrue("the paper glares: " + Integer.toHexString(sheet), android.graphics.Color.luminance(sheet) < .62f);
+    }
+
+    /** With a question over the page it stays in the room it flew into, and comes back when that is gone. */
+    @Test
+    public void aQuestionKeepsTheRoomBehindIt() {
+        draw();
+        asking = true;
+        tap(300, 500, 60);
+        until("open a");
+        SystemClock.sleep(2500);
+        boolean[] is = new boolean[1];
+        ins.runOnMainSync(() -> is[0] = page.home());
+        assertTrue("it flew back under the question", !is[0]);
+        asking = false;
+        ins.runOnMainSync(() -> page.answered());
+        home();
     }
 
     private static int compare(Bitmap a, Bitmap b) {

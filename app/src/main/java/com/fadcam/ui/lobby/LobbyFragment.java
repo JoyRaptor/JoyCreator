@@ -3172,7 +3172,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (uri.equals(p.source) && p.picture != null) return;
         p.source = uri;
         Bitmap ready = THUMBS.get(uri);
-        p.picture = ready != null ? ready : LobbyMemory.picture(uri);
+        p.picture = ready == null ? LobbyMemory.picture(uri) : nothingOn(ready) ? null : ready;
         if (ready != null) return;
         final android.content.Context app = requireContext().getApplicationContext();
         THUMB_IO.execute(() -> {
@@ -3180,6 +3180,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             if (b == null) {
                 b = com.fadcam.ui.lobby.comic.ComicCollage.atMost(decodeFrame(uri), 1280);
                 if (b == null) { UNREADABLE.add(uri); return; }
+                if (nothingOn(b)) {
+                    ui.post(() -> { if (comic != null && uri.equals(p.source)) { p.picture = null; comic.invalidate(); } });
+                    return;
+                }
                 UNREADABLE.remove(uri);
                 THUMBS.put(uri, b);
                 LobbyMemory.keepPicture(app, uri, b, false);
@@ -3191,6 +3195,18 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 comic.invalidate();
             });
         });
+    }
+
+    /** A picture with nothing to see on it, such as an empty sheet of sprites: the room's own sign says more than a dark hole. */
+    private static boolean nothingOn(@NonNull Bitmap b) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && b.getConfig() == Bitmap.Config.HARDWARE) return false;
+        int n = 24, seen = 0;
+        int[] px = new int[n * n];
+        Bitmap small = Bitmap.createScaledBitmap(b, n, n, true);
+        small.getPixels(px, 0, n, 0, 0, n, n);
+        if (small != b) small.recycle();
+        for (int c : px) if ((c >>> 24) > 40 && Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)) > 30) seen++;
+        return seen < 6;
     }
 
     /** Portal's panel: the wallpaper of the computer it was last connected to. */
@@ -3239,7 +3255,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (key.equals(PANEL_LIBRARY)) { if (fresh) openImport(); else openLibrary(false); return; }
         if (key.equals(PANEL_PORTAL)) {
             Intent door = portalDoor();
-            if (door != null) startActivity(door);
+            if (door != null) startActivity(fresh ? door.putExtra("portal_send", true) : door);      // its corner sends: what, is asked at once
             else com.fadcam.ui.dialogkit.JoyToast.makeText(requireContext(), R.string.lobby_comic_no_portal,
                     com.fadcam.ui.dialogkit.JoyToast.LENGTH_SHORT).show();   // later: what it can do, and where to get it
             return;

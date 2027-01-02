@@ -233,6 +233,28 @@ public class ComicPageTest {
         assertNotEquals("our picture stayed", ours.getPixel(x, y), bare.getPixel(x, y));
     }
 
+    /** A computer's long name goes on in a second line instead of being cut, and who is read to hears no empty time after it. */
+    @Test
+    public void aLongNameIsSaidWhole() throws Exception {
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        ComicRoom portal = all.get(7);
+        portal.own = true;
+        Bitmap[] got = new Bitmap[2];
+        for (int i = 0; i < 2; i++) {                       // only the last letter is another one: cut, both would look the same
+            portal.last = i == 0 ? "BLUE-NOTEBOOKS" : "BLUE-NOTEBOOKA";
+            ins.runOnMainSync(() -> page.setRooms(all));
+            got[i] = pose(-1, 0, 0, 0);
+        }
+        keep("long_name", got[0]);
+        assertTrue("the name is cut", !got[0].sameAs(got[1]));
+        String said = null;
+        for (int i = 0; i < page.getChildCount(); i++) {
+            CharSequence w = page.getChildAt(i).getContentDescription();
+            if (w != null && w.toString().contains("BLUE-NOTEBOOKA")) said = w.toString();
+        }
+        assertTrue("read out: " + said, said != null && said.endsWith("BLUE-NOTEBOOKA"));
+    }
+
     /** Somebody's second day: a few black lines on white paper, a nearly black film, and one thing in the Library. */
     @Test
     public void whitePaperAndADarkFilm() throws Exception {

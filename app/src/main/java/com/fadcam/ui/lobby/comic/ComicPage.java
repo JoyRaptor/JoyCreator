@@ -377,7 +377,8 @@ public final class ComicPage extends FrameLayout {
         for (int i = 0; i < rooms.size(); i++) {
             ComicRoom r = rooms.get(i);
             String last = r.last.replace('\n', ' ');
-            String open = r.over != null && r.aloud != null ? r.aloud : r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, last, r.when)
+            String open = r.over != null && r.aloud != null ? r.aloud : r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own && r.when.isEmpty() ? getContext().getString(R.string.lobby_comic_carry_on, r.title, last)
+                    : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, last, r.when)
                     : getContext().getString(R.string.lobby_comic_enter, r.title, last);
             String fresh = getContext().getString(R.string.lobby_comic_fresh, r.title, r.fresh);
             say(spots.get(i * 2), open);
@@ -1150,6 +1151,14 @@ public final class ComicPage extends FrameLayout {
             line = line.substring(0, two);
         } else line = line.replace('\n', ' ');
         CharSequence cut = fitted(line, size, room);
+        int go = !fresh && r.own && two < 0 && cut.length() < line.length() && deep(p) ? broken(line, size, room) : 0;
+        if (go > 0) {                                      // a long name goes on in a second line before it is cut
+            CharSequence rest = fitted(line.substring(go), size, room);
+            c.drawText(rest, 0, rest.length(), x, y + size * 1.15f, small);
+            small.setTextSize(size);
+            c.drawText(line, 0, go, x, y, small);
+            return;
+        }
         if (!fresh && !r.own && cut.length() < line.length()) {       // what the room is for is said whole, or its name is enough
             small.setTextSize(size);
             float least = size * room / small.measureText(line) * .995f;
@@ -1175,9 +1184,21 @@ public final class ComicPage extends FrameLayout {
         return TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
     }
 
+    /** Where a name may go on in the next line: after the last space, dash, line or point that still fits; 0: nowhere. */
+    private int broken(String name, float size, float room) {
+        small.setTextSize(size);
+        int at = 0;
+        for (int i = 1; i < name.length() && small.measureText(name, 0, i) <= room; i++) if (" -_.".indexOf(name.charAt(i - 1)) >= 0) at = i;
+        return at;
+    }
+
+    private boolean deep(ComicLayout.Panel p) {
+        return p.nameY + line(p) * 2.15f + 14 < Math.min(p.whole[5], p.whole[7]);
+    }
+
     /** There is room under the name for a second line. */
     private boolean twoLines(ComicLayout.Panel p, String line) {
-        return line.indexOf('\n') >= 0 && p.nameY + line(p) * 2.15f + 14 < Math.min(p.whole[5], p.whole[7]);
+        return line.indexOf('\n') >= 0 && deep(p);
     }
 
     // ---- while something is recorded, the panel is its display ------------------------------------------------

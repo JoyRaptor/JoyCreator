@@ -33,13 +33,29 @@ shot after_studio; echo "front: $(front)"
 adb shell am force-stop "$PKG"; settle 2
 # the seed above turned the system's file picker on, and with it the app asks for its folder before the lobby
 for p in com.android.documentsui com.google.android.documentsui; do adb shell pm disable-user --user 0 $p >/dev/null 2>&1; done
+# the project was made by the old lobby's buttons; people meet the new one, a page with a panel for every room
+adb shell "run-as $PKG rm -f shared_prefs/lobby_comic.xml"
 launch_app; settle 9; shot lobby
+# its pictures move, and then the screen's list does not always come: asked again, and never an old list kept
+dump() {
+    local i
+    for i in 1 2 3 4 5; do
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q "<node" /tmp/ui.xml && return 0
+        sleep 1
+    done
+    : > /tmp/ui.xml
+}
+middle() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
+dump; grep -q "MusicScape: " /tmp/ui.xml && ok "the new lobby is the one that opens" || bad "the new lobby is the one that opens"
+adb shell settings put system user_rotation 1; settle 6; shot lobby_sideways
+adb shell settings put system user_rotation 0; settle 5
 IN=0
-for k in 1 2 3 4 5 6; do
-    if tap_text "=Portal" >/dev/null 2>&1; then
-        settle 6; case "$(front)" in *PortalActivity*) IN=1; ok "the lobby's door opens Joy Portal"; break;; esac
-    fi
-    swipe 540 1650 540 850 400; settle 2
+for k in 1 2 3; do
+    P=$(middle "Portal: "); echo "Portal's panel: ${P:-not found}"
+    [ -n "$P" ] && { adb shell input tap $P; settle 6; case "$(front)" in *PortalActivity*) IN=1; ok "the lobby's door opens Joy Portal"; break;; esac; }
+    settle 2
 done
 [ $IN = 1 ] || { bad "the lobby's door opens Joy Portal"; shot lobby_no_portal; words lobby_no_portal 60; adb root >/dev/null 2>&1; settle 4
     adb shell am start -n "$PKG/cc.joycreator.portal.PortalActivity" 2>&1 | tail -2; settle 8; }
@@ -51,11 +67,13 @@ case "$(front)" in *PortalActivity*) ok "Joy Portal stays when turned";; *) bad 
 adb shell settings put system user_rotation 0; settle 5; shot portal_upright_again
 key KEYCODE_BACK; settle 4; shot portal_back; echo "front: $(front)"
 
-# Capture, by the lobby's "Recording"
-if tap_text "New recording" >/dev/null 2>&1 || tap_text "=Recording" >/dev/null 2>&1; then
-    settle 9; shot capture; words capture 50
-    python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "capture_settings" | grep -qv '^0$' && ok "Capture opens, with its settings button" || bad "Capture opens, with its settings button"
-else bad "the lobby's Recording is there"; fi
+# Capture, by its panel: its first page, as nothing there was picked yet, and from there the camera
+P=$(middle "Capture: "); [ -n "$P" ] && { adb shell input tap $P; settle 9; }
+shot capture_first_page; words capture_first_page 50
+grep -q "Advanced voice" /tmp/ui.xml && ok "Capture's panel opens its first page" || bad "Capture's panel opens its first page"
+P=$(middle "The camera, nothing else"); [ -n "$P" ] && { adb shell input tap $P; settle 10; }
+shot capture; words capture 50
+python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "capture_settings" | grep -qv '^0$' && ok "Capture's camera opens, with its settings button" || bad "Capture's camera opens, with its settings button"
 
 C=$(adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" | head -5)
 [ -z "$C" ] && ok "nothing fell over or froze" || { bad "nothing fell over or froze"; echo "$C"; adb logcat -d -s AndroidRuntime:E | tail -40; }

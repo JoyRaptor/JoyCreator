@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 551 points**
+**Total open: 547 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 148 |
-| JoyBrush | 90 |
+| Studio | 146 |
+| JoyBrush | 89 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 124 |
+| FadCam freedom | 123 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **551** |
+| **Total** | **547** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (148)
+## Studio (146)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -183,12 +183,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-joybotcuts | LANDED 1-1 (ae5201d8ec, two green full runs): every cut by Joybot goes through the same map as Clean, so titles, sounds and webcams keep their word. Left, two Note 9 looks: a title while the film plays over the cuts; Joybot takes the ums out of a real recording. StateWalkWebcamTest.joybotCutsFive can go red at "one Undo" on a slow machine (picture taken too early); the walk waits from BOTSTRIKE on | 1 | Surface, 1-1 | Surface |
 | STU-botlanes | MENDED and landed 1-1 (2e7f7f7b91, cae8359683): what Joybot cuts out of the film is cut out of the other microphones too, music stays whole, a locked one or one he cannot hear stops the cut and is named; he tells what was really cut; one Undo. Left: the buttons for that question (JoybotCutAskTest hung); talk in the other microphone over a cut "um"; the listening time on a phone (ten minutes took 264 s on the emulator, his limit is 5 minutes) | 1 | Surface, 1-1 | Surface |
 | STU-cleanwebcam | LANDED 1-1 (bundle three): a webcam filmed with the clip is cut with it by Clean, heard or silent, and one Undo brings film and webcam back; where it stays whole the notice says so. Left: Note 9: Clean a screen recording with its webcam, Undo, look at both | 1 | Surface, 1-1 | Surface |
-| STU-filmlosesdoc | GROUP A, seen in 53199660893, old: the export process reads the folder setting once, so after the folder is chosen or changed a document is missing in the next film without a word, and the film may land in the app's own place. Mend written (surface/stu-exportfolder): the settings are read before each export and what is left out is named. Until then: restart the phone after changing the folder, before exporting | 1 | Surface, 1-1 | Surface |
-| STU-partolddoc | GROUP A, by reading, red on the PC: films over about 5 minutes are made in parts that are used again, and a part's key does not hold the document's file: edit a document, export again, and the film may show the old one. Mend written (ee43842437), its walk to come | 1 | Surface, 1-1 | Surface |
-| STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
+| STU-partolddoc | LANDED 1-1 (ee43842437), walk green. Left: a film of over 5 minutes joined on a real phone. WAS: GROUP A, by reading, red on the PC: films over about 5 minutes are made in parts that are used again, and a part's key does not hold the document's file: edit a document, export again, and the film may show the old one. Mend written (ee43842437), its walk to come | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 
-## JoyBrush (90)
+## JoyBrush (89)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -228,7 +226,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-newerfile | MENDED and landed 1-1 (368ca02721): a drawing saved by a newer Joy Creator says so and stays as it is, no older copy is opened in its place, and the folder copy sets the newer one aside or takes it, never loses either (emulator 18 of 18). Left: this app on ALL the owner's devices; only then may JB-maskselect land, the first to raise the number | 1 | Surface, 1-1 | Surface |
 | JB-newersays | PIECES 1 AND 1b LANDED 1-1 (ae29c11633): a drawing is never swapped or taken off the list under the screen that is opening it. Left: piece 2 (right words after a refused save, Save a copy at Back) and a look on two real devices sharing one folder. WAS: GROUP A, RED 53144586529 (same version: the other device's drawing is in no file any more): another device's drawing is swapped in by the shared folder while the same drawing is being opened (the time its old copy is being kept): with a newer app there every save here is refused and the strokes since are gone on leaving, only "Save a copy" keeps them; with the SAME version the first save here writes over the other device's work, and no copy of it is on this phone. Mend: look again at the swap, swap and opening exclude each other, an open drawing is never swapped; the right sentence after a refused save, and "Save a copy" in the question at Back | 1 | Surface, 1-1 | Surface |
-| JB-samesecond | Group B, seen in 53146107896: another device's drawing that lands within the same second as our own save is not noticed and gets written over (file dates count whole seconds). Mended on surface/jb-newersays; green run to come | 1 | Surface, 1-1 | Surface |
 | JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
 | JB-maskselect | "Add mask" with a selection shows what is INSIDE it (without one it starts showing everything, as today). A mark in the saved drawing, "where nothing is painted, it hides", file version 19 only for such a drawing; canvas, PNG, layered file, PSD, merge, duplicate, invert, clear, recovery and a page made larger all agree. After the crop rows, the walk's saving part and JB-maskaids | 3 | owner's ruling carried over, 1-1 | Surface |
@@ -349,7 +346,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (124)
+## FadCam freedom (123)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -396,7 +393,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-startstuck | MENDED and landed 1-1, with CAP-notifpause and CAP-pauseclock: every camera take's notification, two cameras too, has Stop, Pause while filming and Resume while paused, and Capture's clock is right after a pause made from outside (53050525393, 53068199594). Left, a phone: the three buttons with the app behind | 1 | Surface, 1-1 | Surface |
 | CAP-motionmark | MENDED and landed 12-31: one number for the mark, the start and the going on, so movement that reaches the mark films at every setting. Left: a phone in a still, dim room at 96 to 100 (a noisy picture can keep a take going that ended by itself before; it comes set to 80), and a slow wave just to the mark | 1 | Surface, Capture walk 2 | Surface |
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
-| CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s, when the sound's own thread stood still, stays open in the film and is told to nobody (by reading, seen once at 7 to 8 s on the emulator; with SCREENSOUND); a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
+| CAP-soundhole | RAISED TO GROUP A 1-1: a hole of 8.3 s in the screen film and nobody was told (53234031647, asItStopsOld); the telling comes first, on its own. WAS: TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s, when the sound's own thread stood still, stays open in the film and is told to nobody (by reading, seen once at 7 to 8 s on the emulator; with SCREENSOUND); a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-twosays | Test only: TwoCamerasInTroubleTest asks for exactly one sentence; on a slow machine "Saving the end of the recording" comes too, honestly. Allow that second one and no other | 1 | Surface, 1-1 | Surface |
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
 | CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
@@ -422,7 +419,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-soundencoder | Group B, BEFORE our recorder becomes the default: when the phone's sound encoder dies in a take, our recorder goes on without sound to its end instead of starting a new one; the person is told at once. Seen on the emulator (53177782043) | 1 | Surface, 1-1 | Surface |
 | CAP-screenslowclose | GROUP A, by reading: a screen film whose storage needs over 30 s to close: the recorder stops waiting, says "saved", and its service and notification (ScreenRecordingService) end while the last pieces are written. Red first; held by CAP-twoclosing's list | 1 | Surface, 1-1 | Surface |
 | CAP-micrefused | MENDED and landed 1-1 (396b85b50d): a refused microphone no longer costs the old screen recorder's film; it goes on without sound, says so, and says when the sound is back. Left: Android 14's own refusal on a real phone, sound or zeros there, Android 13 (its emulator cannot install the app) | 1 | Surface, 1-1 | Surface |
-| CAP-webcamdies | GROUP A, by reading: the webcam's film is lost when its floating window's service ends in mid-take. Red first, behind CAP-micrefused | 2 | Surface, 1-1 | Surface |
+| CAP-webcamdies | LANDED 1-1 (7cb659152e): a film surface that is gone no longer closes the app, and the webcam goes on moving. Left: sound lost beside the webcam on the slow emulator, see CAP-screensound and CAP-oldsound. WAS: GROUP A, by reading: the webcam's film is lost when its floating window's service ends in mid-take. Red first, behind CAP-micrefused | 1 | Surface, 1-1 | Surface |
 | CAP-ownsoundrefused | Group B, by reading: if Android will not open the phone's OWN sound at all, a screen film is lost. Then: film on in silence, never with the microphone unasked, and say so once. On SCREENSOUND's head, red first | 1 | Surface, 1-1 | Surface |
 | CAP-filmfield | Group B: the page of several phones asks for the camera's picture while a film is still being closed: the picture may stand or be black (by reading; no film is lost). Mend only if the red shows it there; the classic page is left, as it goes | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders. The webcam case is SEEN 1-1 on a slow emulator, old recorder (WebcamDiesTest). The screen's film before the webcam mend (53167002602, asItStopsOld): sound as long as the pictures, with a hole of 6.6 s; after it (53226296639): holes of 5.2 to 7.6 s in four films, and sound too short: 2.5 s of 23.8 (inTheMiddleOld), 7.6 of 14.8 (atOnceOld), which before the mend could not be seen, the app closed there. OUR OWN recorder too, in the repeat (53234031647, inTheMiddleOurs): screen film 5.5 s of 26.1, its webcam film in the take after 2.6 s of 7.8. The webcam's own film: CAP-oldsound | 2 | Surface, 1-1 | Surface |
@@ -1681,3 +1678,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 Landed: CAP-screentail -1 (the time on a phone is not measured), STU-titledraft -1 (not walked: Studio closed meanwhile, a deleted title), STU-wordedit -1, STU-botretime -1, FR1-appicons 2 to 1, FOLD-oldfolder 2 to 1, FOLD-renameafter -1; also the mark on test projects (StaysInApp), so that a test on a phone in use never writes in the Joy Creator folder. Total 550
 - 2027-01-01 Landed: CAP-folderclose closed -1 (the telling when a file is shut too early was not seen in a run), STU-healnear closed -1, STU-cleanwebcam 2 to 1, STU-w-paintframe 3 to 1; found: STU-filmlosesdoc, STU-partolddoc, CAP-twosays +3; CAP-soundhole stood twice, now one row -1. Total 547
 - 2027-01-01 The owner's reports of 1-1: the teleprompter shows the face (see-through, full width, soft ends, speed below; walk 53224658651), the microphone is shared (CAP-micshare +1 for a phone), Detect no longer closes the app on turning; found: CAP-closestop +2, STU-lyricpause +1. Total 551
+- 2027-01-01 Landed surface/next-0102: a changed folder is used by the next export and what is left out is named (STU-filmlosesdoc closed -1), a pasted GIF moves (STU-gifpaste closed -1), another device's drawing within the same second is kept (JB-samesecond closed -1), the webcam no longer closes the app (CAP-webcamdies 2 to 1); STU-partolddoc landed, a phone left; CAP-soundhole raised to A. Total 547

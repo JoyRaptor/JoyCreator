@@ -36,6 +36,7 @@ final class ContentUriStamps implements RenderCacheKeys.UriStamper {
 
     @Nullable
     private String ask(@NonNull String uri) {
+        if (uri.startsWith(DOC) || uri.startsWith(LOOK) || uri.startsWith(VIS)) return DocStamps.of(context, uri);
         // No projection: asking a provider for a column it lacks throws, so read what it offers.
         try (Cursor c = context.getContentResolver().query(Uri.parse(uri), null, null, null, null)) {
             if (c == null || !c.moveToFirst()) return null;

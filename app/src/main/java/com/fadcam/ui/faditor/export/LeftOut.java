@@ -17,13 +17,17 @@ import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 final class LeftOut {
     private LeftOut() { }
 
-    static void document(@NonNull DocObject d) { note(d.rel.substring(d.rel.lastIndexOf('/') + 1)); }
+    static void document(@NonNull DocObject d, @NonNull TextOverlayItem o) {
+        ExportNotes.current().leftOut(d.rel.substring(d.rel.lastIndexOf('/') + 1), o.getStartMs(), o.getEndMs());
+    }
 
-    static void picture(@NonNull Context c, @NonNull TextOverlayItem o) { note(named(o.getName(), c, R.string.details_picture)); }
+    static void picture(@NonNull Context c, @NonNull TextOverlayItem o) {
+        ExportNotes.current().leftOut(named(o.getName(), c, R.string.details_picture), o.getStartMs(), o.getEndMs());
+    }
 
-    static void sprite(@NonNull Context c, @NonNull SpriteOverlayItem o) { note(named(o.getName(), c, R.string.sprite_editor_default_name)); }
+    static void sprite(@NonNull Context c, @NonNull SpriteOverlayItem o) {
+        ExportNotes.current().leftOut(named(o.getName(), c, R.string.sprite_editor_default_name), o.getStartMs(), o.getEndMs());
+    }
 
     private static String named(@Nullable String name, Context c, int kind) { return name == null || name.trim().isEmpty() ? c.getString(kind) : name.trim(); }
-
-    private static void note(String name) { ExportNotes.current().add(ExportNotes.Kind.LEFT_OUT, name); }
 }

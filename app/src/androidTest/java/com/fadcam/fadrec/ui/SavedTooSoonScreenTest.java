@@ -128,8 +128,8 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
             until("its file line", 30_000, () -> prefs.isScreenRecordingInProgress() && line(work(ScreenRecordingService.class), 6) != null);
             Object work = work(ScreenRecordingService.class);
             standsStill(line(work, 6), -1);
-            FragmentFileWriter older = find(FragmentFileWriter.class, work, 6);
             until("filming", 30_000, () -> clock() >= 6);
+            FragmentFileWriter older = find(FragmentFileWriter.class, work, 6);
             stopped = SystemClock.elapsedRealtime();
             hit(R.id.capture_record);
             until("the recorder waits no longer for the older film", 50_000, () -> !prefs.isScreenRecordingInProgress());

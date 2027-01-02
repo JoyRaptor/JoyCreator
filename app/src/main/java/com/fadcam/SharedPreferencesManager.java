@@ -450,7 +450,23 @@ public class SharedPreferencesManager {
 
     public String getVideoOrientation() { return words(PREF_VIDEO_ORIENTATION, ORIENTATION_PORTRAIT); }
 
-    public void setVideoOrientation(String orientation) { keep(PREF_VIDEO_ORIENTATION, orientation); }
+    /** One way for good, by choice: the film no longer follows the phone. */
+    public void setVideoOrientation(String orientation) {
+        sharedPreferences.edit().putBoolean(PREF_VIDEO_ORIENTATION_FOLLOWS, false).putString(PREF_VIDEO_ORIENTATION, orientation).apply();
+    }
+
+    public static final String PREF_VIDEO_ORIENTATION_FOLLOWS = "video_orientation_follows";
+
+    /** Whether the film is upright or sideways as the phone is held. Who had chosen sideways before this existed keeps it. */
+    public boolean isVideoOrientationFollowing() {
+        return sharedPreferences.getBoolean(PREF_VIDEO_ORIENTATION_FOLLOWS, !ORIENTATION_LANDSCAPE.equals(getVideoOrientation()));
+    }
+
+    /** As the phone is held now; it goes on following. */
+    public void followVideoOrientation(boolean sideways) {
+        sharedPreferences.edit().putBoolean(PREF_VIDEO_ORIENTATION_FOLLOWS, true)
+                .putString(PREF_VIDEO_ORIENTATION, sideways ? ORIENTATION_LANDSCAPE : ORIENTATION_PORTRAIT).apply();
+    }
 
     public static final String PREF_VIDEO_SPLITTING_ENABLED = "video_splitting_enabled";
     public static final String PREF_VIDEO_SPLIT_SIZE_MB = "video_split_size_mb";

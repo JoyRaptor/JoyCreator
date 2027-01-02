@@ -91,6 +91,30 @@ class TimeLapseStoreTest {
         assertEquals("the same again after opening", d.s.every, store(most = 40).every)
     }
 
+    /** Each picture comes after a second quick stroke was heard of: the first mark is kept, and is the left end. */
+    @Test fun twoQuickStrokesAtTheVeryBeginningKeepTheFirstMark() {
+        val home = File(dir(), "drawing")
+        val all = TimeLapseStores { TimeLapseStore(it, free = { Long.MAX_VALUE }) }
+        val one = Any(); val two = Any()
+        all.steps(home, listOf(one), emptyList())
+        all.steps(home, listOf(one, two), emptyList())
+        assertTrue("the first mark", all.of(home, File(home, "b")).add("1".toByteArray(), 0, 0, 9, 9, one))
+        assertTrue("the second", all.of(home, File(home, "b")).add("2".toByteArray(), 0, 0, 9, 9, two))
+        assertEquals(listOf("1", "2"), all.of(home, File(home, "b")).says())
+        all.steps(home, listOf(one), listOf(two))
+        assertEquals("undone", listOf("1"), all.of(home, File(home, "b")).says())
+    }
+
+    /** Asked for after the first stroke, drawn after the second: it shows both, and is kept. */
+    @Test fun aFirstPictureThatCameOneStrokeLateIsKept() {
+        val home = File(dir(), "drawing")
+        val all = TimeLapseStores { TimeLapseStore(it, free = { Long.MAX_VALUE }) }
+        val one = Any(); val two = Any()
+        all.steps(home, listOf(one), emptyList())
+        all.steps(home, listOf(one, two), emptyList())
+        assertTrue(all.of(home, File(home, "b")).add("12".toByteArray(), 0, 0, 9, 9, two))
+    }
+
     @Test fun overThirtyVisitsTheFirstPictureAndTheNewestAlwaysStay() {
         var done = 0
         var thinned = 0
@@ -152,6 +176,9 @@ class TimeLapseStoreTest {
     @Test fun aPictureWaitsForARestButNotForEver() {
         val r = TimeLapseRhythm()
         assertNull(r.wait(0, 1))
+        r.changed(0)
+        assertEquals("the very first mark at once", 0L, r.wait(0, 1))
+        r.taken(1)
         r.changed(0)
         assertEquals(700L, r.wait(0, 1))
         for (i in 2..9) r.changed(i * 500L)

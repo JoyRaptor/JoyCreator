@@ -61,8 +61,7 @@ class TimeLapse(
     @Volatile private var every = 1
 
     /** [io] only. */
-    private var drawing: File? = null
-    private val stores = HashMap<File, TimeLapseStore>()
+    private val stores = TimeLapseStores(opened = TimeLapses::opened)
 
     private var view: TimeLapseView? = null
     private var opening = false
@@ -84,11 +83,7 @@ class TimeLapse(
     private fun home(): File? = host.file()?.let { TimeLapses.of(activity, canvas.boardDocument?.id, it.name) }
 
     /** [io]: the pictures of [board] of the drawing at [home]. */
-    private fun store(home: File, board: String?): TimeLapseStore {
-        if (drawing != home) { stores.clear(); drawing = home; TimeLapses.opened(home) }
-        val dir = TimeLapses.board(home, board)
-        return stores.getOrPut(dir) { TimeLapseStore(dir) }
-    }
+    private fun store(home: File, board: String?): TimeLapseStore = stores.of(home, TimeLapses.board(home, board))
 
     // ── while painting ──
 
@@ -100,7 +95,7 @@ class TimeLapse(
         lastRedo = redo.map { WeakReference(it) }
         if (isNew) shut()   // the drawing went on under it
         val home = home() ?: return
-        io.execute { if (drawing == home) stores.values.forEach { it.steps(undo, redo) } }
+        io.execute { stores.steps(home, undo, redo) }
         if (!host.keeps() || !isNew) { rhythm.forget(); ui.removeCallbacks(fire); return }
         refused = 0
         rhythm.changed(SystemClock.uptimeMillis())
@@ -122,7 +117,6 @@ class TimeLapse(
         if (busySince != 0L && now - busySince < LOST_MS) return
         val home = home() ?: return
         val shows = rhythm.owed
-        val top = lastTop
         busySince = now
         canvas.takePicture(host.boardInHand(), LONG_SIDE) { p ->
             busySince = 0L
@@ -132,19 +126,17 @@ class TimeLapse(
                 return@takePicture
             }
             rhythm.taken(shows)
-            io.execute { keep(home, p, top) }
+            io.execute { keep(home, p) }
             if (rhythm.owed > 0) soon()
         }
     }
 
-    /** [top]: the newest step, for a store that its first picture opens and that has heard of none. */
-    private fun keep(home: File, p: CanvasPicture, top: WeakReference<Any>?) {
+    private fun keep(home: File, p: CanvasPicture) {
         val started = SystemClock.uptimeMillis()
         try {
             val s = store(home, p.board)
             val out = ByteArrayOutputStream(64 * 1024)
             bitmapOf(p).run { compress(Bitmap.CompressFormat.JPEG, QUALITY, out); recycle() }
-            if (!s.knowsSteps) top?.get()?.let { s.steps(listOf(it), emptyList()) }
             val kept = s.add(out.toByteArray(), p.rect.x, p.rect.y, p.rect.w, p.rect.h, p.step)
             every = s.every
             Log.i(TAG, "picture ${p.w}x${p.h} ${out.size() / 1024} KB, drawing thread %.1f + %.1f ms, packed in %d ms%s; %d kept, %d KB"

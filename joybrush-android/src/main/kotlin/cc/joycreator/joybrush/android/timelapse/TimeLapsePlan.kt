@@ -5,9 +5,11 @@ class TimeLapseRhythm {
     var owed = 0
         private set
     private var since = 0L
+    /** The first mark of a visit gets its picture at once, before a quick second one joins it. */
+    private var first = true
 
     fun changed(now: Long) { if (owed++ == 0) since = now }
-    fun taken(shown: Int) { owed = (owed - shown).coerceAtLeast(0) }
+    fun taken(shown: Int) { first = false; owed = (owed - shown).coerceAtLeast(0) }
     fun forget() { owed = 0 }
 
     /**
@@ -16,7 +18,7 @@ class TimeLapseRhythm {
      */
     fun wait(now: Long, every: Int): Long? = when {
         owed < every || owed == 0 -> null
-        owed >= maxOf(MANY, every) || now - since >= LONG_MS -> 0
+        first || owed >= maxOf(MANY, every) || now - since >= LONG_MS -> 0
         else -> REST_MS
     }
 

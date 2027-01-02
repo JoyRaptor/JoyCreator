@@ -44,8 +44,18 @@ abstract class JoyBrushLapseHands extends JoyBrushHands {
 
     // ── hands ──
 
-    void openLapse(String until) {
+    void openLapse(String until) throws Exception {
         joybot("Files");
+        if (!until(5_000, () -> seen("Time-lapse") != null)) {   // a finger that met a tile on the move: once more
+            shot("files-did-not-open");
+            View tile = seen("Files: ");
+            Rect r = new Rect();
+            int[] at = new int[2];
+            if (tile != null) Emu.ins().runOnMainSync(() -> { tile.getGlobalVisibleRect(r); tile.getLocationOnScreen(at); });
+            android.util.Log.i("AvatarEmu", "Files did not open at the first tap: the tile " + (tile == null ? "is gone" : "at " + at[0] + "," + at[1]
+                + ", seen of it " + r + ", chosen " + tile.isSelected() + ", in " + Emu.resumed()));
+            press("Files: ");
+        }
         press("Time-lapse");
         check(until(20_000, () -> seen(until) != null), "the time-lapse opens: " + until);
         Emu.sleep(1000);

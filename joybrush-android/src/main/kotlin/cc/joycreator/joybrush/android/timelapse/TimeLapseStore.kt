@@ -66,9 +66,6 @@ class TimeLapseStore(
     /** Whether the newest picture was taken after the newest step: it shows the drawing as it is. */
     fun showsNow(): Boolean = shown().lastOrNull()?.step?.get()?.let { it === undo.lastOrNull()?.get() } == true
 
-    /** False until [steps] was first heard. */
-    val knowsSteps: Boolean get() = undo.isNotEmpty() || redo.isNotEmpty()
-
     /** The undo steps as they are after a change, an undo or a redo. */
     fun steps(nowUndo: List<Any>, nowRedo: List<Any>) {
         val was = undo
@@ -147,5 +144,33 @@ class TimeLapseStore(
             while (d != null && !d.exists()) d = d.parentFile
             return d?.usableSpace ?: 0
         }
+    }
+}
+
+/**
+ * The stores of the drawing in hand, one for each board, opened when first needed. What the drawing's steps are is kept here too, so
+ * that a store opened by its first picture knows every step there is by then: with only the one it was asked for, a second quick
+ * stroke would have cost the very first picture.
+ */
+class TimeLapseStores(private val opened: (File) -> Unit = {}, private val make: (File) -> TimeLapseStore = { TimeLapseStore(it) }) {
+    private var drawing: File? = null
+    private val stores = HashMap<File, TimeLapseStore>()
+    private var heardOf: File? = null
+    private var undo: List<WeakReference<Any>> = emptyList()
+    private var redo: List<WeakReference<Any>> = emptyList()
+
+    /** The store in [dir] of the drawing at [home]. */
+    fun of(home: File, dir: File): TimeLapseStore {
+        if (drawing != home) { stores.clear(); drawing = home; opened(home) }
+        return stores.getOrPut(dir) {
+            make(dir).also { if (heardOf == home) it.steps(undo.mapNotNull { r -> r.get() }, redo.mapNotNull { r -> r.get() }) }
+        }
+    }
+
+    fun steps(home: File, nowUndo: List<Any>, nowRedo: List<Any>) {
+        heardOf = home
+        undo = nowUndo.map { WeakReference(it) }
+        redo = nowRedo.map { WeakReference(it) }
+        if (drawing == home) stores.values.forEach { it.steps(nowUndo, nowRedo) }
     }
 }

@@ -82,9 +82,10 @@ public class JoyBrushTimeLapseTest extends JoyBrushLapseHands {
 
         step("Back to the drawing as it was", () -> {
             shut();
-            check(until(60_000, () -> saved() != 0), "the drawing is saved");
-            long file = saved();
             openLapse("Time-lapse: slide");
+            Emu.sleep(8000);   // (going to Joybot's menu saves the drawing, as ever)
+            long file = saved();
+            check(file != 0, "the drawing is saved");
             slide(.2);
             back();
             Emu.sleep(2000);
@@ -93,13 +94,16 @@ public class JoyBrushTimeLapseTest extends JoyBrushLapseHands {
             Bitmap now = look("8-back");
             check(unlike(drawn, now) < .002, "the page is as it was: " + unlike(drawn, now));
             check(undo.equals(undoDepth()), "and so is Undo: " + undo + ", " + undoDepth());
+            check(file == saved(), "its file was not written");
             openLapse("Time-lapse: slide");
+            Emu.sleep(8000);
+            long again = saved();
             slide(.3);
             Rect s = screenBox();
             press(s.width() * .5f, s.height() * .4f);
             check(seen("Time-lapse: slide") == null, "a press on the picture leads back too");
             Emu.sleep(35_000);   // (an unsaved change is saved within 30 s)
-            check(file == saved(), "and the drawing's file was not written again");
+            check(again != 0 && again == saved(), "and its file was not written in the 35 s after");
             check(unlike(drawn, look("9-pressed")) < .002 && undo.equals(undoDepth()), "and draws nothing");
         });
 
@@ -146,7 +150,7 @@ public class JoyBrushTimeLapseTest extends JoyBrushLapseHands {
     }
 
     /** Nine pictures are no 15 seconds: only "All of it" is offered. */
-    private void few() {
+    private void few() throws Exception {
         openLapse("Time-lapse: slide");
         press("Save as video");
         check(seen("Every picture once") != null && seen("15 seconds") == null, "few pictures: only the whole of it is offered");

@@ -161,8 +161,8 @@ internal class TimeLapseView(
     private fun plain(radius: Float, colour: Int) = GradientDrawable().apply { cornerRadius = kit.dp(radius); setColor(colour) }
 
     private fun button(s: String, label: String, press: () -> Unit) = words(s, label, press).apply {
-        setPadding(kit.dpi(16f), 0, kit.dpi(16f), 0)
         background = InsetDrawable(plain(18f, kit.p.line), 0, kit.dpi(6f), 0, kit.dpi(6f))
+        setPadding(kit.dpi(16f), 0, kit.dpi(16f), 0)   // after the background, which brings its own
     }
 
     private fun side() = LinearLayout.LayoutParams(kit.dpi(48f), kit.dpi(48f))
@@ -192,7 +192,7 @@ internal class TimeLapseView(
             // Over the button it belongs to, all of it free of the bar and the edge.
             val rest = if (where == Bar.BESIDE) 0 else (across() - wide) / 2
             p.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.RIGHT).apply {
-                bottomMargin = insets[3] + m + barHigh() + kit.dpi(10f)
+                bottomMargin = insets[3] + m + barHigh() + kit.dpi(if (where == Bar.BELOW) 24f else 10f)   // below: clear of the page's foot too
                 rightMargin = insets[2] + m + rest + kit.dpi(if (where == Bar.BESIDE) 20f else 54f)
             }
         }

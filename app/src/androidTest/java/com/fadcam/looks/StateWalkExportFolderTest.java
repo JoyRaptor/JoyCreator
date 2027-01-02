@@ -1,6 +1,7 @@
 package com.fadcam.looks;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -31,7 +32,8 @@ import cc.joycreator.avatar.emu.JoyFolderForWalks;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkExportFolderTest {
     private static final long[] AT = {500, 2000};
-    private static final String WORDS = "TEST export folder.md", OTHER = "SafeTest";
+    private static final double CLOSE = 0.01;
+    private static final String WORDS = "TEST export folder.md", OTHER = "OtherJoy";   // as in FolderChangeTest: a name further down lies under the picker's own bar
 
     private interface OnFolder { void go(JoyFolder f) throws Exception; }
 
@@ -47,7 +49,7 @@ public final class StateWalkExportFolderTest {
     /** Longer than its box; {@code line} makes the two folders' documents look different. */
     private static void write(String line) throws Exception {
         StringBuilder words = new StringBuilder("# A page to film\n\n");
-        for (int i = 1; i <= 30; i++) words.append("- ").append(i).append(line).append('\n');
+        for (int i = 1; i <= 30; i++) words.append(line.isEmpty() ? "- " : "## ").append(i).append(line).append('\n');
         onFolder(f -> DocText.saveAs(f, WORDS, words.toString(), null));
     }
 
@@ -87,7 +89,13 @@ public final class StateWalkExportFolderTest {
         if (film[0] == null) return;
         String[] copy = {film[0]};
         h.look.step(name + "-where", () -> copy[0] = inFolder(h, film[0]));
-        h.look.step(name + "-picture", () -> h.filmIsThePreview(copy[0], name, AT, preview));
+        h.look.step(name + "-picture", () -> {
+            h.filmIsThePreview(copy[0], name, AT, preview);
+            for (int i = 0; i < AT.length; i++) {   // the other folder's page is only some 3 % away
+                double off = StateWalkMaskHand.off(BitmapFactory.decodeFile(new File(h.look.dir, name + "-film-" + AT[i] + ".png")), preview[i]);
+                if (off > CLOSE) throw new AssertionError(name + " at " + AT[i] + " ms is not this folder's page: " + Math.round(off * 1000) / 10.0 + " % apart");
+            }
+        });
     }
 
     @Test public void chosenAndChangedBetweenExports() throws Exception {
@@ -122,7 +130,7 @@ public final class StateWalkExportFolderTest {
 
     private static void seen(Bitmap[] a, Bitmap[] b) {
         double off = StateWalkMaskHand.off(a[0], b[0]);
-        if (off < 2 * StateWalkMaskHand.SAME) throw new AssertionError("NOTHING PROVEN: the two previews differ on only " + Math.round(off * 1000) / 10.0 + " %");
+        if (off < 2 * CLOSE) throw new AssertionError("NOTHING PROVEN: the two previews differ on only " + Math.round(off * 1000) / 10.0 + " %");
     }
 
     /** The finished screen itself, before it is left. */

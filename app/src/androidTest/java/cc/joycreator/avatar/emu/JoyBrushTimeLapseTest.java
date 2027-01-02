@@ -35,7 +35,7 @@ public class JoyBrushTimeLapseTest extends JoyBrushHands {
     private static final double[][] PICTURE = {
         {0x2F6FB0, .15, .62, .35, .58, .55, .62, .85, .58},
         {0x2F6FB0, .15, .66, .4, .63, .6, .66, .85, .63},
-        {0xE0A030, .62, .30, .72, .27, .74, .34, .66, .37, .61, .32, .68, .29},
+        {0xE0A030, .62, .33, .68, .30, .74, .33, .68, .36, .62, .33},
         {0x3B7A3B, .30, .60, .31, .50, .30, .42},
         {0x3B7A3B, .31, .52, .24, .47, .20, .45},
         {0x3B7A3B, .31, .49, .38, .45, .41, .41},
@@ -78,6 +78,7 @@ public class JoyBrushTimeLapseTest extends JoyBrushHands {
             press("Save as video");
             shot("5-upright-how-long");
             back();
+            Emu.sleep(1500);
             check(seen("15 seconds") == null && seen("Time-lapse: slide") != null, "Back closes the small panel first");
             press("Play the time-lapse");
             check(until(30_000, () -> seen("Time-lapse: slide to look back. Now") != null), "it plays to now");
@@ -93,6 +94,7 @@ public class JoyBrushTimeLapseTest extends JoyBrushHands {
             press("Save as video");
             shot("7-sideways-how-long");
             back();
+            Emu.sleep(1500);
             Emu.ins().getUiAutomation().setRotation(Surface.ROTATION_0);
             Emu.sleep(6000);
         });
@@ -176,15 +178,20 @@ public class JoyBrushTimeLapseTest extends JoyBrushHands {
         });
         Rect b = screenBox();
         long t = SystemClock.uptimeMillis();
-        int legs = (s.length - 3) / 2, n = 12;
+        int legs = (s.length - 3) / 2, n = 12;   // round through its points, as a hand draws
         touch(t, MotionEvent.ACTION_DOWN, (float) s[1] * b.width(), (float) s[2] * b.height());
         for (int l = 0; l < legs; l++) for (int i = 1; i <= n; i++) {
-            double x = s[1 + 2 * l] + (s[3 + 2 * l] - s[1 + 2 * l]) * i / n, y = s[2 + 2 * l] + (s[4 + 2 * l] - s[2 + 2 * l]) * i / n;
+            double x = round(s, 1, l, legs, i / (double) n), y = round(s, 2, l, legs, i / (double) n);
             touch(t, MotionEvent.ACTION_MOVE, (float) x * b.width(), (float) y * b.height());
             Emu.sleep(15);
         }
         touch(t, MotionEvent.ACTION_UP, (float) s[s.length - 2] * b.width(), (float) s[s.length - 1] * b.height());
         Emu.sleep(1500);
+    }
+
+    private static double round(double[] s, int from, int leg, int legs, double t) {
+        double a = s[from + 2 * Math.max(0, leg - 1)], b = s[from + 2 * leg], c = s[from + 2 * (leg + 1)], d = s[from + 2 * Math.min(legs, leg + 2)];
+        return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
     }
 
     private static void touch(long down, int action, float x, float y) {

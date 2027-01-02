@@ -8,6 +8,8 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
@@ -64,7 +66,7 @@ internal class TimeLapseView(
     private var gone = false
 
     init {
-        setBackgroundColor(kit.p.ground)
+        setBackgroundColor(kit.p.surface)
         isClickable = true
         isFocusable = true
         if (frame != null) addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -91,11 +93,11 @@ internal class TimeLapseView(
         if (frame == null) { addView(emptyWords().also { bar = it }); place(); return }
         val line = Scrubber().also { scrubber = it }
         val play = Glyph("play", "Play the time-lapse") { if (playing) stop() else play() }.also { playButton = it }
-        val save = if (canSave) words("Save as video", "Save this time-lapse as a short video in your Library") { chooseLength() } else null
+        val save = if (canSave) button("Save as video", "Save this time-lapse as a short video in your Library") { chooseLength() } else null
         val close = Glyph("x", "Close the time-lapse and go back to your drawing", onClose)
         val b = LinearLayout(context).apply {
             isClickable = true   // a press between its buttons is no press on the picture
-            kit.surface(this, 18f)
+            background = plain(18f, kit.p.raised)
             setPadding(kit.dpi(6f), kit.dpi(4f), kit.dpi(6f), kit.dpi(4f))
             clipToPadding = false
         }
@@ -122,16 +124,24 @@ internal class TimeLapseView(
         place()
     }
 
+    /** A plain grey of its own: over this dark room a see-through panel has no edge, and its art would run under the small words. */
+    private fun plain(radius: Float, colour: Int) = GradientDrawable().apply { cornerRadius = kit.dp(radius); setColor(colour) }
+
+    private fun button(s: String, label: String, press: () -> Unit) = words(s, label, press).apply {
+        setPadding(kit.dpi(16f), 0, kit.dpi(16f), 0)
+        background = InsetDrawable(plain(18f, kit.p.line), 0, kit.dpi(6f), 0, kit.dpi(6f))
+    }
+
     private fun side() = LinearLayout.LayoutParams(kit.dpi(48f), kit.dpi(48f))
     private fun narrow() = resources.configuration.screenWidthDp < 600
 
     private fun emptyWords() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        kit.surface(this, 18f)
+        background = plain(18f, kit.p.raised)
         setPadding(kit.dpi(20f), kit.dpi(18f), kit.dpi(20f), kit.dpi(8f))
         addView(text(nothing, 15f).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.15f) })
-        addView(words("Back to the drawing", "Close the time-lapse and go back to your drawing", onClose),
+        addView(button("Back to the drawing", "Close the time-lapse and go back to your drawing", onClose),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, kit.dpi(48f)).apply { topMargin = kit.dpi(6f) })
     }
 
@@ -203,7 +213,8 @@ internal class TimeLapseView(
         val p = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
-            kit.surface(this, 16f)
+            background = plain(16f, kit.p.raised)
+            elevation = kit.dp(6f)
             setPadding(kit.dpi(4f), kit.dpi(4f), kit.dpi(4f), kit.dpi(4f))
             minimumWidth = kit.dpi(220f)
             fill()

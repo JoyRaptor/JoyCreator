@@ -2289,7 +2289,7 @@ open class JoyBrushActivity : Activity() {
     private var lapse: cc.joycreator.joybrush.android.timelapse.TimeLapse? = null
     private val lapseHost = object : cc.joycreator.joybrush.android.timelapse.TimeLapse.Host {
         override fun file() = workingFile()
-        override fun boardInHand() = boardController?.selectedBoardId
+        override fun boardInHand() = boardController?.selectedBoardId ?: canvas.boardDocument?.boards?.singleOrNull()?.id
         override fun keeps() = prefs.getBoolean(PREF_TIMELAPSE, true)
         override fun title() = joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "Drawing"
         override fun stage(title: String) = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, title)

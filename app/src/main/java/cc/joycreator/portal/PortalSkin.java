@@ -205,7 +205,7 @@ final class PortalSkin {
     }
 
     /** The graffiti's lines; null if the picture cannot be read. */
-    @Nullable static Bitmap graffiti(Context c) {
+    @Nullable static synchronized Bitmap graffiti(Context c) {
         if (graffiti != null) return graffiti;
         try (InputStream in = c.getAssets().open("portalui/art/wall.webp")) {
             graffiti = BitmapFactory.decodeStream(in);
@@ -217,32 +217,7 @@ final class PortalSkin {
 
     /** The background he made, as it is behind the pages: the graffiti wall, night sky, sunset, circuits and all. */
     static Drawable wall(Context c) {
-        final Bitmap lines = graffiti(c);
-        final PortalLook look = PortalLook.of(c);
-        final float dp = c.getResources().getDisplayMetrics().density;
-        return new Drawable() {
-            private final Paint paint = new Paint();
-            private Bitmap made;
-
-            @Override public void draw(@NonNull Canvas canvas) {
-                android.graphics.Rect b = getBounds();
-                if (b.isEmpty()) return;
-                if (made == null || made.getWidth() != b.width() || made.getHeight() != b.height()) {
-                    made = Bitmap.createBitmap(b.width(), b.height(), Bitmap.Config.ARGB_8888);
-                    look.backdrop(new Canvas(made), dp, b.width() / dp, b.height() / dp, lines);
-                    made.prepareToDraw();
-                }
-                canvas.drawBitmap(made, b.left, b.top, paint);
-            }
-
-            @Override public void setAlpha(int alpha) { }
-
-            @Override public void setColorFilter(@Nullable ColorFilter filter) { }
-
-            @Override public int getOpacity() {
-                return PixelFormat.OPAQUE;
-            }
-        };
+        return new PortalWall(c);
     }
 
     /** The touchpad, in the style he chose for it. */

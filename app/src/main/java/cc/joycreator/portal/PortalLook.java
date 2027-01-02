@@ -111,6 +111,15 @@ final class PortalLook {
         return l;
     }
 
+    /** The same once more, for another thread: each draws with its own brush. */
+    static PortalLook again(Context c) {
+        try {
+            return read(c.getSharedPreferences(KEPT, Context.MODE_PRIVATE).getString(LOOK, FIRST));
+        } catch (JSONException e) {
+            return new PortalLook(new JSONObject());
+        }
+    }
+
     static PortalLook read(String said) throws JSONException {
         return new PortalLook(new JSONObject(said));
     }

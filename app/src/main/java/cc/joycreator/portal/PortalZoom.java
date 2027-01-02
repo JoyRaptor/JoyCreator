@@ -9,6 +9,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -16,7 +17,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
 
 import androidx.annotation.NonNull;
@@ -33,9 +33,6 @@ final class PortalZoom extends View {
     static final class Door {
         final Bitmap page, picture;
         final RectF from;
-        /** When it had grown, and to where. */
-        long since;
-        @Nullable RectF aim;
 
         Door(Bitmap page, RectF from) {
             this.page = page;
@@ -54,14 +51,17 @@ final class PortalZoom extends View {
         }
     }
 
-    private static final long MOVE_MS = 440;
-    /** The designer's times, in seconds: one pulse, the opening, the name going, and when the signs may come. */
-    private static final float PULSE = 1.5f, OPEN = 1.15f, CLOSE = .6f, NAME = .5f, SIGNS = 1;
+    /** There and back, as it always was: the owner wants no other. */
+    private static final long MOVE_MS = 320;
+    /** In seconds: one pulse; the drop that opens the desktop; the name going; when the signs may come; how long a wait is before it is named. */
+    private static final float PULSE = 1.5f, OPEN = .7f, NAME = .25f, SIGNS = .5f, PATIENCE = .5f;
+    /** So much of the growth is left when the drop may fall: nothing stands still in between. */
+    private static final float EARLY = .7f;
     private static final float DARK = 0.5f;
     @Nullable private static Door waiting;
 
-    /** The picture grows here and now; when it fills its place the live screen takes over. At once when no picture can be had. */
-    static void open(Activity a, RectF from, String name, Runnable go) {
+    /** Take a picture of this window, then go on; without one when it cannot be had. */
+    static void open(Activity a, RectF from, Runnable go) {
         waiting = null;
         View all = a.getWindow().getDecorView();
         int w = all.getWidth(), h = all.getHeight();
@@ -76,15 +76,8 @@ final class PortalZoom extends View {
                     go.run();
                     return;
                 }
-                Door door = new Door(page, from);
-                PortalZoom z = new PortalZoom(a, door, () -> null, name, () -> { });
-                z.guest = true;
-                ((ViewGroup) all).addView(z, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                z.grow(() -> {
-                    waiting = door;
-                    go.run();
-                    z.postDelayed(z::leave, 5000);  // should the other screen never come
-                });
+                waiting = new Door(page, from);
+                go.run();
             }, new Handler(Looper.getMainLooper()));
         } catch (IllegalArgumentException e) {
             go.run();
@@ -124,15 +117,14 @@ final class PortalZoom extends View {
     @Nullable private Bitmap last;
     private RectF start;
     private float grown;
-    private boolean live, moving, guest;
+    private boolean live, moving;
     /** To be done once it has been drawn where it starts. */
     @Nullable private Runnable off;
     /** Where the live picture stood the last time, by computer and window: there it grows to before that is known. */
     private static final java.util.Map<String, RectF> KNOWN = new java.util.HashMap<>();
     /** What it grows to, following softly where the picture's shape becomes known on the way. */
     @Nullable private RectF aim;
-    private boolean leaves;
-    private ValueAnimator anim;
+    private ValueAnimator anim, drop;
 
     PortalZoom(Activity a, Door door, Place place, String name, Runnable signs) {
         super(a);
@@ -159,42 +151,22 @@ final class PortalZoom extends View {
         return getWidth() == door.page.getWidth() && getHeight() == door.page.getHeight();
     }
 
-    /** On the page, as soon as it was tapped: nothing else is being made meanwhile, so every step of it is seen. */
-    private void grow(Runnable then) {
+    /** It sets off when it has been drawn where it starts: what begins before that is half over when it is first seen. */
+    void grow() {
         moving = true;
         off = () -> run(0, 1, () -> {
             moving = false;
             since = SystemClock.uptimeMillis();
             invalidate();
-            door.since = since;
-            door.aim = aim;
-            then.run();
+            if (live) open();
         });
-    }
-
-    /** On the live screen: it goes on where the page's own one has arrived. */
-    void stand() {
-        grown = 1;
-        since = door.since;
-        aim = door.aim;
-        invalidate();
-    }
-
-    /** The page is out of sight: what grew there is not to be found when he comes back. */
-    @Override protected void onWindowVisibilityChanged(int now) {
-        super.onWindowVisibilityChanged(now);
-        if (guest && now != VISIBLE) post(this::leave);
-    }
-
-    private void leave() {
-        if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
     }
 
     /** The first live picture is on the glass. */
     void live() {
         if (live) return;
         live = true;
-        if (!moving) open();
+        if (!moving || off == null && anim != null && anim.getCurrentPlayTime() >= EARLY * MOVE_MS) open();
     }
 
     /** The live screen comes from the middle outward. */
@@ -207,16 +179,16 @@ final class PortalZoom extends View {
         }
         glowed = lit();
         open = 0;
-        anim = ValueAnimator.ofFloat(0, OPEN);
-        anim.setDuration(Math.round(OPEN * 1000));
-        anim.setInterpolator(null);
-        anim.addUpdateListener(v -> {
+        drop = ValueAnimator.ofFloat(0, OPEN);
+        drop.setDuration(Math.round(OPEN * 1000));
+        drop.setInterpolator(null);
+        drop.addUpdateListener(v -> {
             open = (float) v.getAnimatedValue();
             if (open >= SIGNS) tell();
             invalidate();
         });
-        then(anim, this::drop);
-        anim.start();
+        then(drop, this::drop);
+        drop.start();
     }
 
     private void tell() {
@@ -230,9 +202,14 @@ final class PortalZoom extends View {
         return t * t * (3 - 2 * t);
     }
 
+    /** How long it has been waiting beyond what needs no word, in seconds; below 0 while nothing is to be said. */
+    private float waited() {
+        return since == 0 ? -1 : (SystemClock.uptimeMillis() - since) / 1000f - PATIENCE;
+    }
+
     /** Where in a beat it is, 0 to 1. */
     private float beat() {
-        return calm || since == 0 ? 0 : (SystemClock.uptimeMillis() - since) % Math.round(PULSE * 1000) / (PULSE * 1000);
+        return calm ? 0 : Math.max(0, waited()) % PULSE / PULSE;
     }
 
     private float swell() {
@@ -241,46 +218,27 @@ final class PortalZoom extends View {
 
     /** How bright the name is. */
     private float lit() {
-        return since == 0 ? .75f - .33f * grown : .42f + .58f * swell();
+        return ease(waited() / .25f) * (.42f + .58f * swell());
     }
 
     /** Something has to be said instead. */
     void drop() {
         if (anim != null) anim.cancel();
+        if (drop != null) drop.cancel();
         setVisibility(GONE);
         tell();
     }
 
     void shrink(@Nullable Bitmap picture, @Nullable RectF from, Runnable done) {
-        if (anim != null) anim.cancel();
+        if (drop != null) drop.cancel();
         last = picture;
         start = from;
-        leaves = true;
+        open = -1;
         since = 0;
+        off = null;
         setClickable(true);
         setVisibility(VISIBLE);
-        if (calm || picture == null) {
-            open = -1;
-            run(grown, 0, done);
-            return;
-        }
-        // The desktop closes to the middle as it came, and its wallpaper goes back to its place.
-        grown = 1;
-        open = OPEN;
-        anim = ValueAnimator.ofFloat(OPEN, 0);
-        anim.setDuration(Math.round(CLOSE * 1000));
-        anim.setInterpolator(null);
-        anim.addUpdateListener(v -> {
-            open = (float) v.getAnimatedValue();
-            invalidate();
-        });
-        then(anim, () -> {
-            open = -1;
-            last = null;
-            if (fits()) run(1, 0, done);
-            else done.run();                        // the phone was turned: its place on the page is not known here
-        });
-        anim.start();
+        run(picture == null ? grown : 1, 0, done);
     }
 
     private void run(float a, float b, Runnable then) {
@@ -291,6 +249,7 @@ final class PortalZoom extends View {
         anim.setInterpolator(new PathInterpolator(0.3f, 0, 0.1f, 1));
         anim.addUpdateListener(v -> {
             grown = (float) v.getAnimatedValue();
+            if (moving && live && v.getAnimatedFraction() >= 0 && v.getCurrentPlayTime() >= EARLY * MOVE_MS) open();
             invalidate();
         });
         then(anim, then);
@@ -313,6 +272,7 @@ final class PortalZoom extends View {
 
     @Override protected void onDetachedFromWindow() {
         if (anim != null) anim.cancel();
+        if (drop != null) drop.cancel();
         super.onDetachedFromWindow();
     }
 
@@ -358,13 +318,21 @@ final class PortalZoom extends View {
             c.drawBitmap(door.page, 0, 0, paint);
             paint.setAlpha(255);
         }
-        if (last != null) c.drawBitmap(last, null, at, paint);
+        if (start != null || last != null) {        // the way back: the live picture turns into the wallpaper as it lands
+            c.drawBitmap(door.picture, null, at, paint);
+            if (last == null) return;
+            paint.setAlpha(Math.round(255 * Math.min(1, grown * 2)));
+            c.drawBitmap(last, null, at, paint);
+            paint.setAlpha(255);
+            return;
+        }
         // Enlarged, the picture is larger than the glass: what opens and closes is what can be seen of it.
         seen.set(at);
         if (!seen.intersect(0, 0, getWidth(), getHeight())) seen.set(at);
         float half = seen.width() / 2, x = seen.centerX(), y = seen.centerY();
         // Measured in halves of its width, as far as the corners and a little over.
-        float r = open < 0 ? 0 : ease(open / OPEN) * ((float) Math.hypot(half, seen.height() / 2) / half + .2f);
+        float gone = open < 0 ? 0 : 1 - (float) Math.pow(1 - Math.min(1, open / OPEN), 2.2);       // it moves from its first frame on
+        float r = open < 0 ? 0 : Math.max(.01f, gone) * ((float) Math.hypot(half, seen.height() / 2) / half + .2f);
         if (r > 0) c.saveLayer(seen, null);
         // Its frame and round corners belong to the small one on the page: grown, they are left outside.
         int in = Math.round(4.5f * dp * grown);
@@ -374,7 +342,7 @@ final class PortalZoom extends View {
         paint.setAlpha(Math.round(255 * DARK * grown));
         c.drawRect(at, paint);
         paint.setColor(0xFFFFFFFF);
-        if (since != 0 && open < 0 && !calm) ring(c, x, y, half);
+        if (waited() > 0 && open < 0 && !calm) ring(c, x, y, half);
         if (r > 0) {
             float soft = Math.max(0, (r - .16f) / r);
             hole.setShader(new RadialGradient(x, y, r * half, new int[]{0xFF000000, 0xFF000000, 0x80000000, 0}, new float[]{0, soft, (1 + soft) / 2, 1}, Shader.TileMode.CLAMP));
@@ -382,18 +350,21 @@ final class PortalZoom extends View {
             c.restore();
             c.save();
             c.clipRect(at);
-            band(c, x, y, (r - .06f) * half, .1f * half, EDGE, .5f * (1 - ease(open / OPEN)));
+            band(c, x, y, (r - .06f) * half, .1f * half, EDGE, .5f * (1 - gone));
             c.restore();
         }
-        name(c, x);
+        name(c, x, y);
         if (since != 0 && open < 0 && !calm) postInvalidateOnAnimation();
     }
 
-    /** Around the picture: his wall. While the desktop opens it is the live screen's own, the same one in the same place. */
+    /** Around the picture: his wall, the same one in the same place as on the live screen. */
     private void ground(Canvas c) {
-        if (open >= 0) return;
+        if (open >= 0 && grown >= 1) return;
+        c.save();
+        if (open >= 0) c.clipRect(at, Region.Op.DIFFERENCE);                // what is behind the picture is opening already
         wall.setBounds(0, 0, getWidth(), getHeight());
         wall.draw(c);
+        c.restore();
     }
 
     /** With each beat a soft ring of light leaves the name. */
@@ -416,23 +387,19 @@ final class PortalZoom extends View {
         c.drawCircle(x, y, out, ring);
     }
 
-    /** From under its picture on the page to the middle of the large one. */
-    private void name(Canvas c, float x) {
-        float a = lit(), size = .34f + .66f * grown;
+    /** In the middle of the picture, when it takes a while. */
+    private void name(Canvas c, float x, float y) {
+        float a = lit(), size = 1 + .025f * swell();
         if (open >= 0) {
-            a = (leaves ? .42f : glowed) * (1 - ease(open / NAME));
-            size *= 1 + .12f * ease(open / .9f);
-        } else if (since != 0 && !calm) {
-            size *= 1 + .025f * swell();
+            a = glowed * (1 - ease(open / NAME));
+            size *= 1 + .12f * ease(open / OPEN);
         }
-        a *= Math.min(1, grown * 4);                // on the page something else may stand under it
         if (a <= .004f) return;
         letters.setTextSize(34 * dp);
         float wide = letters.measureText(name), room = Math.max(40 * dp, goal().width() * .86f);
         float s = size * Math.min(1, room / Math.max(1, wide));
         letters.setShadowLayer(14 * dp, 0, 0, Math.round(200 * a) << 24 | GLOW & 0xFFFFFF);
         letters.setAlpha(Math.round(255 * a));
-        float under = at.bottom + 17 * dp, y = under + (at.centerY() - under) * grown;
         c.save();
         c.translate(x, y);
         c.scale(s, s);

@@ -1117,6 +1117,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                             // The same screen the Library's Trash and the Lobby's logo-hold open.
                             com.fadcam.ui.trash.RecentlyDeletedFragment.open(this);
                             break;
+                        case "capture":
+                            showCapture();
+                            break;
                         case "library":
                             com.fadcam.ui.library.LibraryFragment.open(this, false);
                             break;

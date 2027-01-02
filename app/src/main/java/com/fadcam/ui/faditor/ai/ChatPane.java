@@ -2423,7 +2423,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         stop.setCompoundDrawablePadding(Math.round(8 * d));
         takeButton(R.id.joybot_take_show, R.string.joybot_take_show, R.string.joybot_take_show_hint, at++, t -> {
             t.inFront(this);
-            route(IdeaEngine.ROUTE_RECORD);
+            openOverlay("capture");                 // and not under the Library or a page of Settings
         });
         if (!r.waits) takeButton(R.id.joybot_take_rest, r.paused ? R.string.joybot_take_resume : R.string.joybot_take_pause,
                 r.paused ? R.string.joybot_take_resume_hint : R.string.joybot_take_pause_hint, at, t -> t.rest(this, !t.paused));

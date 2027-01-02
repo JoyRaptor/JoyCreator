@@ -53,6 +53,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         sleep(2500);
         assertTrue("an idea does not show through a recording", red(joy));
         rig.shot("joybot_1_idea_waits");
+        net(false);                     // nobody to ask, and no key: his first buttons need neither
         chat();
         rig.shot("joybot_2_chat");
         assertTrue("where it is can be seen from here", shown(byId(R.id.joybot_take_show)) && shown(byId(R.id.joybot_take_rest)));
@@ -165,7 +166,62 @@ public class JoybotRecordsTest extends CameraRoomCase {
         until("himself again", 8000, () -> !shown(orb()) || !red(orb()));
     }
 
+    /** He wears it in the rooms that are screens of their own, upright and sideways. */
+    @Test public void f_everyRoom() {
+        calm(true);
+        room();
+        VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
+        assertTrue("the microphone opens", main(v::record));
+        StringBuilder bad = new StringBuilder();
+        for (String[] r : new String[][]{{"JoyBrush", "cc.joycreator.joybrush.android.JoyBrushActivity"},
+                {"Studio", "com.fadcam.ui.faditor.FaditorEditorActivity"}, {"TitleScreen", "cc.joycreator.textlab.TextLabActivity"},
+                {"MusicScape", "com.fadcam.vislab.room.VisLabActivity"}, {"Avatar", "cc.joycreator.avatar.AvatarRoomActivity"},
+                {"SpriteLab", "com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity"}, {"StoryBoard", "com.fadcam.ui.library.StoryBoardActivity"}}) {
+            for (String way : new String[]{"free", "lock 1"}) {
+                boolean up = way.equals("free");
+                turn(up ? "lock 0" : way);
+                if (up) rig.app.startActivity(new android.content.Intent().setClassName(rig.app, r[1])
+                        .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_BLANK_AUDIO, true)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                sleep(up ? 9000 : 4000);
+                View joy = inFront(r[1]);
+                if (joy == null || seen(joy) != RED) bad.append(r[0]).append(up ? " upright" : " sideways").append(joy == null ? ": no Joybot; " : ": not red; ");
+                rig.shot("joybot_in_" + r[0] + (up ? "" : "_sideways"));
+            }
+            turn("lock 0");
+            sleep(1500);
+        }
+        main(() -> { v.stop(); return null; });
+        assertEquals("rooms that do not say it", "", bad.toString());
+    }
+
+    /** His button in that screen, when that screen is there. */
+    private static View inFront(String screen) {
+        return main(() -> {
+            View found = null;
+            for (View w : HoverRig.windows()) {
+                if (w.getWindowVisibility() != View.VISIBLE) continue;
+                android.content.Context c = w.findViewById(android.R.id.content) == null ? null : w.findViewById(android.R.id.content).getContext();
+                while (c instanceof android.content.ContextWrapper && !(c instanceof android.app.Activity)) c = ((android.content.ContextWrapper) c).getBaseContext();
+                View in = c != null && c.getClass().getName().equals(screen) ? tagged(w) : null;
+                if (in != null) found = in;
+            }
+            return found;
+        });
+    }
+
     // ---- hands and eyes
+
+    private static void net(boolean on) {
+        HoverRig.shell("svc wifi " + (on ? "enable" : "disable"));
+        HoverRig.shell("svc data " + (on ? "enable" : "disable"));
+        sleep(1500);
+    }
+
+    @org.junit.After public void again_online() {
+        net(true);
+        turn("free");
+    }
 
     private void film() {
         until("live", 25_000, CameraRoomCase::live);

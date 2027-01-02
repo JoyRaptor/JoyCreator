@@ -46,11 +46,12 @@ public class JoyBrushTimeLapseTest extends JoyBrushHands {
 
     @Test
     public void lookBackAndSaveIt() throws Exception {
-        newDrawing("jb-timelapse");
+        out = Emu.dir("jb-timelapse");
         StringBuilder said = new StringBuilder();
         Emu.shell("mkdir -p /sdcard/JoyTest");
         AvatarSendToStudioTest.chooseFolder(app, out, said);
         EdgeChecks.folderDone();
+        newDrawing("jb-timelapse");
 
         step("a drawing without one says so", () -> {
             openLapse("Nothing to look back on yet");
@@ -171,7 +172,7 @@ public class JoyBrushTimeLapseTest extends JoyBrushHands {
     private void stroke(double[] s) throws Exception {
         Object canvas = get(jb, "canvas");
         Emu.ins().runOnMainSync(() -> {
-            try { call(canvas, "setStrokeColor", Color.BLACK | (int) s[0]); } catch (Exception e) { throw new RuntimeException(e); }
+            try { call(canvas, "setColorArgb", Color.BLACK | (int) s[0]); } catch (Exception e) { throw new RuntimeException(e); }
         });
         Rect b = screenBox();
         long t = SystemClock.uptimeMillis();

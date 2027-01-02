@@ -7,6 +7,7 @@ root = Path(__file__).resolve().parents[2]
 java = root / "app/src/main/java/com/fadcam/vislab"
 view = (java / "view/VisTextureView.java").read_text(encoding="utf-8")
 model = (java / "model/VisScene.java").read_text(encoding="utf-8")
+sharp = (java / "view/Sharpness.java").read_text(encoding="utf-8").split("package com.fadcam.vislab.view;")[1]
 
 
 def block(src, marker):
@@ -28,10 +29,10 @@ if "private void scheduleFrame(" in view:
 else:
     methods += ";"
 
-draw = block(view, "private void drawFrame(")
+draw = block(view, "private long drawFrame(")
 # Keep the real clock and feature selection, stand in for the window surface and GPU.
 timing = draw[draw.index("        boolean hold =") if "boolean hold =" in draw else draw.index("        double dt"):draw.index("        try {")]
-timing = timing.replace("if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return;", "").replace("applyBufferSize();", "")
+timing = timing.replace("if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return 0;", "").replace("applyBufferSize();", "")
 
 extra = "\n".join(line.strip() for line in view.splitlines()
                   if "Runnable wakeFrame =" in line or "Runnable sceneEdited =" in line)
@@ -61,17 +62,19 @@ class Handler {
   List<Runnable> queue = new ArrayList<>();
   void removeCallbacks(Runnable r){queue.removeIf(x->x==r);}
   void post(Runnable r){queue.add(r);}
+  void postDelayed(Runnable r,long ms){queue.add(r);}
   void drain(){var q=new ArrayList<>(queue);queue.clear();q.forEach(Runnable::run);}
 }
 class Replay {
-  boolean running=true, paused, redraw, framePosted, wasPaused;
-  int drawnEdits,drawnW,drawnH,surfW,surfH,bufW,bufH,ceilingStrikes;
-  int draws; long lastFrameNs,ceilingUntilNs; VisScene scene; Handler handler=new Handler();
+  boolean running=true, paused, redraw, framePosted, wasPaused, heroWanted;
+  final Sharpness sharp=new Sharpness(); double busy; void skipTo(double s){}
+  int drawnEdits,drawnW,drawnH,surfW,surfH,bufW,bufH;
+  int draws; long lastFrameNs; VisScene scene; Handler handler=new Handler();
   interface FeatureSource { Features next(double dt); }
   static class Features { int level; void copyTo(Features h){h.level=level;} }
   Features held=new Features(),silence=new Features(),last; FeatureSource source;
   double clock,step; Replay renderer;
-  void drawFrame(long nowNs){draws++; TIMING last=f;step=dt;}
+  long drawFrame(long nowNs){draws++; TIMING last=f;step=dt;return 0;}
   EXTRA
   METHODS
   static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
@@ -99,7 +102,7 @@ class Replay {
   }
 }
 """.replace("SCENE_FIELDS", scene_fields).replace("OBSERVER", observer).replace(
-    "TOUCH", block(model, "public void touch(")).replace("EXTRA", extra).replace("METHODS", methods).replace("TIMING", timing)
+    "TOUCH", block(model, "public void touch(")).replace("EXTRA", extra).replace("METHODS", methods).replace("TIMING", timing) + sharp
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "Replay.java"
     path.write_text(fixture, encoding="utf-8")

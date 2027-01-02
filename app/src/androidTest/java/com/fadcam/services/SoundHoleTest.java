@@ -73,11 +73,18 @@ public class SoundHoleTest extends SoundHoleTake {
         most.setAccessible(true);
         long had = most.getLong(film);
         most.setLong(film, 1);
+        // One new file, not one at each picture: the limit goes back as soon as it is there.
+        boolean[] down = {false};
         assertTrue("no second file", t.until(20, () -> {
-            if (!camera) move();
-            return t.rig.fresh().size() > 1;
+            if (!camera) t.rig.ins.getUiAutomation().performGlobalAction((down[0] = !down[0])
+                    ? android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS : android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+            for (long end = SystemClock.elapsedRealtime() + 1500; SystemClock.elapsedRealtime() < end; SystemClock.sleep(10)) {
+                if (t.rig.fresh().size() > 1) return true;
+            }
+            return false;
         }));
         most.setLong(film, had);
+        if (!camera) move();
         assertTrue("the sound came back before the second file began", !stood.get());
         assertTrue("the sound's thread stands for ever", t.until(40, stood::get));
         double apart = (beeps.in(2500) - before) / 1000.0;

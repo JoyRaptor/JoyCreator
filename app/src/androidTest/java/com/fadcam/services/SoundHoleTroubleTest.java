@@ -75,17 +75,23 @@ public class SoundHoleTroubleTest extends SoundHoleTake {
         TakeTrouble.Piece before = read(copies.get(copies.size() - 1));
         if (inIt) {
             WebcamClosedTest.breaks(file);
-            t.until(10, () -> {
+            // With room left and a real film behind it the take goes on in a new file; else it stops.
+            assertTrue("not told that the file takes no more: " + t.rig.heard(), t.until(10, () -> {
                 if (!camera) move();
-                return t.heard("record_stopped_write_problem");
-            });
+                return t.heard("record_stopped_write_problem") || t.heard("record_new_file");
+            }));
         }
         assertTrue("the sound came back too early, so this shows nothing", !stood.get());
+        boolean goesOn = t.heard("record_new_file");
+        if (goesOn) {
+            assertTrue("no new file", t.until(40, () -> stood.get() && t.rig.fresh().size() > 1));
+            SystemClock.sleep(4000);
+        }
         if (camera ? t.rig.prefs.isRecordingInProgress() : t.rig.prefs.isScreenRecordingInProgress()) t.go(camera, false);
         if (!inIt) {
-            SystemClock.sleep(1500);
-            if (FileLine.allWritten() && !(camera ? films() : t.rig.prefs.isScreenRecordingInProgress())) Log.i(TAG, what + "it was closed already 1.5 s after Stop");
-            else whole(what + "killed 1.5 s after Stop", film);
+            SystemClock.sleep(!camera && old ? 200 : 1500);     // the old screen recorder has closed its film after half a second
+            if (FileLine.allWritten() && !(camera ? films() : t.rig.prefs.isScreenRecordingInProgress())) Log.i(TAG, what + "it was closed already");
+            else whole(what + "killed just after Stop", film);
             before = read(copies.get(copies.size() - 1));
             WebcamClosedTest.breaks(file);
         }
@@ -93,10 +99,13 @@ public class SoundHoleTroubleTest extends SoundHoleTake {
         assertTrue("the sound's thread stands for ever", t.until(30, stood::get));
         assertTrue("the film is not closed", t.until(40, () -> FileLine.allWritten() && !(camera && films())));
         SystemClock.sleep(3000);
-        TakeTrouble.Piece all = t.kept().get(0);
+        String first = copies.get(0).getName().substring("TEST_0_".length());
+        TakeTrouble.Piece all = null;
+        for (TakeTrouble.Piece p : t.kept()) if (p.name.equals(first)) all = p;
+        assertNotNull("LOST: " + first, all);
         Log.i(TAG, what + all + ", " + inThem() + ", was " + before + ", " + TakeTrouble.pictures(film) + " pictures made, said " + t.rig.heard());
         assertTrue("LOST: what was written before: " + all + ", was " + before, all.pictures >= before.pictures && all.soundTo > all.pictureTo - 1.6 - all.pictureHole);
-        assertTrue("not told that the storage is full: " + t.rig.heard() + "; " + all, t.heard("record_stopped_write_problem"));
+        assertTrue("not told that the storage is full: " + t.rig.heard() + "; " + all, goesOn || t.heard("record_stopped_write_problem"));
     }
 
     /** What a kill would leave now. */

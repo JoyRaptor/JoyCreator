@@ -160,14 +160,14 @@ public final class PortalActivity extends AppCompatActivity {
                 });
             }
         }
-        picker = registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), this::picked);
+        picker = registerForActivityResult(new PortalPick.Files(), this::picked);
         scanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             Intent data = result.getData();
             String code = data == null ? null : data.getStringExtra(QRScannerActivity.EXTRA_CODE);
             if (result.getResultCode() == Activity.RESULT_OK && code != null) event("app_scanned", code);
         });
-        wallPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::chose);
-        placePicker = registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), this::placed);
+        wallPicker = registerForActivityResult(new PortalPick.One(), this::chose);
+        placePicker = registerForActivityResult(new PortalPick.Place(), this::placed);
         filesPage = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> mayPlace());
         itIsHim = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             PortalWire.Request r = held;

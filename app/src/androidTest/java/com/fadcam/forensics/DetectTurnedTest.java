@@ -37,6 +37,7 @@ public final class DetectTurnedTest {
     private static void comesAndGoes(Callable<Fragment> page) {
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
         AtomicInteger fell = new AtomicInteger();
+        int reading = 0;
         Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             android.util.Log.e("DetectTurned", "fell over in " + t.getName(), e);
@@ -46,6 +47,7 @@ public final class DetectTurnedTest {
         // a page of the app that the intro and the folder question leave alone
         try (ActivityScenario<FilmsSpaceActivity> s = ActivityScenario.launch(new Intent(c, FilmsSpaceActivity.class))) {
             for (int i = 0; i < 6; i++) {
+                SystemClock.sleep(4000);                         // the last turn's held threads are free again
                 Fragment[] now = new Fragment[1];
                 // the list's own threads are kept busy, so the page goes while its read is surely still on
                 for (int k = 0; k < 16; k++) readers.execute(() -> SystemClock.sleep(900));
@@ -57,13 +59,36 @@ public final class DetectTurnedTest {
                     }
                     a.getSupportFragmentManager().beginTransaction().add(android.R.id.content, now[0]).commitNow();
                 });
-                SystemClock.sleep(150 + i * 50);
+                if (caughtReading()) reading++;
                 s.onActivity(a -> a.getSupportFragmentManager().beginTransaction().remove(now[0]).commitNow());
             }
             SystemClock.sleep(6000);
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(was);
         }
+        android.util.Log.i("DetectTurned", "taken away in the middle of a read " + reading + " of 6 times, fell over " + fell.get());
         assertEquals("times the app would have closed", 0, fell.get());
+        org.junit.Assert.assertTrue("the page was never taken away in the middle of a read: this proves nothing", reading > 0);
+    }
+
+    /** Waits, at most three seconds, until one of the page's own threads waits for its list; says what it saw. */
+    private static boolean caughtReading() {
+        for (long end = SystemClock.uptimeMillis() + 3000; SystemClock.uptimeMillis() < end; SystemClock.sleep(2)) {
+            for (java.util.Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
+                boolean page = false, waits = false;
+                for (StackTraceElement e : t.getValue()) {
+                    page |= e.getClassName().startsWith("com.fadcam.forensics.ui.");
+                    waits |= e.getMethodName().equals("joinBlocking");
+                }
+                if (!page || !waits) continue;
+                android.util.Log.i("DetectTurned", "reading: " + java.util.Arrays.toString(t.getValue()));
+                return true;
+            }
+        }
+        for (java.util.Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
+            String at = java.util.Arrays.toString(t.getValue());
+            if (at.contains("com.fadcam.forensics") || at.contains("androidx.room")) android.util.Log.i("DetectTurned", "not reading: " + t.getKey().getName() + " " + at);
+        }
+        return false;
     }
 }

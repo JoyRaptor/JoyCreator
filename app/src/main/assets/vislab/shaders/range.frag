@@ -1,0 +1,88 @@
+// SNOW MOUNTAINS: real land seen from a road at night (range_map.frag makes it, range_seen.frag says what shows).
+// Snow where it can lie, rock where it is too steep, black spruce below; lit by the aurora overhead, a low moon from
+// the side and the stars, with cold haze between the ranges. Paint: it hides the sky behind it.
+in vec2 vUv;
+in vec2 vPos;
+out vec4 o;
+uniform sampler2D uMap0;
+uniform sampler2D uMap1;
+
+#define BRIGHTN  uP[0].z
+#define PALSHIFT uP[0].w
+#define HORIZON  uP[1].x
+#define SPEEDK   uP[1].z
+#define SNOW     uP[2].z
+#define HAZE     uP[2].w
+#define EYE      uP[3].z
+#define AURORA   uP[4].x
+#define MOON     uP[4].y
+#define MOONSIDE uP[4].z
+#define PULSE    uP[4].w
+#define HUESPIN  uP[5].x
+#define MIST     uP[5].y
+
+// How far off a row of the map is: 1.2 at the road to 70 at the last range, most of the rows spent on the mountains.
+float zOf(float v) { return 1.2 * exp(4.066 * (1.0 - pow(max(1.0 - v, 0.0), 1.7))); }
+
+void main() {
+    vec2 p = vPos;
+    float rows = float(textureSize(uMap0, 0).y), x = viewUv(p).x;
+    float sky = textureLod(uMap1, vec2(x, (rows - 0.5) / rows), 0.0).r;
+    float inside = clamp((sky - p.y) / uPx + 0.5, 0.0, 1.0);
+    if (inside <= 0.0) { o = vec4(0.0); return; }
+
+    // The nearest row whose edge reaches this high.
+    float y = min(p.y, sky - 1e-4);
+    int lo = 0, hi = int(rows) - 1;
+    for (int i = 0; i < 8; i++) {
+        int mid = (lo + hi) / 2;
+        if (textureLod(uMap1, vec2(x, (float(mid) + 0.5) / rows), 0.0).r >= y) hi = mid; else lo = mid + 1;
+        if (lo >= hi) break;
+    }
+    float row = float(hi), part = 1.0;
+    float edge = textureLod(uMap1, vec2(x, (row + 0.5) / rows), 0.0).g;
+    if (hi > 0) {
+        float before = textureLod(uMap1, vec2(x, (row - 0.5) / rows), 0.0).g;
+        part = clamp((y - before) / max(edge - before, 1e-5), 0.0, 1.0);
+    }
+    float v = (row - 0.5 + part) / rows;
+    vec4 g = textureLod(uMap0, vec2(x, v), 0.0), s = textureLod(uMap1, vec2(x, v), 0.0);
+    float z = zOf(v);
+    vec2 w = vec2(p.x * z + TIME * SPEEDK, z) + uSeed * vec2(31.7, 13.1);
+    float h = EYE + (y - HORIZON) * z;                          // how high up the land this is
+
+    // Up close the ground has more to it than the map holds.
+    float fine = smoothstep(2.5, 0.6, uPx * z * 9.0);
+    vec2 lean = s.ba + fine * 0.10 * vec2(snoise(w * vec2(2.9, 1.9)), snoise(w * vec2(2.3, 2.7) + 9.0));
+    float mount = smoothstep(2.2, 5.0, h);
+    // Gullies and ribs run down a face, so their grain is fine across and long downhill.
+    vec2 rib = vec2(w.x * 1.1 + h * 0.35, h * 0.45 + z * 0.3);
+    float crag = (snoise(rib) * 0.65 + snoise(rib * 2.3 + 3.0) * 0.35) * mount * (1.0 - smoothstep(0.10, 0.30, uPx * z));
+    lean += vec2(0.30 * crag, 0.0);
+    vec3 n = normalize(vec3(-lean.x, 1.0, -lean.y));
+
+    float lies = smoothstep(0.34, 0.60, n.y + 0.16 * crag + (SNOW - 0.6) * 0.6);
+    float wood = clamp(g.b * smoothstep(-0.05, 0.03, h - g.g + 0.04), 0.0, 1.0);
+    vec3 snow = vec3(0.80, 0.88, 1.0), rock = vec3(0.070, 0.075, 0.090);
+    vec3 skin = mix(rock, snow, lies * step(0.01, SNOW));
+    skin = mix(skin, vec3(0.018, 0.026, 0.028), wood * 0.94);
+
+    // Three lights, all faint: the aurora from over the land, a low moon from the side, the stars from everywhere.
+    // Light off a whole sky of it is paler than the curtains themselves.
+    vec3 green = mix(palw(0.06 + PALSHIFT + TIME * HUESPIN), vec3(0.45, 0.65, 0.85), 0.42);
+    float beat = 1.0 + PULSE * (0.9 * LEVEL + 0.4 * ENERGY - 0.45);
+    float over = pow(clamp(0.45 + 0.55 * dot(n, normalize(vec3(0.0, 0.8, 0.6))), 0.0, 1.0), 2.0);
+    vec3 moonAt = normalize(vec3(MOONSIDE, 0.42, -0.30));
+    float moon = max(dot(n, moonAt), 0.0);
+    vec3 light = green * AURORA * 0.060 * over * beat
+               + vec3(0.55, 0.70, 1.0) * MOON * 0.15 * moon
+               + vec3(0.30, 0.42, 0.75) * 0.012;
+    vec3 col = skin * light * (1.0 - 0.45 * smoothstep(3.2, 1.2, z));   // by the road the trees shade the snow
+
+    // Cold air: each range paler than the one before it, and mist lying in the low ground between them.
+    vec3 air = green * 0.022 * AURORA * beat + vec3(0.10, 0.17, 0.30) * 0.070;
+    float thick = 1.0 - exp(-HAZE * (z * 0.013 + MIST * 0.060 * (z - 3.0) * exp(-max(h, 0.0) * 0.42) * smoothstep(3.0, 14.0, z)));
+    col = mix(col, air, clamp(thick, 0.0, 1.0));
+
+    o = vec4(col * BRIGHTN * inside, inside * (1.0 - uAdd)) * uOpacity;
+}

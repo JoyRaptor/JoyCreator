@@ -63,6 +63,8 @@ uniform vec4  uView;      // where this layer sits: move x, y (scene units), log
 uniform sampler2D uSpec;  // 128x1: r smooth, g peak-hold, b raw   (x = log frequency 30Hz..16kHz)
 uniform sampler2D uWave;  // 512x1: r left/mono, g right            (-1..1, triggered, gain-levelled)
 uniform sampler2D uHist;  // 128x64: r = spectrum, row 0 = now, row 63 = ~2 s ago
+uniform sampler2D uLand;  // 1024x1: bass, mids, highs, loudness, averaged over each half second of the last 512 s
+uniform float uLandNow;   // seconds already in its first, unfinished half second
 
 float spec(float f)     { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).r; }
 float specPeak(float f) { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).g; }
@@ -70,6 +72,10 @@ float specRaw(float f)  { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).b
 float waveL(float t)    { return texture(uWave, vec2(clamp(t, 0.0, 1.0), 0.5)).r; }
 float waveR(float t)    { return texture(uWave, vec2(clamp(t, 0.0, 1.0), 0.5)).g; }
 float hist(float f, float age) { return texture(uHist, vec2(clamp(f, 0.0, 1.0), clamp(age, 0.0, 1.0))).r; }
+
+// What the song was doing `age` seconds ago (0..510): bass, mids, highs, loudness. A place that rolls by asks with the
+// seconds since it came into view, so the song makes the land and the land keeps its shape.
+vec4 land(float age) { return texture(uLand, vec2(((clamp(age, 0.0, 510.0) - uLandNow) / 0.5 + 1.0) / 1024.0, 0.5)); }
 
 // Ages of the last kicks, for shockwaves and anything that wants beat history.
 float shockAge(int i) {
@@ -108,6 +114,15 @@ mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 vec2 placeIn(vec2 q) { return rot2(-uView.w) * (q - uView.xy) * exp2(-uView.z); }
 // Layer -> screen (points, lines and particles say "draw me here").
 vec2 placeOut(vec2 p) { return rot2(uView.w) * p * exp2(uView.z) + uView.xy; }
+
+// The part of the layer's own space that is on screen: middle xy, half size zw (larger when it is turned). A type's
+// maps (types.json "maps") are drawn over exactly this box: map.vert sends vPos, viewUv finds a place in one again.
+vec4 viewBox() {
+    mat2 r = rot2(-uView.w);
+    vec2 h = abs(r[0]) * EXT.x + abs(r[1]) * EXT.y;
+    return vec4(placeIn(vec2(0.0)), h * exp2(-uView.z));
+}
+vec2 viewUv(vec2 p) { vec4 b = viewBox(); return (p - b.xy) / b.zw * 0.5 + 0.5; }
 
 // ---- Hashes (no sin, stable on mobile) ----
 float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }

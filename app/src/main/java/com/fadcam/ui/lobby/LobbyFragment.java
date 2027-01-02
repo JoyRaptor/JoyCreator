@@ -3225,7 +3225,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** Said once, when they come back from the first thing they picked: the other ways are one long press away. */
     private void tellOfCorner() {
         if (comic == null || captureFirst != null || !isResumed() || isHidden()) return;
-        Context c = requireContext();
+        android.content.Context c = requireContext();
         if (com.fadcam.ui.lobby.comic.ComicPrefs.filmed(c).isEmpty() || !com.fadcam.ui.lobby.comic.ComicPrefs.once(c, "corner")) return;
         com.fadcam.ui.dialogkit.JoyToast.makeText(c, R.string.capture_first_others, com.fadcam.ui.dialogkit.JoyToast.LENGTH_LONG).show();
     }

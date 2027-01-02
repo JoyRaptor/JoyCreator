@@ -552,7 +552,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ui.removeCallbacks(glanceAgain);
         cc.joycreator.foldergone.GoneLook.watch(null);
         if (statTick != null) ui.removeCallbacks(statTick);
-        ui.removeCallbacks(lookAgain);
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
@@ -560,6 +559,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroRest.unwatch(requireContext());
         unregisterExportWatch();
         super.onPause();
+    }
+
+    /** Not at onPause: behind Joybot's chat the page can still be seen. */
+    @Override
+    public void onStop() {
+        ui.removeCallbacks(lookAgain);
+        super.onStop();
     }
 
     @Override

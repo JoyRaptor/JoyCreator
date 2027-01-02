@@ -88,6 +88,8 @@ public class JoybotRecordsTest extends CameraRoomCase {
         until("paused", 10_000, () -> Running.now(rig.app) != null && Running.now(rig.app).paused);
         until("the button goes on with it now", 5000, () -> shown(byId(R.id.joybot_take_rest))
                 && rig.app.getString(R.string.joybot_take_resume).contentEquals(main(() -> ((android.widget.TextView) byId(R.id.joybot_take_rest)).getText())));
+        // the lobby can be seen behind his chat, so its panel knows as well
+        until("Capture's panel says paused", 5000, () -> panelSays(rig.app.getString(R.string.lobby_comic_paused)));
         rig.shot("joybot_6_paused_chat");
         tap(byId(R.id.joybot_take_rest));
         until("it films again", 15_000, () -> Running.now(rig.app) != null && !Running.now(rig.app).paused);
@@ -395,6 +397,24 @@ public class JoybotRecordsTest extends CameraRoomCase {
         until("his chat begins with the recording", 20_000, () -> shown(byId(R.id.joybot_take_stop)));
         assertTrue("Stop stands first", standsFirst(byId(R.id.joybot_take_stop)));
         sleep(1500);
+    }
+
+    /** One of the lobby's panels says this to a screen reader, also while another window lies over the lobby. */
+    private static boolean panelSays(String words) {
+        return main(() -> {
+            MainActivity a = null;
+            for (androidx.test.runner.lifecycle.Stage s : new androidx.test.runner.lifecycle.Stage[]{androidx.test.runner.lifecycle.Stage.PAUSED, androidx.test.runner.lifecycle.Stage.RESUMED}) {
+                for (android.app.Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(s)) {
+                    if (x instanceof MainActivity) a = (MainActivity) x;
+                }
+            }
+            android.view.ViewGroup lobby = a == null ? null : a.findViewById(R.id.lobby_comic);
+            for (int i = 0; lobby != null && i < lobby.getChildCount(); i++) {
+                CharSequence says = lobby.getChildAt(i).getContentDescription();
+                if (says != null && says.toString().contains(words)) return true;
+            }
+            return false;
+        });
     }
 
     /** His button in the room in front. */

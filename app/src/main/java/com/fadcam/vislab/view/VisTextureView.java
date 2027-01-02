@@ -14,10 +14,12 @@ import android.os.HandlerThread;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Choreographer;
+import android.view.MotionEvent;
 import android.view.TextureView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.fadcam.vislab.VisLab;
 import com.fadcam.vislab.audio.Features;
@@ -32,7 +34,8 @@ import java.util.function.Consumer;
  * A live VisLab picture: its own GL thread, an OpenGL ES 3 context, paced by the display
  * (Choreographer), drawing whatever {@link FeatureSource} hears. See-through by default, so it
  * can float over other apps or sit over video. Keeps itself smooth: when frames run long it
- * lowers the resolution, and raises it again when there is room.
+ * lowers the resolution, and raises it again when there is room. After a frame that took very long the
+ * rest of the phone gets a turn first ({@link Sharpness#rest}), so a touch gets through.
  *
  * <p>The resolution is lowered by asking for a smaller window buffer, not by drawing small and
  * stretching: Android scales the buffer up as it puts the view on screen, so EVERY pass,
@@ -91,6 +94,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
      */
     private boolean framePosted, wasPaused;   // GL thread only
     private final Runnable wakeFrame = this::scheduleFrame;
+    @VisibleForTesting volatile long restMs = Sharpness.REST_MS;
     private final Runnable sceneEdited = () -> { if (paused) requestRedraw(); };
     private final Features held = new Features();
     private final HeatGuard heat;
@@ -122,10 +126,10 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     public void setScene(@Nullable VisScene s) {
         if (scene != null) scene.removeEditListener(sceneEdited);
         scene = s;
+        sharp.fresh();
         renderer.setScene(s);
         if (s != null && handler != null) s.addEditListener(sceneEdited);
         requestRedraw();
-        sharp.fresh();
     }
 
     @Nullable
@@ -218,6 +222,23 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         if (!r.broken()) r.frame(display, config, context, surface, w, h, nowNs);
     }
 
+    /** A touch, or coming and going: a turn of the others is over at once. */
+    private void endRest() {
+        if (!paused) requestRedraw();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) endRest();
+        return super.dispatchTouchEvent(e);
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        endRest();
+    }
+
     // ------------------------------------------------------------------ surface
 
     @Override
@@ -226,6 +247,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         surfH = height;
         texture = st;
         bufW = bufH = 0;
+        sharp.anew();
         renderer.setRenderScale(1f);   // the buffer size carries the scale here
         thread = new HandlerThread("vislab-gl");
         thread.start();
@@ -244,6 +266,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         surfW = width;
         surfH = height;
         bufW = bufH = 0;   // TextureView reset the buffer to the view size: ask again
+        sharp.anew();
         requestRedraw();
     }
 
@@ -296,6 +319,8 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     private void scheduleFrame() {
         if (running && !framePosted) {
             framePosted = true;
+            Handler h = handler;
+            if (h != null) h.removeCallbacks(wakeFrame);   // a frame is coming: no rest left over
             Choreographer.getInstance().postFrameCallback(frameCallback);
         }
     }
@@ -305,29 +330,37 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         public void doFrame(long frameTimeNanos) {
             framePosted = false;
             if (!running) return;
-            drawFrame(frameTimeNanos);
-            if (!paused) scheduleFrame();
+            long rest = drawFrame(frameTimeNanos);
+            if (paused) return;
+            Handler h = handler;
+            if (rest > 0 && h != null) h.postDelayed(wakeFrame, rest);
+            else scheduleFrame();
         }
     };
 
-    private void drawFrame(long nowNs) {
+    /** @return how long the others get before the next one, ms */
+    private long drawFrame(long nowNs) {
         boolean hold = paused;
+        boolean kept = heroWanted;   // the lobby's clip is being taken from this: as sharp and as often as can be
+        sharp.begin(hold || wasPaused);
         if (wasPaused && !hold) lastFrameNs = 0;
         wasPaused = hold;
         long began = System.nanoTime();
-        double dt = lastFrameNs == 0 ? 1.0 / 60 : (nowNs - lastFrameNs) / 1e9;
+        double gap = Sharpness.gap(lastFrameNs, nowNs);
         lastFrameNs = nowNs;
-        dt = Math.max(0, Math.min(0.1, dt));
-        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return;
+        double dt = Math.min(0.1, gap);
+        if (kept) gap = dt;
+        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return 0;
         applyBufferSize();
         FeatureSource src = source;
         Features f;
         if (hold) {
             f = held;   // the sound as it was when paused: no analysis while paused
         } else {
-            f = src != null ? src.next(dt) : silence;
+            f = src != null ? src.next(gap) : silence;
             f.copyTo(held);
-            clock += dt;
+            clock += gap;
+            if (gap > dt) renderer.skipTo(clock - dt);
         }
         try {
             // The buffer we draw into may still be the old size for a frame after a change.
@@ -341,7 +374,10 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
             Log.w(TAG, "frame failed", e);
         }
         EGL14.eglSwapBuffers(display, surface);
-        if (!hold) keepSmooth(dt, (System.nanoTime() - began) / 1e9, nowNs);
+        if (hold) return 0;
+        double took = kept ? 0 : (System.nanoTime() - began) / 1e9;
+        keepSmooth(dt, took, nowNs);
+        return sharp.rest(took, restMs);
     }
 
     /** Ask for a window buffer of view size x scale; Android stretches it to the view. */

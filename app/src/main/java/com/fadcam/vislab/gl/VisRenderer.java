@@ -195,6 +195,11 @@ public final class VisRenderer {
      */
     private double frameTime;
     private long lastTick = Long.MIN_VALUE;
+
+    /** GL thread: what moved before {@code seconds} of the look's clock is skipped, so a frame after a wait costs no more. */
+    public void skipTo(double seconds) {
+        if (lastTick != Long.MIN_VALUE) lastTick = Math.max(lastTick, TickPlan.tickOf(seconds));
+    }
     // STU-8m: each jump (a pre-roll), and a second's frames, jumps, ticks, resizes and stepping time when it had a jump or
     // spent over 20 ms stepping: what a pre-roll costs on the phone.
     private long logAt;

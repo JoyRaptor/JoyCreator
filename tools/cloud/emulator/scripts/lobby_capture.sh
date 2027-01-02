@@ -47,7 +47,10 @@ corner() { P=$(middle "Capture: Record"); [ -n "$P" ] && adb shell input tap $P;
 back_home; for n in 1 2 3; do shot lobby_reel$n; sleep 3; done       # what Capture can do, one picture after the other
 corner; see "Advanced voice" || echo "FAIL Capture's first page did not come"
 # the short list holds only what a screen reader is given
-adb shell "uiautomator dump --compressed /sdcard/read.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/read.xml > /tmp/read.xml 2>/dev/null
+for n in 1 2 3 4; do      # a page that still moves gives no list
+  adb shell "rm -f /sdcard/read.xml; uiautomator dump --compressed /sdcard/read.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/read.xml > /tmp/read.xml 2>/dev/null
+  grep -q "Advanced voice" /tmp/read.xml && break; sleep 3
+done
 grep -q "Advanced voice" /tmp/read.xml || echo "FAIL the page itself is not read out"
 grep -q "MusicScape: " /tmp/read.xml && echo "FAIL the lobby is still read out under the page" || echo "ok   nothing under the page is read out"
 shot capture_first

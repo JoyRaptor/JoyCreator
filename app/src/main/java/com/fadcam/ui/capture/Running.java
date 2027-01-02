@@ -48,7 +48,7 @@ public final class Running {
             long began = p.sharedPreferences.getLong("screen_recording_start_time", 0);
             return new Running(What.SCREEN, still, false, began > 0 ? now - began : 0);
         }
-        if (p.isRecordingInProgress()) {
+        if (filming(c)) {
             boolean two = ServiceUtils.isServiceRunning(c, DualCameraRecordingService.class);
             if (two || ServiceUtils.isServiceRunning(c, RecordingService.class)) {
                 long rests = p.sharedPreferences.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0);
@@ -60,6 +60,12 @@ public final class Running {
         }
         VoiceEngine v = VoiceEngine.atWork();
         return v == null ? null : new Running(What.VOICE, v.isPaused(), false, v.sessionMs());
+    }
+
+    /** A camera take is under way. The recorder's own word for that is off while the take is paused or waits for a sound. */
+    static boolean filming(@NonNull Context c) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        return p.isRecordingInProgress() || p.sharedPreferences.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0) > 0;
     }
 
     /** Stop and save, as that recorder's own button does. */

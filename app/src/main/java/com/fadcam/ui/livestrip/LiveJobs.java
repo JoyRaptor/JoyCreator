@@ -137,6 +137,12 @@ public final class LiveJobs {
         return live(k) != null;
     }
 
+    /** Whether {@code k} is over and its film is still being closed. */
+    public synchronized boolean isSaving(@NonNull Kind k) {
+        Job j = jobs.get(k);
+        return j != null && j.state == State.SAVING;
+    }
+
     /** How many jobs are running or paused (not finished or failed). */
     public synchronized int runningCount() {
         int n = 0;

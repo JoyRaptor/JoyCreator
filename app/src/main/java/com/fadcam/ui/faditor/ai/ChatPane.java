@@ -96,6 +96,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         /** Take the chat away: it has finished closing. */
         void close();
 
+        /** In a room: it begins to close (Joybot flies home while the panel folds); {@link #close} follows. */
+        default void leaves() { }
+
         /** True when the chat is a view inside a room the person keeps working in, beside it. */
         boolean inRoom();
 
@@ -306,7 +309,10 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** Close the chat: it closes the way it opened (ChatArrival), then its host takes it away. */
     public void finish() {
         if (closed) return;
-        if (arrival != null && !reallyFinishing && arrival.close(() -> { reallyFinishing = true; finish(); })) return;
+        if (arrival != null && !reallyFinishing && arrival.close(() -> { reallyFinishing = true; finish(); })) {
+            host.leaves();
+            return;
+        }
         closed = true;
         // Closed: his button may open a new chat at once (onDestroy can come seconds later for a see-through screen).
         AIChatState.chatActive = false;

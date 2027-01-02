@@ -1495,6 +1495,13 @@ final class PortalOmnibar extends LinearLayout {
             if (m != null) m.restartInput(this);
         }
 
+        /** Back puts the keyboard away, also one that floats: that one is never told of when it goes. */
+        @Override public boolean onKeyPreIme(int code, KeyEvent e) {
+            if (code != KeyEvent.KEYCODE_BACK || !host.writing()) return super.onKeyPreIme(code, e);
+            if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) host.keyboard(false);
+            return true;
+        }
+
         /** A keyboard one plugs in: the same as the glass one. */
         @Override public boolean onKeyDown(int code, KeyEvent e) {
             if (code == KeyEvent.KEYCODE_DEL && (taking || length() == 0)) {

@@ -175,6 +175,8 @@ final class PortalKeyPanel extends LinearLayout {
     /** As many columns as a finger can hit, the keys as wide as that lets them. */
     private final class Grid extends ViewGroup {
         private int columns = 1, wide;
+        /** Pictures with names, as programs are: a name needs the whole width. */
+        private boolean named;
 
         Grid(Context c) {
             super(c);
@@ -188,6 +190,10 @@ final class PortalKeyPanel extends LinearLayout {
 
         void fill(List<PortalKeys.Key> keys) {
             while (getChildCount() > keys.size()) removeViewAt(getChildCount() - 1);
+            boolean names = false;
+            for (PortalKeys.Key k : keys) names |= !k.icon.isEmpty() && !k.label.isEmpty();
+            if (names != named) requestLayout();
+            named = names;
             for (int i = 0; i < keys.size(); i++) {
                 PortalOmnibar.Cap cap;
                 if (i < getChildCount()) {
@@ -214,7 +220,7 @@ final class PortalKeyPanel extends LinearLayout {
 
         @Override protected void onMeasure(int w, int h) {
             int all = MeasureSpec.getSize(w), gap = dp(GAP);
-            columns = Math.max(1, (all + gap) / (dp(LEAST) + gap));
+            columns = named ? 1 : Math.max(1, (all + gap) / (dp(LEAST) + gap));
             int now = (all - (columns - 1) * gap) / columns;
             for (int i = 0; i < getChildCount(); i++) {
                 getChildAt(i).measure(MeasureSpec.makeMeasureSpec(now, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(TALL), MeasureSpec.EXACTLY));

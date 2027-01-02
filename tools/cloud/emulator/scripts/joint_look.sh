@@ -13,6 +13,16 @@ for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 F=$(front); echo "front: $F"
 case "$F" in *aditor*|*tudio*) ok "Studio's editor is open";; *) bad "Studio's editor is open";; esac
 shot studio_editor; words studio_editor 50
+# Add, pressed where it lies: its word is under the edge the reader of the screen sees, so by name it is never touched
+read -r X Y <<< "$(python3 - <<'PY'
+import re
+m = re.search(r'tool_add_asset"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', open('/tmp/ui.xml', encoding='utf-8').read())
+print(*([(int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2] if m else [0, 0]))
+PY
+)"
+adb shell input tap "$X" "$Y"; settle 3; shot studio_add; dump studio_add
+python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add image" | grep -qv '^0$' && ok "Studio's Add opens" || bad "Studio's Add opens"
+key KEYCODE_BACK; settle 2
 tap_text "Play" >/dev/null 2>&1; settle 3; shot studio_played; tap_text "Pause" >/dev/null 2>&1; settle 1
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1; settle 6; shot studio_sideways
@@ -26,7 +36,7 @@ for p in com.android.documentsui com.google.android.documentsui; do adb shell pm
 launch_app; settle 9; shot lobby
 IN=0
 for k in 1 2 3 4 5 6; do
-    if tap_text "Joy Portal" >/dev/null 2>&1; then
+    if tap_text "=Portal" >/dev/null 2>&1; then
         settle 6; case "$(front)" in *PortalActivity*) IN=1; ok "the lobby's door opens Joy Portal"; break;; esac
     fi
     swipe 540 1650 540 850 400; settle 2

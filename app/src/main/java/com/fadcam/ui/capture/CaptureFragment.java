@@ -212,6 +212,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         mode = Mode.fromKey(prefs.sharedPreferences.getString(PREF_MODE, null));
 
         root = v;
+        // turned, or with other bars round it: the wall reaches as far as there is room now
+        v.addOnLayoutChangeListener((x, l, t, r, bo, ol, ot, or, ob) -> { if (root == x && shown()) x.post(() -> { if (root == x && shown()) edges(true); }); });
         content = v.findViewById(R.id.capture_content);
         side = v.findViewById(R.id.capture_side);
         sideGap = v.findViewById(R.id.capture_side_gap);
@@ -1480,7 +1482,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         veil.setVisibility(marks && paused ? View.VISIBLE : View.GONE);
         boolean alone = mode != Mode.AUDIO && !anyLive();         // nothing to switch to while a camera or the screen is filmed
         boolean tight = root.getWidth() > root.getHeight() && prompter != null && prompter.showing();      // its controls need the height
-        modes.setVisibility(isFull() ? View.GONE : alone || mode == Mode.AUDIO ? View.VISIBLE : tight ? View.GONE : View.INVISIBLE);
+        modes.setVisibility(isFull() || tight && mode != Mode.AUDIO ? View.GONE : alone || mode == Mode.AUDIO ? View.VISIBLE : View.INVISIBLE);
 
         // Where the time will be: how long there is room for, or that a take will wait (that on the full picture too).
         String says = live ? "" : waits ? wait : isFull() ? "" : left;

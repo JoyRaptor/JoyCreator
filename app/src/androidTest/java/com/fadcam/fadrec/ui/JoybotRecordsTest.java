@@ -208,6 +208,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         room();
         VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
         assertTrue("the microphone opens", main(v::record));
+        go(MainActivity.TAB_LOBBY);                        // in Capture he stays himself
         sign("stroke");
         assertTrue("he moves", moves());
         cc.joycreator.joybrush.android.JoyBrushEvents.setTouching(true);

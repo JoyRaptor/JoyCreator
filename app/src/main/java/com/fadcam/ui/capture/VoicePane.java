@@ -30,6 +30,7 @@ public class VoicePane extends FrameLayout implements VoiceEngine.Listener {
     private final VoiceEngine engine;
     private final VoiceRecordView recordView;
     private final VoicePlayView playView;
+    private final android.widget.ScrollView plays;
     private boolean shown;
     /** Record more was pressed: stay on the recording view until a Stop (or Play back). */
     private boolean recordAsked;
@@ -42,7 +43,12 @@ public class VoicePane extends FrameLayout implements VoiceEngine.Listener {
         playView = new VoicePlayView(c);
         LayoutParams full = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         addView(recordView, full);
-        addView(playView, new LayoutParams(full));
+        // large letters on a small phone: what does not fit is scrolled to, never cut
+        plays = new android.widget.ScrollView(c);
+        plays.setFillViewport(true);
+        plays.setVerticalScrollBarEnabled(false);
+        plays.addView(playView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(plays, new LayoutParams(full));
         playView.setOnRecordMore(() -> {
             recordAsked = true;
             pick();
@@ -100,7 +106,7 @@ public class VoicePane extends FrameLayout implements VoiceEngine.Listener {
         VoiceRecording r = engine.recording();
         boolean saved = !engine.isActive() && !recordAsked && r != null && r.lengthMs() > 0;
         recordView.setVisibility(saved ? View.GONE : View.VISIBLE);
-        playView.setVisibility(saved ? View.VISIBLE : View.GONE);
+        plays.setVisibility(saved ? View.VISIBLE : View.GONE);
         if (!shown) return;
         if (saved) {
             recordView.onHidden();

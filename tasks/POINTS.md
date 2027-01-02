@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 559 points**
+**Total open: 560 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 11 |
-| FadCam freedom | 131 |
+| FadCam freedom | 132 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **559** |
+| **Total** | **560** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -354,7 +354,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (131)
+## FadCam freedom (132)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -424,7 +424,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
 | CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | MENDED and landed 1-1 (ad0e2fbdcc): "saved" is said only once the film is written; cut short or lost is told once; storage that stands still: "not certain" after two minutes. Old recorder 11 of 11, ours 8 of 8 of those that ran. Left: cases g, h, j with our recorder (the phone build waits for them), a real phone's time from Stop to "saved" | 1 | Surface, 1-1 | Surface |
-| HOV-visualstill | GROUP A until understood: hover contract, HoverBubbleTest.visualiser ("the dot brings the controls") is unsteady: red 53232948585, 53242702527; green 53238912567, 53247423409; on joy-creator without the recorder pieces the app answered no touch for 5 s after full screen (53247458701). Read why the app stands still there | 1 | Surface, 1-2 | Surface |
+| HOV-visspeed | The floating visualizer on a slow machine is mended and landed 1-2 (4e73c8bc08): a look whose frames take over 1/12 s gets less sharp at once and gives the others a turn, so a touch gets through (54 ms); a tap goes by the finger's own time. Contract 54 of 54. Left: the Note 9, with Written in Stars and Cigar Smoke first (old notes: 11 to 19 and 12 to 27 pictures a second): do they stay sharp enough and answer | 1 | Surface, 1-2 | Surface |
+| HOV-tappixels | Group B, by reading: the floating pieces tell a tap from a drag by 10 or 12 raw pixels, which is under 1 mm on a sharp screen; a slightly rolling finger then drags instead of tapping. Use the phone's own limit | 1 | Surface, 1-2 | Surface |
 | HOV-sizetest | Test only, group B: HoverBubbleTest.bubbleMovesSizesHides red once in 53247457124 (the bubble dragged off the screen; by reading, the size handle had faded before the finger came), green after in 53252995017 | 1 | Surface, 1-2 | Surface |
 | CAP-writescounted | By reading: failed writes are counted for all films together, so an older film that fails while a newer one closes can make the newer one be called shorter than it is | 1 | Surface, 1-2 | Surface |
 | CAP-pausedunseen | GROUP A, by reading: the OLD camera recorder writes "no recording" down while a take is paused or waits for motion or sound (OldCameraWork 1192, 1200); ours and the two-camera takes keep it. So with a paused take these see none: the folder change (JoyFolderSetupActivity 549), importing settings (SettingsFileSheet 227), the daily update (UpdateDaily 65), the word after the app was killed (AfterKill 24), Joybot (CameraActions 206, CaptureActions 54, ChatPane 5622), the sound page, the remote card, the quick tile. One question asked in one place, red first. The pill and Capture are mended with claude/stop-in-pill | 2 | orchestrator, 1-2 | Surface |
@@ -1706,3 +1707,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 The crash right after Stop is mended (CAP-heldcrash closed); new CAP-heldends. Total 562
 - 2027-01-01 The new lobby and Joybot as the recording sign landed (DR2-b 8 to 2, LF-a closed: the owner picked Comic); TST-titleslow widened (+1); new TST-gapsaid, BOT-pauseswipe, SH2-playwalk. Total 559
 - 2027-01-01 Sound after a hole keeps its place (CAP-soundafterhole landed, a phone is left); TST-gapsaid closed; new CAP-beeplost. Total 559
+- 2027-01-01 The floating visualizer no longer holds up touches on a slow machine (HOV-visualstill closed, HOV-visspeed for the Note 9); new HOV-tappixels. Total 560

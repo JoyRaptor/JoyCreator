@@ -70,7 +70,7 @@ public class JoybotBackTwiceTest {
         t.check(!a.isFinishing(), where + ": the first Back closes the chat only");
         t.check(chat(a), where + ": he is still on his way home");
         Emu.ins().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-        Emu.sleep(300);
+        for (int i = 0; i < 30 && !a.isFinishing(); i++) Emu.sleep(100);      // Android ends the last screen of a task a moment later
         t.check(a.isFinishing(), where + ": the second Back is the room's");
         Emu.sleep(3500);
     }

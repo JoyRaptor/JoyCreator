@@ -92,7 +92,7 @@ public final class StateWalkExportFolderTest {
         h.look.step(name + "-picture", () -> {
             h.filmIsThePreview(copy[0], name, AT, preview);
             for (int i = 0; i < AT.length; i++) {   // the other folder's page is only some 3 % away
-                double off = StateWalkMaskHand.off(BitmapFactory.decodeFile(new File(h.look.dir, name + "-film-" + AT[i] + ".png")), preview[i]);
+                double off = StateWalkMaskHand.off(BitmapFactory.decodeFile(new File(h.look.dir, name + "-film-" + AT[i] + ".png").getPath()), preview[i]);
                 if (off > CLOSE) throw new AssertionError(name + " at " + AT[i] + " ms is not this folder's page: " + Math.round(off * 1000) / 10.0 + " % apart");
             }
         });

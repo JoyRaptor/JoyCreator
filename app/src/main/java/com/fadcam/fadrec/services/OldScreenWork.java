@@ -112,7 +112,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
     private VirtualDisplay previewOnlyVirtualDisplay;
     
     // Recording pipeline (MediaCodec + FragmentedMp4)
-    private ScreenFilm recordingPipeline;
+    private volatile ScreenFilm recordingPipeline;
     private File outputFile;
     private com.fadcam.services.EmptyTake emptyTake = new com.fadcam.services.EmptyTake();   // one for each take
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
@@ -845,7 +845,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.IN_PROGRESS.name());
             
             // NOW start recording pipeline with correct internal state
-            recordingPipeline.setWriteFailureListener(roomWatch::writeFailed);
+            final ScreenFilm mine = recordingPipeline;
+            mine.setWriteFailureListener(() -> writeFailed(mine));
             recordingPipeline.startRecording();
             recordingStartTime = SystemClock.elapsedRealtime();
             roomWatch.start();
@@ -976,6 +977,9 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     private final com.fadcam.utils.RecordingRoomWatch roomWatch = new com.fadcam.utils.RecordingRoomWatch(
             mainHandler, this::freeBytesWhereRecording, this::stopForStorage);
+
+    /** A film that was put away may still fail: that is no reason to stop the take that films by then. */
+    private void writeFailed(ScreenFilm of) { if (recordingPipeline == of) roomWatch.writeFailed(); }
 
     /** Free bytes on the volume of the file being recorded, or -1 when that cannot be told. */
     private long freeBytesWhereRecording() {
@@ -1180,7 +1184,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 return;
             }
 
-            pipeline.setWriteFailureListener(roomWatch::writeFailed);
+            final ScreenFilm beside = recordingPipeline;
+            pipeline.setWriteFailureListener(() -> writeFailed(beside));
             pipeline.setSoundStoppedListener(() -> {
                 if (sharedPreferencesManager.isScreenRecordingMuted()) return false;
                 com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_sound_stopped);

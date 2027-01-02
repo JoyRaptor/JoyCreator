@@ -54,12 +54,13 @@ final class PortalJoybot implements RoomCard.Rows {
     final RoomChat chat;
     private boolean open;
 
-    PortalJoybot(@NonNull Activity room, @NonNull View work, @NonNull PortalHub hub, @NonNull Page page) {
+    /** @param work what makes room for his chat; null: the page does that itself */
+    PortalJoybot(@NonNull Activity room, @Nullable View work, @NonNull PortalHub hub, @NonNull Page page) {
         this.room = room;
         this.hub = hub;
         this.page = page;
         chat = new RoomChat(room, new RoomChat.Room() {
-            @Override public View workArea() { return work; }
+            @Nullable @Override public View workArea() { return work; }
 
             @Override public void chatClosed() { closed(); }
         });
@@ -68,6 +69,7 @@ final class PortalJoybot implements RoomCard.Rows {
 
     /** The page's {@code joybot}: opens his chat with these rows. {@code web} is where the page's own numbers count from. */
     void open(@NonNull JSONObject args, @NonNull View web) {
+        RoomCard.give(IdeaEngine.Room.PORTAL, this);    // another of Portal's pages may have had him since
         rows.begin(args);
         if (!open) {
             open = true;

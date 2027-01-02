@@ -378,10 +378,7 @@ final class PortalOmnibar extends LinearLayout {
                 : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         back.setEnabled(draft);
 
-        boolean esc = keys.escape(), lets = esc && (keys.armed() || keys.busy());
-        right.set(new PortalKeys.Key(PortalKeys.Do.KEY, getContext().getString(esc ? R.string.portal_omni_esc
-                : R.string.portal_omni_enter), lets ? getContext().getString(R.string.portal_omni_let_go) : "", ""), null);
-        right.wears(lets ? Cap.LETS : esc ? Cap.PLAIN : draft ? Cap.SENDS : Cap.ENTER);
+        end(right);
 
         PortalKeys.Row r = keys.row(now);
         String place = keys.page() + "|" + keys.busy() + "|" + r.pinned.size() + "|" + keys.profile();
@@ -392,10 +389,50 @@ final class PortalOmnibar extends LinearLayout {
         shown = place;
         label();
         box.follow();
+        if (also != null) also.run();
         if (keys.busy() || keys.page() == PortalKeys.Page.APP || keys.page() == PortalKeys.Page.PC) {
             main.removeCallbacks(settle);
             main.postDelayed(settle, PortalKeys.SURE_MS + 50);
         }
+    }
+
+    /** Enter, or what stands in its place while keys are held. */
+    void end(Cap cap) {
+        boolean esc = keys.escape(), lets = esc && (keys.armed() || keys.busy());
+        cap.set(new PortalKeys.Key(PortalKeys.Do.KEY, getContext().getString(esc ? R.string.portal_omni_esc
+                : R.string.portal_omni_enter), lets ? getContext().getString(R.string.portal_omni_let_go) : "", ""), null);
+        cap.wears(lets ? Cap.LETS : esc ? Cap.PLAIN : keys.showsDraft() ? Cap.SENDS : Cap.ENTER);
+    }
+
+    /** Beside the picture the same keys stand in columns ({@link PortalKeyPanel}): told whenever they are drawn anew. */
+    @Nullable Runnable also;
+
+    void dress(Cap cap, PortalKeys.Key key) {
+        cap.set(called(key), icons.get(key.icon));
+    }
+
+    String page() {
+        return title(keys.page());
+    }
+
+    /** Another row, as a swipe does. */
+    void step(int by) {
+        List<PortalKeys.Page> ring = ring();
+        keys.go(ring.get(Math.floorMod(ring.indexOf(keys.page()) + by, ring.size())));
+    }
+
+    void whose() {
+        host.pick();
+    }
+
+    void pressed(PortalKeys.Key key) {
+        PortalKeys.Do rest = keys.press(key, SystemClock.uptimeMillis());
+        if (rest == PortalKeys.Do.ADD_KEY) host.addKey();
+        else if (rest == PortalKeys.Do.ADD_FAVORITE) host.addFavorite();
+    }
+
+    void more(PortalKeys.Key key) {
+        host.more(key);
     }
 
     /** "Sure?" goes back to the key's name when its time is over. */
@@ -622,9 +659,7 @@ final class PortalOmnibar extends LinearLayout {
     private void press(Cap cap) {
         cap.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         glow.flash(cap);
-        PortalKeys.Do rest = keys.press(cap.key, SystemClock.uptimeMillis());
-        if (rest == PortalKeys.Do.ADD_KEY) host.addKey();
-        else if (rest == PortalKeys.Do.ADD_FAVORITE) host.addFavorite();
+        pressed(cap.key);
     }
 
     /** Held: a window tells its name, any other key opens what can be done with it. */

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
@@ -329,29 +330,47 @@ final class PortalVolume extends View {
     }
 
     /**
-     * Light along a line, from its silent end to its loud one: all colours are there from the start, more of them is seen the
-     * louder it is. Only what lies between `lo` and `hi` of the line is drawn.
+     * Light from its silent end to its loud one: thin where it is silent and wide where it is loud, so that nobody takes it for a
+     * place in a film. All colours are there from the start, more of them is seen the louder it is. Only what lies between `lo`
+     * and `hi` of the line is drawn.
      */
     static void light(Canvas c, Paint paint, float x0, float y0, float x1, float y1, float lo, float hi, float level, float dp) {
-        float w = x1 - x0, h = y1 - y0;
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(7 * dp);
+        paint.setStyle(Paint.Style.FILL);
         paint.setColor(0x33FFFFFF);
-        if (hi > lo) c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * hi, y0 + h * hi, paint);
+        if (hi > lo) c.drawPath(wedge(x0, y0, x1, y1, lo, hi, 0, dp), paint);
         float to = Math.min(hi, level);
         if (to > lo) {
             paint.setColor(0xFF000000);
             paint.setShader(new LinearGradient(x0, y0, x1, y1, PortalLook.back(), null, Shader.TileMode.CLAMP));
             paint.setAlpha(70);
-            paint.setStrokeWidth(15 * dp);
-            c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * to, y0 + h * to, paint);
+            c.drawPath(wedge(x0, y0, x1, y1, lo, to, 3.5f * dp, dp), paint);
             paint.setAlpha(255);
-            paint.setStrokeWidth(7 * dp);
-            c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * to, y0 + h * to, paint);
+            c.drawPath(wedge(x0, y0, x1, y1, lo, to, 0, dp), paint);
             paint.setShader(null);
         }
-        paint.setStyle(Paint.Style.FILL);
+    }
+
+    /** Half as wide as it is there, in dp. */
+    static float half(float at) {
+        return 1.2f + 5.3f * at;
+    }
+
+    private static Path wedge(float x0, float y0, float x1, float y1, float from, float to, float more, float dp) {
+        float w = x1 - x0, h = y1 - y0, l = Math.max(1, (float) Math.hypot(w, h)), nx = -h / l, ny = w / l;
+        float a = half(from) * dp + more, b = half(to) * dp + more;
+        float ax = x0 + w * from, ay = y0 + h * from, bx = x0 + w * to, by = y0 + h * to;
+        Path p = new Path(), end = new Path();
+        p.moveTo(ax + nx * a, ay + ny * a);
+        p.lineTo(bx + nx * b, by + ny * b);
+        p.lineTo(bx - nx * b, by - ny * b);
+        p.lineTo(ax - nx * a, ay - ny * a);
+        p.close();
+        end.addCircle(ax, ay, a, Path.Direction.CW);
+        p.op(end, Path.Op.UNION);
+        end.rewind();
+        end.addCircle(bx, by, b, Path.Direction.CW);
+        p.op(end, Path.Op.UNION);
+        return p;
     }
 
     @Override protected void onDraw(@NonNull Canvas c) {

@@ -18,7 +18,7 @@ where() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|
 # middle <label>: "x y" of the view with this label
 middle() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
 # on the page itself: the main screen, its panels there, nothing open over it
-home() { where | grep -q MainActivity || return 1; dump; grep -q "MusicScape: " /tmp/ui.xml && ! grep -q "Voice: Record just" /tmp/ui.xml && ! grep -q "overlay_fragment_container" /tmp/ui.xml; }
+home() { where | grep -q MainActivity || return 1; dump; grep -q "MusicScape: " /tmp/ui.xml && ! grep -q "Advanced voice" /tmp/ui.xml && ! grep -q "overlay_fragment_container" /tmp/ui.xml; }
 back_home() { for _ in 1 2 3 4; do home && return 0; key 4; settle 3; done; home || { echo "FAIL not back on the page: $(where)"; shot not_back; launch_app; settle 5; return 1; }; }
 OUT="${OUT:-$PWD/emu-out}"
 
@@ -28,7 +28,7 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 # Capture: what it can do, until something there was picked; then its corner goes straight back to that; held, the page again
 # see <words>: wait until the screen has them, for this phone can be busy drawing and then says nothing at all
 see() { for _ in 1 2 3 4 5 6 7 8; do dump; grep -q "$1" /tmp/ui.xml && return 0; sleep 2; done; return 1; }
-held() { back_home; P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6; see "Voice: Record just"; }
+held() { back_home; P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6; see "Advanced voice"; }
 # stops <name> <the recorder's button in Capture>: that one records, the lobby says so, its corner ends it and a film is there
 stops() {
     back_home; corner; see 'content-desc="Record'; tap_text "$2" >/dev/null || echo "FAIL no button '$2'"; settle 5
@@ -44,14 +44,15 @@ stops() {
     shot "lobby_$1_stopped"
 }
 corner() { P=$(middle "Capture: Record"); [ -n "$P" ] && adb shell input tap $P; settle 9; }
-back_home; corner; see "Voice: Record just" || echo "FAIL Capture's first page did not come"
+back_home; for n in 1 2 3; do shot lobby_reel$n; sleep 3; done       # what Capture can do, one picture after the other
+corner; see "Advanced voice" || echo "FAIL Capture's first page did not come"
 # the short list holds only what a screen reader is given
 adb shell "uiautomator dump --compressed /sdcard/read.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/read.xml > /tmp/read.xml 2>/dev/null
-grep -q "Voice: Record just" /tmp/read.xml || echo "FAIL the page itself is not read out"
+grep -q "Advanced voice" /tmp/read.xml || echo "FAIL the page itself is not read out"
 grep -q "MusicScape: " /tmp/read.xml && echo "FAIL the lobby is still read out under the page" || echo "ok   nothing under the page is read out"
 shot capture_first
-P=$(middle "Voice: Record just"); [ -n "$P" ] && { adb shell input tap $P; settle 12; echo "ok   Voice -> $(where)"; shot capture_voice; } || echo "FAIL no Voice on Capture's first page"
-back_home; corner; see 'content-desc="Record"'; grep -q "Voice: Record just" /tmp/ui.xml && echo "FAIL the first page came a second time"
+P=$(middle "Advanced voice"); [ -n "$P" ] && { adb shell input tap $P; settle 12; echo "ok   Voice -> $(where)"; shot capture_voice; } || echo "FAIL no Voice on Capture's first page"
+back_home; corner; see 'content-desc="Record"'; grep -q "Advanced voice" /tmp/ui.xml && echo "FAIL the first page came a second time"
 grep -q 'content-desc="Record"' /tmp/ui.xml && echo "ok   the corner goes straight to the voice recorder" || echo "FAIL the corner did not open the voice recorder"
 shot capture_again
 # the voice recorder runs; back on the lobby its panel says so, and its corner stops it
@@ -64,7 +65,7 @@ see "Capture: carry on\|Voice recording"; grep -q "Voice recording" /tmp/ui.xml 
 shot lobby_stopped; P=$(middle "Voice recording"); [ -n "$P" ] && { adb shell input tap $P; settle 8; shot voice_take; key 4; settle 3; }
 stops camera "Record with the camera"; stops screen "Record the screen"
 held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
-for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Up" "Screen: Your"; do
+for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Link" "Screen: Your"; do
     held; P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }
     adb shell input tap $P; settle 12; echo "     $way -> $(where)"
     case "$way" in          # the very thing, not only some screen
@@ -78,7 +79,7 @@ for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film toget
     shot "capture_$(echo "$way" | cut -d: -f1 | tr -d ' ')"; back_home
 done
 # film together: this phone leads, and the corner goes back there
-held; P=$(middle "Film together: Up"); [ -n "$P" ] && adb shell input tap $P; settle 6
+held; P=$(middle "Film together: Link"); [ -n "$P" ] && adb shell input tap $P; settle 6
 tap_text "=This phone leads" >/dev/null; settle 6; see "Phones nearby"
 grep -q "Phones nearby" /tmp/ui.xml && echo "ok   the one that leads looks for phones" || echo "FAIL it does not look for phones"
 shot leads; back_home; shot after

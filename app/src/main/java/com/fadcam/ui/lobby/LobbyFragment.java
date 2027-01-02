@@ -3004,7 +3004,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 if (!projects.isEmpty()) { ProjectStorage.ProjectSummary s = projects.get(0); name = s.name; art = s.coverUri; when = s.usedAt; }
                 break;
             case ROOM_CAPTURE:
-                p.meets(R.drawable.lobby_figure_recorder, .5f, .48f, 1);
                 hint = R.string.lobby_comic_for_capture; fresh = R.string.lobby_comic_new_capture; still = R.drawable.lobby_room_capture;
                 p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.RECORD;
                 p.aloud = null;
@@ -3056,6 +3055,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.when = p.own && when > 0 ? ago(when) : "";
         p.fresh = getString(fresh);
         p.standIn = p.own ? 0 : still;                     // our picture never stands under the name of their work
+        if (r.id == ROOM_CAPTURE) {                        // what it can do, one picture after the other, until something is recorded
+            p.slides = p.own ? null : com.fadcam.ui.lobby.comic.CaptureFirst.slides(requireContext());
+            if (!p.own) { p.standIn = p.slides.get(0).photo; p.aloud = p.last; }
+        }
         panelPicture(p, p.own ? art : null);
         if (r.id == ROOM_CAPTURE && running != null) tellRunning(p);
         else if (r.id == ROOM_CAPTURE && android.os.SystemClock.uptimeMillis() < savingUntil && when < stopClock - 5_000) {

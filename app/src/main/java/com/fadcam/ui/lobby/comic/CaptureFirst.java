@@ -105,15 +105,17 @@ public final class CaptureFirst extends FrameLayout {
         page.setId(View.NO_ID);
         page.setHead(Math.round(58 * d));
         List<ComicRoom> all = new ArrayList<>();
-        // the owner's pictures; the four numbers are what of each must be seen
-        all.add(shot(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.capture_photo_screen, from, to, .392f, .487f, .915f, .9f,
-                .355f, .5f, .68f, .9f));
-        all.add(shot(Way.WORDS, R.string.capture_first_words, R.string.capture_first_words_for, R.drawable.capture_photo_words, from, to, .553f, .365f, .761f, .639f));
-        if (both) all.add(shot(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.capture_photo_both, from, to, .339f, .388f, .788f, .805f));
-        all.add(shot(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.capture_photo_four, from, to, .14f, .13f, .915f, .63f));
-        all.add(shot(Way.VOICE, R.string.capture_first_voice, R.string.capture_first_voice_for, R.drawable.capture_photo_voice, from, to, .4f, .37f, .84f, .92f));
-        all.add(shot(Way.WAITS, R.string.capture_first_waits, R.string.capture_first_waits_for, R.drawable.capture_photo_waits, from, to, .547f, .34f, .793f, .711f));
-        all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, R.drawable.capture_first_film, from, to));
+        for (Way w : SHOWN) if (both || w != Way.BOTH) {
+            ComicRoom.Slide s = slide(c, w);
+            ComicRoom r = way(w, s.says, good(w), s.photo, 0, from, to);
+            r.main = s.main;
+            if (w == Way.VOICE) {
+                r.over = c.getString(R.string.capture_first_voice_over);
+                r.aloud = c.getString(R.string.capture_first_voice_all);
+            }
+            all.add(r);
+        }
+        all.add(way(Way.FILM, c.getString(R.string.capture_first_film), R.string.capture_first_film_for, R.drawable.lobby_room_capture, R.drawable.capture_first_film, from, to));
         page.setRows(both ? UPRIGHT : UPRIGHT_ONE, SHARE, both ? ACROSS : ACROSS_ONE);
         page.setRooms(all);
         page.setLayerType(LAYER_TYPE_HARDWARE, null);      // kept as one picture: Joybot moves over it, and it is not drawn again for that
@@ -156,16 +158,51 @@ public final class CaptureFirst extends FrameLayout {
         addView(bot, bp);
     }
 
-    /** A way shown by a photo of somebody at it. */
-    private ComicRoom shot(Way w, @StringRes int name, @StringRes int good, @DrawableRes int photo, int from, int to, float... main) {
-        ComicRoom r = way(w, name, good, photo, 0, from, to);
-        r.main = main;
-        return r;
+    private static final Way[] SHOWN = {Way.SCREEN, Way.WORDS, Way.BOTH, Way.FOUR, Way.VOICE, Way.WAITS};
+
+    /** The owner's photo of somebody at it. The four numbers are what of it must be seen, four more what to go closer to. */
+    private static ComicRoom.Slide slide(Context c, Way w) {
+        switch (w) {
+            case SCREEN: return new ComicRoom.Slide(R.drawable.capture_photo_screen, c.getString(R.string.capture_first_screen), .392f, .487f, .915f, .9f, .355f, .5f, .68f, .9f);
+            case WORDS: return new ComicRoom.Slide(R.drawable.capture_photo_words, c.getString(R.string.capture_first_words), .553f, .365f, .761f, .639f);
+            case BOTH: return new ComicRoom.Slide(R.drawable.capture_photo_both, c.getString(R.string.capture_first_both), .339f, .388f, .788f, .805f);
+            case FOUR: return new ComicRoom.Slide(R.drawable.capture_photo_four, c.getString(R.string.capture_first_four), .14f, .13f, .915f, .63f);
+            case VOICE: return new ComicRoom.Slide(R.drawable.capture_photo_voice, c.getString(R.string.capture_first_voice), .4f, .37f, .84f, .92f);
+            default: return new ComicRoom.Slide(R.drawable.capture_photo_waits, c.getString(R.string.capture_first_waits), .547f, .34f, .793f, .711f);
+        }
     }
 
-    private ComicRoom way(Way w, @StringRes int name, @StringRes int good, @DrawableRes int ground, @DrawableRes int what, int from, int to) {
+    /** The same pictures, one after the other, for Capture's panel on the lobby while nothing is recorded yet. */
+    @NonNull
+    public static List<ComicRoom.Slide> slides(@NonNull Context c) {
+        Boolean both = two;
+        if (both == null) {                                // asking the cameras takes a moment, and the lobby does not wait for it
+            Context app = c.getApplicationContext();
+            IO.execute(() -> { if (two == null) two = new com.fadcam.dualcam.DualCameraCapability(app).isSupported(); });
+        }
+        List<ComicRoom.Slide> all = new ArrayList<>();
+        for (Way w : SHOWN) if (w != Way.BOTH || both != null && both) all.add(slide(c, w));
+        return all;
+    }
+
+    /** Whether this phone can film with two cameras at once; null: not asked yet. */
+    @Nullable private static volatile Boolean two;
+
+    @StringRes
+    private static int good(Way w) {
+        switch (w) {
+            case SCREEN: return R.string.capture_first_screen_for;
+            case WORDS: return R.string.capture_first_words_for;
+            case BOTH: return R.string.capture_first_both_for;
+            case FOUR: return R.string.capture_first_four_for;
+            case VOICE: return R.string.capture_first_voice_for;
+            default: return R.string.capture_first_waits_for;
+        }
+    }
+
+    private ComicRoom way(Way w, String name, @StringRes int good, @DrawableRes int ground, @DrawableRes int what, int from, int to) {
         ways.add(w);
-        ComicRoom r = new ComicRoom(w.key, getContext().getString(name), from, to);
+        ComicRoom r = new ComicRoom(w.key, name, from, to);
         r.last = getContext().getString(good);
         r.mark = ComicRoom.Mark.ARROW;                     // it goes there; the red button is there
         r.standIn = ground;

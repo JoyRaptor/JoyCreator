@@ -25,6 +25,8 @@ public final class ComicLayout {
         public float markX, markY;
         /** The name's left end, its baseline and its size. */
         public float nameX, nameY, nameSize, nameWide;
+        /** How far the name stands lower for a small word over it. What is in the picture may stand beside those three. */
+        public float lower;
         /** How wide a line of words may be. */
         public float words;
         public int row;
@@ -179,7 +181,7 @@ public final class ComicLayout {
         float[] main = {all[at], all[at + 1], all[at + 2], all[at + 3]};
         float[] o = box(p.poly), q = box(p.corner);
         float wide = (main[2] - main[0]) * w, tall = (main[3] - main[1]) * h;
-        float l = o[0] + (left ? q[2] * .5f : 8), r = o[0] + o[2] - (left ? 8 : q[2] * .5f), top = p.nameY + 25, foot = o[1] + o[3] - 7;
+        float l = o[0] + (left ? q[2] * .5f : 8), r = o[0] + o[2] - (left ? 8 : q[2] * .5f), top = p.nameY - p.lower + 25, foot = o[1] + o[3] - 7;
         float s = Math.min((r - l) / wide, (foot - top) / tall);
         float l2 = wordsEnd + 10, r2 = o[0] + o[2] - q[2] * .8f, top2 = Math.max(p.whole[1], p.whole[3]) + 6, foot2 = Math.min(p.whole[5], p.whole[7]) - 6;
         float beside = Math.min((r2 - l2) / wide, (foot2 - top2) / tall);

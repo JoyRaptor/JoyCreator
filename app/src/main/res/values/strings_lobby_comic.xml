@@ -55,9 +55,12 @@
     <string name="capture_first_both">Both sides</string>
     <string name="capture_first_both_for">Front and back at once</string>
     <string name="capture_first_four">Film together</string>
-    <string name="capture_first_four_for">Up to four phones, every angle</string>
+    <string name="capture_first_four_for">Link up to 4 phones, every angle</string>
     <string name="capture_first_voice">Voice</string>
-    <string name="capture_first_voice_for">Record just voice</string>
+    <!-- Three lines, one under the other: "Advanced", VOICE, "Recording". -->
+    <string name="capture_first_voice_over">Advanced</string>
+    <string name="capture_first_voice_for">Recording</string>
+    <string name="capture_first_voice_all">Advanced voice recording</string>
     <string name="capture_first_waits">On its own</string>
     <string name="capture_first_waits_for">Waits for movement</string>
     <string name="capture_first_film">Just film</string>

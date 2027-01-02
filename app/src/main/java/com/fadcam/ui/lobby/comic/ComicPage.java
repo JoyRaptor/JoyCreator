@@ -116,6 +116,11 @@ public final class ComicPage extends FrameLayout {
         Bitmap who;
         BitmapShader whoShader;
         int whoOf, signOf;
+        /** Which picture of several it shows (null: the first), and the one that comes over it: 0..1 of the way. */
+        ComicRoom.Slide slide, nextSlide;
+        Bitmap next;
+        BitmapShader nextShader;
+        float turn;
         android.graphics.drawable.Drawable sign;
     }
 
@@ -241,6 +246,7 @@ public final class ComicPage extends FrameLayout {
         boolean wide = ComicLayout.wide(w(), h() - y - 12);
         at = ComicLayout.place(w(), h() - y - 12, names, lit, leftHand, wide ? across : upright, wide ? null : share);
         for (ComicLayout.Panel p : at) down(p, y);
+        for (int i = 0; i < at.length; i++) if (rooms.get(i).over != null) at[i].nameY += at[i].lower = line(at[i]) + 2;
     }
 
     @Nullable private int[] upright, across;
@@ -364,7 +370,7 @@ public final class ComicPage extends FrameLayout {
         }
         for (int i = 0; i < rooms.size(); i++) {
             ComicRoom r = rooms.get(i);
-            String open = r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, r.last, r.when)
+            String open = r.over != null && r.aloud != null ? r.aloud : r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, r.last, r.when)
                     : getContext().getString(R.string.lobby_comic_enter, r.title, r.last);
             String fresh = getContext().getString(R.string.lobby_comic_fresh, r.title, r.fresh);
             say(spots.get(i * 2), open);
@@ -528,6 +534,8 @@ public final class ComicPage extends FrameLayout {
         }
         before = 0;
         invalidate();
+        removeCallbacks(turning);
+        if (now) postDelayed(turning, STANDS);
     }
 
     private void comeBack() {
@@ -557,6 +565,7 @@ public final class ComicPage extends FrameLayout {
         front = false;
         stopWaiting();
         removeCallbacks(stayed);
+        removeCallbacks(turning);
         super.onDetachedFromWindow();
     }
 
@@ -603,6 +612,16 @@ public final class ComicPage extends FrameLayout {
         if (lamp != null) for (int i = 0; i < lamp.length; i++) if (lamp[i] != lampTo[i]) {
             float way = calm ? 1 : dt * 4.5f;
             lamp[i] = lampTo[i] > lamp[i] ? Math.min(lampTo[i], lamp[i] + way) : Math.max(lampTo[i], lamp[i] - way);
+            more = true;
+        }
+        for (Art a : arts) if (a != null && a.next != null && !left) {
+            a.turn += Math.min(.05f, real) / TURN_S;
+            if (a.turn >= 1) {
+                a.of = a.next;
+                a.shader = a.nextShader;
+                a.slide = a.nextSlide;
+                a.next = null;
+            }
             more = true;
         }
         float k = 1 - (float) Math.exp(-dt * 11);
@@ -694,11 +713,103 @@ public final class ComicPage extends FrameLayout {
         else before = 0;
     }
 
+    /** Where a photo lies in its window: {@code main} clear of the words and the corner. */
+    private float[] scene(ComicLayout.Panel p, ComicRoom r, float[] b, float mx, Bitmap of, float[] main, @Nullable String says) {
+        small.setTypeface(plain);
+        small.setTextSize(line(p));
+        float wide = says == null || r.live ? wide(r) : small.measureText(says);
+        return ComicLayout.scene(p, b, mx, p.nameX + Math.max(p.nameWide, Math.min(p.words, wide)), leftHand, of.getWidth(), of.getHeight(), main);
+    }
+
+    // ---- a panel that shows what its room can do: one picture after the other ------------------------------
+
+    private static final long STANDS = 3400;
+    private static final float TURN_S = .75f;
+    private static final java.util.concurrent.ThreadPoolExecutor READ = new java.util.concurrent.ThreadPoolExecutor(1, 1, 5, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<>(), run -> new Thread(run, "comic-slides"));
+    static { READ.allowCoreThreadTimeOut(true); }
+    private final Path edge = new Path();
+    private final Runnable turning = this::turnOver;
+
+    /** Somebody is there to see it, and nothing else moves the page. */
+    private boolean shows() { return front && isAttachedToWindow() && into < 0 && !Motion.reduced(getContext()); }
+
+    /** Waits, then reads each such panel's next picture and lets it in. */
+    private void turnOver() {
+        removeCallbacks(turning);
+        if (!front || !isAttachedToWindow()) return;
+        postDelayed(turning, STANDS);
+        if (!shows()) return;
+        for (int i = 0; i < arts.length; i++) {
+            ComicRoom r = rooms.get(i);
+            Art a = arts[i];
+            if (a == null || !a.still || a.next != null || r.slides == null || r.slides.size() < 2 || r.live) continue;
+            int was = 0;
+            for (int k = 0; a.slide != null && k < r.slides.size(); k++) if (r.slides.get(k).photo == a.slide.photo) was = k;
+            ComicRoom.Slide n = r.slides.get((was + 1) % r.slides.size());
+            READ.execute(() -> {
+                Bitmap b = BitmapFactory.decodeResource(getResources(), n.photo, still());
+                post(() -> { if (b != null && a.still && a.next == null && r.slides != null && shows()) { let(a, b, n, 0); before = 0; } });
+            });
+        }
+    }
+
+    private void let(Art a, Bitmap b, ComicRoom.Slide n, float turn) {
+        a.next = b;
+        a.nextShader = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        a.nextSlide = n;
+        a.turn = turn;
+        invalidate();
+    }
+
+    /** The next picture comes in from the right, behind an edge as slanted as the panels are. */
+    private void over(Canvas c, ComicLayout.Panel p, ComicRoom r, Art a, float[] b, float mx, float px, float py) {
+        ComicRoom.Slide s = a.nextSlide;
+        float[] t = scene(p, r, b, mx, a.next, s.main, s.says);
+        float e = ease(a.turn), lean = b[3] * .16f, far = b[0] + b[2] + 2 * lean + 60, top = b[1] - 2, foot = b[1] + b[3] + 2;
+        float x = b[0] + b[2] + lean + 8 - (b[2] + 2 * lean + 10) * e;
+        half(x - 5, lean, far, top, foot);                 // the dark between two pictures of a comic
+        flat.setColor(0xFF05050A);
+        c.drawPath(edge, flat);
+        half(x, lean, far, top, foot);
+        matrix.setScale(t[0], t[0]);
+        matrix.postTranslate(t[1] + px + (1 - e) * 22, t[2] + py);
+        a.nextShader.setLocalMatrix(matrix);
+        fill.setShader(a.nextShader);
+        c.drawPath(edge, fill);
+    }
+
+    /** What of the window lies right of that edge. */
+    private void half(float x, float lean, float far, float top, float foot) {
+        edge.rewind();
+        edge.moveTo(x + lean, top);
+        edge.lineTo(far, top);
+        edge.lineTo(far, foot);
+        edge.lineTo(x - lean, foot);
+        edge.close();
+        edge.op(path, Path.Op.INTERSECT);
+    }
+
+    /** Panel {@code i} at its picture {@code n}, {@code turn} of the way to the next: for tests that look at it. */
+    @androidx.annotation.VisibleForTesting
+    void slide(int i, int n, float turn) {
+        ComicRoom r = rooms.get(i);
+        Art a = art(i);
+        a.of = BitmapFactory.decodeResource(getResources(), r.slides.get(n).photo, still());
+        a.shader = new BitmapShader(a.of, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        a.slide = r.slides.get(n);
+        a.next = null;
+        ComicRoom.Slide m = r.slides.get((n + 1) % r.slides.size());
+        if (turn > 0) let(a, BitmapFactory.decodeResource(getResources(), m.photo, still()), m, turn);
+        invalidate();
+    }
+
     private Art art(int i) {
         ComicRoom r = rooms.get(i);
         Art a = arts[i];
         if (a == null) a = arts[i] = new Art();
         Bitmap want = r.picture;
+        if (want != null || r.slides == null) { a.slide = null; a.next = null; }
         if (want != null) a.still = false;
         else if (r.standIn != 0 && !a.still) {             // none, or not any more: the room's own picture
             a.still = true;
@@ -764,10 +875,10 @@ public final class ComicPage extends FrameLayout {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
             float y = b[1] - mx - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f);
             float x = b[0] + b[2] / 2 - a.of.getWidth() * s / 2;
-            if (a.still && r.main != null) {
-                small.setTypeface(plain);
-                small.setTextSize(line(p));
-                float[] t = ComicLayout.scene(p, b, mx, p.nameX + Math.max(p.nameWide, Math.min(p.words, wide(r))), leftHand, a.of.getWidth(), a.of.getHeight(), r.main);
+            ComicRoom.Slide s0 = r.slides == null ? null : a.slide != null ? a.slide : r.slides.get(0);
+            float[] main = s0 != null ? s0.main : r.main;
+            if (a.still && main != null) {
+                float[] t = scene(p, r, b, mx, a.of, main, s0 != null ? s0.says : null);
                 s = t[0];
                 x = t[1];
                 y = t[2];
@@ -787,6 +898,7 @@ public final class ComicPage extends FrameLayout {
             fill.setColorFilter(a.tone);
             c.drawPath(path, fill);
             fill.setColorFilter(null);
+            if (a.next != null) over(c, p, r, a, b, mx, px, py);
         } else {                                           // no picture of it: the room's own sign, lit in its night
             flat.setColor(blend(blend(r.from, r.to, .5f), 0xFF06060F, .76f));
             c.drawPath(path, flat);
@@ -795,8 +907,8 @@ public final class ComicPage extends FrameLayout {
         // The shade behind the words, in the room's own night: whole as far as the words reach, gone soon after. Plain black
         // over a warm picture turned to mud.
         float foot = p.nameY + 24 - b[1];
-        boolean aside = !leftHand && b[2] > p.nameWide * 1.6f;     // beside a short name the picture is left alone
-        boolean photo = a.still && r.main != null;                 // and a photo has somebody's face close under it
+        boolean aside = !leftHand && (b[2] > p.nameWide * 1.6f || p.lower > 0);     // beside a short name the picture is left alone
+        boolean photo = a.still && (r.main != null || r.slides != null);      // and a photo has somebody's face close under it
         matrix.setScale(1, foot * (photo ? 1.42f : 1.7f) + (aside ? b[2] * (photo ? .14f : .28f) : 0));
         if (aside) matrix.postRotate(-35);
         matrix.postTranslate(b[0], b[1]);
@@ -848,7 +960,14 @@ public final class ComicPage extends FrameLayout {
         }
         if (eq < .7f) {
             c.translate(depth.x(ComicDepth.NAME, eyeX) - wx, depth.y(ComicDepth.NAME, eyeY) - wy);
-            words(c, p, r, touched == 100 + i, Math.round(255 * (1 - eq / .7f)));
+            boolean anew = touched == 100 + i;
+            String line = r.last;
+            float seen = 1;
+            if (a.still && r.slides != null && !r.live) {  // the words go as the picture goes, and come with the next
+                line = (a.next != null && a.turn > .5f ? a.nextSlide : a.slide != null ? a.slide : r.slides.get(0)).says;
+                if (a.next != null) seen = Math.abs(a.turn * 2 - 1);
+            }
+            words(c, p, r, anew, line, seen, Math.round(255 * (1 - eq / .7f)));
         }
         c.restore();
     }
@@ -919,7 +1038,7 @@ public final class ComicPage extends FrameLayout {
         return (p.nameSize > 34 ? 15.5f : 13) * Math.min(1.3f, Math.max(1, getResources().getConfiguration().fontScale));
     }
 
-    private void words(Canvas c, ComicLayout.Panel p, ComicRoom r, boolean fresh, int alpha) {
+    private void words(Canvas c, ComicLayout.Panel p, ComicRoom r, boolean fresh, String last, float seen, int alpha) {
         name.setTextSize(p.nameSize);
         name.setColor(INK);
         name.setAlpha(alpha);
@@ -928,14 +1047,15 @@ public final class ComicPage extends FrameLayout {
         small.setTextSize(size);
         small.setTypeface(fresh ? strong : plain);
         small.setColor(fresh ? INK : INK_SUB);
-        small.setAlpha(small.getAlpha() * alpha / 255);
+        small.setAlpha(Math.round(small.getAlpha() * alpha / 255f * (fresh ? 1 : seen)));
+        if (r.over != null) c.drawText(r.over, p.nameX + 1, p.nameY - p.nameSize * .74f - 5, small);
         float x = p.nameX, room = p.words;
         if (y + 9 > Math.min(p.whole[5], p.whole[7])) {    // a low panel: beside its name
             y = p.nameY - p.nameSize * .06f;
             x += p.nameWide + 12;
             room -= p.nameWide + 12 + ComicLayout.box(p.corner)[2];
         }
-        String line = fresh ? r.fresh : r.last;
+        String line = fresh ? r.fresh : last;
         if (r.live && !fresh) {                            // the red light of a recorder
             flat.setColor(0xFFFF4560);
             flat.setAlpha(alpha);

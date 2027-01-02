@@ -359,6 +359,31 @@ public class ComicPageTest {
         assertNull(over.findViewById(R.id.lobby_comic_tuner));
     }
 
+    /** Nothing recorded yet: Capture's panel shows what it can do, one picture after the other, each cutting in behind a slanted edge. */
+    @Test
+    public void captureShowsOnePictureAfterTheOther() throws Exception {
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        ComicRoom c = all.get(1);
+        CaptureFirst.slides(screen);                       // asks the cameras
+        c.meets(0, .5f, .5f, 1);
+        c.slides = CaptureFirst.slides(screen);
+        c.standIn = c.slides.get(0).photo;
+        ins.runOnMainSync(() -> { page.setRooms(all); page.pose(-1, 0, 0, 0); });
+        Bitmap last = null;
+        for (int k = 0; k < c.slides.size(); k++) {
+            final int n = k;
+            ins.runOnMainSync(() -> page.slide(1, n, 0));
+            Bitmap now = draw();
+            keep("reel_" + k, now);
+            if (last != null) assertTrue("the next picture is another one", compare(last, now) > 20_000);
+            last = now;
+        }
+        ins.runOnMainSync(() -> page.slide(1, 0, .45f));
+        keep("reel_cut", draw());
+        ins.runOnMainSync(() -> { c.slides = null; c.standIn = 0; c.own = true; c.last = "Recording"; page.setRooms(all); });
+        keep("reel_over", draw());
+    }
+
     /** Something is being recorded: Capture's line counts behind a red light, and its corner stops it with nobody going anywhere. */
     @Test
     public void aRecordingIsSeenAndStoppedFromHere() throws Exception {

@@ -45,6 +45,7 @@ public final class SoundFeed {
     /** What was really heard: from and to where in the film, and how many samples; holes, and what pauses took. */
     private volatile long first = -1, to, samples, holes, rested;
     private long lastHole, heardLast;
+    private volatile boolean off;       // the sound was switched off when the last piece came
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
         this(new Into() {
@@ -73,21 +74,27 @@ public final class SoundFeed {
     /** Asked when sound is lost, until it says true: the person was told. For all films of the take; on the thread that finds out. */
     public void onLost(@Nullable BooleanSupplier tell) { take.onLost(tell); }
 
-    void tellLost() { take.lost(); }
+    void tellLost() { if (!take.muted()) take.lost(); }
 
     /** The film ends with the picture at this time: sound that never came is told now, whether silence stands in for it or not. Any thread. */
     public void over(long pictureUs) {
         if (first < 0 || pictureUs <= 0) return;        // no sound at all, or no film: others tell that
-        long tail = pictureUs - to, big = holes + (tail >= TAIL_US ? tail : 0);
+        long tail = pictureUs - to, big = holes + (tail >= TAIL_US && !(off && take.muted()) ? tail : 0);
         long small = to - first - samples * 1_000_000L / rate - holes - rested;     // a block that only came late adds nothing
         if (big <= MUCH_US && small <= Math.max(2 * MUCH_US, pictureUs / 500)) return;
         FLog.w(TAG, "Sound is missing: " + big / 1000 + " ms in holes, " + small / 1000 + " ms in small pieces");
-        tellLost();
+        take.lost();
     }
 
     private void count(long at, long heard, int n) {
         long gap = first < 0 ? 0 : at - to;
         if (first < 0) first = at;
+        boolean was = off;
+        off = take.muted();
+        if (was && off) {
+            rested += gap;
+            gap = 0;
+        }
         if (gap > 0 && take.nextOut(heardLast) <= heard) {
             long spared = Math.min(gap, REST_US);
             rested += spared;

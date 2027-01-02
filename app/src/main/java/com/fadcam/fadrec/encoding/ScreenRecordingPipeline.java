@@ -1234,7 +1234,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
         if (feed == null) {
             feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
-            feed.onLost(() -> { if (!audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return !audioMuted; });
+            feed.onLost(() -> { com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return true; });
         }
         try {
             if (!soundBroke) feed.feed(audioData, size, heardAt, () -> isRecording && !isStopped);
@@ -1588,6 +1588,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
      */
     @Override public void setAudioMuted(boolean muted) {
         this.audioMuted = muted;
+        recordingClock.take().mute(muted);
         com.fadcam.media.MicReader m = mic;
         if (m != null) m.muted = muted;
         saySoundStopped();

@@ -43,6 +43,10 @@ public class SoundHoleTest {
 
     @After public void back() throws Exception {
         if (t == null) return;
+        // The thread must be free and the film closed first: a service that is ended over its own film fails, and takes the other cases with it.
+        if (began.get()) t.until(30, stood::get);
+        if (t.rig.prefs.isRecordingInProgress()) t.go(true, false);
+        t.until(40, () -> !films() && com.fadcam.media.FileLine.allWritten());
         t.rig.app.stopService(new Intent(t.rig.app, FloatingWebcamService.class));
         t.rig.prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, webcamWas).commit();
         if (encodersWere != -1) encoders().setInt(null, encodersWere);
@@ -135,6 +139,16 @@ public class SoundHoleTest {
             out.add(s);
         }
         return out;
+    }
+
+    /** The camera's service is still there; it ends when its film is closed. */
+    @SuppressWarnings("deprecation")
+    private boolean films() {
+        android.app.ActivityManager m = (android.app.ActivityManager) t.rig.app.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+        for (android.app.ActivityManager.RunningServiceInfo s : m.getRunningServices(100)) {
+            if (s.service.getClassName().equals(RecordingService.class.getName())) return true;
+        }
+        return false;
     }
 
     private int told() {

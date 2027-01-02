@@ -282,6 +282,24 @@ public final class TakeTimesTest {
         return s;
     }
 
+    /** Sound to 2 s and from 10 s on ({@code back}), the last picture at 11 s; switched off from one second to another. How often it is told. */
+    static int mutedFor(double from, double until, boolean back) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        for (int i = 0; i < 11 * 24; i++) {
+            double at = i / 24.0;
+            if (at >= 2 && (at < 10 || !back)) continue;
+            c.mute(at >= from && at < until);
+            f.feed(hum(2000), 4000, S + i * 2000L * S / 48000, () -> true);
+        }
+        c.mute(11 >= from && 11 < until);
+        over(f, 11_000_000);
+        return s.told;
+    }
+
     static void stands() {
         Stalled s = stood(8000, 1, false, 0);
         check(s.ms(false) == 2000 && Math.abs(s.lastEnds() - 10_000) < 5 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
@@ -323,6 +341,12 @@ public final class TakeTimesTest {
         over(w, 8_041_000);
         over(a, 8_041_000);
         check(twice.told == 1, "a hole in the screen's film and in the webcam's beside it is told once (" + twice.told + ")");
+        // the sound switched off: on from..to, in seconds; the hole is from 2 to 10, the last picture at 11, and until Stop when the sound does not come back
+        check(mutedFor(11, 12, true) == 1, "a hole while the sound was on is told, though it is off at Stop");
+        check(mutedFor(1, 12, true) == 0, "a hole while it was off is not, though nothing but that is missing");
+        check(mutedFor(1, 10.5, true) == 0, "nor when it is on again by Stop");
+        check(mutedFor(1, 12, false) == 0, "nor one that lasts until Stop with the sound off");
+        check(mutedFor(20, 21, false) == 1, "but with the sound on it is");
         s = new Stalled();
         final Stalled behind = s;
         c = new TakeClock();

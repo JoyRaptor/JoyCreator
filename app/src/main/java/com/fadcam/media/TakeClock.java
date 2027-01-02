@@ -70,6 +70,13 @@ public final class TakeClock {
     /** Asked when sound is missing in a film of this take, until it says true: the person was told. */
     void onLost(BooleanSupplier t) { tell.set(t); }
 
+    private volatile boolean muted;
+
+    /** The person switched the sound off: what is missing from now on is no loss. */
+    public void mute(boolean yes) { muted = yes; }
+
+    boolean muted() { return muted; }
+
     /** Sound is missing in a film of this take; two films side by side tell it once (CAP-soundhole). */
     void lost() {
         BooleanSupplier t = tell.getAndSet(null);

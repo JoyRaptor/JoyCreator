@@ -87,6 +87,7 @@ public final class TakeSound {
     /** The film goes on with silence. */
     public void mute(boolean yes) {
         muted = yes;
+        take.mute(yes);
         saySoundStopped();
     }
 
@@ -146,8 +147,8 @@ public final class TakeSound {
         SoundFeed feed = this.feed = new SoundFeed(c, rate, channels, take);
         SoundQueue q = queue = new SoundQueue(feed, rate, channels);
         q.onLost(() -> {
-            if (!muted) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
-            return !muted;
+            RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
+            return true;
         });
         q.start();
         on = true;

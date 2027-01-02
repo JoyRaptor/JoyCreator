@@ -227,4 +227,10 @@ public final class KnobSet {
     public boolean hasMods(int i) {
         return modSig[i] != null;
     }
+
+    /** Some knob moves with this signal ({@link Signals#indexOf}). */
+    public boolean follows(int signal) {
+        for (int[] m : modSig) if (m != null) for (int s : m) if (s == signal) return true;
+        return false;
+    }
 }

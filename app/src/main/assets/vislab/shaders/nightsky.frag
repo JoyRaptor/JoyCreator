@@ -19,6 +19,8 @@ uniform sampler2D uMap0;
 #define HORIZON  skyline(uP[3].x)
 #define DRIFT    uP[3].z
 #define GLOWK    uP[3].w
+#define TUNED    uP[4].x
+#define PLAY     uP[4].y
 
 // One grid of stars, one to a cell at most. `faint` is the light of its dimmest star.
 vec3 field(vec2 p, float cells, float seed, float share, float faint, float low) {
@@ -43,6 +45,18 @@ vec3 field(vec2 p, float cells, float seed, float share, float faint, float low)
 
     vec3 warm = mix(vec3(0.66, 0.79, 1.0), vec3(1.0, 0.80, 0.58), smoothstep(0.35, 0.95, r.w));
     vec3 tint = mix(mix(vec3(0.92, 0.95, 1.0), warm, 0.65), palw(r.y + PALSHIFT + TIME * HUESPIN), COLOURK);
+    if (TUNED > 0.0 && fract(r.y * 7.31 + r.w * 3.77) < TUNED) {
+        // This one has a note of its own: as the note is struck it wakes, flickers, and sinks back with it.
+        float f = 0.10 + 0.82 * fract(r.y * 13.7 + r.z * 5.3), now = spec(f), was = hist(f, 0.13);
+        float struck = smoothstep(0.22, 0.80, now) * (0.30 + 0.70 * smoothstep(0.02, 0.25, now - was));
+        float wake = PLAY * struck * (0.80 + 0.20 * sin(TIME * 23.0 + ph));
+        glint = glint * (1.0 + 2.2 * wake);
+        flux = min(flux, 2.4) + 0.24 * wake;
+        // and for the brightest, the small cross of light an eye makes of it.
+        vec2 c = abs(at) / cells / max(uLookPx, 1e-5);
+        light += 0.10 * wake * min(flux, 2.0) * (exp(-c.x * 1.5 - c.y * 0.30) + exp(-c.y * 1.5 - c.x * 0.30)) * smoothstep(0.5, 0.25, length(at));
+        tint = mix(tint, palw(0.10 + f * 0.5 + PALSHIFT), 0.35 * clamp(wake, 0.0, 1.0));
+    }
     return tint * min(flux, 9.0) * light * max(glint, 0.0);
 }
 

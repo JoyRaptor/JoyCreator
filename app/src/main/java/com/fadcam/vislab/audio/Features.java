@@ -20,6 +20,12 @@ public final class Features {
     public float bassAcc, levelAcc, energy;
     /** Kick strength on the frame the kick lands, 0 otherwise. */
     public float punch;
+    /** The same for the snare and the hi-hat. */
+    public float snareHit, hatHit;
+    /** How loud it is, and how loud its lows, before any automatic level (dB). */
+    public float loudDb = -120f, deepDb = -160f;
+    /** How big this passage of the song is, and its place among the song's moods (the renderer's, from a {@link SongMap}). */
+    public float lift, mood = 0.3f;
     public float bpm = 120f;
     /** Seconds since each of the last 8 kicks, newest first; {@link #shockCount} are valid. */
     public final float[] shocks = new float[8];
@@ -41,6 +47,9 @@ public final class Features {
         dst.beatPhase = beatPhase; dst.barPhase = barPhase;
         dst.bassAcc = bassAcc; dst.levelAcc = levelAcc; dst.energy = energy;
         dst.punch = punch; dst.bpm = bpm;
+        dst.snareHit = snareHit; dst.hatHit = hatHit;
+        dst.loudDb = loudDb; dst.deepDb = deepDb;
+        dst.lift = lift; dst.mood = mood;
         System.arraycopy(shocks, 0, dst.shocks, 0, shocks.length);
         dst.shockCount = shockCount;
         System.arraycopy(spec, 0, dst.spec, 0, NB);

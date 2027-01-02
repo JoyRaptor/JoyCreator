@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const ctx = { Math, Float32Array, console };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.resolve(here, '../vislab-web/vislab-engine.js'), 'utf8'), ctx);
+for (const f of ['vislab-audio.js', 'vislab-score.js', 'vislab-engine.js']) vm.runInContext(fs.readFileSync(path.resolve(here, '../vislab-web', f), 'utf8'), ctx);
 const land = new ctx.VisEngine.Land();
 
 let t = 0;

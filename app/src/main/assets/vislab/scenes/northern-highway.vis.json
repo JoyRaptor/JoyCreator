@@ -1,0 +1,137 @@
+{
+  "format": "joy.vis/1",
+  "id": "northern-highway",
+  "name": "Northern Highway",
+  "family": "Calm",
+  "description": "The same northern night, made of the song. Kicks are spruces, notes are birches, wires lift with the tune, and each part of the song has its own mountains and its own colour in the sky. Silence is open tundra.",
+  "palette": [
+    "#5CFF8A",
+    "#2FE0A0",
+    "#4FA3CC",
+    "#9A55D6",
+    "#E0609A"
+  ],
+  "background": "#010206",
+  "layers": [
+    {
+      "type": "nightsky",
+      "name": "Stars",
+      "p": {
+        "tuned": 0.22,
+        "notes": 0.15,
+        "play": {
+          "v": 0.5,
+          "mod": {
+            "lift": 0.45
+          }
+        },
+        "palShift": {
+          "v": 0,
+          "mod": {
+            "mood": 0.22
+          }
+        }
+      }
+    },
+    {
+      "type": "borealis",
+      "name": "Aurora",
+      "p": {
+        "sheets": 2,
+        "tall": 2,
+        "breaks": 0.25,
+        "brightness": {
+          "v": 1.45,
+          "mod": {
+            "lift": 0.06
+          }
+        },
+        "overhead": 1.0,
+        "scale": 0.7,
+        "speed": 0.6,
+        "rays": 0.8,
+        "palShift": {
+          "v": 0,
+          "mod": {
+            "mood": 0.22
+          }
+        }
+      }
+    },
+    {
+      "type": "range",
+      "name": "Mountains",
+      "add": 0,
+      "p": {
+        "height": 1.1,
+        "brightness": 1.8,
+        "peaks": 1.25,
+        "speed": 1.6,
+        "live": 0,
+        "parts": 1,
+        "palShift": {
+          "v": 0,
+          "mod": {
+            "mood": 0.22
+          }
+        },
+        "forest": 0.85,
+        "crags": 0.6
+      }
+    },
+    {
+      "type": "blown",
+      "name": "Blown snow",
+      "p": {
+        "brightness": 2.2,
+        "speed": 1.6,
+        "palShift": {
+          "v": 0,
+          "mod": {
+            "mood": 0.22
+          }
+        }
+      }
+    },
+    {
+      "type": "roadside",
+      "name": "Roadside",
+      "add": 0,
+      "p": {
+        "brightness": 3.0,
+        "speed": 1.6,
+        "palShift": {
+          "v": 0,
+          "mod": {
+            "mood": 0.22
+          }
+        },
+        "many": 0.55
+      }
+    },
+    {
+      "type": "wires",
+      "name": "Power line",
+      "add": 0,
+      "p": {
+        "brightness": 2.4,
+        "speed": 1.6,
+        "palShift": {
+          "v": 0,
+          "mod": {
+            "mood": 0.22
+          }
+        },
+        "depth": 1.45
+      }
+    }
+  ],
+  "post": {
+    "p": {
+      "bloom": 0.5,
+      "vignette": 0.3,
+      "grain": 0.03,
+      "saturation": 1.05
+    }
+  }
+}

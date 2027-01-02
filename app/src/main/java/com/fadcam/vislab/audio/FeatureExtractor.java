@@ -29,7 +29,7 @@ public final class FeatureExtractor {
     private final float[] onsetEnv = new float[360];
     private final float[] score = new float[60];
     private final OnsetDetector kick, snare, hat;
-    private final int voice0, voice1;
+    private final int voice0, voice1, deepK;
 
     private double agc = -40, levelAgc = -30, waveGain = 4;
     private double level, voice, bright = 0.4, energy;
@@ -65,6 +65,7 @@ public final class FeatureExtractor {
         hat = new OnsetDetector(binOf(7000), NB, 0.02, 0.06, 0.08);
         voice0 = binOf(150);
         voice1 = binOf(3500);
+        deepK = binOf(180);
     }
 
     /** Spectrum bin (0..128) for a frequency in Hz. */
@@ -87,7 +88,7 @@ public final class FeatureExtractor {
         int nbins = dbSpec.length;
         Features f = out;
         // 1. log-spaced bins, power-averaged, with a pink tilt so the highs are not always dead.
-        double frameMax = -160;
+        double frameMax = -160, deep = 0;
         for (int k = 0; k < NB; k++) {
             double ak = a[k], bk = b[k];
             double p;
@@ -108,6 +109,7 @@ public final class FeatureExtractor {
                 }
                 p = c > 0 ? s / c : 0;
             }
+            if (k < deepK) deep += p;
             double d = 10 * Math.log10(p + 1e-16) + tilt[k];
             db[k] = (float) d;
             if (d > frameMax) frameMax = d;
@@ -169,8 +171,10 @@ public final class FeatureExtractor {
         bright = ease(bright, cs > 1e-6 ? cw / cs / NB : bright, dt, 0.2, 0.2);
         // 6. hits.
         double kf = kick.update(f.raw, prevRaw, dt);
-        snare.update(f.raw, prevRaw, dt);
-        hat.update(f.raw, prevRaw, dt);
+        f.snareHit = (float) snare.update(f.raw, prevRaw, dt);
+        f.hatHit = (float) hat.update(f.raw, prevRaw, dt);
+        f.loudDb = (float) rmsDb;     // as loud as it is, before any automatic level
+        f.deepDb = (float) (10 * Math.log10(deep / deepK + 1e-16));
         if (kf > 0) {
             System.arraycopy(shocks, 0, shocks, 1, shocks.length - 1);
             shocks[0] = 0;

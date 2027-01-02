@@ -78,6 +78,14 @@ public final class StudioVis {
     private static final int COST_FRAMES = 120;
     /** The half seconds of a look with no sound: none. */
     private static final float[] NO_SOUND = new float[0];
+    /** A song with nothing in it, for a look on no sound: the road goes on through an empty plain. */
+    private static final VisRenderer.SongSource NO_SONG = new VisRenderer.SongSource() {
+        private final com.fadcam.vislab.audio.SongMap none = com.fadcam.vislab.audio.SongMap.silence();
+
+        @Override public com.fadcam.vislab.audio.SongMap map() { return none; }
+
+        @Override public double seconds(double lookSeconds) { return lookSeconds; }
+    };
 
     /** A GL thread and the items drawn on it (their renderers hold GL objects of its context). */
     private static final class Lane {
@@ -516,6 +524,7 @@ public final class StudioVis {
                     land.stand(NO_SOUND, at, 1f);
                     return true;
                 });
+                it.renderer.setSongSource(it.sound != null ? it.sound : NO_SONG);
             }
             if (it.sound != null) it.sound.setRate(r.ctl.rate);
             Features f = it.sound != null ? it.sound.at(r.sourceMs / 1000.0) : it.silence;

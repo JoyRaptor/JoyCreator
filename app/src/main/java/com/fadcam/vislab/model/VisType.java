@@ -56,6 +56,11 @@ public final class VisType {
     @NonNull public final List<VisKnob> knobs;
     /** Small pictures this type draws for itself before every frame, in order; usually none. */
     @NonNull public final List<VisMap> maps;
+    /**
+     * Made of the song's map (audio/SongMap), so it is better for knowing the whole song: null = no, "" = always, else
+     * the knob that makes it so when it is above 0.
+     */
+    @Nullable public final String song;
     private final Map<String, Integer> index = new HashMap<>();
 
     public VisType(@NonNull String id, @NonNull String label, @NonNull String family,
@@ -66,7 +71,7 @@ public final class VisType {
                    int verts, @NonNull List<Object> instances, float res,
                    @NonNull List<VisKnob> knobs) {
         this(id, label, family, about, draw, frag, vert, sim, step, depositVert, depositFrag, diffuse, verts, instances,
-                res, knobs, Collections.emptyList());
+                res, knobs, Collections.emptyList(), null);
     }
 
     public VisType(@NonNull String id, @NonNull String label, @NonNull String family,
@@ -75,8 +80,9 @@ public final class VisType {
                    @Nullable String step, @Nullable String depositVert,
                    @Nullable String depositFrag, @Nullable String diffuse,
                    int verts, @NonNull List<Object> instances, float res,
-                   @NonNull List<VisKnob> knobs, @NonNull List<VisMap> maps) {
+                   @NonNull List<VisKnob> knobs, @NonNull List<VisMap> maps, @Nullable String song) {
         this.maps = Collections.unmodifiableList(maps);
+        this.song = song;
         this.id = id;
         this.label = label;
         this.family = family;

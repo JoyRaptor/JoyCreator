@@ -72,12 +72,24 @@ public final class SongPlayer implements SoundSource {
         onFailed = r;
     }
 
+    /** What points a decoder at this song ({@link SongMaps}). */
+    @NonNull
+    Opener opener() {
+        return opener;
+    }
+
     public void setLooping(boolean loop) {
         looping = loop;
     }
 
     public float durationSec() {
         return durationUs / 1e6f;
+    }
+
+    /** Seconds played, counted on through every turn of a song that goes round; 0 before it sounds. */
+    public double playedSec() {
+        long head = playheadFrame();
+        return head < 0 ? 0 : Math.max(0, (head - ringBase) / (double) Math.max(1, ring.sampleRate()));
     }
 
     /** Where the song is now, in seconds from its start, whichever time round it is; 0 when that is not known. */

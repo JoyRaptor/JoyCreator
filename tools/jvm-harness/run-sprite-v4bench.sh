@@ -17,6 +17,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/vislab/audio/SpectrumAnalyzer.java \
   app/src/main/java/com/fadcam/vislab/audio/Land.java \
   app/src/main/java/com/fadcam/vislab/audio/HitCounts.java \
+  app/src/main/java/com/fadcam/vislab/audio/SongMap.java \
   app/src/debug/java/com/fadcam/vislab/studio/V4BenchJudge.java \
   tools/jvm-harness/SpriteV4BenchTest.java || exit 1
 rc=0

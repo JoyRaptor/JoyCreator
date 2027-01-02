@@ -118,6 +118,9 @@
       this.stats = { ms: 0 };
       this.errors = [];
       this.land = new Land();
+      this.score = new global.VisScore.Score();
+      this.heardMap = new global.VisScore.SongMap();   // what has been heard so far
+      this.song = null; this.songNow = null; this.ahead = 0; this.loop = 0; this.shift = 0; this.changing = false;
       this._initGl();
     }
 
@@ -139,6 +142,9 @@
       this.texWave = this._dataTex(NW, 1, gl.RGBA16F, gl.RGBA);
       this.texHist = this._dataTex(NB, NH, gl.R16F, gl.RED);
       this.texLand = this._dataTex(LAND_ROWS, LAND_LEVELS, gl.RGBA16F, gl.RGBA);
+      this.texScore = this._dataTex(global.VisScore.Score.COLS, global.VisScore.Score.ROWS, gl.RGBA32F, gl.RGBA);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       this.specData = new Float32Array(NB * 4);
       this.waveData = new Float32Array(NW * 4);
       this.paramBuf = new Float32Array(48);
@@ -224,9 +230,14 @@
       bindTex('uWave', this.texWave);
       bindTex('uHist', this.texHist);
       bindTex('uLand', this.texLand);
+      bindTex('uScore', this.texScore);
       if (opts.tex) for (const k in opts.tex) bindTex(k, opts.tex[k]);
       let l;
       if ((l = this._u(p, 'uLandNow')) !== null) gl.uniform2f(l, this.land.held, 1);
+      if ((l = this._u(p, 'uScoreNow')) !== null) {
+        const s = this.score, now = s.now, S = global.VisScore.Score;
+        gl.uniform4f(l, now - s.slot * S.SLOT, now - Math.floor(now / S.HALF + 1e-6) * S.HALF, 1 - this.ahead * this.ahead * (3 - 2 * this.ahead), now + this.shift);
+      }
       if ((l = this._u(p, 'uP')) !== null) gl.uniform4fv(l, opts.params || this.paramBuf);
       if ((l = this._u(p, 'uPal[0]')) !== null) gl.uniform3fv(l, opts.pal || this.palBuf);
       if ((l = this._u(p, 'uPx')) !== null) gl.uniform1f(l, opts.px);
@@ -402,12 +413,42 @@
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LAND_ROWS, LAND_LEVELS, gl.RGBA, gl.FLOAT, this.land.rows);
         this.land.fresh = false;
       }
+      if (this.score.fresh) {
+        const S = global.VisScore.Score;
+        gl.bindTexture(gl.TEXTURE_2D, this.texScore);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S.COLS, S.ROWS, gl.RGBA, gl.FLOAT, this.score.rows);
+        this.score.fresh = false;
+      }
     }
 
     /** A host that hears more often than it draws feeds the land itself; otherwise render() does. */
     hearLand(f, dt) {
       this.landFed = true;
       this.land.hear(f, dt);
+      this.heardMap.hear(f, dt);
+    }
+
+    /**
+     * A recorded song whose map is known to its end, and a function that says where it is (seconds); null = only what is
+     * heard. `slowly`: the look is already running, so the view turns to face what is coming instead of leaping there.
+     * `loop`: the song goes round, one turn is so many seconds.
+     */
+    setSong(map, now, slowly, loop) {
+      const was = (this.song ? this.songNow() : this.heardMap.time) + this.shift;
+      this.song = map; this.songNow = now; this.loop = loop || 0;
+      this.changing = !!(map && slowly);
+      if (!this.changing) this.ahead = map ? 1 : 0;
+      this.shift = slowly ? was - (map ? now() : this.heardMap.time) : 0;      // the ground under the car stays where it is
+    }
+
+    /** The map of the song, where the song is now, and the passage's signals. */
+    _stand(f, dt) {
+      const to = this.song ? 1 : 0;
+      this.ahead += clamp(to - this.ahead, -dt / 5, dt / 5);
+      const map = this.song || this.heardMap, t = this.song ? this.songNow() : map.time, S = global.VisScore.Score;
+      if (this.ahead >= 1) this.changing = false;
+      this.score.stand(map, t, this.song ? this.loop : 0, this.changing ? this.heardMap : null, this.ahead);
+      f.lift = this.score.half(S.PART, 0); f.mood = this.score.half(S.MOOD, 0);
     }
 
     static signalsOf(f, time) {
@@ -415,7 +456,8 @@
         bass: f.bass, low: f.low, mid: f.mid, high: f.high, air: f.air, level: f.level, voice: f.voice,
         bright: f.bright, kick: f.kick, snare: f.snare, hat: f.hat, beat: f.beat,
         beatSine: 0.5 + 0.5 * Math.sin(f.beatPhase * Math.PI * 2), bar: f.barPhase, energy: f.energy,
-        slow: 0.5 + 0.5 * Math.sin(time * 0.31), wave: 0.5 + 0.5 * Math.sin(time * 1.57)
+        slow: 0.5 + 0.5 * Math.sin(time * 0.31), wave: 0.5 + 0.5 * Math.sin(time * 1.57),
+        lift: f.lift || 0, mood: f.mood || 0
       };
     }
 
@@ -439,7 +481,8 @@
       this.lastF = f;     // for layers that keep time themselves (sprites)
       this.lastDt = dt;
       this.frame++;
-      if (!this.landFed) this.land.hear(f, dt);
+      if (!this.landFed) { this.land.hear(f, dt); this.heardMap.hear(f, dt); }
+      this._stand(f, dt);
       const signals = VisEngine.signalsOf(f, this.time);
       this._uploadTextures(f);
       gl.bindVertexArray(this.vao);

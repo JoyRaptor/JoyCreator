@@ -33,8 +33,13 @@ public final class HitCounts {
     /** Every half second's bass, mids, highs and loudness, for the land a look drives past ({@link Land}). */
     private final float[] halves;
 
+    /** Its map, finished, for looks made of the song ({@link Score}). */
+    private final SongMap map;
+
     HitCounts(double step, @NonNull int[] beatSteps, @NonNull int[] kickSteps,
-              @NonNull float[] bar, @NonNull float[] bass, @NonNull float[] level, @NonNull float[] halves) {
+              @NonNull float[] bar, @NonNull float[] bass, @NonNull float[] level, @NonNull float[] halves,
+              @NonNull SongMap map) {
+        this.map = map;
         this.halves = halves;
         this.bar = bar;
         this.bass = bass;
@@ -61,6 +66,7 @@ public final class HitCounts {
         float[] bar = new float[Math.max(0, total) + 1], bass = new float[bar.length], level = new float[bar.length];
         int each = Math.max(1, (int) Math.round(Land.STEP / step));
         float[] halves = new float[(Math.max(0, total) + each - 1) / each * Land.BANDS];
+        SongMap map = new SongMap(true);
         for (int n = 1; n <= total; n++) {
             if ((n & 255) == 0 && stop.getAsBoolean()) return null;
             int start = (int) Math.round(n * step * rate) - fft;
@@ -73,6 +79,7 @@ public final class HitCounts {
             if (lastPhase >= 0f && f.beatPhase < lastPhase - 0.5f) beats.add(n);
             lastPhase = f.beatPhase;
             if (f.punch > 0f) kicks.add(n);
+            map.hear(f, step);
             bar[n] = f.barPhase;
             bass[n] = f.bassAcc;
             level[n] = f.levelAcc;
@@ -82,7 +89,7 @@ public final class HitCounts {
             halves[h + 2] += f.high / each;
             halves[h + 3] += f.level / each;
         }
-        return new HitCounts(step, beats.done(), kicks.done(), bar, bass, level, halves);
+        return new HitCounts(step, beats.done(), kicks.done(), bar, bass, level, halves, map.finish());
     }
 
     /** Beats landed by {@code seconds} into the sound. */
@@ -109,6 +116,12 @@ public final class HitCounts {
         f.levelAcc = level[n] + (level[m] - level[n]) * k;
         long beats = beatsAt(seconds);
         f.beat = beats == 0 ? 0f : (float) Math.exp(-Math.max(0, seconds - beatSteps[(int) beats - 1] * step) / 0.12);
+    }
+
+    /** The whole song's map. */
+    @NonNull
+    public SongMap map() {
+        return map;
     }
 
     /** Stands {@code land} where this sound has it at {@code seconds}, for a clip running at {@code rate}. */

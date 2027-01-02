@@ -125,6 +125,13 @@ public final class CompiledScene {
             }
         }
 
+        boolean readsSong() {
+            if (followsPassages(knobs) || followsPassages(common)) return true;
+            if (type.song == null || type.song.isEmpty()) return type.song != null;
+            int k = type.indexOf(type.song);
+            return k >= 0 && (knobs.base(k) > 0f || knobs.hasMods(k));
+        }
+
         private float v(int i, float fallback) {
             return i < 0 ? fallback : common.values[i];
         }
@@ -161,6 +168,8 @@ public final class CompiledScene {
     @NonNull public final float[] palette;
     /** Linear rgb, or null for see-through. */
     @Nullable public final float[] background;
+    /** Some of it is made of the song's map (audio/SongMap): it looks ahead where the host knows the whole song. */
+    public final boolean readsSong;
 
     /** After an edit: every speed carries on from the look as it was (see KnobSet#carryFrom). */
     public void carryFrom(@Nullable CompiledScene prev) {
@@ -202,6 +211,13 @@ public final class CompiledScene {
         palette = VisScene.paletteLinear(brandPalette != null ? brandPalette : scene.palette());
         String bg = scene.background();
         background = bg != null ? VisScene.hexToLinear(bg, new float[3], 0) : null;
+        boolean reads = followsPassages(post) || (echo != null && followsPassages(echo));
+        for (Layer l : layers) reads |= l.readsSong();
+        readsSong = reads;
+    }
+
+    private static boolean followsPassages(@NonNull KnobSet k) {
+        return k.follows(Signals.LIFT) || k.follows(Signals.MOOD);
     }
 
     private static float num(@NonNull JsonObject o, @NonNull String k, float def) {

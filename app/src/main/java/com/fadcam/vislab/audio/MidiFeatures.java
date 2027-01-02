@@ -145,14 +145,9 @@ final class MidiFeatures {
         // Hits that land on this frame: after the last frame's time, up to this one. A loop wrap
         // looks at the end of the last pass and the start of this one; the very first frame
         // looks one frame back (and includes a hit at exactly 0).
-        double punch;
-        if (Double.isNaN(lastT)) {
-            punch = landed(drums[KICK], t - dt <= 0 ? -1e-9 : t - dt, t);
-        } else if (t >= lastT) {
-            punch = landed(drums[KICK], lastT, t);
-        } else {
-            punch = Math.max(landed(drums[KICK], lastT, period), landed(drums[KICK], -1e-9, t));
-        }
+        double punch = lands(drums[KICK], t, dt);
+        f.snareHit = (float) lands(drums[SNARE], t, dt);
+        f.hatHit = (float) lands(drums[HAT], t, dt);
         boolean reset = Double.isNaN(lastT) || t < lastT - 1e-9;
         lastT = t;
 
@@ -229,7 +224,14 @@ final class MidiFeatures {
         return best;
     }
 
-    /** Strongest kick with {@code lo < time <= hi}, else 0. */
+    /** The strongest hit that lands on the frame ending at {@code t}, else 0. */
+    private double lands(Hits h, double t, double dt) {
+        if (Double.isNaN(lastT)) return landed(h, t - dt <= 0 ? -1e-9 : t - dt, t);
+        if (t >= lastT) return landed(h, lastT, t);
+        return Math.max(landed(h, lastT, period), landed(h, -1e-9, t));
+    }
+
+    /** The strongest hit with {@code lo < time <= hi}, else 0. */
     private static double landed(Hits h, double lo, double hi) {
         double best = 0;
         for (int i = h.atOrBefore(hi); i >= 0 && h.t[i] > lo; i--) best = Math.max(best, h.v[i]);

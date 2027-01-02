@@ -65,6 +65,8 @@ uniform sampler2D uWave;  // 512x1: r left/mono, g right            (-1..1, trig
 uniform sampler2D uHist;  // 128x64: r = spectrum, row 0 = now, row 63 = ~2 s ago
 uniform sampler2D uLand;  // 1024x8: bass, mids, highs, loudness of each half second of the last 512 s, smoother row by row
 uniform vec2  uLandNow;   // seconds since the newest of them ended, and song seconds in one second of the look
+uniform highp sampler2D uScore;   // 1024x18, the map of the song around now (SongMap, Score): read it with the functions below
+uniform vec4  uScoreNow;  // seconds into this tenth, seconds into this half second, 1 = only heard .. 0 = known ahead, song seconds
 
 float spec(float f)     { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).r; }
 float specPeak(float f) { return texture(uSpec, vec2(clamp(f, 0.0, 1.0), 0.5)).g; }
@@ -82,6 +84,28 @@ vec4 land(float age, float over) {
     return mix(was, vec4(0.34, 0.32, 0.29, 0.40), smoothstep(330.0, 480.0, back));
 }
 vec4 land(float age) { return land(age, 0.0); }
+
+// ---- A land made of the song ----
+// The moment (seconds from now, more than 0 = still to come) that stands at x, z deep, for a car going `speed`. Known
+// ahead, a thing is beside us on its own moment; only heard, it comes in at the edge as it sounds.
+float songAt(float x, float z, float speed) {
+    return (x * (speed < 0.0 ? -1.0 : 1.0) * z - uScoreNow.z * (EXT.x * z + 0.35)) / max(abs(speed), 0.05);
+}
+// `speed` counted in the song's own seconds: a clip that plays its song twice as fast passes two of them in one.
+float songSpeed(float speed) { return speed / max(uLandNow.y, 0.05); }
+vec4 scoreAt(int row, float col) { return texelFetch(uScore, ivec2(int(clamp(col, 0.0, 1023.0)), row), 0); }
+// The things of one lane around `at`: the last one by then and the next after it. x = seconds from it to `at`,
+// y = kind and how strong, z = pitch, w = which of its kind.
+void scoreLane(int lane, float at, out vec4 last, out vec4 next) {
+    float c = floor((at + uScoreNow.x) / 0.1), in_ = at + uScoreNow.x - c * 0.1;
+    last = scoreAt(lane * 2, 512.0 + c); next = scoreAt(lane * 2 + 1, 512.0 + c);
+    last.x = in_ - last.x; next.x = in_ - next.x;
+}
+// Half-second rows, between their numbers: 15 = loud, deep, mids, highs; 16 = size of the passage; 17 = mood, gust.
+vec4 scoreHalf(int row, float at) {
+    float x = 512.0 + (at + uScoreNow.y) / 0.5 - 0.5, c = floor(x);
+    return mix(scoreAt(row, c), scoreAt(row, c + 1.0), x - c);
+}
 
 // Ages of the last kicks, for shockwaves and anything that wants beat history.
 float shockAge(int i) {

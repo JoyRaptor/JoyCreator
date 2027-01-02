@@ -6,6 +6,7 @@
 //   ... --size 1280x720 (default), 720x1280 ...      --song <any sound file> (default: the demo song)
 //   ... --set "Mountains.height=1.2;post.bloom=0.4;palette=#3CFFB4,#23D5C7,#3E8BFF,#8B5CFF,#E0AAFF"
 //   ... --only "Aurora,Stars" (draw just these layers)   --silent (no music at all)   --bench (GPU time a frame)
+//   ... --live (as from a microphone: the look does not know what comes next)
 //
 // The song is heard as Studio hears it: 22050 Hz mono, 2048-point spectrum, 60 steps a second from its start, so the
 // same moment always gives the same picture. Needs ffmpeg on the PATH. Nothing is installed and nothing leaves the PC.
@@ -55,7 +56,8 @@ const job = {
   film: args.film ? String(args.film).split(',').map(Number) : null,
   set: typeof args.set === 'string' ? args.set : '',
   only: typeof args.only === 'string' ? args.only.split(',') : null,
-  bench: !!args.bench
+  bench: !!args.bench,
+  live: !!args.live
 };
 
 function page() {
@@ -110,16 +112,24 @@ function page() {
       };
       const ex = new VisAudio.FeatureExtractor(J.RATE, N);
       const db = new Float32Array(N / 2), wave = new Float32Array(N);
-      let step = 0, f = null;
-      const hear = () => {
-        step++;
+      let step = 0, f = null, map = null;
+      const listen = (ex) => {
         const end = Math.round(step / 60 * J.RATE);
         for (let i = 0; i < N; i++) { const s = end - N + i; wave[i] = s >= 0 && s < song.length ? song[s] : 0; re[i] = wave[i] * win[i]; im[i] = 0; }
         fft();
         for (let i = 0; i < N / 2; i++) db[i] = 20 * Math.log10(Math.hypot(re[i], im[i]) / N + 1e-12);
-        f = ex.update(db, wave, null, 1 / 60);
-        if (engine.hearLand) engine.hearLand(f, 1 / 60);
+        return ex.update(db, wave, null, 1 / 60);
       };
+      const hear = () => { step++; f = listen(ex); engine.hearLand(f, 1 / 60); };
+      // A recorded song is heard to its end first, as Studio does; --live knows only what has been heard.
+      if (!J.live) {
+        const first = new VisAudio.FeatureExtractor(J.RATE, N), end = Math.floor(song.length / J.RATE * 60);
+        map = new VisScore.SongMap();
+        for (step = 1; step <= end; step++) map.hear(listen(first), 1 / 60);
+        map.finish();
+        step = 0;
+        engine.setSong(map, () => step / 60);
+      }
       const send = async (name) => {
         // Text, not a Blob: the browser keeps Blobs until it tidies up, and after some 380 of them every send failed.
         await fetch('/shot?name=' + encodeURIComponent(name), { method: 'POST', body: c.toDataURL('image/png').split(',')[1] });
@@ -134,6 +144,7 @@ function page() {
       if (J.film) {
         const [from, len] = J.film, n = Math.round(len * J.fps);
         upTo(from, 360);
+        if (!f) hear();                       // from the very start: nothing heard yet
         for (let i = 0; i < n; i++) {
           const t = from + i / J.fps, was = step;
           while (step < Math.round(t * 60)) hear();
@@ -173,6 +184,7 @@ function page() {
 const html = '<!doctype html><meta charset="utf-8"><body><script>'
   + read(path.join(here, 'vislab-engine.js')).replace(/<\//g, '<\\/') + '</script><script>'
   + read(path.join(here, 'vislab-audio.js')).replace(/<\//g, '<\\/') + '</script><script>'
+  + read(path.join(here, 'vislab-score.js')).replace(/<\//g, '<\\/') + '</script><script>'
   + read(path.join(here, 'vislab-words.js')).replace(/<\//g, '<\\/') + '</script><script>const JOB = '
   + JSON.stringify(job) + ';(' + page + ')();</script></body>';
 

@@ -181,10 +181,17 @@ public final class VisTypes {
                     str(o, "frag", null), str(o, "vert", null), str(o, "sim", null),
                     str(o, "step", null), str(o, "depositVert", null), str(o, "depositFrag", null),
                     str(o, "diffuse", null),
-                    (int) num(o, "verts", 6), inst, num(o, "res", 1f), knobs, maps);
+                    (int) num(o, "verts", 6), inst, num(o, "res", 1f), knobs, maps, song(o.get("song")));
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** {@code "song": true}, or the knob that turns it on. */
+    @Nullable
+    private static String song(@Nullable JsonElement e) {
+        if (e == null || !e.isJsonPrimitive()) return null;
+        return e.getAsJsonPrimitive().isBoolean() ? (e.getAsBoolean() ? "" : null) : e.getAsString();
     }
 
     /** A map with no shader or no size breaks its type: the maps after it and the type itself read it by its place. */

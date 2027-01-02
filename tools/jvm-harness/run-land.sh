@@ -14,7 +14,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
   app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java \
   $A/Features.java $A/OnsetDetector.java $A/FeatureExtractor.java $A/SpectrumAnalyzer.java \
-  $A/Land.java $A/HitCounts.java \
+  $A/Land.java $A/SongMap.java $A/Score.java $A/HitCounts.java \
   tools/jvm-harness/LandTest.java || exit 1
 java -cp "$OUT" com.fadcam.vislab.audio.LandTest
 rc=$?; rm -rf "$OUT"; exit $rc

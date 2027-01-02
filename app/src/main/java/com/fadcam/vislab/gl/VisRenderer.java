@@ -11,7 +11,9 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.vislab.audio.Features;
 import com.fadcam.vislab.audio.Land;
+import com.fadcam.vislab.audio.Score;
 import com.fadcam.vislab.audio.Signals;
+import com.fadcam.vislab.audio.SongMap;
 import com.fadcam.vislab.model.CompiledScene;
 import com.fadcam.vislab.model.KnobSet;
 import com.fadcam.vislab.model.VisMap;
@@ -119,6 +121,31 @@ public final class VisRenderer {
         boolean land(@NonNull Land out, double lookSeconds);
     }
 
+    /**
+     * The whole song, where the host has it as a file: a look made of the song can then show what is still to come.
+     * Without it, or until it is known, such a look goes by what it has heard. All on the GL thread.
+     */
+    public interface SongSource {
+        /** The whole song's map, or null while it is not known. Only asked for by a look that reads it. */
+        @Nullable SongMap map();
+
+        /** How far into the song this frame is, seconds; of a song that goes round, counted on from its first turn. */
+        double seconds(double lookSeconds);
+
+        /** Seconds in one turn of a song that goes round; 0 = it plays once. */
+        default double loop() {
+            return 0;
+        }
+
+        /**
+         * The look was already running when the song became known (the room): the land goes over to it in its own time.
+         * Otherwise (Studio) a moment is the same picture however it was reached.
+         */
+        default boolean slowly() {
+            return false;
+        }
+    }
+
     private final ShaderLib lib;
     private final VisTypes types;
 
@@ -161,8 +188,23 @@ public final class VisRenderer {
     private final Features tickF = new Features();
     @Nullable private volatile LandSource landSource;
     private final Land land = new Land();
+    @Nullable private volatile SongSource songSource;
+    /** The song is another one: what was heard of the last one is forgotten. */
+    private volatile boolean songAnew;
+    private SongMap heardMap = new SongMap(false);
+    /** The whole song's map, once it is known. */
+    @Nullable private SongMap songMap;
+    private final Score score = new Score();
+    /** 0 = only heard, 1 = known ahead; between, the view turns to face what is coming. */
+    private double ahead;
+    /** The land is on its way from what was heard to what is known. */
+    private boolean songComes;
+    /** Added to the song's seconds so the ground under the car stays where it is when they change. */
+    private double songShift, songShown;
+    /** Seconds the view takes to turn. */
+    private static final double TURN = 5;
     /** The Reactivity the land on the GPU was scaled by. */
-    private float landReact = 1f;
+    private float landReact = 1f, scoreReact = 1f;
     @Nullable private volatile float[] layerFollow;
     @Nullable private volatile String[] layerImages;
     private final SpriteLayers sprites = new SpriteLayers();
@@ -174,12 +216,14 @@ public final class VisRenderer {
     GlTarget.Format hdrFormat = GlTarget.RGBA8;
     GlTarget.Format stateFormat = null;
     private int vao, ubo;
-    private int texSpec, texWave, texHist, texLand, texBlack;
+    private int texSpec, texWave, texHist, texLand, texScore, texBlack;
     /** The land's texture unit: past any a layer counts up to from {@link #useBare}. */
-    private static final int LAND_UNIT = 15;
+    private static final int LAND_UNIT = 15, SCORE_UNIT = 14;
     private final FloatBuffer uboBuf = buf(32);
     private final FloatBuffer specBuf = buf(NB * 4), waveBuf = buf(NW * 4), histBuf = buf(NB * NH);
     private final FloatBuffer landBuf = buf(Land.ROWS * Land.LEVELS * Land.BANDS);
+    /** Made for the first look that reads the song. */
+    @Nullable private FloatBuffer scoreBuf;
     private final Map<String, GlProgram> programs = new HashMap<>();
     private final Map<String, String> brokenPrograms = new HashMap<>();
     private GlTarget main, half, echoA, echoB;
@@ -308,6 +352,12 @@ public final class VisRenderer {
         landSource = s;
     }
 
+    /** Another song, and where its map comes from; null = live sound, known only as it is heard. */
+    public void setSongSource(@Nullable SongSource s) {
+        songSource = s;
+        songAnew = true;
+    }
+
     /**
      * How strongly the look hears the music: 0 as if silent, 1 as it is, 2 twice as loud
      * (Studio's keyframable Reactivity on a visualizer; not part of the look). It scales what the
@@ -373,6 +423,8 @@ public final class VisRenderer {
         h.voice = louder(f.voice, r); h.energy = louder(f.energy, r);
         h.kick = louder(f.kick, r); h.snare = louder(f.snare, r); h.hat = louder(f.hat, r);
         h.beat = louder(f.beat, r); h.punch = louder(f.punch, r);
+        h.lift = louder(f.lift, r);
+        h.mood = f.mood * Math.min(1f, r);
         if (r <= 0.001f) h.shockCount = 0;   // silence lands no kicks
     }
 
@@ -571,6 +623,11 @@ public final class VisRenderer {
         texHist = dataTex(NB, NH, GLES30.GL_R16F, GLES30.GL_RED);
         texLand = dataTex(Land.ROWS, Land.LEVELS, GLES30.GL_RGBA16F, GLES30.GL_RGBA);
         land.touch();
+        // Times and places, never blended: RGBA32F as it is.
+        texScore = dataTex(Score.COLS, Score.ROWS, GLES30.GL_RGBA32F, GLES30.GL_RGBA);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST);
+        score.touch();
         texBlack = dataTex(1, 1, GLES30.GL_RGBA8, GLES30.GL_RGBA);
         gpu = profile ? new GpuTimer("living", "layers", "bloom", "finish") : null;
         initialised = true;
@@ -598,7 +655,7 @@ public final class VisRenderer {
         for (SongCopy s : songFeeds.values()) s.feed.release();
         songFeeds.clear();
         if (initialised) {
-            GLES30.glDeleteTextures(5, new int[]{texSpec, texWave, texHist, texLand, texBlack}, 0);
+            GLES30.glDeleteTextures(6, new int[]{texSpec, texWave, texHist, texLand, texScore, texBlack}, 0);
             GLES30.glDeleteBuffers(1, new int[]{ubo}, 0);
             GLES30.glDeleteVertexArrays(1, new int[]{vao}, 0);
         }
@@ -660,13 +717,14 @@ public final class VisRenderer {
         if (!initialised) return;
         LandSource past = landSource;
         if (past == null || !past.land(land, timeSec)) land.hear(f, dtSec);
-        f = heard(f);   // under a host Reactivity (Studio); untouched in the room
         long t0 = SystemClock.elapsedRealtimeNanos();
         lastError = null;
         outFbo = fbo;
         outW = outWidth;
         outH = outHeight;
         refreshLook();
+        standInSong(f, timeSec, dtSec);
+        f = heard(f);   // under a host Reactivity (Studio); untouched in the room
         if (compiled == null) {
             bindTarget(null);
             GLES30.glClearColor(0, 0, 0, transparent ? 0 : 1);
@@ -683,6 +741,7 @@ public final class VisRenderer {
         signals.set(f, time);
         uploadTextures(f);
         uploadLand();
+        if (compiled.readsSong) uploadScore();
         GLES30.glBindVertexArray(vao);
         GLES30.glDisable(GLES30.GL_DEPTH_TEST);
         GLES30.glDisable(GLES30.GL_CULL_FACE);
@@ -771,6 +830,7 @@ public final class VisRenderer {
             if (earlier != null) {
                 if (!plan.last(k)) {
                     earlier.at(plan.ticks - 1 - k, tickF);
+                    passage(tickF, (frameTime - time) * land.rate());
                     hearTick(tickF);
                     tf = tickF;
                 }
@@ -1445,6 +1505,12 @@ public final class VisRenderer {
         int l = p.u("uLandNow");
         // An earlier tick stamped into the echo stands that much further back in the song.
         if (l >= 0) GLES30.glUniform2f(l, (float) (land.held() - (frameTime - time) * land.rate()), land.rate());
+        tex(p, "uScore", texScore, SCORE_UNIT);
+        if ((l = p.u("uScoreNow")) >= 0) {
+            double back = (frameTime - time) * land.rate();
+            GLES30.glUniform4f(l, (float) (score.intoSlot() - back), (float) (score.intoHalf() - back),
+                    (float) (1 - ahead * ahead * (3 - 2 * ahead)), (float) (songShown - back));
+        }
         return 3;
     }
 
@@ -1546,6 +1612,73 @@ public final class VisRenderer {
         b.flip();
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texLand);
         GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, Land.ROWS, Land.LEVELS, GLES30.GL_RGBA, GLES30.GL_FLOAT, b);
+    }
+
+    /**
+     * Where this frame is in the song, and the map around it: the whole song's where the host knows it, else what has
+     * been heard. Sets {@code f}'s passage signals.
+     */
+    private void standInSong(@NonNull Features f, double lookSec, double dtSec) {
+        boolean anew = songAnew;       // before the source is read: it is set after it
+        if (anew) songAnew = false;
+        SongSource src = songSource;
+        if (anew) {
+            heardMap = new SongMap(false);
+            songMap = null;
+            ahead = 0;
+            songComes = false;
+            songShift = src != null && src.slowly() ? songShown : 0;
+        }
+        SongMap whole = src != null && compiled != null && compiled.readsSong ? src.map() : null;
+        if (whole == null || songComes) heardMap.hear(f, dtSec);
+        if (whole != songMap) {
+            songComes = whole != null && songMap == null && src.slowly() && heardMap.seconds() > 1;
+            if (!songComes) ahead = whole != null ? 1 : 0;
+            if (whole != null) songShift = src.slowly() ? heardMap.seconds() + songShift - src.seconds(lookSec) : 0;
+            songMap = whole;
+        }
+        if (songComes) {
+            ahead = Math.min(1, ahead + Math.max(0, dtSec) / TURN);
+            if (ahead >= 1) songComes = false;
+        }
+        double now = whole != null ? src.seconds(lookSec) : heardMap.seconds();
+        score.stand(whole != null ? whole : heardMap, now, whole != null ? src.loop() : 0, songComes ? heardMap : null, ahead);
+        songShown = now + songShift;
+        passage(f, 0);
+    }
+
+    /** The passage's signals {@code back} song seconds before this frame. */
+    private void passage(@NonNull Features f, double back) {
+        f.lift = score.half(Score.PART, 0, back);
+        f.mood = score.half(Score.MOOD, 0, back);
+    }
+
+    /** The picture of the song as the look hears it: softer or stronger under a host Reactivity. Sent only when it changed. */
+    private void uploadScore() {
+        float r = hostReact;
+        if (!score.takeFresh() && r == scoreReact) return;
+        scoreReact = r;
+        if (scoreBuf == null) scoreBuf = buf(score.rows.length);
+        FloatBuffer b = scoreBuf;
+        b.clear();
+        b.put(score.rows);
+        if (r != 1f) {
+            // How strong each thing is, never when it comes. Nothing heard: nothing stands there.
+            for (int i = 0; i < Score.TUNE * Score.COLS; i++) {
+                float v = score.rows[i * 4 + 1], kind = (float) Math.floor(v);
+                b.put(i * 4 + 1, r <= 0.001f ? 0f : kind + Math.min(0.99f, louder(v - kind, r)));
+            }
+            for (int i = 0; i < Score.COLS; i++) {
+                int t = (Score.TUNE * Score.COLS + i) * 4, a = (Score.LAND * Score.COLS + i) * 4, p = (Score.PART * Score.COLS + i) * 4, m = (Score.MOOD * Score.COLS + i) * 4;
+                b.put(t + 1, louder(score.rows[t + 1], r));
+                for (int j = 0; j < 4; j++) b.put(a + j, louder(score.rows[a + j], r));
+                b.put(p, louder(score.rows[p], r));
+                b.put(m + 1, louder(score.rows[m + 1], r));
+            }
+        }
+        b.flip();
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texScore);
+        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, Score.COLS, Score.ROWS, GLES30.GL_RGBA, GLES30.GL_FLOAT, b);
     }
 
     private static int dataTex(int w, int h, int internal, int format) {

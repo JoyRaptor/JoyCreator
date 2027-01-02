@@ -10,7 +10,7 @@ uniform sampler2D uMap2;
 #define BRIGHTN  uP[0].z
 #define PALSHIFT uP[0].w
 #define HORIZON  skyline(uP[1].x)
-#define SPEEDK   uP[1].z
+#define SPEEDK   (PARTS > 0.0 ? songSpeed(uP[1].z) : uP[1].z)
 #define SNOW     uP[2].z
 #define HAZE     uP[2].w
 #define EYE      uP[3].z
@@ -20,6 +20,7 @@ uniform sampler2D uMap2;
 #define PULSE    uP[4].w
 #define HUESPIN  uP[5].x
 #define MIST     uP[5].y
+#define PARTS    uP[5].z
 
 // How far off a row of the map is: 1.2 at the road to 60 at the last range, most of the rows spent on the mountains.
 float zOf(float v) { return 1.2 * exp(3.912 * (1.0 - pow(max(1.0 - v, 0.0), 2.2))); }
@@ -51,7 +52,7 @@ void main() {
     // Nearer than the map begins, the plain simply runs on towards us.
     float first = textureLod(uMap2, vec2(x, 0.5 / rows), 0.0).g;
     if (y < first) z = zOf(0.5 / rows) * (HORIZON - first) / max(HORIZON - y, 1e-3);
-    vec2 w = vec2(p.x * z + TIME * SPEEDK, z) + uSeed * vec2(31.7, 13.1);
+    vec2 w = vec2(p.x * z + (PARTS > 0.0 ? uScoreNow.w : TIME) * SPEEDK, z) + uSeed * vec2(31.7, 13.1);
     float h = EYE + (y - HORIZON) * z;                          // how high up the land this is
 
     // Up close the ground has more to it than the map holds.

@@ -12,8 +12,12 @@ public final class Signals {
 
     public static final String[] IDS = {
             "bass", "low", "mid", "high", "air", "level", "voice", "bright",
-            "kick", "snare", "hat", "beat", "beatSine", "bar", "energy", "slow", "wave"
+            "kick", "snare", "hat", "beat", "beatSine", "bar", "energy", "slow", "wave",
+            "lift", "mood"
     };
+
+    /** The size of the passage playing, and its place among the song's moods: known best when the whole song is ({@link SongMap}). */
+    public static final int LIFT = 17, MOOD = 18;
 
     public final float[] v = new float[IDS.length];
 
@@ -37,5 +41,7 @@ public final class Signals {
         v[14] = f.energy;
         v[15] = (float) (0.5 + 0.5 * Math.sin(time * 0.31));
         v[16] = (float) (0.5 + 0.5 * Math.sin(time * 1.57));
+        v[LIFT] = f.lift;
+        v[MOOD] = f.mood;
     }
 }

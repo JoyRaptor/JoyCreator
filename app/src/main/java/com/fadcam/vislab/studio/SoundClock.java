@@ -11,6 +11,7 @@ import com.fadcam.vislab.audio.FeatureExtractor;
 import com.fadcam.vislab.audio.Features;
 import com.fadcam.vislab.audio.HitCounts;
 import com.fadcam.vislab.audio.Land;
+import com.fadcam.vislab.audio.SongMap;
 import com.fadcam.vislab.audio.SpectrumAnalyzer;
 import com.fadcam.vislab.gl.VisRenderer;
 
@@ -29,7 +30,8 @@ import com.fadcam.vislab.gl.VisRenderer;
  * <p>Not thread-safe: one clock per item on the {@link OffscreenGl} thread, or under
  * {@link StudioEars}' lock.</p>
  */
-final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound, VisRenderer.LandSource {
+final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound, VisRenderer.LandSource,
+        VisRenderer.SongSource {
 
     private static final int FFT = 2048;
     private static final double STEP = 1.0 / 60.0;
@@ -141,6 +143,18 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound,
         if (whole == null) return false;
         whole.land(out, now, rate);
         return true;
+    }
+
+    /** The whole sound's map, in use at the same moments as its land. */
+    @Nullable
+    @Override
+    public SongMap map() {
+        return whole != null ? whole.map() : null;
+    }
+
+    @Override
+    public double seconds(double lookSeconds) {
+        return now;
     }
 
     /** The source's sound can be read (until then {@link #at} is silence). */

@@ -1156,9 +1156,18 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         }
     }
 
+    /** The recording playing, as looks made of a song read it; null for the microphone and a MIDI file. */
+    @Nullable private SongAhead songAhead;
+
+    private void forgetSong() {
+        if (songAhead != null) songAhead.drop();
+        songAhead = null;
+    }
+
     private void useSource(int kind, @Nullable Uri song) {
         if (source != null) source.stop();
         source = null;
+        forgetSong();
         SoundSource s;
         if (kind == SRC_MIC) s = new MicSource(ring);
         else if (kind == SRC_SONG && song != null) {
@@ -1192,6 +1201,9 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         if (kind == SRC_SONG) playingSong = song;
         chooseWords(s);
         analyzer.setSource(s);
+        // A look made of the song sees what is still to come, where the song is a recording.
+        if (s instanceof SongPlayer) songAhead = new SongAhead(this, kind == SRC_SONG ? String.valueOf(song) : DEMO, (SongPlayer) s);
+        view.renderer().setSongSource(songAhead);
         sources.setSelected(kind);
         setPaused(false);
     }
@@ -1329,6 +1341,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         session.unbind(this);
         if (source != null) source.stop();
         source = null;
+        forgetSong();
         turn().give();
         super.onDestroy();
     }

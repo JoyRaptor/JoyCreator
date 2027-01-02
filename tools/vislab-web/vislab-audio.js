@@ -77,6 +77,7 @@
       this.env = new Float32Array(5); this.avg = new Float32Array(5).fill(0.2); this.mx = new Float32Array(5).fill(0.3);
       this.bands = new Float32Array(5);
       this.level = 0; this.voice = 0; this.bright = 0.4; this.energy = 0;
+      this.deepK = this.binOf(180);
       this.kick = new OnsetDetector(this.binOf(30), this.binOf(150), 0.03, 0.12, 0.16);
       this.snare = new OnsetDetector(this.binOf(1800), this.binOf(6500), 0.025, 0.1, 0.13);
       this.hat = new OnsetDetector(this.binOf(7000), NB, 0.02, 0.06, 0.08);
@@ -91,7 +92,7 @@
       this.time += dt;
       const nbins = dbSpec.length;
       // 1. log-spaced bins, power-averaged, with a pink tilt so the highs are not always dead.
-      let frameMax = -160;
+      let frameMax = -160, deep = 0, deepN = 0;
       for (let k = 0; k < NB; k++) {
         const a = this.a[k], b = this.b[k];
         let p;
@@ -105,6 +106,7 @@
           for (let i = Math.floor(a); i < Math.ceil(b) && i < nbins; i++) { s += Math.pow(10, Math.max(dbSpec[i], -160) / 10); c++; }
           p = c ? s / c : 0;
         }
+        if (k < this.deepK) { deep += p; deepN++; }
         const d = 10 * Math.log10(p + 1e-16) + this.tilt[k];
         this.db[k] = d;
         if (d > frameMax) frameMax = d;
@@ -160,8 +162,9 @@
       this.bright = ease(this.bright, cs > 1e-6 ? cw / cs / NB : this.bright, dt, 0.2, 0.2);
       // 6. hits.
       const kf = this.kick.update(this.raw, this.prevRaw, dt);
-      this.snare.update(this.raw, this.prevRaw, dt);
-      this.hat.update(this.raw, this.prevRaw, dt);
+      this.snareHit = this.snare.update(this.raw, this.prevRaw, dt);
+      this.hatHit = this.hat.update(this.raw, this.prevRaw, dt);
+      this.loudDb = rmsDb; this.deepDb = 10 * Math.log10(deep / deepN + 1e-16);   // as loud as it is, before any automatic level
       this.punch = kf;
       if (kf > 0) { this.shocks.unshift(0); if (this.shocks.length > 8) this.shocks.length = 8; }
       for (let i = 0; i < this.shocks.length; i++) this.shocks[i] += dt;
@@ -243,6 +246,7 @@
         kick: this.kick.value, snare: this.snare.value, hat: this.hat.value, beat: this.beat,
         beatPhase: this.phase, barPhase: ((this.beatCount % 4) + this.phase) / 4,
         bassAcc: this.bassAcc, levelAcc: this.levelAcc, energy: this.energy, punch: this.punch,
+        snareHit: this.snareHit, hatHit: this.hatHit, loudDb: this.loudDb, deepDb: this.deepDb,
         shocks: this.shocks, spec: this.spec, peak: this.peak, raw: this.raw,
         waveL: this.waveL, waveR: this.waveR, hist: this.hist, bpm: 60 / this.period
       };
@@ -513,5 +517,5 @@
     return fx.update(db, L, R, dt);
   }
 
-  global.VisAudio = { FeatureExtractor, AudioRig, DemoSong, idleFeatures, NB, NW, NH };
+  global.VisAudio = { OnsetDetector, FeatureExtractor, AudioRig, DemoSong, idleFeatures, NB, NW, NH };
 })(typeof window !== 'undefined' ? window : globalThis);

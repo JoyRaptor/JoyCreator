@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.android.timelapse
 
 import android.content.Context
+import cc.joycreator.joybrush.android.library.DrawingLibrary
 import cc.joycreator.joybrush.android.library.FolderAdoption
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import org.junit.Assert.assertFalse
@@ -51,5 +52,19 @@ class TimeLapsesTest {
         val id = JbCanvasView.LEGACY_SHARED_DOC_ID
         assertFalse(FolderAdoption.identifies(id))
         assertNotEquals(TimeLapses.of(app, id, "a.joybrush"), TimeLapses.of(app, id, "b.joybrush"))
+    }
+
+    /** One that goes by its file's name too: a rename changes the list and the folder's copy, never the working file. */
+    @Test fun aNewNameKeepsTheTimeLapseAlsoWhenTheFolderCannotFollow() {
+        val dir = DrawingLibrary.dir(app)!!
+        val old = JbCanvasView.LEGACY_SHARED_DOC_ID
+        File(dir, "old.joybrush").writeBytes(byteArrayOf(1))
+        File(dir, "library.json").writeText("""{"drawings":{"old.joybrush":{"name":"Cat","docId":"$old","folderPath":"Cat.joybrush"}}}""")
+        val home = painted(old, "old.joybrush")
+        assertTrue(home.name.startsWith("file-"))
+        assertTrue(DrawingLibrary.rename(dir, "old.joybrush", "Dog") { throw java.io.IOException("the folder is away") })
+        assertTrue(File(dir, "library.json").readText().contains("Dog"))
+        assertTrue("the working file keeps its name", File(dir, "old.joybrush").isFile)
+        assertTrue(TimeLapseStore(TimeLapses.board(TimeLapses.of(app, old, "old.joybrush"), "b/1")).shown().size == 1)
     }
 }

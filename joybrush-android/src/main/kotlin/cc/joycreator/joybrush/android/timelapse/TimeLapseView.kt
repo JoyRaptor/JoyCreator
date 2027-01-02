@@ -24,12 +24,16 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import cc.joycreator.joybrush.android.board.BoardGlyphs
 import cc.joycreator.joybrush.android.chrome.ChromeKit
+import cc.joycreator.joybrush.android.chrome.GlassPanel
 import java.util.concurrent.Executors
 
 /**
  * JB-TIMELAPSE: the kept pictures in the canvas's place and a slim bar below them: play, the scrubber from the first mark to now,
  * Save as video, close. It covers the drawing and takes every touch; a pen or a finger on the picture, or Back, returns to the
  * drawing. Without pictures it says why, and there is no bar.
+ *
+ * The bar lies where the picture stays largest ([Bar]): below it; beside it, for a tall page on a phone held sideways; or over its
+ * foot, for a wide one, and then it is gone while the pictures play.
  */
 @SuppressLint("ViewConstructor")
 internal class TimeLapseView(
@@ -51,6 +55,9 @@ internal class TimeLapseView(
     private var scrubber: Scrubber? = null
     private var playButton: Glyph? = null
     private var insets = intArrayOf(0, 0, 0, 0)
+
+    private enum class Bar { BELOW, BESIDE, OVER }
+    private var where = Bar.BELOW
 
     private var at = seen.lastIndex
     private var playing = false
@@ -74,7 +81,7 @@ internal class TimeLapseView(
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             insets = intArrayOf(b.left, b.top, b.right, b.bottom)
-            place()
+            choose()
             i
         }
         if (frame != null) load()
@@ -84,6 +91,29 @@ internal class TimeLapseView(
     override fun onDetachedFromWindow() { gone = true; stop(); loader.shutdown(); super.onDetachedFromWindow() }
 
     override fun onConfigurationChanged(c: Configuration?) { super.onConfigurationChanged(c); build() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); post { if (!gone) choose() } }
+
+    /** Where the picture may lie with the bar at [b]: left, top, width, height. */
+    private fun room(b: Bar): FloatArray {
+        val m = kit.dp(if (b == Bar.BELOW) 12f else 6f)
+        val w = width - insets[0] - insets[2] - 2 * m
+        val h = height - insets[1] - insets[3] - 2 * m
+        return floatArrayOf(insets[0] + m, insets[1] + m,
+            if (b == Bar.BESIDE) w - kit.dp(SIDE_DP + 12f) else w, if (b == Bar.BELOW) h - kit.dp((if (narrow()) TWO_ROWS_DP else ONE_ROW_DP) + 12f) else h)
+    }
+
+    private fun choose() {
+        val f = frame ?: return place()
+        if (width == 0 || height == 0) return
+        fun size(b: Bar) = room(b).let { minOf(it[2] / f.w, it[3] / f.h) }
+        val most = size(Bar.OVER) * .99f
+        val now = when {
+            width <= height || size(Bar.BELOW) >= most -> Bar.BELOW
+            size(Bar.BESIDE) >= most -> Bar.BESIDE
+            else -> Bar.OVER
+        }
+        if (now != where) { where = now; build() } else place()
+    }
 
     // ── what is on it ──
 
@@ -97,11 +127,12 @@ internal class TimeLapseView(
         val close = Glyph("x", "Close the time-lapse and go back to your drawing", onClose)
         val b = LinearLayout(context).apply {
             isClickable = true   // a press between its buttons is no press on the picture
-            background = plain(18f, kit.p.raised)
+            tag = "dialogkit_keep_clear"   // the app's banners stand above it (JoyBanner)
+            background = glass(18f)
             setPadding(kit.dpi(6f), kit.dpi(4f), kit.dpi(6f), kit.dpi(4f))
             clipToPadding = false
         }
-        if (narrow()) {
+        if (twoRows()) {
             b.orientation = LinearLayout.VERTICAL
             b.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, kit.dpi(44f)).apply { setMargins(kit.dpi(8f), 0, kit.dpi(8f), 0) })
             b.addView(LinearLayout(context).apply {
@@ -124,7 +155,9 @@ internal class TimeLapseView(
         place()
     }
 
-    /** A plain grey of its own: over this dark room a see-through panel has no edge, and its art would run under the small words. */
+    /** The app's panel with its grey art, but not see-through: over this dark room it would have no edge, over the picture no quiet. */
+    private fun glass(radius: Float) = GlassPanel(context, FloatArray(8) { kit.dp(radius) }, kit.look).apply { setColor(kit.p.raised) }
+
     private fun plain(radius: Float, colour: Int) = GradientDrawable().apply { cornerRadius = kit.dp(radius); setColor(colour) }
 
     private fun button(s: String, label: String, press: () -> Unit) = words(s, label, press).apply {
@@ -134,11 +167,13 @@ internal class TimeLapseView(
 
     private fun side() = LinearLayout.LayoutParams(kit.dpi(48f), kit.dpi(48f))
     private fun narrow() = resources.configuration.screenWidthDp < 600
+    private fun twoRows() = where == Bar.BESIDE || narrow()
+    private fun barHigh() = kit.dpi(if (twoRows()) TWO_ROWS_DP else ONE_ROW_DP)
 
     private fun emptyWords() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        background = plain(18f, kit.p.raised)
+        background = glass(18f)
         setPadding(kit.dpi(20f), kit.dpi(18f), kit.dpi(20f), kit.dpi(8f))
         addView(text(nothing, 15f).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.15f) })
         addView(button("Back to the drawing", "Close the time-lapse and go back to your drawing", onClose),
@@ -147,15 +182,25 @@ internal class TimeLapseView(
 
     private fun place() {
         val m = kit.dpi(12f)
-        val wide = resources.displayMetrics.widthPixels - insets[0] - insets[2] - 2 * m
-        bar?.layoutParams = LayoutParams(minOf(wide, kit.dpi(if (frame == null) 420f else 760f)), LayoutParams.WRAP_CONTENT,
-            if (frame == null) Gravity.CENTER else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(insets[0] + m, insets[1] + m, insets[2] + m, insets[3] + m) }
+        val wide = barWide()
+        bar?.layoutParams = LayoutParams(wide, LayoutParams.WRAP_CONTENT, when {
+            frame == null -> Gravity.CENTER
+            where == Bar.BESIDE -> Gravity.BOTTOM or Gravity.RIGHT
+            else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        }).apply { setMargins(insets[0] + m, insets[1] + m, insets[2] + m, insets[3] + m) }
         panel?.let { p ->
-            (p.layoutParams as LayoutParams).bottomMargin = insets[3] + m + kit.dpi(if (narrow()) 110f else 66f)
-            p.requestLayout()
+            // Over the button it belongs to, all of it free of the bar and the edge.
+            val rest = if (where == Bar.BESIDE) 0 else (across() - wide) / 2
+            p.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.RIGHT).apply {
+                bottomMargin = insets[3] + m + barHigh() + kit.dpi(10f)
+                rightMargin = insets[2] + m + rest + kit.dpi(if (where == Bar.BESIDE) 20f else 54f)
+            }
         }
         page.invalidate()
     }
+
+    private fun across() = (if (width > 0) width else resources.displayMetrics.widthPixels) - insets[0] - insets[2] - 2 * kit.dpi(12f)
+    private fun barWide() = minOf(across(), kit.dpi(when { frame == null -> 420f; where == Bar.BESIDE -> SIDE_DP; else -> 760f }))
 
     private fun text(s: String, sp: Float) = TextView(context).apply {
         text = s; textSize = sp; setTextColor(kit.p.drawerInk); kit.words(this)
@@ -178,8 +223,9 @@ internal class TimeLapseView(
         val all = TimeLapseFilm.seconds(seen.size)
         showPanel {
             addView(text("How long?", 12f).apply { setTextColor(kit.p.drawerDim); setPadding(kit.dpi(12f), kit.dpi(8f), kit.dpi(12f), 0) })
-            listOf(Triple(15, "15 seconds", "A video of about 15 seconds"), Triple(30, "30 seconds", "A video of about 30 seconds"),
-                Triple(null, "All of it, ${spoken(all)}", "Every picture, each for an eighth of a second")).forEach { (s, name, label) ->
+            val lengths = TimeLapseFilm.LENGTHS.filter { TimeLapseFilm.moves(seen.size, it) }
+                .map { Triple<Int?, String, String>(it, "$it seconds", "A video of about $it seconds") }
+            (lengths + Triple(null, if (lengths.isEmpty()) "Every picture once, ${spoken(all)}" else "All of it, ${spoken(all)}", "Every picture, each for an eighth of a second")).forEach { (s, name, label) ->
                 addView(words(name, label) { save(s) }.apply { gravity = Gravity.CENTER_VERTICAL },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, kit.dpi(46f)))
             }
@@ -213,16 +259,14 @@ internal class TimeLapseView(
         val p = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
-            background = plain(16f, kit.p.raised)
+            background = glass(16f)
             elevation = kit.dp(6f)
             setPadding(kit.dpi(4f), kit.dpi(4f), kit.dpi(4f), kit.dpi(4f))
-            minimumWidth = kit.dpi(220f)
+            minimumWidth = kit.dpi(200f)
             fill()
         }
         panel = p
-        val barWide = bar?.layoutParams?.width ?: 0
-        val right = insets[2] + kit.dpi(12f) + maxOf(0, (resources.displayMetrics.widthPixels - insets[0] - insets[2] - 2 * kit.dpi(12f) - barWide) / 2)
-        addView(p, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply { rightMargin = right })
+        addView(p)
         place()
     }
 
@@ -264,10 +308,10 @@ internal class TimeLapseView(
         load()
     }
 
-    /** All of it in 2 to 15 s, whatever it holds: the clock says which picture is next, not how fast the phone reads them. */
+    /** All of it in 3 to 15 s, whatever it holds: the clock says which picture is next, not how fast the phone reads them. */
     private fun playOn() {
         if (!playing) return
-        val each = (seen.size * 150L).coerceIn(2_000L, 15_000L) / seen.size.toFloat()
+        val each = (seen.size * 150L).coerceIn(3_000L, 15_000L) / seen.size.toFloat()
         val next = playedFrom + ((SystemClock.uptimeMillis() - playedSince) / each).toInt()
         when {
             at == seen.lastIndex -> stop()
@@ -280,12 +324,17 @@ internal class TimeLapseView(
 
     private fun refreshPlay() {
         playButton?.show(if (playing) "pause" else "play", if (playing) "Pause" else "Play the time-lapse")
+        bar?.visibility = if (playing && where == Bar.OVER) INVISIBLE else VISIBLE   // nothing lies on the picture while it plays
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         // On the picture: the person wants to draw. The press itself draws nothing.
-        if (e.actionMasked == MotionEvent.ACTION_DOWN && frame != null) { if (panel != null) closePanel() else post(onClose) }
+        if (e.actionMasked == MotionEvent.ACTION_DOWN && frame != null) when {
+            panel != null -> closePanel()
+            bar?.visibility == INVISIBLE -> stop()   // the bar is wanted back
+            else -> post(onClose)
+        }
         return true
     }
 
@@ -299,10 +348,9 @@ internal class TimeLapseView(
 
         override fun onDraw(c: Canvas) {
             val f = frame ?: return
-            val m = kit.dp(12f)
-            val below = insets[3] + 2 * m + kit.dp(if (narrow()) 104f else 56f)
-            val whole = TimeLapse.fitted(f, width - insets[0] - insets[2] - 2 * m, height - insets[1] - m - below)
-            whole.offset(insets[0] + m, insets[1] + m)
+            val (x, y, w, h) = room(where)
+            val whole = TimeLapse.fitted(f, w, h)
+            whole.offset(x, y)
             c.drawRect(whole, sheet)
             shown?.takeIf { at >= 0 }?.let { c.drawBitmap(it, null, TimeLapse.placed(f, at, whole), smooth) }
         }
@@ -312,16 +360,19 @@ internal class TimeLapseView(
     private inner class Glyph(private var icon: String, label: String, press: () -> Unit) : View(context) {
         private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = kit.p.drawerInk }
         private val drawn = Path()
+        private val box = android.graphics.RectF()
 
         init { kit.label(this, label); setOnClickListener { press() } }
 
         fun show(icon: String, label: String) { this.icon = icon; kit.label(this, label); invalidate() }
 
         override fun onDraw(c: Canvas) {
-            val s = kit.dp(22f) / 24f
+            // As large as JoyBrush's own icons look: those fill most of their 22 dp, these two are small in their square.
+            val path = BoardGlyphs.path(icon)!!
+            path.computeBounds(box, true)
+            val s = kit.dp(if (isPressed) 15f else 17.5f) / maxOf(box.width(), box.height())
             drawn.reset()
-            BoardGlyphs.path(icon)!!.transform(Matrix().apply { setScale(s, s); postTranslate((width - 24 * s) / 2, (height - 24 * s) / 2) }, drawn)
-            ink.alpha = if (isPressed) 150 else 255
+            path.transform(Matrix().apply { setTranslate(-box.centerX(), -box.centerY()); postScale(s, s); postTranslate(width / 2f, height / 2f) }, drawn)
             c.drawPath(drawn, ink)
         }
         override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
@@ -339,10 +390,10 @@ internal class TimeLapseView(
 
         init { moved() }
 
-        private fun where() = if (at == seen.lastIndex) "Now" else if (at == 0) "First mark" else "${at + 1} of ${seen.size}"
+        private fun said() = if (at == seen.lastIndex) "Now" else if (at == 0) "Start" else "${at + 1} of ${seen.size}"
 
         fun moved() {
-            kit.label(this, "Time-lapse: slide to look back. ${where()}")
+            kit.label(this, "Time-lapse: slide to look back. ${said()}")
             invalidate()
         }
 
@@ -353,13 +404,13 @@ internal class TimeLapseView(
             val x = from + (to - from) * at / seen.lastIndex
             line.color = ColorUtils.setAlphaComponent(kit.p.drawerInk, 60)
             c.drawLine(from, y, to, y, line)
-            line.color = kit.p.roomEnd
+            line.color = kit.p.stateSelected
             if (x > from) c.drawLine(from, y, x, y, line)
             c.drawCircle(x, y, kit.dp(if (held) 9f else 7f), line)
             small.color = kit.p.drawerDim
             val base = y + kit.dp(10f) - small.ascent()
-            c.drawText(where(), from - kit.dp(2f), base, small)
-            if (at != seen.lastIndex) c.drawText("Now", to + kit.dp(2f) - small.measureText("Now"), base, small)
+            c.drawText("Start", from - kit.dp(2f), base, small)
+            c.drawText("Now", to + kit.dp(2f) - small.measureText("Now"), base, small)
         }
 
         @SuppressLint("ClickableViewAccessibility")
@@ -388,5 +439,12 @@ internal class TimeLapseView(
             }
             return true
         }
+    }
+
+    private companion object {
+        /** The bar beside a tall page, and how high the bar is. */
+        const val SIDE_DP = 256f
+        const val ONE_ROW_DP = 56f
+        const val TWO_ROWS_DP = 100f
     }
 }

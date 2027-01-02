@@ -93,5 +93,10 @@ object TimeLapseFilm {
         return out
     }
 
+    val LENGTHS = listOf(15, 30)
+
+    /** Whether so few pictures fill [seconds] without any standing longer than a second (the last, held, aside). */
+    fun moves(pictures: Int, seconds: Int): Boolean = pictures * FPS >= seconds * FPS - HELD
+
     fun seconds(pictures: Int): Int = Math.round(plan(pictures, null).sumOf { it[1] } / FPS.toFloat())
 }

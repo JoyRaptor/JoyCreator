@@ -91,6 +91,29 @@ class TimeLapseStoreTest {
         assertEquals("the same again after opening", d.s.every, store(most = 40).every)
     }
 
+    @Test fun overThirtyVisitsTheFirstPictureAndTheNewestAlwaysStay() {
+        var done = 0
+        var thinned = 0
+        repeat(30) {
+            val d = Drawing(store(most = 40))   // all it knows is on the disk
+            val before = d.s.every
+            repeat(37) {
+                done++
+                val pictured = done % d.s.every == 0 || done == 1
+                d.change("$done", pictured)
+                val n = d.s.says().map { it.toInt() }
+                assertEquals("after $done", 1, n.first())
+                if (pictured) assertEquals("the newest", done, n.last())
+                assertEquals("in order, none twice", n.distinct().sorted(), n)
+                assertTrue("after $done", n.size <= 40)
+            }
+            if (d.s.every > before) thinned++
+        }
+        val n = store(most = 40).says().map { it.toInt() }
+        assertTrue("thinned in several visits: $thinned", thinned >= 4)
+        assertTrue("no hole: $n", n.zipWithNext().all { (a, b) -> b - a in 1..2 * store(most = 40).every })
+    }
+
     @Test fun itsBytesAreCappedToo() {
         val s = store(bytes = 1000)
         for (i in 1..50) s.add(ByteArray(100) { 1 }, 0, 0, 1, 1, null)
@@ -156,6 +179,8 @@ class TimeLapseStoreTest {
             assertEquals(s * 30, p.sumOf { it[1] })
             assertEquals(0, p.first()[0]); assertEquals(n - 1, p.last()[0]); assertTrue(p.last()[1] >= 45)
         }
+        for (s in listOf(15, 30)) for (n in 1..60) assertEquals("$n pictures in $s s", TimeLapseFilm.moves(n, s),
+            TimeLapseFilm.plan(n, s).dropLast(1).all { it[1] <= 30 } && TimeLapseFilm.plan(n, s).last()[1] <= 30 + 45)
         assertEquals((0 until 400).toList(), TimeLapseFilm.plan(400, null).map { it[0] })
     }
 }

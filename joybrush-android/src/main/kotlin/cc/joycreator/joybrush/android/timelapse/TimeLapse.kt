@@ -280,8 +280,7 @@ class TimeLapse(
         /** How often in a row a picture may be refused (running water) before its change goes without one. */
         private const val REFUSALS = 60
 
-        private const val NOTHING_YET = "Nothing to look back on yet. From now on JoyBrush keeps a small picture after each change you make here. " +
-            "What was painted earlier has none."
+        private const val NOTHING_YET = "Nothing to look back on yet. Your time-lapse starts with the next thing you paint."
         private const val NOTHING_KEPT = "The time-lapse is switched off, so nothing was kept. Turn on \"Keep a time-lapse\" in Joybot's Screen menu, then paint."
 
         private val io = Executors.newSingleThreadExecutor { r ->

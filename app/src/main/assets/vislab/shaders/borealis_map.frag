@@ -8,10 +8,11 @@ out vec4 o;
 
 #define DRIFT    uP[0].x
 #define SCALE    uP[0].y
-#define HORIZON  uP[1].x
+#define HORIZON  skyline(uP[1].x)
 #define FOLDS    uP[1].y
 #define SHEETS   uP[1].z
 #define THICK    uP[1].w
+#define TALL     uP[2].x
 #define RAYS     uP[2].y
 #define FINE     uP[2].z
 #define OVERHEAD uP[3].z
@@ -19,6 +20,8 @@ out vec4 o;
 #define SHIMMER  uP[4].x
 #define NOTES    uP[4].z
 #define RIPPLE   uP[4].w
+
+const float GAP = 0.6;
 
 void main() {
     float e = vPos.y - HORIZON;
@@ -42,10 +45,11 @@ void main() {
     float h = hash11(id * 1.7 + uSeed + 3.0);
     float a = q.x - vPos.x * off + id * 17.3;          // the way along this sheet, at the sheet itself
 
-    // Nowhere thinner than the map can show; what is widened keeps its light.
+    // Nowhere thinner than the map can show, or than the gap between two looks of borealis.frag (STEPS of them up a
+    // curtain 1.9 * TALL high); what is widened keeps its light.
     float w = 0.05 * THICK * (0.7 + 0.6 * h);
-    float grain = texel.y * far / e * SCALE;
-    float wide = sqrt(w * w + 1.6 * grain * grain);
+    float grain = texel.y * far / e * SCALE, looks = GAP * e * 1.9 * TALL / 32.0 / texel.y;
+    float wide = sqrt(w * w + grain * grain * (1.6 + looks * looks));
     float sheet = exp(-d * d / (wide * wide)) + 0.10 * exp(-d / (wide * 3.5));
 
     // Alive in some stretches, asleep in others.
@@ -64,14 +68,17 @@ void main() {
 
     // Each stretch of a sheet belongs to a note: where the song is playing, it burns.
     float note = abs(fract(a * 0.085 + h) * 2.0 - 1.0) * 0.78 + 0.02;
-    float n = (spec(note - 0.03) + spec(note) + spec(note + 0.03)) / 3.0;
+    // (over the last third of a second, so a note swells and fades instead of blinking)
+    float n = 0.0;
+    for (int i = 0; i < 4; i++) n += hist(note - 0.02, 0.04 * float(i)) + hist(note + 0.02, 0.04 * float(i) + 0.02);
+    n *= 0.125;
     float sung = mix(1.0, 0.42 + 1.5 * n, NOTES);
 
     // A kick sends a swell of light out along them.
     float swell = 0.0;
     for (int i = 0; i < 3; i++) {
         float age = shockAge(i), at = abs(vPos.x) - age * 1.5;
-        swell += exp(-at * at * 9.0) * exp(-age * 1.9);
+        swell += exp(-at * at * 6.0) * exp(-age * 1.6) * smoothstep(0.0, 0.22, age);   // it rises, it does not flash
     }
 
     float light = sheet * alive * rayed * sung * (1.0 + RIPPLE * swell);

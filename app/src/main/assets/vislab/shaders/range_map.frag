@@ -16,8 +16,8 @@ out vec4 o;
 #define LIVE     uP[3].y
 #define DIST     uP[3].w
 
-// How far off a row of the map is: 1.2 at the road to 70 at the last range, most of the rows spent on the mountains.
-float zOf(float v) { return 1.2 * exp(4.066 * (1.0 - pow(max(1.0 - v, 0.0), 1.7))); }
+// How far off a row of the map is: 1.2 at the road to 60 at the last range, most of the rows spent on the mountains.
+float zOf(float v) { return 1.2 * exp(3.912 * (1.0 - pow(max(1.0 - v, 0.0), 2.2))); }
 
 // Soft random hills, -1..1, with their slope: x = height, yz = how it changes along each axis.
 vec3 hills(vec2 p) {
@@ -45,26 +45,20 @@ void main() {
     float row = floor(gl_FragCoord.y);
     vec2 w = vec2(vPos.x * z + TIME * SPEEDK, z) + uSeed * vec2(31.7, 13.1);
     float grain = viewBox().z * 2.0 / 640.0 * z;        // how wide one column is out there
-    float deep = (zOf(vUv.y + 1.0 / 160.0) - z) * sqrt(1.0 + vPos.x * vPos.x);   // and how far on the next row is
+    float deep = (zOf(vUv.y + 1.0 / 256.0) - z) * sqrt(1.0 + vPos.x * vPos.x);   // and how far on the next row is
 
     // When did this place come into view, and how did the song sound then? Standing still, it keeps a made-up past.
     float speed = abs(SPEEDK);
     float in_ = (EXT.x - vPos.x * (SPEEDK < 0.0 ? -1.0 : 1.0)) * z / max(speed, 0.02);
     // A mountain is as wide as a phrase of the song, a hill as a bar: each depth listens over its own stretch.
-    float span = (1.5 + 0.75 * z) / max(speed, 0.15);
-    vec4 heard = vec4(0.0);
-    float full = 0.0;
-    for (int i = -4; i <= 4; i++) {
-        float at = float(i) * 0.25, k = exp(-at * at * 3.0);
-        heard += land(in_ + at * span) * k;
-        full += k;
-    }
-    heard /= full;
+    vec4 heard = land(in_, (0.5 + 0.24 * z) / max(speed, 0.15));
     float loud = smoothstep(0.12, 0.72, heard.w), low = heard.x, keen = heard.z;
     float made = SOUND * smoothstep(0.0, 0.05, speed);
     float lift = mix(1.0, 0.38 + 1.15 * loud, made);
     float swell = mix(1.0, 0.45 + 1.2 * low, made);
-    float live = 1.0 + LIVE * 0.5 * (spec(abs(vPos.x / EXT.x) * 0.6) - 0.3);
+    // And it breathes: the bass lifts the middle of the view, the mids either side, the highs the far ends.
+    float away = abs(vPos.x / EXT.x), lowAt = exp(-away * away * 9.0), highAt = smoothstep(0.35, 1.0, away);
+    float live = 1.0 + LIVE * 0.6 * (mix(mix(MID, BASS, lowAt), HIGH, highAt) - 0.3);
 
     // The plain, then hills, then mountains. DIST brings the mountains nearer or sends them off.
     float n1 = snoise(w * 0.13), n2 = snoise(w * 0.37 + 7.1);
@@ -82,14 +76,17 @@ void main() {
         float f = 0.024 * PEAKS / DIST;
         vec2 q = w * f, lean = vec2(0.0);
         q += 0.35 * vec2(snoise(q * 0.8 + 2.2), snoise(q * 0.8 + 8.8));   // ranges wander, they are not rows
-        float amp = 0.52, rough = 0.44 + 0.12 * CRAGS + 0.08 * made * (keen - 0.3);
+        float amp = 0.44, rough = 0.44 + 0.12 * CRAGS + 0.08 * made * (keen - 0.3);
         mat2 turn = mat2(1.0);
         for (int i = 0; i < 6; i++) {
             vec3 n = hills(q);
             // A crest is rounded, the big ones most, so the slope turns over it instead of tearing the land in two.
-            float off = sqrt(n.x * n.x + (i == 0 ? 0.030 : 0.012)), r = max(1.0 - off, 0.0);
-            vec2 d = -2.0 * r * (n.x / off) * n.yz;
-            peak += amp * r * r * smoothstep(0.50, 0.16, f * deep) / (1.0 + 0.9 * dot(lean, lean));
+            // And never narrower than the map can hold, or a ridge running away from us turns into a row of teeth.
+            float blunt = 6.5 * f * deep;
+            blunt = min((i == 0 ? 0.030 : 0.012) + blunt * blunt, 0.45);
+            float off = sqrt(n.x * n.x + blunt), crest = 1.0 / (1.0 - sqrt(blunt)), r = max(1.0 - off, 0.0) * crest;
+            vec2 d = -2.0 * r * crest * (n.x / off) * n.yz;
+            peak += amp * r * r * smoothstep(0.15, 0.05, f * deep) / (1.0 + 0.9 * dot(lean, lean));
             lean += turn * d * amp;
             amp *= rough;
             f *= 1.97;

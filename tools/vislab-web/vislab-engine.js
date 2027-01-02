@@ -18,7 +18,7 @@
   const PRECISION = 'precision highp float;\nprecision highp int;\nprecision highp sampler2D;\n';
   const TICK = 1 / 60;
   const NB = 128, NW = 512, NH = 64;
-  const LAND_ROWS = 1024, LAND_STEP = 0.5;   // the song's last eight and a half minutes, as Land.java keeps them
+  const LAND_ROWS = 1024, LAND_LEVELS = 8, LAND_STEP = 0.5;   // the song's last eight and a half minutes, as Land.java keeps them
 
   function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
   function hexToLinear(hex) {
@@ -49,15 +49,31 @@
   }
 
   /**
-   * The land the song has made: loudness and bands, averaged over each half second of the last 512 s, newest first.
-   * Parts that roll past (Snow mountains) read it with land() in common.glsl. Before the song began it holds a quiet,
-   * made-up past, so a look never starts flat. Same as vislab/audio/Land.java.
+   * The land the song has made: loudness and bands, averaged over each half second of the last 512 s, newest first,
+   * and under that the same again seven times, each smoother than the one above. Every copy looks only backwards from
+   * its moment, so what has been made never changes. Parts that roll past (Snow mountains) read it with land() in
+   * common.glsl. Before the song began it holds a quiet, made-up past, so a look never starts flat.
+   * Same as vislab/audio/Land.java.
    */
   class Land {
     constructor() {
-      this.rows = new Float32Array(LAND_ROWS * 4);
+      this.rows = new Float32Array(LAND_ROWS * LAND_LEVELS * 4);
       this.sum = [0, 0, 0, 0]; this.held = 0;
       for (let k = 0; k < LAND_ROWS; k++) Land.before(k, this.rows, k * 4);
+      this._smooth();
+    }
+
+    /** Each level from the one above it, with steps twice as long: a quarter, a half, a quarter, going back in time. */
+    _smooth() {
+      const a = this.rows, line = LAND_ROWS * 4, last = LAND_ROWS - 1;
+      for (let l = 1; l < LAND_LEVELS; l++) {
+        const from = (l - 1) * line, to = l * line, s = 1 << (l - 1);
+        for (let k = 0; k < LAND_ROWS; k++) {
+          const b = Math.min(k + s, last) * 4, c = Math.min(k + 2 * s, last) * 4;
+          for (let i = 0; i < 4; i++) a[to + k * 4 + i] = 0.25 * a[from + k * 4 + i] + 0.5 * a[from + b + i] + 0.25 * a[from + c + i];
+        }
+      }
+      this.fresh = true;       // the picture of it has to be sent again
     }
 
     /** What row `k` rows before the song's start held: slow hills of sound, always the same. */
@@ -76,11 +92,11 @@
         const d = Math.min(left, LAND_STEP - this.held);
         for (let i = 0; i < 4; i++) this.sum[i] += v[i] * d;
         this.held += d; left -= d;
-        for (let i = 0; i < 4; i++) this.rows[i] = this.sum[i] / this.held;
         if (this.held >= LAND_STEP - 1e-6) {
           this.rows.copyWithin(4, 0, (LAND_ROWS - 1) * 4);
-          for (let i = 0; i < 4; i++) this.rows[i] = v[i];
+          for (let i = 0; i < 4; i++) this.rows[i] = this.sum[i] / this.held;
           this.sum = [0, 0, 0, 0]; this.held = 0;
+          this._smooth();
         }
       }
     }
@@ -122,7 +138,7 @@
       this.texSpec = this._dataTex(NB, 1, gl.RGBA16F, gl.RGBA);
       this.texWave = this._dataTex(NW, 1, gl.RGBA16F, gl.RGBA);
       this.texHist = this._dataTex(NB, NH, gl.R16F, gl.RED);
-      this.texLand = this._dataTex(LAND_ROWS, 1, gl.RGBA16F, gl.RGBA);
+      this.texLand = this._dataTex(LAND_ROWS, LAND_LEVELS, gl.RGBA16F, gl.RGBA);
       this.specData = new Float32Array(NB * 4);
       this.waveData = new Float32Array(NW * 4);
       this.paramBuf = new Float32Array(48);
@@ -381,8 +397,11 @@
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NW, 1, gl.RGBA, gl.FLOAT, w);
       gl.bindTexture(gl.TEXTURE_2D, this.texHist);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NB, NH, gl.RED, gl.FLOAT, f.hist);
-      gl.bindTexture(gl.TEXTURE_2D, this.texLand);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LAND_ROWS, 1, gl.RGBA, gl.FLOAT, this.land.rows);
+      if (this.land.fresh) {
+        gl.bindTexture(gl.TEXTURE_2D, this.texLand);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LAND_ROWS, LAND_LEVELS, gl.RGBA, gl.FLOAT, this.land.rows);
+        this.land.fresh = false;
+      }
     }
 
     /** A host that hears more often than it draws feeds the land itself; otherwise render() does. */

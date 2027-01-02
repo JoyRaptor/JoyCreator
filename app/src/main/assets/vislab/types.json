@@ -375,12 +375,13 @@
         {"id": "ripple", "label": "Kick swell", "slot": "4w", "min": 0, "max": 2, "def": 0.5, "music": true},
         {"id": "climb", "label": "Light climbs", "slot": "5x", "min": 0, "max": 2, "def": 0.7, "music": true},
         {"id": "lean", "label": "Lean together", "slot": "5y", "min": -1, "max": 1, "def": 0.15},
+        {"id": "colour", "label": "Colour strength", "slot": "5w", "min": 0, "max": 1.6, "def": 1},
         {"id": "hueSpin", "label": "Colour cycle", "slot": "5z", "rate": true, "min": -0.2, "max": 0.2, "def": 0}
       ]
     },
     "range": {
       "label": "Snow mountains", "family": "worlds", "draw": "fullscreen", "frag": "range.frag",
-      "maps": [{"frag": "range_map.frag", "w": 640, "h": 160}, {"frag": "range_seen.frag", "w": 640, "h": 160}],
+      "maps": [{"frag": "range_map.frag", "w": 640, "h": 256}, {"frag": "range_tops.frag", "w": 640, "h": 16}, {"frag": "range_seen.frag", "w": 640, "h": 256}],
       "about": "Real land seen from a northern road at night: a snowy plain, wooded hills and far peaks rolling by. The song shapes the land as it comes into view: quiet makes plains, loud makes mountains.",
       "params": [
         {"id": "height", "label": "Mountain height", "slot": "0y", "min": 0, "max": 2, "def": 1},

@@ -359,7 +359,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (sides != null) sides.setAlpha(0);
             addContentView(zoom, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            zoom.stand();
+            zoom.grow();
         }
         cover("Asking " + computer + "…", false);
     }
@@ -387,10 +387,10 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     /** Leaving goes back the way it came, when the page it came from still fits. */
     @Override public void finish() {
-        if (zoom == null || leaving || !shown && (zoom.getVisibility() != View.VISIBLE || !zoom.fits()) || !surface.getHolder().getSurface().isValid()) {
-            boolean own = leaving;
+        if (zoom == null || leaving || !zoom.fits() || !shown && zoom.getVisibility() != View.VISIBLE || !surface.getHolder().getSurface().isValid()) {
+            boolean own = leaving, turned = zoom != null && !zoom.fits();       // its place on the page is no longer there
             super.finish();
-            if (own) overridePendingTransition(0, zoom != null && !zoom.fits() ? R.anim.fade_out_quick : 0);
+            if (own || turned) overridePendingTransition(0, turned ? R.anim.fade_out_quick : 0);
             return;
         }
         leaving = true;
@@ -400,7 +400,6 @@ public final class PortalScreenActivity extends AppCompatActivity
             zoom.shrink(null, picW > 0 ? pictureNow() : null, this::finish);
             return;
         }
-        if (sides != null) sides.animate().alpha(0).setDuration(180);
         android.graphics.RectF from = pictureNow();
         Bitmap last = Bitmap.createBitmap(Math.max(1, picW / 2), Math.max(1, picH / 2), Bitmap.Config.RGB_565);
         try {

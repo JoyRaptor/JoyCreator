@@ -300,7 +300,7 @@ public final class PortalActivity extends AppCompatActivity {
                     screen("phone".equals(args.optString("kind"))
                             ? PortalScreenActivity.phone(this, args.getString("to"), args.getString("name"))
                             : PortalScreenActivity.intent(this, args.getString("to"), args.getString("name")),
-                            args.getString("name"), args.optJSONObject("from"));
+                            args.optJSONObject("from"));
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer
                     live = args.getBoolean("on");
@@ -313,6 +313,7 @@ public final class PortalActivity extends AppCompatActivity {
                 case "app_look":              // {look}: all he set in the mixer, for the native screens too (PortalLook)
                     PortalLook.keep(this, args.getJSONObject("look"));
                     lookOwed();
+                    walls();
                     break;
                 case "app_jobs":
                     answer(r.id, hub.jobs.json());
@@ -503,6 +504,13 @@ public final class PortalActivity extends AppCompatActivity {
 
     private void answer(long id, Object data) throws JSONException {
         post(PortalWire.reply(id, new JSONObject().put("ok", true).put("data", data).toString()));
+    }
+
+    /** The wall is at hand before a computer's screen opens, and for the phone turned on its side. */
+    private void walls() {
+        android.view.View all = getWindow().getDecorView();
+        PortalWall.ready(this, all.getWidth(), all.getHeight());
+        PortalWall.ready(this, all.getHeight(), all.getWidth());
     }
 
     /** He changed the wall on a computer's screen: the page, which has all of the look, takes it over. */
@@ -721,7 +729,7 @@ public final class PortalActivity extends AppCompatActivity {
     }
 
     /** Into a computer's live screen; from its picture on the page, when the page says where that is. */
-    private void screen(Intent go, String name, @androidx.annotation.Nullable org.json.JSONObject from) {
+    private void screen(Intent go, @androidx.annotation.Nullable org.json.JSONObject from) {
         if (from == null) {
             startActivity(go);
             return;
@@ -731,7 +739,7 @@ public final class PortalActivity extends AppCompatActivity {
         web.getLocationInWindow(at);
         float x = at[0] + (float) from.optDouble("x") * px, y = at[1] + (float) from.optDouble("y") * px;
         PortalZoom.open(this, new android.graphics.RectF(x, y, x + (float) from.optDouble("w") * px,
-                y + (float) from.optDouble("h") * px), name, () -> {
+                y + (float) from.optDouble("h") * px), () -> {
             if (isFinishing() || isDestroyed()) return;
             startActivity(go);
             overridePendingTransition(0, 0);
@@ -755,6 +763,7 @@ public final class PortalActivity extends AppCompatActivity {
         }
         if (joybot != null) joybot.onResume();
         lookOwed();
+        getWindow().getDecorView().post(this::walls);
         watchForCall();
         if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile
         if (hub != null && hub.brain != null) hub.brain.tell();   // and the AI that is set up

@@ -1694,3 +1694,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 The time-lapse gets a scrubber in JoyBrush, the owner's wish (JB-timelapse 3 to 4). Total 555
 - 2027-01-01 Lost sound in a recording is told at its end (CAP-soundhole); new CAP-soundafterhole, HOV-sizetest. Total 557
 - 2027-01-02 NORTH-1 (owner's ask, Northern Lights rebuilt) built; its Note 9 look and speed are owed: +1; found: VIS-jumplevels +2. Total 560
+- 2027-01-02 found and fixed in NORTH-1: two MusicScape looks in one Studio film, one drew with the other's clock and sound (`LooksInTurnsTest`): no change (560)

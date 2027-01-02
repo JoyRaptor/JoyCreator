@@ -1502,7 +1502,9 @@ public final class VisRenderer {
         u.put(w).put(h).put(w / m).put(h / m);
         for (int i = 0; i < 8; i++) u.put(f.shockAge(i));
         u.flip();
-        GLES30.glBindBuffer(GLES30.GL_UNIFORM_BUFFER, ubo);
+        // Claimed every time, not once: in Studio several looks take turns on one GL context, and the look made last would
+        // otherwise lend its clock and sound to all the others.
+        GLES30.glBindBufferBase(GLES30.GL_UNIFORM_BUFFER, 0, ubo);
         GLES30.glBufferSubData(GLES30.GL_UNIFORM_BUFFER, 0, 32 * 4, u);
     }
 

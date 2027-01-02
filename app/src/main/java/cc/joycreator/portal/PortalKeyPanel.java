@@ -36,7 +36,7 @@ import java.util.List;
 @SuppressLint("ViewConstructor")
 final class PortalKeyPanel extends LinearLayout {
 
-    private static final int TALL = 46, GAP = 6, LEAST = 46, ROW = 44;
+    private static final int KEY = 50, TALL = 46, GAP = 2, DOWN = 8, LEAST = 46, ROW = 44;
     private final PortalOmnibar bar;
     private final TextView name;
     private final Dots dots;
@@ -56,7 +56,7 @@ final class PortalKeyPanel extends LinearLayout {
         this.bar = bar;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         setOrientation(VERTICAL);
-        setPadding(dp(8), dp(4), dp(8), dp(6));
+        setPadding(dp(10), dp(4), dp(10), dp(9));
         name = new TextView(c);
         name.setTypeface(PortalSkin.archivo(c));
         name.setTextColor(PortalSkin.INK);
@@ -80,9 +80,12 @@ final class PortalKeyPanel extends LinearLayout {
         scroll.setVerticalFadingEdgeEnabled(true);
         scroll.setFadingEdgeLength(dp(18));
         scroll.addView(grid);
-        addView(scroll, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        LayoutParams g = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        g.topMargin = dp(5);
+        addView(scroll, g);
 
         enter = new PortalOmnibar.Cap(c, "enter");
+        enter.quiet();
         enter.share(dp(16), dp(12), dp(14));
         enter.setOnClickListener(v -> {
             hit(v);
@@ -94,6 +97,7 @@ final class PortalKeyPanel extends LinearLayout {
 
         foot = new LinearLayout(c);
         type = new PortalOmnibar.Cap(c);
+        type.quiet();
         type.set(new PortalKeys.Key(PortalKeys.Do.KEY, "Abc", "", ""), null);
         type.setContentDescription(c.getString(R.string.portal_omni_write));
         type.setOnClickListener(v -> {
@@ -106,10 +110,10 @@ final class PortalKeyPanel extends LinearLayout {
             hit(v);
             away.run();
         });
-        foot.addView(type, new LayoutParams(0, dp(TALL), 1.25f));
+        foot.addView(type, new LayoutParams(dp(96), dp(TALL)));
         foot.addView(back, new LayoutParams(0, dp(48), 1));
         LayoutParams f = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        f.topMargin = dp(4);
+        f.topMargin = dp(8);
         addView(foot, f);
     }
 
@@ -119,7 +123,8 @@ final class PortalKeyPanel extends LinearLayout {
 
     private void hit(View v) {
         v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-        glow.flash(v);
+        if (v == back) glow.flash(v);               // a key has its own light
+        else ((PortalOmnibar.Cap) v).flash();
     }
 
     /** The sign that puts them away is at the outer edge, as the one that brought them. */
@@ -173,7 +178,7 @@ final class PortalKeyPanel extends LinearLayout {
             for (int i = 0; i < at[1]; i++) {
                 float w = (i == at[0] ? 13 : 4) * dp;
                 paint.setColor(i == at[0] ? 0xFF000000 : 0x42FFFFFF);
-                paint.setShader(i != at[0] ? null : new LinearGradient(x, y, x + w, y, PortalLook.back(), null, Shader.TileMode.CLAMP));
+                paint.setShader(i != at[0] ? null : new LinearGradient(x, y, x + w, y, new int[]{PortalLook.tones()[0], PortalLook.tones()[1]}, null, Shader.TileMode.CLAMP));
                 c.drawRoundRect(x, y - 2 * dp, x + w, y + 2 * dp, 2 * dp, 2 * dp, paint);
                 x += w + 5 * dp;
             }
@@ -202,7 +207,6 @@ final class PortalKeyPanel extends LinearLayout {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
-        glow.touch(e, grid.all());
         return super.dispatchTouchEvent(e);
     }
 
@@ -225,12 +229,7 @@ final class PortalKeyPanel extends LinearLayout {
 
         Grid(Context c) {
             super(c);
-        }
-
-        View[] all() {
-            View[] v = new View[getChildCount()];
-            for (int i = 0; i < v.length; i++) v[i] = getChildAt(i);
-            return v;
+            setClipChildren(false);                 // the light behind a word is a little larger than its key
         }
 
         void fill(List<PortalKeys.Key> keys) {
@@ -245,7 +244,7 @@ final class PortalKeyPanel extends LinearLayout {
                     cap = (PortalOmnibar.Cap) getChildAt(i);
                 } else {
                     cap = new PortalOmnibar.Cap(getContext());
-                    cap.over(true);                     // the picture may come under it while it is enlarged
+                    cap.quiet();
                     new Press(cap);
                     addView(cap);
                 }
@@ -265,25 +264,25 @@ final class PortalKeyPanel extends LinearLayout {
         }
 
         @Override protected void onMeasure(int w, int h) {
-            int all = MeasureSpec.getSize(w), gap = dp(named ? 4 : GAP);
-            columns = named ? 1 : Math.max(1, (all + gap) / (dp(LEAST) + gap));
+            int all = MeasureSpec.getSize(w), gap = dp(GAP), down = dp(named ? 4 : DOWN);
+            columns = named ? 1 : Math.max(1, Math.min(3, (all + gap) / (dp(LEAST) + gap)));
             int now = (all - (columns - 1) * gap) / columns;
             for (int i = 0; i < getChildCount(); i++) {
-                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(now, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(named ? ROW : TALL), MeasureSpec.EXACTLY));
+                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(now, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(named ? ROW : KEY), MeasureSpec.EXACTLY));
             }
             if (now != wide) {
                 wide = now;
                 post(this::even);
             }
             int rows = (getChildCount() + columns - 1) / columns;
-            setMeasuredDimension(all, Math.max(0, rows * (dp(named ? ROW : TALL) + gap) - gap));
+            setMeasuredDimension(all, Math.max(0, rows * (dp(named ? ROW : KEY) + down) - down));
         }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            int gap = dp(named ? 4 : GAP);
+            int gap = dp(GAP), down = dp(named ? 4 : DOWN);
             for (int i = 0; i < getChildCount(); i++) {
-                int x = i % columns * (wide + gap), y = i / columns * (dp(named ? ROW : TALL) + gap);
-                getChildAt(i).layout(x, y, x + wide, y + dp(named ? ROW : TALL));
+                int x = i % columns * (wide + gap), y = i / columns * (dp(named ? ROW : KEY) + down);
+                getChildAt(i).layout(x, y, x + wide, y + dp(named ? ROW : KEY));
             }
         }
     }
@@ -312,7 +311,6 @@ final class PortalKeyPanel extends LinearLayout {
                     spent = false;
                     repeated = null;
                     cap.setPressed(true);
-                    glow.behind(cap);
                     main.postDelayed(longer, PortalKeys.REPEAT_AFTER_MS);
                     return true;
                 case MotionEvent.ACTION_UP:

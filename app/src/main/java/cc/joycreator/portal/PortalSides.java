@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
@@ -92,7 +93,7 @@ final class PortalSides extends FrameLayout {
             zones[i].setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 act.zone(at);
-                zones[at].tell(1400);
+                zones[at].tell(800, true);
             });
             zones[i].setOnLongClickListener(v -> {
                 act.choose(at);
@@ -101,6 +102,8 @@ final class PortalSides extends FrameLayout {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
             places.addView(zones[i], p);
         }
+        places.setClipChildren(false);
+        places.setClipToPadding(false);
         wide = dp(PortalZones.COL);
         lefty(false);
     }
@@ -181,7 +184,7 @@ final class PortalSides extends FrameLayout {
 
     /** The three places say what they are for a moment; at rest they are only three faint marks. */
     void tell() {
-        for (Zone z : zones) z.tell(4000);
+        for (Zone z : zones) z.tell(4000, false);
     }
 
     private static void fade(View v, boolean on, boolean still) {
@@ -286,25 +289,29 @@ final class PortalSides extends FrameLayout {
     }
 
     /**
-     * A place of one's own: a faint mark. Its word comes when it was tapped, to say what happened, and stays while it waits for a
+     * A place of one's own: nothing is to be seen there. Light from the edge and its word come when it was tapped, and stay while it waits for a
      * click or holds a key (the owner, 2027-01-02: "real subtle or not there at all").
      */
     private static final class Zone extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private String[] words = {""};
         private int lit;
+        private boolean lights;
         private float told;
         private long until, seen;
 
         Zone(Context c) {
             super(c);
             paint.setTypeface(PortalSkin.archivo(c));
+            paint.setFontVariationSettings("'wdth' 104, 'wght' 620");
             paint.setTextAlign(Paint.Align.CENTER);
             setClickable(true);
             setFocusable(true);
         }
 
-        void tell(long ms) {
+        /** @param light it was tapped; else its word alone says that it is there. */
+        void tell(long ms, boolean light) {
+            lights = light;
             until = android.os.SystemClock.uptimeMillis() + ms;
             told = 1;
             seen = 0;
@@ -341,27 +348,43 @@ final class PortalSides extends FrameLayout {
                 if (now < until) postInvalidateDelayed(until - now);
                 else postInvalidateOnAnimation();
             }
-            if (told < 1) {
-                paint.setColor(Color.argb(Math.round(64 * (1 - told)), 255, 255, 255));
-                c.drawRoundRect(x - 6 * dp, y - dp, x + 6 * dp, y + dp, dp, dp, paint);
-            }
             if (told <= 0) return;
-            paint.setTextSize(Math.min(11.5f * sp, 14 * dp));
+            if (on || lights) light(c, dp, y);
+            String whole = String.join(" ", words);
+            float room = getWidth() - 4 * dp, size = Math.min(13.5f * sp, 16 * dp);
+            paint.setTextSize(size);
+            boolean one = words.length == 1 || paint.measureText(whole) * .88f <= room;
+            String[] lines = one ? new String[]{whole} : words;
             float longest = 1;
-            for (String w : words) longest = Math.max(longest, paint.measureText(w));
-            float room = getWidth() - 4 * dp;
-            if (longest > room) paint.setTextSize(paint.getTextSize() * room / longest);
-            paint.setShadowLayer(3 * dp, 0, 0, Color.BLACK);
-            float step = paint.getTextSize() * 1.15f, base = y - (words.length - 1) * step / 2 - (paint.ascent() + paint.descent()) / 2;
+            for (String w : lines) longest = Math.max(longest, paint.measureText(w));
+            if (longest > room) paint.setTextSize(size * room / longest);
+            paint.setShadowLayer(5 * dp, 0, 0, Color.BLACK);
+            float step = paint.getTextSize() * 1.15f, base = y - (lines.length - 1) * step / 2 - (paint.ascent() + paint.descent()) / 2;
             paint.setColor(Color.argb(Math.round(255 * told), 255, 255, 255));
-            for (int i = 0; i < words.length; i++) c.drawText(words[i], x, base + i * step, paint);
+            for (int i = 0; i < lines.length; i++) c.drawText(lines[i], x, base + i * step, paint);
             paint.clearShadowLayer();
-            if (lit <= 0) return;
-            // Under it a line of his colors; whole when it stays on.
-            float half = (lit > 1 ? 20 : 11) * dp, at = base + (words.length - 1) * step + 9 * dp;
+            if (lit <= 1) return;
+            // It stays on until it is tapped again: a line under it.
+            float half = 20 * dp, at = base + (lines.length - 1) * step + 9 * dp;
             paint.setColor(Color.BLACK);
-            paint.setShader(new LinearGradient(x - half, at, x + half, at, PortalLook.back(), null, Shader.TileMode.CLAMP));
+            paint.setShader(new LinearGradient(x - half, at, x + half, at, PortalLook.tones(), null, Shader.TileMode.CLAMP));
             c.drawRoundRect(x - half, at, x + half, at + 3 * dp, 1.5f * dp, 1.5f * dp, paint);
+            paint.setShader(null);
+        }
+
+        /** It comes in from the edge of the glass, on whichever side this stands. */
+        private void light(Canvas c, float dp, float y) {
+            int[] tones = PortalLook.tones();
+            boolean right = ((View) getParent()).getLeft() > 0;
+            float r = 75 * dp;
+            paint.setColor(Color.argb(Math.round(255 * told), 0, 0, 0));
+            paint.setShader(new RadialGradient(0, 0, r, new int[]{0x80000000 | tones[0] & 0xFFFFFF, 0x38000000 | tones[1] & 0xFFFFFF, tones[1] & 0xFFFFFF},
+                    new float[]{0, .55f, 1}, Shader.TileMode.CLAMP));
+            c.save();
+            c.translate(right ? getWidth() - 15 * dp : 15 * dp, y);
+            c.scale(1, 70f / 75);
+            c.drawCircle(0, 0, r, paint);
+            c.restore();
             paint.setShader(null);
         }
     }

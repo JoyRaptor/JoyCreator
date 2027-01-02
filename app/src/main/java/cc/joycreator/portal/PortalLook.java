@@ -208,13 +208,18 @@ final class PortalLook {
 
     /** The small letters he chose, on this paint. Its sizes are to be taken times {@link #letters()}. */
     void letters(Context c, Paint p) {
+        letters(c, p, "'wght' 500");
+    }
+
+    /** @param plain how wide and heavy they are where he left them as they come. */
+    void letters(Context c, Paint p, String plain) {
         boolean archivo = !small.equals("plex") && !small.equals("mono");
         Typeface t = small.equals("mono") ? ResourcesCompat.getFont(c, R.font.plex_mono_medium)
                 : archivo ? PortalSkin.archivo(c) : PortalSkin.plex(c);
         p.setTypeface(t != null ? t : Typeface.DEFAULT);
         if (small.equals("mono")) return;
         p.setFontVariationSettings(small.equals("wide") ? "'wdth' 125, 'wght' 500" : small.equals("narrow") ? "'wdth' 75, 'wght' 600"
-                : "'wght' 500");
+                : small.equals("plex") ? "'wght' 500" : plain);
     }
 
     /** The letters of a title, as he chose them. A device's name keeps the device's own color. */

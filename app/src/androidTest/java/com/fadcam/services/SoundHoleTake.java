@@ -18,7 +18,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** A take whose sound stands still for a while, for {@link SoundHoleTest} and {@link SoundFillTest}. */
+/** A take whose sound stands still for a while, for {@link SoundHoleTest}. */
 abstract class SoundHoleTake {
     static final String TAG = "SoundHole", WORDS = "sound_has_gaps";
     TakeTrouble t;

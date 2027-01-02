@@ -163,17 +163,24 @@ public class SoundHoleTest extends SoundHoleTake {
         if (!camera) move();
         SystemClock.sleep(5000);
         if (!camera) move();
+        // What Android would leave of it if it ended the app now, in the middle of the hole
+        java.io.File as = new java.io.File(t.rig.app.getCacheDir(), "TEST_in_the_hole.mp4");
+        as.delete();
+        java.nio.file.Files.copy(t.rig.take().toPath(), as.toPath());
+        TakeTrouble.Piece killed = TakeTrouble.read(as.getName(), as.length(), x -> x.setDataSource(as.getAbsolutePath()));
+        as.delete();
         t.go(camera, false);
         ended(camera);
         assertTrue("the sound's thread stands for ever", t.until(30, stood::get));
         SystemClock.sleep(14_000);      // the old camera's recorder says it is over and waits up to ten seconds more for the sound
         assertTrue("the film is still being written", t.until(20, com.fadcam.media.FileLine::allWritten));
         List<TakeTrouble.Piece> all = t.kept();
-        Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, until Stop: " : "ours, until Stop: ") + all + ", said " + t.rig.heard());
+        Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, until Stop: " : "ours, until Stop: ") + all + "; a kill in the hole leaves " + killed + ", said " + t.rig.heard());
         assertEquals("films: " + all, 1, all.size());
         SoundInFile f = inThem().get(0);
         assertEquals("the sound's encoder broke, so this shows nothing: " + all, false, t.heard("sound_stopped"));
         assertTrue("LOST: the sound does not go to the last picture: " + f + "; " + all, f.hole < 0.5 && Math.abs(all.get(0).pictureTo - f.to) < 0.8 && Math.abs(all.get(0).soundTo - f.to) < 0.5);
+        assertTrue("LOST by a kill in the hole: " + killed, killed.pictures > 0 && killed.soundTo > killed.pictureTo - 1.6);
         assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }
 

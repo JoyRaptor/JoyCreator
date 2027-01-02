@@ -681,12 +681,14 @@
     };
   }
 
-  // A phone on its side is too short to stack the mixer's parts: the touchpad and its buttons stand to the right, the tabs and the
-  // drawer to the left.
-  const short = (W, H) => H < 440 && W > H * 1.3;
+  // Held sideways nothing goes across the whole width (owner, 2027-01-02): the touchpad and its buttons have the right side from top
+  // to foot, and the tabs, the drawer and under it Type and Screen the left. So on a phone and on a tablet.
+  const wide = () => innerWidth > innerHeight * 1.2;
+  const FOOT = 56;
   function sideways(W, H) {
-    const top = 62, bh = 50, x = Math.round(W * .48), w = W - x - 14, py = 8;
-    const by = H - bh - 8, ph = by - 8 - py, dw = x - 24, dy = top + 56, dh = H - dy - 8;
+    const top = 62, bh = 50, x = Math.round(W > 1000 ? Math.max(480, W * .42) : W * .48), w = W - x - 14, py = 8;
+    const by = H - bh - 8, ph = by - 8 - py, dw = x - 24, dy = top + 56, dh = H - dy - FOOT;
+    bar_.style.setProperty('--left', x - 12 + 'px');
     const L = {
       // The name keeps to its own corner, clear of the touchpad.
       html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${x - 4}px">${head(PortalHome.esc(on.name), subtitle_())}</div>`,
@@ -776,8 +778,10 @@
 
   const room = SC.room;
   SC.room = (W, H) => {
-    if (on && on.id && (pads.full() && V.rt === 4 || room_.page())) return whole(W, H);
-    if (on && short(W, H)) return sideways(W, H);
+    const all = !!(on && on.id && (pads.full() && V.rt === 4 || room_.page())), side = !!on && !all && wide();
+    document.body.classList.toggle('aside', side);
+    if (all) return whole(W, H);
+    if (side) return sideways(W, H);
     const L = room(W, H);
     if (!on) return L;
     wire_(L);

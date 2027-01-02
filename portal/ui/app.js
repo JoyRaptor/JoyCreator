@@ -1,7 +1,7 @@
 // The mixer: which styles are chosen, the trays that change them, touch, light, and saving.
 const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const BACK={night:['Night sky',{horizon:.42,fog:.1,sun:0,wall:0,circuit:0,floor:.16,stars:.4}],black:['Pure black',{horizon:0,fog:0,sun:0,wall:0,circuit:0,floor:0,stars:0}],fog:['Deep fog',{horizon:0,fog:.75,sun:0,wall:0,circuit:.14,floor:0,stars:.45}],wall:['Quiet wall',{horizon:0,fog:.2,sun:0,wall:.14,circuit:0,floor:0,stars:0}],board:['Circuits',{horizon:0,fog:.32,sun:0,wall:0,circuit:.38,floor:0,stars:.15}],sun:['Sunset',{horizon:.75,fog:0,sun:.5,wall:0,circuit:0,floor:.25,stars:.4}],floor:['Floor grid',{horizon:.25,fog:.3,sun:0,wall:0,circuit:0,floor:.85,stars:.3}]};
-const LN={strength:'Strength',reach:'Reach',speed:'Speed',edge:'Edges',glow:'Glow',under:'Backing',wire:'Brightness',vivid:'Color strength',horizon:'Night sky',fog:'Fog',sun:'Sunset',wall:'Graffiti wall',circuit:'Circuits',floor:'Floor grid',stars:'Stars',round:'Roundness',ends:'Roundness',padr:'Roundness'},EG=['edge','glow','under'];
+const LN={strength:'Strength',reach:'Reach',speed:'Speed',edge:'Edges',glow:'Glow',under:'Backing',wire:'Brightness',vivid:'Color strength',horizon:'Night sky',fog:'Fog',sun:'Sunset',wall:'Graffiti wall',wallc:'Wall color',circuit:'Circuits',floor:'Floor grid',stars:'Stars',round:'Roundness',ends:'Roundness',padr:'Roundness'},EG=['edge','glow','under'];
 const BARS={glow:'Inner glow',flat:'Flat',line:'Thin line',blocks:'Blocks',ticks:'Ticks',wedge:'Wedge',dots:'Dots'};
 const CAT={
  touch:{n:'Touch',o:{circuit:'Circuit',connect:'Connect',halo:'Soft glow',rings:'Ripples',comet:'Comet',dots:'Dot field',wall:'Wall light'},lv:['strength','reach']},
@@ -25,11 +25,11 @@ const CAT={
  title:{n:'Titles',o:{black:'Wide black',quiet:'Wide quiet',outline:'Outline',thin:'Wide thin',tall:'Tall',sunset:'Color fill',lean:'Leaning'},like:['black']},
  small:{n:'Small text',o:{plex:'Plex',archivo:'Archivo',narrow:'Narrow',mono:'Typewriter',wide:'Wide'}},
  color:{n:'Colors',o:{miami:'Miami',sunset:'Sunset',ocean:'Ocean',joybot:'Joybot',flamingo:'Flamingo',lagoon:'Lagoon',moon:'Moonlight'},lv:['vivid']},
- back:{n:'Background',o:Object.fromEntries(Object.entries(BACK).map(([k,v])=>[k,v[0]])),lv:['horizon','fog','sun','wall','circuit','floor','stars']}};
+ back:{n:'Background',o:Object.fromEntries(Object.entries(BACK).map(([k,v])=>[k,v[0]])),lv:['horizon','fog','sun','wall','wallc','circuit','floor','stars']}};
 const SCR=[['room','Whole room',['nest','tabs','pad','shape','finish']],['keys','Type and Screen',['pad','shape','finish']],['steer','Trackpad',['pad','tabs','shape','finish','bars','wires']],['xpad','Custom pad',['sticks','dials','bars','shape','finish']],['orbit','Orbit pad',['corner','ring','arcs','finish','words']],['omni','Omniclip',['clips','wires']],['draw','Draw',['words','trail','shape','finish']]];
 const catsOf=s=>['touch','letgo',...SCR.find(q=>q[0]==s)[2],'title','small','color','back'];
 const DEF={behind:'#000000',touch:'circuit',letgo:'drop',nest:'folder',tabs:'slant',pad:'outline',shape:'slant',corner:'hug',finish:'outline',bars:'glow',ring:'glow',arcs:'glow',dials:'outline',sticks:'ring',where:'map',clips:'bands',trail:'pieces',wires:'strands',words:'stretch',title:'black',small:'plex',color:'miami',back:'night',tabsAt:'top',hand:'right',flip:'off',flipT:'off'};
-const DLV={under:0,strength:.8,reach:.55,speed:.6,edge:.65,glow:.6,wire:.8,vivid:1,round:.35,ends:.35,padr:.35,...BACK.night[1]};
+const DLV={under:0,wallc:1,strength:.8,reach:.55,speed:.6,edge:.65,glow:.6,wire:.8,vivid:1,round:.35,ends:.35,padr:.35,...BACK.night[1]};
 const S={...DEF};Object.assign(LV,DLV);let picked=new Set(),scr='room',cat='touch',L=null,W=0,H=0,kept=[],db=null;
 
 // ---------- whose look is it? G is everywhere. X holds what one screen ('orbit') or one part ('orbit/arcL') does differently.
@@ -170,7 +170,7 @@ const pack=()=>({s:{...G.s},l:{...G.l},x:JSON.stringify(X),pads:padsOut(),sizes:
 // the phone's own pages light up under a finger as the trackpad does
 // everything he set, as the room's own page has it, for the native screens too (PortalLook.java): there is one look in the whole room.
 // What he changed on 'Type and Screen' alone comes on top, and `parts` has what only the touchpad, the keys or Enter do differently.
-const lookOut=()=>{const wear=(...L)=>{const s=Object.assign({},G.s,...L.map(q=>q&&q.s)),l=Object.assign({},G.l,...L.map(q=>q&&q.l));return{touch:s.touch,letgo:s.letgo,shape:s.shape,flip:s.flip,finish:s.finish,small:s.small,pad:s.pad,title:s.title,behind:s.behind,colors:COLORS[s.color].map(c=>blend('#b9b6cc',c,l.vivid)),...Object.fromEntries(['strength','reach','speed','edge','glow','under','round','padr','horizon','fog','sun','wall','circuit','floor','stars'].map(k=>[k,+l[k].toFixed(3)]))}},base=laid('keys'),own=['pad','row','enter'].filter(k=>X['keys/'+k]);return{...wear(...base),...(own.length?{parts:Object.fromEntries(own.map(k=>[k,wear(...base,X['keys/'+k])]))}:{})}};
+const lookOut=()=>{const wear=(...L)=>{const s=Object.assign({},G.s,...L.map(q=>q&&q.s)),l=Object.assign({},G.l,...L.map(q=>q&&q.l));return{touch:s.touch,letgo:s.letgo,shape:s.shape,flip:s.flip,finish:s.finish,small:s.small,pad:s.pad,title:s.title,behind:s.behind,colors:COLORS[s.color].map(c=>blend('#b9b6cc',c,l.vivid)),...Object.fromEntries(['strength','reach','speed','edge','glow','under','round','padr','horizon','fog','sun','wall','wallc','circuit','floor','stars'].map(k=>[k,+l[k].toFixed(3)]))}},base=laid('keys'),own=['pad','row','enter'].filter(k=>X['keys/'+k]);return{...wear(...base),...(own.length?{parts:Object.fromEntries(own.map(k=>[k,wear(...base,X['keys/'+k])]))}:{})}};
 let lit='';const tellTouch=()=>{if(!window.__portalNative||!window.portal)return;const look=lookOut(),now=JSON.stringify(look);if(now==lit)return;lit=now;portal.cmd('app_look',{look}).catch(()=>{lit=''})};
 function save(){tellTouch();try{localStorage.setItem('portalmix',JSON.stringify(pack()))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,900)}
 async function push(){if(!db)return;if(busyDb){again=1;return}busyDb=1;try{await db.doc('mix/current').set(pack())}catch(e){}busyDb=0;if(again){again=0;push()}}

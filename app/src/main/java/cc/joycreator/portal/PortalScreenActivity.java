@@ -394,6 +394,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             return;
         }
         leaving = true;
+        main.postDelayed(() -> { if (!isFinishing()) finish(); }, 1500);       // whatever becomes of the picture on its way: it ends
         letGo();
         typeEnd();
         if (!shown) {                               // it had not come yet: the picture just goes back
@@ -1915,12 +1916,17 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void watchNow() {
-        if (!started || !ready || asking || watch != null || stopped) return;
+        if (!started || !ready || asking || watch != null || stopped || leaving) return;
         asking = true;
         decode();
         penIsMouse = phone;                         // what it takes may have changed; a phone has only fingers
         shown = false;
-        cover("Asking " + computer + "…", false);
+        if (gap) {                                  // it is back: the new picture takes the old one's place
+            main.removeCallbacks(gapOver);
+            main.postDelayed(gapOver, 3000);
+        } else {
+            cover("Asking " + computer + "…", false);
+        }
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         boolean hot = Build.VERSION.SDK_INT >= 29 && power != null
                 && power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
@@ -1980,6 +1986,9 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Cover the picture and say why: what is under it is not live. */
     private void cover(String words, boolean retry) {
         shown = false;
+        gap = false;
+        main.removeCallbacks(gapOver);
+        if (leaving) return;                        // nothing holds up the way out
         if (phoneKeys != null) phoneKeys.setVisibility(View.INVISIBLE);
         note.setText(words);
         panel.getChildAt(1).setVisibility(retry ? View.VISIBLE : View.GONE);
@@ -2086,7 +2095,9 @@ public final class PortalScreenActivity extends AppCompatActivity
                 panel.setVisibility(View.GONE);
                 if (phoneKeys != null) phoneKeys.setVisibility(View.VISIBLE);
                 main.removeCallbacks(patience);
-                if (zoom != null) zoom.live();
+                gap = false;
+                main.removeCallbacks(gapOver);
+                if (zoom != null && !leaving) zoom.live();
                 slow(false);
             }, 80);                                 // long enough for that picture to be on the glass
         }
@@ -2184,8 +2195,17 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (!"online".equals(d.optString("state"))) {
                 letGo();
                 if (omniOn) omni.keys.lost();
+                // The road to it may only be changing: what was last seen stands for a moment, marked as slow.
+                boolean seen = shown && !gap && !leaving;
                 stopWatch();
-                cover("Lost " + computer + ". Nothing is being sent.", true);
+                if (seen) {
+                    gap = true;
+                    shown = false;
+                    slow(true);
+                    main.postDelayed(gapOver, 1500);
+                } else if (!gap) {
+                    cover(gone(), true);
+                }
             } else if (watch != null && shown) {
                 if (slow != d.optBoolean("slow")) slow(!slow);
             } else if (watch == null && !asking) {
@@ -2193,6 +2213,19 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
         }
     }
+
+    private String gone() {
+        return "Lost " + computer + ". Nothing is being sent.";
+    }
+
+    /** It was gone for a moment, and no new picture is there yet. */
+    private boolean gap;
+    private final Runnable gapOver = () -> {
+        if (!gap) return;
+        gap = false;
+        if (watch != null || asking) cover("Asking " + computer + "…", false);
+        else cover(gone(), true);
+    };
 
     private void shape(JSONObject d) {
         int w = d.optInt("width"), h = d.optInt("height");

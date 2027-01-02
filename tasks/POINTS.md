@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 549 points**
+**Total open: 551 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 125 |
+| FadCam freedom | 127 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **549** |
+| **Total** | **551** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -346,7 +346,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (125)
+## FadCam freedom (127)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -413,11 +413,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
 | CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | MENDED and landed 1-1 (ad0e2fbdcc): "saved" is said only once the film is written; cut short or lost is told once; storage that stands still: "not certain" after two minutes. Old recorder 11 of 11, ours 8 of 8 of those that ran. Left: cases g, h, j with our recorder (the phone build waits for them), a real phone's time from Stop to "saved" | 1 | Surface, 1-1 | Surface |
-| CAP-oldfilmstopsnew | GROUP A, by reading, older than all of this: a film whose storage fails late (full, a card pulled out) can end the NEXT take that runs by then: the failed write speaks to whatever films now. After CAP-folderclose, not for the phone build of 1-1 | 1 | Surface, 1-1 | Surface |
+| HOV-visualstill | GROUP A until understood: hover contract, HoverBubbleTest.visualiser ("the dot brings the controls") is unsteady: red 53232948585, 53242702527; green 53238912567, 53247423409; on joy-creator without the recorder pieces the app answered no touch for 5 s after full screen (53247458701). Read why the app stands still there | 1 | Surface, 1-2 | Surface |
+| CAP-writescounted | By reading: failed writes are counted for all films together, so an older film that fails while a newer one closes can make the newer one be called shorter than it is | 1 | Surface, 1-2 | Surface |
+| CAP-pausedunseen | GROUP A, by reading: the OLD camera recorder writes "no recording" down while a take is paused or waits for motion or sound (OldCameraWork 1192, 1200); ours and the two-camera takes keep it. So with a paused take these see none: the folder change (JoyFolderSetupActivity 549), importing settings (SettingsFileSheet 227), the daily update (UpdateDaily 65), the word after the app was killed (AfterKill 24), Joybot (CameraActions 206, CaptureActions 54, ChatPane 5622), the sound page, the remote card, the quick tile. One question asked in one place, red first. The pill and Capture are mended with claude/stop-in-pill | 2 | orchestrator, 1-2 | Surface |
 | CAP-emptypart | Group B: the old recorder's take notes only its first file, so when the storage fills just as a new part begins, an empty "part 2" stays in the list; no film is lost | 1 | Surface, 1-1 | Surface |
 | CAP-failoversmall | Group B, by reading: the camera breaks in the first moments and the take begins again on the main lens (OldCameraWork.failOverEarly): a file under 64 kB is removed without asking whether the storage still writes | 1 | Surface, 1-1 | Surface |
 | CAP-soundencoder | Group B, BEFORE our recorder becomes the default: when the phone's sound encoder dies in a take, our recorder goes on without sound to its end instead of starting a new one; the person is told at once. Seen on the emulator (53177782043) | 1 | Surface, 1-1 | Surface |
-| CAP-screenslowclose | GROUP A, by reading: a screen film whose storage needs over 30 s to close: the recorder stops waiting, says "saved", and its service and notification (ScreenRecordingService) end while the last pieces are written. Red first; held by CAP-twoclosing's list | 1 | Surface, 1-1 | Surface |
 | CAP-micrefused | MENDED and landed 1-1 (396b85b50d): a refused microphone no longer costs the old screen recorder's film; it goes on without sound, says so, and says when the sound is back. Left: Android 14's own refusal on a real phone, sound or zeros there, Android 13 (its emulator cannot install the app) | 1 | Surface, 1-1 | Surface |
 | CAP-webcamdies | LANDED 1-1 (7cb659152e): a film surface that is gone no longer closes the app, and the webcam goes on moving. Left: sound lost beside the webcam on the slow emulator, see CAP-screensound and CAP-oldsound. WAS: GROUP A, by reading: the webcam's film is lost when its floating window's service ends in mid-take. Red first, behind CAP-micrefused | 1 | Surface, 1-1 | Surface |
 | CAP-ownsoundrefused | Group B, by reading: if Android will not open the phone's OWN sound at all, a screen film is lost. Then: film on in silence, never with the microphone unasked, and say so once. On SCREENSOUND's head, red first | 1 | Surface, 1-1 | Surface |
@@ -1682,3 +1683,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 The owner's reports of 1-1: the teleprompter shows the face (see-through, full width, soft ends, speed below; walk 53224658651), the microphone is shared (CAP-micshare +1 for a phone), Detect no longer closes the app on turning; found: CAP-closestop +2, STU-lyricpause +1. Total 551
 - 2027-01-01 Landed surface/next-0102: a changed folder is used by the next export and what is left out is named (STU-filmlosesdoc closed -1), a pasted GIF moves (STU-gifpaste closed -1), another device's drawing within the same second is kept (JB-samesecond closed -1), the webcam no longer closes the app (CAP-webcamdies 2 to 1); STU-partolddoc landed, a phone left; CAP-soundhole raised to A. Total 547
 - 2027-01-01 Landed claude/capture-sideways: the owner's sideways Capture (new CAP-sideways +1 for a real phone); Detect's turning test holds the cause; found by the Surface: CAP-twocamlast +1. Total 549
+- 2027-01-01 Landed surface/cap-screentakes: an older film that fails late no longer ends the take that runs by then (CAP-oldfilmstopsnew closed -1), after Stop the screen recorder stays awake until its film is written, two minutes at most (CAP-screenslowclose closed -1; Android 15 and 16 not measured: ScreenServiceStaysTest before a build for such a phone); new HOV-visualstill, CAP-writescounted +2. Total 549
+- 2027-01-01 Found by the designer, widened by reading: a paused take of the old camera recorder counts as no recording in about ten places (new CAP-pausedunseen +2, group A). Total 551

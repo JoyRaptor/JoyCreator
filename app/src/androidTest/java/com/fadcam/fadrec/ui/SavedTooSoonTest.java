@@ -195,6 +195,45 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         }
     }
 
+    /** CAP-oldfilmstopsnew: the older film still waits for the storage when the next take films, and then its write fails. */
+    @Test public void q_theOlderFilmFails() throws Exception {
+        olderFails();
+        int second = stop(0);
+        written(40_000);
+        sleep(3000);
+        whole("the next take", mineToo(), second);
+    }
+
+    /** After that the take that runs has its own misfortune: its last pieces do not fit. The person hears that it is shorter, once. */
+    @Test public void r_itsOwnEndDoesNotFit() throws Exception {
+        olderFails();
+        somethingWritten();
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        stop(0);
+        sleep(1500);
+        fullNow();
+        written(40_000);
+        shortened();
+        mineToo();
+    }
+
+    private void olderFails() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        Object film = field(work(), "glRecordingPipeline");
+        standsStill(line(film, 4), -1);
+        until("filming", 30_000, () -> clock() >= 6);
+        FragmentFileWriter older = find(FragmentFileWriter.class, film, 5);      // the old recorder opens its file with the first picture
+        stop(0);
+        mineToo();
+        next();
+        until("the next one films", 30_000, () -> clock() >= 8);
+        failsNow("the camera", older, prefs::isRecordingInProgress);
+    }
+
     /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */
     private int stuck() throws Exception {
         until("the camera's picture", 30_000, CameraRoomCase::live);

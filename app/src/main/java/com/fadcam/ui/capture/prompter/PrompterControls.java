@@ -10,7 +10,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import com.fadcam.R;
 import com.fadcam.joyfolder.Placement;
@@ -69,7 +68,7 @@ final class PrompterControls {
         script.setOnClickListener(v -> host.pickScript());
         top.addView(script, new LinearLayout.LayoutParams(0, dp(36), 1f));
 
-        // the shape switch: two halves of one pill, the chosen half solid cyan with its icon cut out
+        // the shape switch: two halves of one pill, the chosen half on pink glass
         LinearLayout shape = new LinearLayout(c);
         shape.setBackground(pill(Studio.RAISED));
         column = SheetKit.iconButton(c, "view_headline", Studio.INK, c.getString(R.string.capture_prompter_shape_column));
@@ -151,10 +150,11 @@ final class PrompterControls {
         SheetKit.label(rehearse, c.getString(on ? R.string.capture_prompter_rehearse_stop : R.string.capture_prompter_rehearse));
     }
 
-    /** ON: solid cyan, the icon cut out. */
+    /** ON: pink glass with its thin outline, as Capture's other signs. */
     private void on(@NonNull TextView b, boolean lit) {
-        b.setBackground(lit ? pill(Studio.ARMED) : null);
-        b.setTextColor(lit ? ContextCompat.getColor(c, R.color.s_on_go) : Studio.INK);
+        GradientDrawable g = lit ? pill(0x38FF4F9A) : null;
+        if (g != null) g.setStroke(Math.max(1, dp(1)), 0xFFFF4F9A);
+        b.setBackground(g);
     }
 
     private GradientDrawable pill(int colour) {

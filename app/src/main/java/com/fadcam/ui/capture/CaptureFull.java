@@ -166,7 +166,7 @@ final class CaptureFull {
         hint.setVisibility(View.GONE);
         FrameLayout.LayoutParams hp = wrap();
         hp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        hp.topMargin = dp(60);
+        hp.topMargin = dp(108);                            // under the eye and the turn sign
         hp.setMarginStart(dp(24));
         hp.setMarginEnd(dp(24));
         picture.addView(hint, hp);
@@ -493,7 +493,7 @@ final class CaptureFull {
         }
     }
 
-    /** A small round button with its word under it, as the lens row draws them. ON is solid cyan, the icon cut out. */
+    /** A small round button with its word under it, as the lens row draws them. ON lies on pink glass, as every sign here. */
     private final class Tool {
         final LinearLayout view;
         private final TextView icon, word;
@@ -535,9 +535,8 @@ final class CaptureFull {
             if (painted != null && painted == lit) return;
             painted = lit;
             view.setSelected(lit);
-            icon.setBackground(lit ? round(Studio.ARMED, dp(99)) : null);
-            icon.setTextColor(lit ? Studio.ON_GO : Studio.INK);
-            word.setTextColor(lit ? Studio.ARMED : Studio.INK_DIM);
+            icon.setBackground(lit ? CaptureSigns.on(icon.getContext()) : null);
+            word.setTextColor(lit ? Studio.INK : Studio.INK_DIM);
             SheetKit.label(view, view.getContext().getString(lit ? onLabel : offLabel));
         }
     }

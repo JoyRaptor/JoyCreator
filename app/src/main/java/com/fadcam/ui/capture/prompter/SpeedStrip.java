@@ -52,7 +52,7 @@ public final class SpeedStrip extends View {
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(d);
         edge.setColor(0x40FFFFFF);
-        knob.setColor(Studio.ARMED);
+        knob.setColor(0xFFFF4F9A);
         setClickable(true);
         setFocusable(false);                          // the words keep the remote's keys
     }
@@ -82,7 +82,7 @@ public final class SpeedStrip extends View {
         c.drawRoundRect(r, t, t, edge);                                                // on a dark picture the line shows too
         c.drawRect(cx - d * 0.75f, cy - t * 0.6f, cx + d * 0.75f, cy + t * 0.6f, tick);    // the middle: stop
         float x = cx + PrompterSpeed.toStrip(lps, half());
-        knob.setColor(lps == 0f ? Studio.INK_DIM : Studio.ARMED);
+        knob.setColor(lps == 0f ? Studio.INK_DIM : 0xFFFF4F9A);
         c.drawCircle(x, cy, d * 11f, knob);
     }
 

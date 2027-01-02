@@ -532,13 +532,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (!isFull()) {                               // full screen puts the column back as it found it, then asks again
             seat(top, column ? side : page, 0, new LinearLayout.LayoutParams(fill, dp(column ? 48 : 56)));
             top.setPaddingRelative(dp(column ? 0 : 6), 0, dp(column ? 4 : 10), 0);
-            seat(statusBox, column ? side : (ViewGroup) top, 1, column ? new LinearLayout.LayoutParams(fill, dp(40))
-                    : new LinearLayout.LayoutParams(0, fill, 1f));
             boolean above = sideways && aud;           // the three words go into the top line, for the reels need the height
             seat(modes, above ? (ViewGroup) top : column ? side : page, above ? 1 : -1, above ? new LinearLayout.LayoutParams(0, fill, 1f)
                     : new LinearLayout.LayoutParams(fill, dp(column ? 44 : 52)));
             statusBox.setVisibility(aud ? View.GONE : View.VISIBLE);
-            statusGap.setVisibility(column || aud && !above ? View.VISIBLE : View.GONE);
+            statusGap.setVisibility(aud && !above ? View.VISIBLE : View.GONE);
+            timePill.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, column ? 22 : 27);       // the column's top line is narrow
             fitModes(column ? sideW - dp(8) : above ? w - dp(130) : w - dp(12));
             row.setLayoutParams(new LinearLayout.LayoutParams(fill, dp(column ? 150 : 104)));
         }
@@ -1472,7 +1471,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         veil.setVisibility(marks && paused ? View.VISIBLE : View.GONE);
         boolean alone = mode != Mode.AUDIO && !anyLive();         // nothing to switch to while a camera or the screen is filmed
-        modes.setVisibility(isFull() ? View.GONE : alone || mode == Mode.AUDIO ? View.VISIBLE : View.INVISIBLE);
+        boolean tight = root.getWidth() > root.getHeight() && prompter != null && prompter.showing();      // its controls need the height
+        modes.setVisibility(isFull() ? View.GONE : alone || mode == Mode.AUDIO ? View.VISIBLE : tight ? View.GONE : View.INVISIBLE);
 
         // Where the time will be: how long there is room for, or that a take will wait (that on the full picture too).
         String says = live ? "" : waits ? wait : isFull() ? "" : left;

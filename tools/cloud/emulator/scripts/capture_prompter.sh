@@ -297,7 +297,7 @@ fi
 tap $EYE; settle 3                                     # the picture hidden again, so the screen can be read
 tap $SCR; settle 4
 if ! has_soon pr_screen "Records everything on your screen"; then say "FAIL Screen mode did not open (pr_screen.png)"
-elif has pr_screen "Teleprompter: # Prompter test" && has pr_screen "Speed: drag up or down"; then say "PASS Screen mode shows the prompter (H2: words and strip)"
+elif has pr_screen "Teleprompter: # Prompter test" && has pr_screen "Speed: drag left or right"; then say "PASS Screen mode shows the prompter (H2: words and strip)"
 else say "FAIL the prompter is not shown in Screen mode (pr_screen.png)"; fi
 shot pr_screen
 adb logcat -c

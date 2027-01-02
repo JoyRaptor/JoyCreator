@@ -33,6 +33,7 @@ public final class SpeedStrip extends View {
 
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), knob = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tick = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final int slop;
     private final float d;
@@ -48,6 +49,9 @@ public final class SpeedStrip extends View {
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         track.setColor(0x8C111114);
         tick.setColor(Studio.INK_DIM);
+        edge.setStyle(Paint.Style.STROKE);
+        edge.setStrokeWidth(d);
+        edge.setColor(0x40FFFFFF);
         knob.setColor(Studio.ARMED);
         setClickable(true);
         setFocusable(false);                          // the words keep the remote's keys
@@ -75,6 +79,7 @@ public final class SpeedStrip extends View {
         r.set(h / 2f - t, cy - t, w - h / 2f + t, cy + t);
         track.setColor(moving ? 0x8C22D3EE : 0x66111114);
         c.drawRoundRect(r, t, t, track);
+        c.drawRoundRect(r, t, t, edge);                                                // on a dark picture the line shows too
         c.drawRect(cx - d * 0.75f, cy - t * 0.6f, cx + d * 0.75f, cy + t * 0.6f, tick);    // the middle: stop
         float x = cx + PrompterSpeed.toStrip(lps, half());
         knob.setColor(lps == 0f ? Studio.INK_DIM : Studio.ARMED);

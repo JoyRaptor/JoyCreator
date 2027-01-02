@@ -204,8 +204,8 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
         Object film = field(work(), "glRecordingPipeline");
         standsStill(line(film, 4), -1);
-        FragmentFileWriter older = find(FragmentFileWriter.class, film, 5);
         until("filming", 30_000, () -> clock() >= 6);
+        FragmentFileWriter older = find(FragmentFileWriter.class, film, 5);      // the old recorder opens its file with the first picture
         stop(0);
         mineToo();
         next();

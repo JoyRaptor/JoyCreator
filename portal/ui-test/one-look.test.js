@@ -25,3 +25,10 @@ test('every screen of the look page can be drawn', () => {
   const src = ['screens.js', 'screens2.js', 'padparts.js', 'padroom.js', 'pads.js'].map(f => at('portal', 'ui', f)).join('\n');
   for (const [, k] of app.match(/const SCR=.*/)[0].matchAll(/\['(\w+)','[A-Z]/g)) assert(new RegExp(`SC\\.${k}=`).test(src), k);
 });
+test('held sideways nothing stands across the whole width, and the wall has a color of its own', () => {
+  const live = at('portal', 'ui', 'live.js'), css = at('portal', 'ui', 'home.css'), kit = at('portal', 'ui', 'kit.js');
+  assert(/classList\.toggle\('aside', side\)/.test(live) && /if \(side\) return sideways\(W, H\)/.test(live));
+  assert(/body\.live\.aside #livebar\{position:absolute;left:0;bottom:0;width:var\(--left/.test(css));
+  assert(app.match(/DLV=\{[^}]*\}/)[0].includes('wallc:1') && app.match(/const lookOut=.*/)[0].includes("'wallc'"));
+  assert(kit.includes('L.wallc==null?1:L.wallc'));
+});

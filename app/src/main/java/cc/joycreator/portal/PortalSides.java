@@ -62,6 +62,8 @@ final class PortalSides extends FrameLayout {
     private final PortalGlow glow = new PortalGlow(this);
     private final android.widget.TextView note;
     private final Runnable hush;
+    private boolean sliding;
+    private String later = "";
     private boolean shown = true, keys, lefty;
     private int wide;
 
@@ -70,6 +72,18 @@ final class PortalSides extends FrameLayout {
         this.act = act;
         signs = column(c);
         places = column(c);
+
+        note = new android.widget.TextView(c);
+        note.setTypeface(PortalSkin.archivo(c));
+        note.setTextColor(PortalSkin.INK);
+        note.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        note.setGravity(Gravity.CENTER_HORIZONTAL);
+        note.setMaxLines(4);
+        note.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        note.setShadowLayer(dp(4), 0, 0, Color.BLACK);
+        note.setVisibility(INVISIBLE);
+        note.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        hush = () -> note.animate().alpha(0).setDuration(200).withEndAction(() -> note.setVisibility(INVISIBLE));
 
         joybot = sign(signs, R.drawable.joybot_neutral, R.string.portal_side_joybot, act::joybot);
         joybot.small(38);
@@ -80,6 +94,14 @@ final class PortalSides extends FrameLayout {
         room(signs, 1);
         keysSign = sign(signs, R.drawable.ic_side_keys, R.string.portal_side_keys, v -> act.keys());
         wedge = new PortalWedge(c, hears, on -> {
+            sliding = on;
+            if (on) {
+                hushNow();
+            } else if (!later.isEmpty()) {
+                String words = later;
+                later = "";
+                postDelayed(() -> say(words), 250);
+            }
             for (View v : new View[]{joybot, ear, glass, keysSign}) v.animate().alpha(on ? 0 : Sign.REST).setDuration(PortalOmniNames.still(c) ? 0 : 140);
         });
         wedge.on(ear);
@@ -104,17 +126,6 @@ final class PortalSides extends FrameLayout {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
             places.addView(zones[i], p);
         }
-        note = new android.widget.TextView(c);
-        note.setTypeface(PortalSkin.archivo(c));
-        note.setTextColor(PortalSkin.INK);
-        note.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        note.setGravity(Gravity.CENTER_HORIZONTAL);
-        note.setMaxLines(4);
-        note.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        note.setShadowLayer(dp(4), 0, 0, Color.BLACK);
-        note.setVisibility(INVISIBLE);
-        note.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        hush = () -> note.animate().alpha(0).setDuration(200).withEndAction(() -> note.setVisibility(INVISIBLE));
         places.setClipChildren(false);
         places.setClipToPadding(false);
         wide = dp(PortalZones.COL);
@@ -205,9 +216,19 @@ final class PortalSides extends FrameLayout {
         for (Zone z : zones) z.tell(4000, false);
     }
 
+    private void hushNow() {
+        removeCallbacks(hush);
+        note.setVisibility(INVISIBLE);
+    }
+
     /** Something has to be said: under the ear for a moment, on the wall. */
     void say(String words) {
+        if (sliding) {                              // the volume stands there: after it
+            later = words;
+            return;
+        }
         note.setText(words);
+        note.animate().cancel();
         note.setVisibility(VISIBLE);
         note.setAlpha(1);
         removeCallbacks(hush);

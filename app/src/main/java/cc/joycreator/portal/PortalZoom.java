@@ -119,6 +119,7 @@ final class PortalZoom extends View {
     private boolean told;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF at = new RectF(), seen = new RectF();
+    private final android.graphics.Rect cut = new android.graphics.Rect();
     /** The live screen's last picture, on the way back. */
     @Nullable private Bitmap last;
     private RectF start;
@@ -149,6 +150,8 @@ final class PortalZoom extends View {
         ring.setStyle(Paint.Style.STROKE);
         hole.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         setClickable(true);                         // nothing is tapped on the way
+        setElevation(40 * dp);                      // the bar of the live screen has some of its own
+        setOutlineProvider(null);
     }
 
     /** The page still fits this window (it does not when the phone was turned meanwhile). */
@@ -363,7 +366,10 @@ final class PortalZoom extends View {
         // Measured in halves of its width, as far as the corners and a little over.
         float r = open < 0 ? 0 : ease(open / OPEN) * ((float) Math.hypot(half, seen.height() / 2) / half + .2f);
         if (r > 0) c.saveLayer(seen, null);
-        c.drawBitmap(door.picture, null, at, paint);
+        // Its frame and round corners belong to the small one on the page: grown, they are left outside.
+        int in = Math.round(4.5f * dp * grown);
+        cut.set(in, in, door.picture.getWidth() - in, door.picture.getHeight() - in);
+        c.drawBitmap(door.picture, cut, at, paint);
         paint.setColor(PortalSkin.GROUND);
         paint.setAlpha(Math.round(255 * DARK * grown));
         c.drawRect(at, paint);
@@ -419,6 +425,7 @@ final class PortalZoom extends View {
         } else if (since != 0 && !calm) {
             size *= 1 + .025f * swell();
         }
+        a *= Math.min(1, grown * 4);                // on the page something else may stand under it
         if (a <= .004f) return;
         letters.setTextSize(34 * dp);
         float wide = letters.measureText(name), room = Math.max(40 * dp, goal().width() * .86f);

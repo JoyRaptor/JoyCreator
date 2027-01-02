@@ -64,7 +64,7 @@ final class PortalSides extends FrameLayout {
     private final Zone[] zones = new Zone[3];
     private final View slow;
     private final PortalGlow glow = new PortalGlow(this);
-    private boolean shown = true, keys, stays = true;
+    private boolean shown = true, keys;
 
     PortalSides(Context c, PortalVolume.Ear hears, Act act) {
         super(c);
@@ -74,16 +74,13 @@ final class PortalSides extends FrameLayout {
 
         joybot = sign(signs, R.drawable.joybot_neutral, R.string.portal_side_joybot, act::joybot);
         joybot.small(28);
-        room(signs, 1);
-        ear = sign(signs, R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> act.ear());
         wedge = new PortalWedge(c, hears);
-        wedge.on(ear);
-        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 5);
+        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         signs.addView(wedge, w);
+        ear = sign(signs, R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> act.ear());
+        wedge.on(ear);
         if (!wedge.works()) wedge.setVisibility(INVISIBLE);
-        room(signs, .6f);
         glass = sign(signs, R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> act.glass());
-        room(signs, 1);
         sign(signs, R.drawable.ic_portal_keys, R.string.portal_side_keys, v -> act.keys());
 
         sign(places, R.drawable.ic_portal_back, R.string.portal_live_back, v -> act.back());
@@ -102,10 +99,11 @@ final class PortalSides extends FrameLayout {
         room(places, 1);
         for (int i = 0; i < 3; i++) {
             int at = i;
-            zones[i] = new Zone(c, i > 0);
+            zones[i] = new Zone(c);
             zones[i].setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 act.zone(at);
+                zones[at].tell(1400);
             });
             zones[i].setOnLongClickListener(v -> {
                 act.choose(at);
@@ -165,17 +163,20 @@ final class PortalSides extends FrameLayout {
     }
 
     /**
-     * @param on     they may be seen: always beside the picture, over it only while asked for
-     * @param keys   the keys stand where the signs are
-     * @param stays  and there is room for the other column as well
+     * @param on    they may be seen: always beside the picture, over it only while asked for
+     * @param keys  the keys stand where the signs are, and the picture where the places are
      */
-    void show(boolean on, boolean keys, boolean stays, boolean still) {
-        if (shown == on && this.keys == keys && this.stays == stays) return;
+    void show(boolean on, boolean keys, boolean still) {
+        if (shown == on && this.keys == keys) return;
         shown = on;
         this.keys = keys;
-        this.stays = stays;
         fade(signs, on && !keys, still);
-        fade(places, on && (!keys || stays), still);
+        fade(places, on && !keys, still);
+    }
+
+    /** The three places say what they are for a moment; at rest they are only three faint marks. */
+    void tell() {
+        for (Zone z : zones) z.tell(4000);
     }
 
     private static void fade(View v, boolean on, boolean still) {
@@ -285,20 +286,30 @@ final class PortalSides extends FrameLayout {
         }
     }
 
-    /** A place of one's own: its word, quiet, and a thin line to the one above. Lit while it waits for a click or holds a key. */
+    /**
+     * A place of one's own: a faint mark. Its word comes when it was tapped, to say what happened, and stays while it waits for a
+     * click or holds a key (the owner, 2027-01-02: "real subtle or not there at all").
+     */
     private static final class Zone extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final boolean line;
         private String[] words = {""};
         private int lit;
+        private float told;
+        private long until, seen;
 
-        Zone(Context c, boolean line) {
+        Zone(Context c) {
             super(c);
-            this.line = line;
             paint.setTypeface(PortalSkin.archivo(c));
             paint.setTextAlign(Paint.Align.CENTER);
             setClickable(true);
             setFocusable(true);
+        }
+
+        void tell(long ms) {
+            until = android.os.SystemClock.uptimeMillis() + ms;
+            told = 1;
+            seen = 0;
+            invalidate();
         }
 
         void set(String say, String says, int on) {
@@ -322,11 +333,20 @@ final class PortalSides extends FrameLayout {
         @Override protected void onDraw(@NonNull Canvas c) {
             float dp = getResources().getDisplayMetrics().density, sp = getResources().getDisplayMetrics().scaledDensity;
             float x = getWidth() / 2f, y = getHeight() / 2f;
-            if (line) {
-                paint.setShader(null);
-                paint.setColor(0x38FFFFFF);
-                c.drawRect(8 * dp, 0, getWidth() - 8 * dp, Math.max(1, dp), paint);
+            long now = android.os.SystemClock.uptimeMillis();
+            boolean on = lit > 0 || isPressed();
+            if (on) told = 1;
+            else if (now >= until && told > 0) told = Math.max(0, told - (seen == 0 ? 0 : (now - seen) / 300f));
+            seen = now >= until ? now : 0;
+            if (told > 0 && !on) {
+                if (now < until) postInvalidateDelayed(until - now);
+                else postInvalidateOnAnimation();
             }
+            if (told < 1) {
+                paint.setColor(Color.argb(Math.round(64 * (1 - told)), 255, 255, 255));
+                c.drawRoundRect(x - 6 * dp, y - dp, x + 6 * dp, y + dp, dp, dp, paint);
+            }
+            if (told <= 0) return;
             paint.setTextSize(Math.min(11.5f * sp, 14 * dp));
             float longest = 1;
             for (String w : words) longest = Math.max(longest, paint.measureText(w));
@@ -334,8 +354,7 @@ final class PortalSides extends FrameLayout {
             if (longest > room) paint.setTextSize(paint.getTextSize() * room / longest);
             paint.setShadowLayer(3 * dp, 0, 0, Color.BLACK);
             float step = paint.getTextSize() * 1.15f, base = y - (words.length - 1) * step / 2 - (paint.ascent() + paint.descent()) / 2;
-            boolean on = lit > 0 || isPressed();
-            paint.setColor(on ? 0xFFFFFFFF : 0xB8DCD9EC);
+            paint.setColor(Color.argb(Math.round(255 * told), 255, 255, 255));
             for (int i = 0; i < words.length; i++) c.drawText(words[i], x, base + i * step, paint);
             paint.clearShadowLayer();
             if (lit <= 0) return;

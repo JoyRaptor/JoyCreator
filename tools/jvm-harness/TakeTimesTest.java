@@ -279,53 +279,6 @@ public final class TakeTimesTest {
         check(q.done(10_000) && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
     }
 
-    // ── the sound's own thread stands still, and nobody asks the encoder (CAP-soundhole) ──
-
-    /** A second of sound, then nothing for so long, then two more seconds; {@code paused}: because the take rests. */
-    static Stalled stood(long forMs, boolean paused, int times) {
-        Stalled s = new Stalled();
-        TakeClock c = new TakeClock();
-        c.start(S);
-        SoundFeed f = new SoundFeed(s, 48000, 1, c);
-        f.onLost(() -> { s.told++; return true; });
-        long at = S;
-        for (int k = 0; k <= times; k++) {
-            for (int i = 0; i < 24; i++, at += 2000L * S / 48000) f.feed(hum(2000), 4000, at, () -> true);
-            if (paused) { c.pause(at); c.resume(at + forMs * MS); }
-            at += forMs * MS;
-        }
-        return s;
-    }
-
-    static void stands() {
-        Stalled s = stood(8000, false, 1);
-        check(s.ms(false) == 2000 && s.lastEnds() == 10_000 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
-        s = stood(3000, false, 1);
-        check(s.ms(true) == 3000 && s.told == 1, "it stands for 3 s: silence stands in for it, and that is told too (" + s.told + ")");
-        s = stood(8000, false, 3);
-        check(s.told == 1, "three such holes are told once (" + s.told + ")");
-        s = stood(8000, true, 2);
-        check(s.told == 0 && s.ms(true) == 0, "a pause of 8 s is no hole (" + s.told + ")");
-        s = stood(300, false, 3);
-        check(s.told == 0, "a third of a second is not worth a word (" + s.told + ")");
-        Stalled late = new Stalled();
-        TakeClock c = new TakeClock();
-        c.start(S);
-        SoundFeed f = new SoundFeed(late, 48000, 1, c);
-        f.onLost(() -> { late.told++; return true; });
-        f.feed(hum(2000), 4000, 4 * S, () -> true);
-        check(late.told == 0, "a microphone that comes up late is not a busy phone (" + late.told + ")");
-        Stalled ours = new Stalled();
-        SoundQueue q = new SoundQueue(new SoundFeed(ours, 48000, 1, c), 48000, 1);
-        q.onLost(() -> { ours.told++; return true; });
-        q.start();
-        byte[] second = new byte[96_000];
-        q.put(second, second.length, S);
-        q.put(second, second.length, 10 * S);
-        q.over(() -> { });
-        check(q.done(10_000) && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
-    }
-
     // ── the sound is kept through a stall (CAP-soundkeep) ──
 
     /** What a sample says of itself: when it was heard, in thirds of a millisecond, going round every 10 s; 0 is silence. */
@@ -560,7 +513,6 @@ public final class TakeTimesTest {
         heard();
         feed();
         stalls();
-        stands();
         stands();
         keeps();
         zero();

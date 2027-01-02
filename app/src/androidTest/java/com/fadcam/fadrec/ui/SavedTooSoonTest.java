@@ -32,7 +32,6 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         int clock = stop(12_000);
         written(40_000);
         once("a slow film");
-        until("the words stand on the screen", 5000, () -> says(word(R.string.livestrip_done_recording)) != null);
         rig.shot(shot("saved"));
         whole("a slow film", mineToo(), clock);
     }

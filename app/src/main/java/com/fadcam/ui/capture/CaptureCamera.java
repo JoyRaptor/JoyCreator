@@ -421,6 +421,12 @@ final class CaptureCamera {
         else if (serviceRunning(c)) send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
     }
 
+    /** Lets the running take rest, or go on, whichever recorder has it and without its picture on a page. */
+    static void restRunning(@NonNull Context c, boolean rest) {
+        if (bothRunning(c)) send(c, dual(c, rest ? Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING : Constants.INTENT_ACTION_RESUME_DUAL_RECORDING));
+        else if (serviceRunning(c)) send(c, new Intent(c, RecordingService.class).setAction(rest ? Constants.INTENT_ACTION_PAUSE_RECORDING : Constants.INTENT_ACTION_RESUME_RECORDING));
+    }
+
     void pause(@NonNull Context c) {
         if (both) {
             send(c, dual(c, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING));

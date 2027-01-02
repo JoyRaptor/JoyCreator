@@ -422,7 +422,7 @@ public final class VoiceEngine {
 
     private void changed() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post(this::changed); return; }
-        com.fadcam.ui.livestrip.LiveStrip.voice(state != STOPPED, state == PAUSED);
+        com.fadcam.ui.joybot.JoybotRecords.soon();
         for (Listener l : listeners) l.onVoiceChanged();
     }
 }

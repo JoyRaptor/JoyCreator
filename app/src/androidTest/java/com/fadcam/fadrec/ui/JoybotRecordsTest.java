@@ -1,0 +1,239 @@
+package com.fadcam.fadrec.ui;
+
+import static com.fadcam.fadrec.ui.HoverRig.byId;
+import static com.fadcam.fadrec.ui.HoverRig.main;
+import static com.fadcam.fadrec.ui.HoverRig.shown;
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
+import static com.fadcam.fadrec.ui.HoverRig.until;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.MainActivity;
+import com.fadcam.R;
+import com.fadcam.ui.capture.Running;
+import com.fadcam.ui.capture.voice.VoiceEngine;
+import com.fadcam.ui.joybot.JoybotRecords;
+import com.fadcam.ui.library.LibraryFragment;
+import com.fadcam.ui.lobby.JoybotView;
+import com.fadcam.ui.lobby.arrival.JoybotOpen;
+
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/**
+ * While something is being recorded Joybot is red on black in the rooms, before anything else his disc can show, and his
+ * chat begins with what to do about it: stop it, go and see it, pause it. No pill. Pictures: files/avatar-emu/hover/joybot_*.
+ */
+@RunWith(AndroidJUnit4.class)
+public class JoybotRecordsTest extends CameraRoomCase {
+
+    /** His idea's glow gives way and comes back; his chat's Stop ends and keeps the take. */
+    @Test public void a_stoppedInHisChat() {
+        calm(true);
+        room();
+        film();
+        sign("capture");
+        go(MainActivity.TAB_LOBBY);
+        sign("lobby");
+        View joy = orb();
+        Assume.assumeTrue("his button in the lobby is his own view", joy instanceof JoybotView);
+        main(() -> { ((JoybotView) joy).setHasIdea(true); return null; });
+        sleep(2500);
+        assertTrue("an idea does not show through a recording", red(joy));
+        rig.shot("joybot_1_idea_waits");
+        chat();
+        rig.shot("joybot_2_chat");
+        assertTrue("where it is can be seen from here", shown(byId(R.id.joybot_take_show)) && shown(byId(R.id.joybot_take_rest)));
+        tap(byId(R.id.joybot_take_stop));
+        until("stopped", 25_000, () -> Running.now(rig.app) == null);
+        until("one film more", 20_000, () -> takes().size() > before.size());
+        until("nothing left to stop", 5000, () -> !shown(byId(R.id.joybot_take_stop)));
+        rig.shot("joybot_3_stopped");
+        HoverRig.shell("input keyevent 4");
+        until("himself again", 15_000, () -> shown(orb()) && !red(orb()));
+        sleep(1000);
+        rig.shot("joybot_4_himself");
+    }
+
+    /** From the Library: "Show me" goes to the take, which runs on; paused, he is red still and it can go on from his chat. */
+    @Test public void b_showMeAndPause() {
+        calm(true);
+        room();
+        film();
+        main(() -> { LibraryFragment.open(activity(), false); return null; });
+        sleep(2500);
+        sign("library");
+        chat();
+        tap(byId(R.id.joybot_take_show));
+        until("Capture, on the take", 15_000, () -> shown(byId(R.id.capture_time_pill)) && !shown(byId(R.id.overlay_fragment_container)));
+        assertTrue("still filming", prefs.isRecordingInProgress());
+        sleep(1500);
+        rig.shot("joybot_5_shown");
+        go(MainActivity.TAB_LOBBY);
+        chat();
+        tap(byId(R.id.joybot_take_rest));
+        until("paused", 10_000, () -> Running.now(rig.app) != null && Running.now(rig.app).paused);
+        until("the button goes on with it now", 5000, () -> shown(byId(R.id.joybot_take_rest))
+                && rig.app.getString(R.string.joybot_take_resume).contentEquals(main(() -> ((android.widget.TextView) byId(R.id.joybot_take_rest)).getText())));
+        rig.shot("joybot_6_paused_chat");
+        tap(byId(R.id.joybot_take_rest));
+        until("it films again", 15_000, () -> Running.now(rig.app) != null && !Running.now(rig.app).paused);
+        tap(byId(R.id.joybot_take_rest));
+        until("paused again", 15_000, () -> Running.now(rig.app) != null && Running.now(rig.app).paused);
+        HoverRig.shell("input keyevent 4");
+        sign("lobby_paused");
+        assertEquals("a screen reader hears it", rig.app.getString(R.string.joybot_records_rests), main(() -> String.valueOf(androidx.core.view.ViewCompat.getStateDescription(orb()))));
+        chat();
+        tap(byId(R.id.joybot_take_stop));
+        until("stopped", 25_000, () -> Running.now(rig.app) == null);
+        until("one film more", 20_000, () -> takes().size() > before.size());
+    }
+
+    /** "On its own": armed and waiting is a recording too, and there is nothing to pause. */
+    @Test public void c_waitsForASound() {
+        calm(true);
+        prefs.setSoundTriggerEnabled(true);
+        try {
+            room();
+            until("live", 25_000, CameraRoomCase::live);
+            tap(byId(R.id.capture_record));
+            until("armed", 25_000, () -> Running.now(rig.app) != null);
+            sleep(6000);
+            go(MainActivity.TAB_LOBBY);
+            sign("waits");
+            chat();
+            rig.shot("joybot_7_waits_chat");
+            assertFalse("nothing to pause", shown(byId(R.id.joybot_take_rest)));
+            tap(byId(R.id.joybot_take_stop));
+            until("stopped", 25_000, () -> Running.now(rig.app) == null);
+        } finally {
+            prefs.setSoundTriggerEnabled(false);
+        }
+    }
+
+    /** Two cameras, and a window that never saw the take begin. */
+    @Test public void d_twoCameras() {
+        calm(true);
+        room();
+        Assume.assumeTrue("SKIPPED: no two cameras at once here", shown(byId(R.id.capture_lens_both)));
+        tap(byId(R.id.capture_lens_both));
+        until("both are chosen", 5000, () -> prefs.getCameraSelection().isDual() && shown(byId(R.id.capture_both_box)));
+        sleep(4000);
+        film();
+        rig.app.startActivity(new android.content.Intent(rig.app, MainActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        sleep(2000);
+        until("the app opens", 30_000, () -> byId(R.id.nav_container) != null && byId(R.id.nav_container).hasWindowFocus());
+        sleep(2000);
+        go(MainActivity.TAB_LOBBY);
+        sign("both");
+        chat();
+        tap(byId(R.id.joybot_take_stop));
+        until("stopped", 25_000, () -> Running.now(rig.app) == null);
+        until("one film more", 20_000, () -> takes().size() > before.size());
+    }
+
+    /** The voice recorder: paused and going on from his chat, and "Show me" opens it. */
+    @Test public void e_theVoiceRecorder() {
+        calm(true);
+        room();
+        VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
+        go(MainActivity.TAB_LOBBY);
+        assertTrue("the microphone opens", main(v::record));
+        sign("voice");
+        chat();
+        tap(byId(R.id.joybot_take_rest));
+        until("paused", 8000, () -> main(v::isPaused));
+        sleep(1500);
+        tap(byId(R.id.joybot_take_rest));
+        until("it goes on", 8000, () -> main(v::isActive) && !main(v::isPaused));
+        tap(byId(R.id.joybot_take_show));
+        until("the voice recorder", 15_000, () -> shown(byId(R.id.capture_voice_slot)));
+        sleep(1500);
+        rig.shot("joybot_8_voice_shown");
+        assertTrue("still recording", main(v::isActive));
+        main(() -> { v.stop(); return null; });
+        until("himself again", 8000, () -> !shown(orb()) || !red(orb()));
+    }
+
+    // ---- hands and eyes
+
+    private void film() {
+        until("live", 25_000, CameraRoomCase::live);
+        before = takes();
+        tap(byId(R.id.capture_record));
+        until("filming", 25_000, () -> prefs.isRecordingInProgress());
+        sleep(4000);
+    }
+
+    private void go(int tab) {
+        main(() -> { activity().switchFragment(tab, false); return null; });
+        sleep(1500);
+    }
+
+    private void sign(String room) {
+        until("Joybot is red, " + room, 10_000, () -> shown(orb()) && red(orb()));
+        sleep(800);
+        rig.shot("joybot_room_" + room);
+        assertFalse("and no pill, " + room, shown(byId(R.id.live_pill)));
+    }
+
+    private void chat() {
+        until("his button", 10_000, () -> shown(orb()));
+        sleep(1200);
+        tap(orb());
+        until("his chat begins with the recording", 20_000, () -> shown(byId(R.id.joybot_take_stop)));
+        sleep(1500);
+    }
+
+    /** His button in the room in front. */
+    static View orb() {
+        return main(() -> {
+            View all = byId(R.id.nav_container);
+            return all == null ? null : tagged(all.getRootView());
+        });
+    }
+
+    private static View tagged(View v) {
+        if (!v.isShown()) return null;
+        if (JoybotOpen.BUTTON_TAG.equals(v.getTag())) return v;
+        View found = null;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View in = tagged(((ViewGroup) v).getChildAt(i));
+            if (in != null) found = in;                    // the one on top
+        }
+        return found;
+    }
+
+    /** As it is seen: a black disc with red in it, and no other colour. */
+    static boolean red(View v) {
+        if (v == null || v.getWidth() == 0) return false;
+        return main(() -> {
+            if (!JoybotRecords.covers(v)) return false;
+            Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+            v.draw(new Canvas(b));
+            int red = 0, black = 0, other = 0;
+            float r = Math.min(b.getWidth(), b.getHeight()) / 2f - 3;
+            for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+                if (Math.hypot(x + .5 - b.getWidth() / 2f, y + .5 - b.getHeight() / 2f) > r) continue;
+                int p = b.getPixel(x, y), R = Color.red(p), G = Color.green(p), B = Color.blue(p);
+                if (R < 30 && G < 30 && B < 30) black++;
+                else if (R > G && R > B) red++;
+                else other++;
+            }
+            return red > 60 && black > red && other == 0;
+        });
+    }
+}

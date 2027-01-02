@@ -2204,7 +2204,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                     slow(true);
                     main.postDelayed(gapOver, 1500);
                 } else if (!gap) {
-                    cover(gone(), true);
+                    cover(lostIt(), true);
                 }
             } else if (watch != null && shown) {
                 if (slow != d.optBoolean("slow")) slow(!slow);
@@ -2214,7 +2214,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
     }
 
-    private String gone() {
+    private String lostIt() {
         return "Lost " + computer + ". Nothing is being sent.";
     }
 
@@ -2224,7 +2224,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (!gap) return;
         gap = false;
         if (watch != null || asking) cover("Asking " + computer + "…", false);
-        else cover(gone(), true);
+        else cover(lostIt(), true);
     };
 
     private void shape(JSONObject d) {

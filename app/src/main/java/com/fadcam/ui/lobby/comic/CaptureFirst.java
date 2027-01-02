@@ -63,6 +63,8 @@ public final class CaptureFirst extends FrameLayout {
     }
 
     private static final int[] UPRIGHT = {1, 2, 1, 2, 1}, ACROSS = {2, 2, 3};
+    /** On a phone that cannot run two cameras at once: that panel is not there. */
+    private static final int[] UPRIGHT_ONE = {1, 1, 1, 2, 1}, ACROSS_ONE = {2, 2, 2};
     private static final float[] SHARE = {1.62f, 1.18f, 1.02f, 1f, .44f};
     /** How long he stays with each panel, on top of his way there. */
     private static final long STAY = 1250;
@@ -77,13 +79,15 @@ public final class CaptureFirst extends FrameLayout {
     private final JoybotView bot;
     private final View back;
     private final float d;
+    private final List<Way> ways = new ArrayList<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private int stop = -1;
     private boolean round, off;
     private long ended;
     @Nullable private OnBackPressedCallback key;
 
-    public CaptureFirst(@NonNull Context c, int from, int to, @NonNull Host host) {
+    /** {@code both}: this phone can film with two cameras at once. */
+    public CaptureFirst(@NonNull Context c, int from, int to, boolean both, @NonNull Host host) {
         super(c);
         this.host = host;
         d = getResources().getDisplayMetrics().density;
@@ -102,12 +106,12 @@ public final class CaptureFirst extends FrameLayout {
         List<ComicRoom> all = new ArrayList<>();
         all.add(way(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.lobby_room_capture, R.drawable.capture_first_screen, from, to));
         all.add(way(Way.WORDS, R.string.capture_first_words, R.string.capture_first_words_for, R.drawable.lobby_room_avatar, R.drawable.capture_first_words, from, to));
-        all.add(way(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.lobby_room_portal, R.drawable.capture_first_both, from, to));
+        if (both) all.add(way(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.lobby_room_portal, R.drawable.capture_first_both, from, to));
         all.add(way(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.lobby_room_sprites, R.drawable.capture_first_four, from, to));
         all.add(way(Way.VOICE, R.string.capture_first_voice, R.string.capture_first_voice_for, R.drawable.lobby_room_capture, R.drawable.capture_first_voice, from, to));
         all.add(way(Way.WAITS, R.string.capture_first_waits, R.string.capture_first_waits_for, R.drawable.lobby_room_studio, R.drawable.capture_first_waits, from, to));
         all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, 0, from, to));
-        page.setRows(UPRIGHT, SHARE, ACROSS);
+        page.setRows(both ? UPRIGHT : UPRIGHT_ONE, SHARE, both ? ACROSS : ACROSS_ONE);
         page.setRooms(all);
         addView(page, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
@@ -142,12 +146,14 @@ public final class CaptureFirst extends FrameLayout {
         TooltipCompat.setTooltipText(bot, c.getString(R.string.capture_first_joybot));
         bot.setVisibility(INVISIBLE);
         bot.setOnClickListener(v -> { if (android.os.SystemClock.uptimeMillis() - ended > 700) tour(); });      // not by the touch that ended it
-        LayoutParams bp = new LayoutParams(Math.round(58 * d), Math.round(58 * d), Gravity.TOP | Gravity.END);
-        bp.setMarginEnd(Math.round(8 * d));
+        LayoutParams bp = new LayoutParams(Math.round(50 * d), Math.round(50 * d), Gravity.TOP | Gravity.END);
+        bp.topMargin = Math.round(7 * d);                  // his sparks and what he holds reach past his own box
+        bp.setMarginEnd(Math.round(18 * d));
         addView(bot, bp);
     }
 
     private ComicRoom way(Way w, @StringRes int name, @StringRes int good, @DrawableRes int ground, @DrawableRes int what, int from, int to) {
+        ways.add(w);
         ComicRoom r = new ComicRoom(w.key, getContext().getString(name), from, to);
         r.last = getContext().getString(good);
         r.mark = ComicRoom.Mark.RECORD;
@@ -189,7 +195,7 @@ public final class CaptureFirst extends FrameLayout {
                 bot.markArrived();
                 bot.setVisibility(VISIBLE);
                 if (first) tour();
-                else bot.setMood(JoybotView.Mood.SHOW);
+                else bot.setMood(JoybotView.Mood.IDLE);
             });
         });
     }
@@ -211,15 +217,21 @@ public final class CaptureFirst extends FrameLayout {
         if (!round || off) return;
         stop++;
         float[] b = page.where(stop);
-        if (b == null || stop >= Way.values().length) { finish(); return; }
-        // at the lower left of the panel, off its words and its corner; beside the name where that leaves room
-        boolean roomy = stop == 0 && b[3] > b[2] * .4f;
-        float x = roomy ? b[0] + b[2] - 46 * d : b[0] + 34 * d, y = roomy ? b[1] + 42 * d : b[1] + b[3] - 30 * d;
+        if (b == null || stop >= ways.size()) { finish(); return; }
+        // off the words, off the corner and off what the panel shows: mostly at its lower left
+        float x = b[0] + 34 * d, y = b[1] + b[3] - 30 * d;
+        switch (ways.get(stop)) {
+            case SCREEN: if (b[3] > b[2] * .4f) { x = b[0] + b[2] - 46 * d; y = b[1] + 42 * d; } break;   // beside the name
+            case WORDS: x = b[0] + b[2] * .87f; y = b[1] + b[3] * .43f; break;      // the lines to read stand at the left
+            case VOICE: x = b[0] + b[2] * .5f; y = b[1] - 12 * d; break;            // perched on the edge: it is full of sound
+            case FILM: x = b[0] + b[2] * .84f; y = b[1] + b[3] * .5f; break;        // a low strip, all words at the left
+            default: break;
+        }
         page.light(stop, true);
         bot.flyTo(x, y, () -> {
             if (!round) return;
             bot.setMood(stop % 2 == 0 ? JoybotView.Mood.SHOW : JoybotView.Mood.EXCITED);
-            main.postDelayed(onward, stop == Way.values().length - 1 ? STAY / 2 : STAY);
+            main.postDelayed(onward, stop == ways.size() - 1 ? STAY / 2 : STAY);
         });
     }
 
@@ -280,6 +292,10 @@ public final class CaptureFirst extends FrameLayout {
     /** What is lit and where he is: for tests. */
     @androidx.annotation.VisibleForTesting
     @NonNull ComicPage page() { return page; }
+
+    /** Which panel this way is. */
+    @androidx.annotation.VisibleForTesting
+    int at(@NonNull Way w) { return ways.indexOf(w); }
 
     @androidx.annotation.VisibleForTesting
     boolean touring() { return round; }

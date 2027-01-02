@@ -532,13 +532,24 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         picked = first ? way.key : null;
     }
 
+    /** The picked way to film and only that: what another one left on (the words, the second camera, waiting) goes off. */
     private void openPicked() {
-        String what = picked;
+        com.fadcam.ui.lobby.comic.CaptureFirst.Way way = com.fadcam.ui.lobby.comic.CaptureFirst.Way.of(picked);
         picked = null;
-        if (what == null || !isResumed() || isHidden() || anyLive()) return;
-        if (what.equals(com.fadcam.ui.lobby.comic.CaptureFirst.Way.WORDS.key) && prompter != null) prompter.pickScript();
-        else if (what.equals(com.fadcam.ui.lobby.comic.CaptureFirst.Way.BOTH.key)) small.onMore();
-        else if (what.equals(com.fadcam.ui.lobby.comic.CaptureFirst.Way.WAITS.key)) when.open(true);
+        Context c = getContext();
+        if (way == null || c == null || mode != Mode.CAMERA || !isResumed() || isHidden() || anyLive()) return;
+        boolean waits = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.WAITS;
+        boolean both = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.BOTH && new DualCameraCapability(c).isSupported();
+        if (both && !dualChosen()) {
+            pickBoth();
+        } else if (!both && dualChosen()) {
+            CaptureCamera.choose(c, CameraType.BACK);
+            pictureAgain();
+            chosen();
+        }
+        when.choose(waits ? CaptureTrigger.MOTION : CaptureTrigger.ALWAYS);
+        if (waits) when.open(true);                        // what it waits for stands there to be seen, and changed
+        if (prompter != null) prompter.setOpen(way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.WORDS);
     }
 
     private void enter() {

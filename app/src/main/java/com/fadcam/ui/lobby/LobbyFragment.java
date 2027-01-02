@@ -1569,17 +1569,35 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     // starts it (asking for "Display over other apps" first if needed); a tap while it is
     // running puts it away, the same as the old Menu switch going off.
 
+    /** The floating recorder with its menu open: the screen, the webcam, the sound bars and the red button over anything. */
+    private void floatingMenu() {
+        menuWanted = !com.fadcam.fadrec.ui.OverlayLauncher.canDraw(requireContext());
+        if (menuWanted) {
+            com.fadcam.fadrec.ui.OverlayLauncher.explainThenAsk(requireContext(), overlayPermission);
+            return;
+        }
+        com.fadcam.fadrec.ui.OverlayLauncher.startWithMenu(requireContext());
+        paintOverlayPill(true);
+        paintOverlaySoon();
+    }
+
+    /** Android was asked for the recorder from the red corner: it comes up with its menu open. */
+    private boolean menuWanted;
+
     /** Back from Android's overlay page: start if it was allowed. */
     private final androidx.activity.result.ActivityResultLauncher<Intent> overlayPermission =
             registerForActivityResult(
                     new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
                     result -> {
                         if (!isAdded()) return;
-                        com.fadcam.fadrec.ui.OverlayLauncher.onPermissionResult(requireContext());
+                        boolean on = com.fadcam.fadrec.ui.OverlayLauncher.onPermissionResult(requireContext());
+                        if (on && menuWanted) com.fadcam.fadrec.ui.OverlayLauncher.startWithMenu(requireContext());
+                        menuWanted = false;
                         paintOverlaySoon();
                     });
 
     private void toggleOverlay() {
+        menuWanted = false;
         com.fadcam.fadrec.ui.OverlayLauncher.Step step =
                 com.fadcam.fadrec.ui.OverlayLauncher.toggle(requireContext(), overlayPermission);
         if (step != com.fadcam.fadrec.ui.OverlayLauncher.Step.ASK_PERMISSION) {
@@ -3124,7 +3142,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private void openCaptureFirst() {
         if (captureFirst != null || comic == null) return;
         ViewGroup page = (ViewGroup) comic.getParent();
-        captureFirst = new com.fadcam.ui.lobby.comic.CaptureFirst(requireContext(), Studio.ROOM_CAPTURE, Studio.ROOM_SPRITE, new com.fadcam.ui.lobby.comic.CaptureFirst.Host() {
+        captureFirst = new com.fadcam.ui.lobby.comic.CaptureFirst(requireContext(), Studio.ROOM_CAPTURE, Studio.ROOM_SPRITE, 
+                new com.fadcam.dualcam.DualCameraCapability(requireContext()).isSupported(), new com.fadcam.ui.lobby.comic.CaptureFirst.Host() {
             @Override public void take(@NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way) {
                 if (!isAdded()) return;
                 com.fadcam.ui.lobby.comic.ComicPrefs.setFilmed(requireContext(), way.key);
@@ -3146,7 +3165,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** Filming in this way; {@code first}: picked just now, so its own choices open with it. */
     private void film(@NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way, boolean first) {
         boolean floating = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN;
-        if (floating && !com.fadcam.fadrec.ui.OverlayLauncher.isRunning()) { toggleOverlay(); return; }
+        if (floating) { floatingMenu(); return; }
         if (way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.FOUR && first) {
             cc.joycreator.fleet.AddPhoneSheet.show(requireContext());
             return;

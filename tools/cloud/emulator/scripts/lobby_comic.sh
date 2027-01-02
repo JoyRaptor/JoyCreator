@@ -2,6 +2,18 @@
 # made and seen on the page, Joybot's five small places, sideways, big text, a small phone, a Fold. The flying, the
 # parallax and the depth bench are drawn by ComicPageTest: this screen is too slow to film them.
 . "$HERE_LIB/lib_app.sh"
+# dump: what is on the screen now. lib.sh's keeps the last list when a moving picture stops the new one, and a tap then goes
+# where a button used to be.
+dump() {
+    local i
+    for i in 1 2 3 4; do
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q "<node" /tmp/ui.xml && return 0
+        sleep 1
+    done
+    : > /tmp/ui.xml
+}
 ORIG_ROT=$(adb shell settings get system user_rotation 2>/dev/null | tr -d '\r')
 ORIG_ACCEL=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
 trap 'adb shell settings put system accelerometer_rotation "${ORIG_ACCEL:-1}"; adb shell settings put system user_rotation "${ORIG_ROT:-0}"; adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT

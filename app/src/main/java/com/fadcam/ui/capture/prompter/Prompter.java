@@ -291,7 +291,8 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
 
     // ── open, close, script ──────────────────────────────────────────────────
 
-    private void setOpen(boolean on) {
+    /** Opens it, on the choice of a script when none was chosen yet, or puts it away. */
+    public void setOpen(boolean on) {
         prefs.open(on);
         FLog.i(TAG, on ? "opened" : "closed");
         if (on && prefs.script() == null) {

@@ -262,6 +262,10 @@ public class AnnotationService extends Service {
                 case "ACTION_TOGGLE_MENU":
                     toggleMenu();
                     break;
+                case ACTION_OPEN_MENU:
+                    sendReadyBroadcast();
+                    openMenuSoon();
+                    break;
                 case "ACTION_OPEN_PROJECTS":
                     showProjectManagementDialog();
                     break;
@@ -282,6 +286,16 @@ public class AnnotationService extends Service {
             sendReadyBroadcast();
         }
         return START_STICKY;
+    }
+
+    /** Started by somebody who wants to record now: the tab alone says nothing to a person who never saw it. */
+    static final String ACTION_OPEN_MENU = "ACTION_OPEN_MENU";
+
+    private void openMenuSoon() {
+        if (!overlayVisible) showOverlay();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {          // the tab is on the screen first
+            if (isRunning && toolbarReady && !isExpanded && !isAnimating) performMenuToggle();
+        }, 450);
     }
 
     private void toggleMenu() {

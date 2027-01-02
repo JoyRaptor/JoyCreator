@@ -282,9 +282,10 @@ public class ComicPageTest {
             @Override public void gone() { said.add("gone"); }
         };
         Runnable show = () -> {
-            f[0] = new CaptureFirst(screen, 0xFFFA3D5D, 0xFFFF008C, host);
+            f[0] = new CaptureFirst(screen, 0xFFFA3D5D, 0xFFFF008C, true, host);
             over.addView(f[0], new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             f[0].come(owner.getOnBackPressedDispatcher(), owner);
+            touched = f[0];
         };
         ins.runOnMainSync(show);
         boolean[] is = new boolean[1];
@@ -298,7 +299,7 @@ public class ComicPageTest {
         assertTrue("a touch did not end his round", !is[0]);
         keep("capture_first", draw());
         float[] b = new float[4];
-        ins.runOnMainSync(() -> System.arraycopy(f[0].page().where(4), 0, b, 0, 4));
+        ins.runOnMainSync(() -> System.arraycopy(f[0].page().where(f[0].at(CaptureFirst.Way.VOICE)), 0, b, 0, 4));
         tap(b[0] + b[2] * .4f, b[1] + b[3] * .4f, 60);      // the voice
         until("take voice");
         until("gone");
@@ -410,6 +411,9 @@ public class ComicPageTest {
         send(t, ms, MotionEvent.ACTION_UP, x, y);
     }
 
+    /** What the touches go to; nothing named: the lobby's page. */
+    private View touched;
+
     private void send(long t, long at, int action, float... xy) {
         ins.runOnMainSync(() -> {
             int n = xy.length / 2;
@@ -425,7 +429,7 @@ public class ComicPageTest {
                 where[i].pressure = where[i].size = 1;
             }
             MotionEvent e = MotionEvent.obtain(t, t + at, action, n, who, where, 0, 0, 1, 1, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0);
-            page.dispatchTouchEvent(e);
+            (touched == null ? page : touched).dispatchTouchEvent(e);
             e.recycle();
         });
     }

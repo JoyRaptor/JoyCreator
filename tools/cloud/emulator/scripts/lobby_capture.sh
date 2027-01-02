@@ -1,6 +1,18 @@
 # Capture's first page (owner, 2027-01-01): what the red corner shows until something there was picked, each way to film from
 # it, and that the corner then goes straight back to the one picked. Joybot's own round is in ComicPageTest.
 . "$HERE_LIB/lib_app.sh"
+# dump: what is on the screen now. lib.sh's keeps the last list when a moving picture stops the new one, and a tap then goes
+# where a button used to be.
+dump() {
+    local i
+    for i in 1 2 3 4; do
+        adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q "<node" /tmp/ui.xml && return 0
+        sleep 1
+    done
+    : > /tmp/ui.xml
+}
 trap 'adb shell settings put system accelerometer_rotation 1; adb shell settings put system user_rotation 0; adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 where() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r' | grep -oE "[A-Za-z]+ t[0-9]+" | head -1; }
 # middle <label>: "x y" of the view with this label
@@ -19,10 +31,20 @@ back_home; corner; shot capture_first
 P=$(middle "Voice: Flag"); [ -n "$P" ] && { adb shell input tap $P; settle 12; echo "ok   Voice -> $(where)"; shot capture_voice; } || echo "FAIL no Voice on Capture's first page"
 back_home; corner; dump; grep -q "Voice: Flag" /tmp/ui.xml && echo "FAIL the first page came a second time" || echo "ok   the corner goes straight to the voice recorder"
 shot capture_again; back_home
-for way in "On its own: Waits" "Both sides: Front" "Teleprompter: Read" "Film together: Up" "Screen: Your" "Just film: The"; do
+dump; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
+for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Up" "Screen: Your"; do
     P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6
     P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }
-    adb shell input tap $P; settle 12; echo "ok   $way -> $(where)"; shot "capture_$(echo "$way" | cut -d: -f1 | tr -d ' ')"; back_home
+    adb shell input tap $P; settle 12; echo "     $way -> $(where)"
+    case "$way" in          # the very thing, not only some screen
+        "On its own"*) want="On motion" ;;
+        Teleprompter*) want="Choose a script" ;;
+        "Just film"*) want="Capture" ;;
+        "Film together"*) want="Phones nearby" ;;
+        *) want="" ;;       # the floating recorder is a window of its own, which the list does not hold: see the picture
+    esac
+    [ -z "$want" ] || { dump; grep -q "$want" /tmp/ui.xml && echo "ok   $way shows $want" || echo "FAIL $way does not show $want"; }
+    shot "capture_$(echo "$way" | cut -d: -f1 | tr -d ' ')"; back_home
 done
 shot after
 

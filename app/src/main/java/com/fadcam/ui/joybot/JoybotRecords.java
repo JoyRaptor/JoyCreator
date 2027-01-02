@@ -31,9 +31,11 @@ import java.util.WeakHashMap;
 
 /**
  * While something is being recorded, Joybot's button says so, in every room: he is red on a black disc with a thin red
- * line round it, and he swells while the recording runs (owner, 2027-01-02: no pill, no words, no clock). Paused or
- * waiting, he is yellow and blinks. Both are the floating button's own colours and pace (FanTab, owner, 2026-12-23). It comes before anything else his disc can show, his idea's glow and the plug of a
- * connected computer, for a recording uses up the phone. A tap opens his chat as ever, where Stop stands first.
+ * line round it (owner, 2027-01-02: no pill, no words, no clock). While it runs he laughs as on the record button, swells,
+ * and the three lines over his head blink; paused or waiting he looks about, yellow, and blinks himself. Both are the
+ * floating button's own colours and pace (FanTab, owner, 2026-12-23). It comes before anything else his disc can show, his
+ * idea's glow and the plug of a connected computer, for a recording uses up the phone. A tap opens his chat as ever, where
+ * Stop stands first.
  */
 public final class JoybotRecords {
     private JoybotRecords() { }
@@ -110,14 +112,16 @@ public final class JoybotRecords {
     private static final class Sign extends Drawable {
         /** The floating button's clock, so that the two go together where both are seen; ten steps a second, as there. */
         private static final long SWELL_MS = 2800L, BLINK_MS = 1000L, STEP_MS = 100L;
-        /** His body on the 360x564 canvas of his line art (JoybotView), and how much of the disc he fills. */
+        /** Where he stands on the 360x564 canvas of his line art (JoybotView), and how much of the disc he fills: with open
+         *  eyes his body, laughing also the lines over his head, which end at LINES. */
         private static final float TOP = .2074f, FOOT = .9663f, LEFT = .0417f, RIGHT = .9611f, FILL = .76f;
+        private static final float LAUGH_TOP = .0691f, LAUGH_FOOT = .9433f, LINES = .195f, LAUGH_FILL = .84f;
 
         private final WeakReference<View> orb;
         private final float d;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int tint;
-        @Nullable private Drawable joy;
+        @Nullable private Drawable joy, laughs;
 
         Sign(@NonNull View v) {
             orb = new WeakReference<>(v);
@@ -129,15 +133,19 @@ public final class JoybotRecords {
         void tell() {
             View v = orb.get();
             if (v == null) return;
-            if (on && joy == null) {
-                joy = ContextCompat.getDrawable(v.getContext(), R.drawable.joybot_neutral);
-                if (joy != null) joy = joy.mutate();
-            }
+            if (on && joy == null) joy = art(v, R.drawable.joybot_neutral);
+            if (on && laughs == null) laughs = art(v, R.drawable.joybot_smile);
             tint = ContextCompat.getColor(v.getContext(), runs ? R.color.s_danger : R.color.s_careful);
             if (joy != null) joy.setTint(tint);
+            if (laughs != null) laughs.setTint(tint);
             ViewCompat.setStateDescription(v, !on ? null : v.getContext().getString(runs ? R.string.joybot_records : R.string.joybot_records_rests));
             v.invalidate();
             invalidateSelf();
+        }
+
+        @Nullable private static Drawable art(@NonNull View v, int id) {
+            Drawable a = ContextCompat.getDrawable(v.getContext(), id);
+            return a == null ? null : a.mutate();
         }
 
         @Override public void draw(@NonNull Canvas c) {
@@ -149,7 +157,7 @@ public final class JoybotRecords {
             boolean moves = !Motion.reduced(v.getContext());
             long now = SystemClock.uptimeMillis();
             float swell = !moves || !runs ? 1 : .5f - .5f * (float) Math.cos(2 * Math.PI * (now % SWELL_MS) / SWELL_MS);
-            boolean lit = runs || !moves || now % BLINK_MS < BLINK_MS * 6 / 10;
+            boolean lit = !moves || now % BLINK_MS < BLINK_MS * 6 / 10;
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xFF000000);
             c.drawCircle(x, y, r, paint);
@@ -159,15 +167,32 @@ public final class JoybotRecords {
             paint.setColor(tint);
             paint.setAlpha(Math.round(255 * (.45f + .55f * swell)));
             c.drawCircle(x, y, r - line / 2, paint);
-            if (joy != null && joy.getIntrinsicWidth() > 0) {
-                float iw = joy.getIntrinsicWidth(), ih = joy.getIntrinsicHeight(), bw = iw * (RIGHT - LEFT), bh = ih * (FOOT - TOP);
-                float s = Math.min(2 * r * FILL / bw, 2 * r * FILL / bh);
-                float l = x - bw * s / 2 - iw * LEFT * s, t = y - bh * s / 2 - ih * TOP * s;
-                joy.setBounds(Math.round(l), Math.round(t), Math.round(l + iw * s), Math.round(t + ih * s));
-                joy.setAlpha(Math.round(255 * (lit ? .45f + .55f * swell : .25f)));
-                joy.draw(c);
+            Drawable he = runs ? laughs : joy;
+            if (he != null && he.getIntrinsicWidth() > 0) {
+                float top = runs ? LAUGH_TOP : TOP, foot = runs ? LAUGH_FOOT : FOOT, fill = runs ? LAUGH_FILL : FILL;
+                float iw = he.getIntrinsicWidth(), ih = he.getIntrinsicHeight(), bw = iw * (RIGHT - LEFT), bh = ih * (foot - top);
+                float s = Math.min(2 * r * fill / bw, 2 * r * fill / bh);
+                float l = x - bw * s / 2 - iw * LEFT * s, t = y - bh * s / 2 - ih * top * s;
+                he.setBounds(Math.round(l), Math.round(t), Math.round(l + iw * s), Math.round(t + ih * s));
+                int body = Math.round(255 * (.45f + .55f * swell)), blink = lit ? 255 : 40;
+                if (runs) {
+                    float neck = t + ih * LINES * s;
+                    part(c, he, l, t, l + iw * s, neck, blink);
+                    part(c, he, l, neck, l + iw * s, t + ih * s, body);
+                } else {
+                    he.setAlpha(lit ? 255 : 64);
+                    he.draw(c);
+                }
             }
             if (moves) v.postInvalidateDelayed(STEP_MS);
+        }
+
+        private static void part(Canvas c, Drawable a, float l, float t, float r, float b, int alpha) {
+            int was = c.save();
+            c.clipRect(l, t, r, b);
+            a.setAlpha(alpha);
+            a.draw(c);
+            c.restoreToCount(was);
         }
 
         @Override public void setAlpha(int a) { }

@@ -102,6 +102,53 @@ public final class FieldTakeProbe {
         }, "slow-storage").start();
     }
 
+    /** The same for the next take of the screen, with either recorder, from {@code after} ms after its film's line is there. */
+    private static void slowScreen(Context app, int ms, int after) {
+        new Thread(() -> {
+            try {
+                com.fadcam.media.FileLine line = null;
+                while (line == null) {
+                    SystemClock.sleep(100);
+                    Class<?> at = Class.forName("android.app.ActivityThread");
+                    Object services = of(at, at.getMethod("currentActivityThread").invoke(null), "mServices");
+                    for (Object s : ((Map<?, ?>) services).values()) {
+                        if (s instanceof com.fadcam.fadrec.services.ScreenRecordingService && SharedPreferencesManager.getInstance(app).isScreenRecordingInProgress()) {
+                            line = lineIn(of(com.fadcam.fadrec.services.ScreenRecordingService.class, s, "work"), 6);
+                        }
+                    }
+                }
+                SystemClock.sleep(after);
+                line.then(() -> {
+                    say("slow-screen: stands still for " + ms + " ms");
+                    SystemClock.sleep(ms);
+                    say("slow-screen: goes on");
+                });
+                com.fadcam.media.FileLine its = line;
+                while (!SharedPreferencesManager.getInstance(app).getScreenRecordingState().equals("NONE")) SystemClock.sleep(20);
+                say("slow-screen: the recorder is done, all written " + com.fadcam.media.FileLine.allWritten());
+                its.settle(120_000);
+                say("slow-screen: written");
+            } catch (Throwable t) {
+                Log.w(TAG, "field: slow-screen did not work: " + t, t);
+            }
+        }, "slow-screen").start();
+    }
+
+    /** Each recorder keeps it somewhere else. */
+    private static com.fadcam.media.FileLine lineIn(Object in, int deep) throws Exception {
+        if (in instanceof com.fadcam.media.FileLine) return (com.fadcam.media.FileLine) in;
+        if (in == null || deep == 0) return null;
+        for (Class<?> c = in.getClass(); c != null && (c.getName().startsWith("com.fadcam") || c.getName().startsWith("cc.joycreator")); c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (f.getType().isPrimitive() || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                com.fadcam.media.FileLine found = lineIn(f.get(in), deep - 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     /** The file has its tracks: from here on film goes into it. */
     private static boolean filmBegan() throws Exception {
         Object file = fileOfTheTake();
@@ -142,6 +189,7 @@ public final class FieldTakeProbe {
             case "films": films(app); return;
             case "woke": say("woke " + OldRecorder.wokeForTest + ", camera work " + (!OldRecorder.camera() && CameraSession.chosen(app) ? "ours" : "old")); return;
             case "end": end(app, p); return;
+            case "slow-screen": slowScreen(app, in.getIntExtra("ms", 0), in.getIntExtra("after_ms", 0)); return;
             case "slow-storage": slowStorage(app, in.getIntExtra("ms", 0), in.getIntExtra("after_ms", -1)); return;
             default: break;
         }

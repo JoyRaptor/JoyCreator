@@ -174,9 +174,12 @@ public final class RoomChat {
         }
     }
 
-    /** Back: closes the chat inside the room first. True when it did (the room does nothing more). */
+    /**
+     * Back: closes the chat inside the room first. True when it did (the room does nothing more). While he flies home the
+     * chat is as good as gone: the next Back is the room's (it was lost for about 2 s; Portal's live screen, 1-2).
+     */
     public boolean back() {
-        if (pane == null) return false;
+        if (pane == null || pane.leaving()) return false;
         pane.finish();
         return true;
     }
@@ -186,7 +189,7 @@ public final class RoomChat {
         pane.onResume();
         // A room that adds its own Back handling as it resumes (the main screen does) must not get above the chat's.
         unwatchBack();
-        watchBack();
+        if (!pane.leaving()) watchBack();
     }
 
     public void onPause() { if (pane != null) pane.onPause(); }
@@ -288,7 +291,11 @@ public final class RoomChat {
     private void watchBack() {
         if (!(a instanceof androidx.activity.ComponentActivity)) return;
         androidx.activity.OnBackPressedCallback cb = new androidx.activity.OnBackPressedCallback(true) {
-            @Override public void handleOnBackPressed() { back(); }
+            @Override public void handleOnBackPressed() {
+                if (back()) return;
+                unwatchBack();                                             // he is leaving: to whoever is next in the room
+                ((androidx.activity.ComponentActivity) a).getOnBackPressedDispatcher().onBackPressed();
+            }
         };
         ((androidx.activity.ComponentActivity) a).getOnBackPressedDispatcher().addCallback(cb);
         backCallback = cb;

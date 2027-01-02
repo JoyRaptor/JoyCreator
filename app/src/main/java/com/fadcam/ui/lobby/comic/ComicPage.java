@@ -1150,6 +1150,13 @@ public final class ComicPage extends FrameLayout {
             line = line.substring(0, two);
         } else line = line.replace('\n', ' ');
         CharSequence cut = fitted(line, size, room);
+        if (!fresh && !r.own && cut.length() < line.length()) {       // what the room is for is said whole, or its name is enough
+            small.setTextSize(size);
+            float least = size * room / small.measureText(line) * .995f;
+            if (least < 9.5f) return;
+            small.setTextSize(least);
+            cut = line;
+        }
         c.drawText(cut, 0, cut.length(), x, y, small);
         if (fresh || r.when.isEmpty() || !r.own) return;
         float used = small.measureText(cut, 0, cut.length()) + 10;

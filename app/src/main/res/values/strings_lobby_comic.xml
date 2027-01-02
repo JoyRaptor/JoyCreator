@@ -27,6 +27,8 @@
     <string name="lobby_comic_take_about">%1$s · %2$s</string>
     <string name="lobby_comic_paused">Paused</string>
     <string name="lobby_comic_waits">Waiting</string>
+    <string name="lobby_comic_waits_motion">for movement</string>
+    <string name="lobby_comic_waits_sound">for a sound</string>
     <!-- Capture's line when the last thing made there is a voice recording -->
     <string name="lobby_comic_voice_take">Voice recording</string>
     <string name="lobby_comic_saving">Saving</string>

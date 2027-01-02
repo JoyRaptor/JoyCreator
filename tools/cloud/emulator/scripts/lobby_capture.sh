@@ -77,6 +77,13 @@ home && echo "ok   and the lobby stayed" || echo "FAIL the Stop left the lobby: 
 see "Capture: carry on\|Voice recording"; grep -q "Voice recording" /tmp/ui.xml && echo "ok   the new take stands on the panel" || echo "FAIL the new take is not on the panel"
 shot lobby_stopped; P=$(middle "Voice recording"); [ -n "$P" ] && { adb shell input tap $P; settle 8; shot voice_take; key 4; settle 3; }
 stops camera "Record with the camera"; stops screen "Record the screen"
+# the app is killed while the camera films: opened again, nothing says that it records unless it does
+back_home; corner; see 'content-desc="Record'; tap_text "Record with the camera" >/dev/null; settle 5; tap_text "Start recording" >/dev/null; settle 8
+adb shell "run-as $PKG kill -9 \$(pidof $PKG)" >/dev/null 2>&1; settle 6; launch_app; settle 10; home
+RUN=$(adb shell dumpsys activity services "$PKG" | grep -cE "ServiceRecord.*RecordingService"); SAYS=$(grep -cE "Capture: (Recording|Paused|Waiting|Saving|Stop)" /tmp/ui.xml)
+echo "     after the kill: $RUN recorders, the lobby speaks of a recording: $SAYS"
+{ [ "$RUN" = 0 ] && [ "$SAYS" != 0 ]; } && echo "FAIL the lobby speaks of a recording that is gone" || echo "ok   after the kill the lobby says what is so"
+shot after_kill
 held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
 for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Link" "Screen: Your"; do
     held; P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }

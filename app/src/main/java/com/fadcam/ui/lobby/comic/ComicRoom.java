@@ -34,7 +34,7 @@ public final class ComicRoom {
     public boolean wide;
     /** Shown until there is one. */
     @DrawableRes public int standIn;
-    /** It is a photo, and this of it must be seen: left, top, right, bottom, 0..1. Null: a painting, which may be cut anywhere. */
+    /** It is a photo, and this of it must be seen: left, top, right, bottom, 0..1; four more: what to go closer to in a square window. Null: a painting, which may be cut anywhere. */
     @Nullable public float[] main;
     /** Who or what stands in front of that picture, always under the words and seen whole or from the knees up; 0 for nobody. */
     @DrawableRes public int figure;

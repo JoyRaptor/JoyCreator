@@ -106,7 +106,8 @@ public final class CaptureFirst extends FrameLayout {
         page.setHead(Math.round(58 * d));
         List<ComicRoom> all = new ArrayList<>();
         // the owner's pictures; the four numbers are what of each must be seen
-        all.add(shot(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.capture_photo_screen, from, to, .392f, .487f, .915f, .9f));
+        all.add(shot(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.capture_photo_screen, from, to, .392f, .487f, .915f, .9f,
+                .355f, .5f, .68f, .9f));
         all.add(shot(Way.WORDS, R.string.capture_first_words, R.string.capture_first_words_for, R.drawable.capture_photo_words, from, to, .553f, .365f, .761f, .639f));
         if (both) all.add(shot(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.capture_photo_both, from, to, .339f, .388f, .788f, .805f));
         all.add(shot(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.capture_photo_four, from, to, .14f, .13f, .915f, .63f));

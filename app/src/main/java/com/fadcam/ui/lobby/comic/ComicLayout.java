@@ -166,9 +166,17 @@ public final class ComicLayout {
     /**
      * A photo in a panel: as large as lets what matters in it ({@code main}: left, top, right, bottom, 0..1) stand clear of the
      * words and the corner, and never so small that its own edge shows. {@code wordsEnd}: where the words end; {@code over}: how far
-     * it must reach past the window {@code b}. Returns its scale, x and y.
+     * it must reach past the window {@code b}. {@code main} may go on with four more: the part to go closer to where the whole
+     * would leave half the window empty (a square one). Returns its scale, x and y.
      */
     static float[] scene(Panel p, float[] b, float over, float wordsEnd, boolean left, float w, float h, float[] main) {
+        float[] t = place(p, b, over, wordsEnd, left, w, h, main, 0);
+        float fills = (main[2] - main[0]) * w * t[0] * (main[3] - main[1]) * h * t[0] / (b[2] * b[3]);
+        return main.length > 4 && fills < .55f ? place(p, b, over, wordsEnd, left, w, h, main, 4) : t;
+    }
+
+    private static float[] place(Panel p, float[] b, float over, float wordsEnd, boolean left, float w, float h, float[] all, int at) {
+        float[] main = {all[at], all[at + 1], all[at + 2], all[at + 3]};
         float[] o = box(p.poly), q = box(p.corner);
         float wide = (main[2] - main[0]) * w, tall = (main[3] - main[1]) * h;
         float l = o[0] + (left ? q[2] * .5f : 8), r = o[0] + o[2] - (left ? 8 : q[2] * .5f), top = p.nameY + 25, foot = o[1] + o[3] - 7;

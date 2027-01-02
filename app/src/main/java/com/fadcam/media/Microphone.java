@@ -8,6 +8,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.os.Build;
 import android.media.audiofx.NoiseSuppressor;
 
 import androidx.annotation.NonNull;
@@ -73,12 +74,15 @@ public final class Microphone {
         int mask = channels == 2 ? AudioFormat.CHANNEL_IN_STEREO : AudioFormat.CHANNEL_IN_MONO;
         int least = AudioRecord.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_16BIT);
         // The builder, not the old constructor: Android 9 and later would silence that one in the background.
-        AudioRecord mic = new AudioRecord.Builder()
+        AudioRecord.Builder as = new AudioRecord.Builder()
                 .setAudioSource(outside ? MediaRecorder.AudioSource.MIC : MediaRecorder.AudioSource.CAMCORDER)
                 .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setSampleRate(rate).setChannelMask(mask).build())
-                .setBufferSizeInBytes(Math.max(least * 2, rate * channels * 2))     // a second
-                .build();
+                .setBufferSizeInBytes(Math.max(least * 2, rate * channels * 2));    // a second
+        // The camera's sound counts as private unless told otherwise, and then every other app hears silence for as long as a
+        // take goes on behind it. The app in front gets the microphone; the take goes on without sound, is told, and gets it back.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) as.setPrivacySensitive(false);
+        AudioRecord mic = as.build();
         if (from != null) FLog.i(TAG, from.getProductName() + ": " + (mic.setPreferredDevice(from) ? "chosen" : "could not be chosen"));
         if (mic.getState() != AudioRecord.STATE_INITIALIZED) {
             mic.release();

@@ -245,7 +245,7 @@ final class CaptureFull {
         picture.setBackground(pictureWas);
         picture.setKeepScreenOn(false);
         for (Map.Entry<View, int[]> e : edges.entrySet()) margins(e.getKey(), e.getValue(), 0, 0, 0);
-        seatWords(Gravity.BOTTOM, dp(28));
+        seatWords(Gravity.BOTTOM, dp(52));
         window(false);
     }
 

@@ -38,8 +38,6 @@ public final class ComicRoom {
     public float tall = .96f;
     /** The room's own sign, for work that has no picture. */
     @DrawableRes public int sign;
-    /** The sign stands on its stand-in picture too. */
-    public boolean signed;
 
     /** Somebody to meet in this room. */
     public void meets(@DrawableRes int who, float faceX, float faceY, float tall) {

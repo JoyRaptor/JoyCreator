@@ -542,10 +542,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         boolean both = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.BOTH && new DualCameraCapability(c).isSupported();
         if (both && !dualChosen()) {
             pickBoth();
-        } else if (!both && dualChosen()) {
-            CaptureCamera.choose(c, CameraType.BACK);
-            pictureAgain();
-            chosen();
+        } else if (!both) {
+            // somebody who reads aloud looks into the front camera; the words would stand on the wrong side of the other one
+            CameraType want = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.WORDS && c.getPackageManager()
+                    .hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FRONT) ? CameraType.FRONT : CameraType.BACK;
+            if (prefs.getCameraSelection() != want) {
+                CaptureCamera.choose(c, want);
+                pictureAgain();
+                chosen();
+            }
         }
         when.choose(waits ? CaptureTrigger.MOTION : CaptureTrigger.ALWAYS);
         if (waits) when.open(true);                        // what it waits for stands there to be seen, and changed

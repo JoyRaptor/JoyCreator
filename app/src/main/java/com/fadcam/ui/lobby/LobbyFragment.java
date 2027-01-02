@@ -587,6 +587,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
+        if (!hidden) tellOfCorner();
         syncHeroMotion();   // another tab in front: nothing moves behind it
     }
 
@@ -1577,8 +1578,15 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             return;
         }
         com.fadcam.fadrec.ui.OverlayLauncher.startWithMenu(requireContext());
+        sayWhatRecords();
         paintOverlayPill(true);
         paintOverlaySoon();
+    }
+
+    /** Said once: five round buttons over the page say little to somebody who never saw them. */
+    private void sayWhatRecords() {
+        if (!com.fadcam.ui.lobby.comic.ComicPrefs.once(requireContext(), "recorder")) return;
+        com.fadcam.ui.dialogkit.JoyToast.makeText(requireContext(), R.string.capture_first_recorder, com.fadcam.ui.dialogkit.JoyToast.LENGTH_LONG).show();
     }
 
     /** Android was asked for the recorder from the red corner: it comes up with its menu open. */
@@ -1591,7 +1599,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     result -> {
                         if (!isAdded()) return;
                         boolean on = com.fadcam.fadrec.ui.OverlayLauncher.onPermissionResult(requireContext());
-                        if (on && menuWanted) com.fadcam.fadrec.ui.OverlayLauncher.startWithMenu(requireContext());
+                        if (on && menuWanted) {
+                            com.fadcam.ui.lobby.comic.ComicPrefs.setFilmed(requireContext(), com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN.key);
+                            com.fadcam.fadrec.ui.OverlayLauncher.startWithMenu(requireContext());
+                            sayWhatRecords();
+                        }
                         menuWanted = false;
                         paintOverlaySoon();
                     });
@@ -3124,7 +3136,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             else if (r.id == ROOM_CAPTURE && (fresh || newestTake == null)) {
                 com.fadcam.ui.lobby.comic.CaptureFirst.Way way =
                         com.fadcam.ui.lobby.comic.CaptureFirst.Way.of(com.fadcam.ui.lobby.comic.ComicPrefs.filmed(requireContext()));
-                if (way == null && comic != null) openCaptureFirst();
+                if (comic != null && (way == null || !fresh)) openCaptureFirst();      // nothing filmed yet: the panel shows what it can do
                 else if (way == null) startNewInRoom();
                 else film(way, false);
             }
@@ -3144,30 +3156,91 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ViewGroup page = (ViewGroup) comic.getParent();
         captureFirst = new com.fadcam.ui.lobby.comic.CaptureFirst(requireContext(), Studio.ROOM_CAPTURE, Studio.ROOM_SPRITE, 
                 new com.fadcam.dualcam.DualCameraCapability(requireContext()).isSupported(), new com.fadcam.ui.lobby.comic.CaptureFirst.Host() {
-            @Override public void take(@NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way) {
-                if (!isAdded()) return;
-                com.fadcam.ui.lobby.comic.ComicPrefs.setFilmed(requireContext(), way.key);
+            @Override public boolean take(@NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way) {
+                if (!isAdded()) return false;
+                if (way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.FOUR) { askWhichPhone(); return false; }
+                // the floating recorder needs a yes from Android first: remembered when it is there
+                if (way != com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN || com.fadcam.fadrec.ui.OverlayLauncher.canDraw(requireContext())) {
+                    com.fadcam.ui.lobby.comic.ComicPrefs.setFilmed(requireContext(), way.key);
+                }
                 film(way, true);
+                return true;
             }
             @Override public void gone() {
                 captureFirst = null;
-                View under = getView() == null ? null : getView().findViewById(R.id.lobby_root);
-                if (under != null) under.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                hideUnder(false);
                 if (isAdded()) syncHeroMotion();           // the page is in front again, and flies back out of Capture
             }
         });
         page.addView(captureFirst, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         comic.setFront(false);                             // out of reach while the other one lies over it
-        page.findViewById(R.id.lobby_root).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        hideUnder(true);
         captureFirst.come(requireActivity().getOnBackPressedDispatcher(), getViewLifecycleOwner());
+    }
+
+    /** What lies under Capture's first page is not read out, and no key goes there. */
+    private void hideUnder(boolean on) {
+        ViewGroup page = comic == null ? null : (ViewGroup) comic.getParent();
+        if (page == null) return;
+        for (int i = 0; i < page.getChildCount(); i++) {
+            View v = page.getChildAt(i);
+            if (v instanceof com.fadcam.ui.lobby.comic.CaptureFirst || !(v instanceof ViewGroup)) continue;
+            v.setImportantForAccessibility(on ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            ((ViewGroup) v).setDescendantFocusability(on ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        }
+    }
+
+    /** Film together: both people tap it, each on a phone of their own, so each says which one theirs is. */
+    private void askWhichPhone() {
+        android.app.Activity a = requireActivity();
+        com.google.android.material.bottomsheet.BottomSheetDialog d = new com.google.android.material.bottomsheet.BottomSheetDialog(a);
+        LinearLayout all = new LinearLayout(a);
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.setPadding(0, 0, 0, com.fadcam.ui.faditor.SheetKit.dp(a, 12));
+        all.addView(com.fadcam.ui.faditor.SheetKit.header(a, getString(R.string.capture_first_four), null).view);
+        boolean[] said = new boolean[1];
+        for (int k = 0; k < 2; k++) {
+            boolean joins = k == 1;
+            LinearLayout row = com.fadcam.ui.faditor.SheetKit.row(a, joins ? "videocam" : "grid_view",
+                    getString(joins ? R.string.fleet_join : R.string.capture_first_leads), false, com.fadcam.ui.faditor.SheetKit.Trail.NONE, v -> {
+                        said[0] = true;
+                        d.dismiss();
+                        com.fadcam.ui.lobby.comic.ComicPrefs.setFilmed(a, com.fadcam.ui.lobby.comic.CaptureFirst.Way.FOUR.key);
+                        com.fadcam.ui.lobby.comic.ComicPrefs.setJoined(a, joins);
+                        if (captureFirst != null) captureFirst.go();
+                        if (isAdded()) film(com.fadcam.ui.lobby.comic.CaptureFirst.Way.FOUR, true);
+                    }).view;
+            all.addView(row);
+            TextView how = com.fadcam.ui.faditor.SheetKit.subtitle(a, getString(joins ? R.string.capture_first_joins_for : R.string.capture_first_leads_for));
+            all.addView(how);
+        }
+        d.setContentView(com.fadcam.ui.faditor.SheetKit.fitNavBar(all));
+        com.fadcam.ui.faditor.SheetKit.install(d, null);
+        d.getBehavior().setSkipCollapsed(true);
+        d.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        d.setOnDismissListener(x -> { if (!said[0] && captureFirst != null) captureFirst.answered(); });
+        d.show();
+    }
+
+    /** Said once, when they come back from the first thing they picked: the other ways are one long press away. */
+    private void tellOfCorner() {
+        if (comic == null || captureFirst != null || !isResumed() || isHidden()) return;
+        Context c = requireContext();
+        if (com.fadcam.ui.lobby.comic.ComicPrefs.filmed(c).isEmpty() || !com.fadcam.ui.lobby.comic.ComicPrefs.once(c, "corner")) return;
+        com.fadcam.ui.dialogkit.JoyToast.makeText(c, R.string.capture_first_others, com.fadcam.ui.dialogkit.JoyToast.LENGTH_LONG).show();
     }
 
     /** Filming in this way; {@code first}: picked just now, so its own choices open with it. */
     private void film(@NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way, boolean first) {
         boolean floating = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN;
         if (floating) { floatingMenu(); return; }
-        if (way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.FOUR && first) {
-            cc.joycreator.fleet.AddPhoneSheet.show(requireContext());
+        if (way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.FOUR) {
+            android.app.Activity a = requireActivity();
+            if (com.fadcam.ui.lobby.comic.ComicPrefs.joined(a)) { startActivity(cc.joycreator.fleet.JoinCameraActivity.intent(a)); return; }
+            routeTab(TAB_REMOTE);                          // where the phones that film together are
+            if (first) a.getWindow().getDecorView().postDelayed(() -> {
+                if (!a.isFinishing() && !a.isDestroyed()) cc.joycreator.fleet.AddPhoneSheet.show(a);
+            }, 450);
             return;
         }
         com.fadcam.ui.capture.CaptureFragment.come(requireContext(), way, first);

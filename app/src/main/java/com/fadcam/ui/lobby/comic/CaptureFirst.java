@@ -56,7 +56,8 @@ public final class CaptureFirst extends FrameLayout {
     }
 
     public interface Host {
-        void take(@NonNull Way way);
+        /** This one, please. True: on the way there, so the page goes; false: something is asked first ({@link #answered}). */
+        boolean take(@NonNull Way way);
 
         /** The page is off the screen. */
         void gone();
@@ -67,7 +68,7 @@ public final class CaptureFirst extends FrameLayout {
     private static final int[] UPRIGHT_ONE = {1, 1, 1, 2, 1}, ACROSS_ONE = {2, 2, 2};
     private static final float[] SHARE = {1.62f, 1.18f, 1.02f, 1f, .44f};
     /** How long he stays with each panel, on top of his way there. */
-    private static final long STAY = 1250;
+    private static final long STAY = 650;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "capture-first");
         t.setDaemon(true);
@@ -82,7 +83,7 @@ public final class CaptureFirst extends FrameLayout {
     private final List<Way> ways = new ArrayList<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private int stop = -1;
-    private boolean round, off;
+    private boolean round, off, waiting;
     private long ended;
     @Nullable private OnBackPressedCallback key;
 
@@ -98,7 +99,7 @@ public final class CaptureFirst extends FrameLayout {
             @Override public void open(@NonNull String way, boolean fresh) { take(way); }
             @Override public boolean hold(@NonNull String way, boolean corner) { return false; }
             @Override public void tune() {}
-            @Override public boolean asking() { return off; }
+            @Override public boolean asking() { return off || waiting; }
             @Override public void away(float e) { back.setAlpha(1 - e); bot.setAlpha(1 - e); }
         });
         page.setId(View.NO_ID);
@@ -110,7 +111,7 @@ public final class CaptureFirst extends FrameLayout {
         all.add(way(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.lobby_room_sprites, R.drawable.capture_first_four, from, to));
         all.add(way(Way.VOICE, R.string.capture_first_voice, R.string.capture_first_voice_for, R.drawable.lobby_room_capture, R.drawable.capture_first_voice, from, to));
         all.add(way(Way.WAITS, R.string.capture_first_waits, R.string.capture_first_waits_for, R.drawable.lobby_room_studio, R.drawable.capture_first_waits, from, to));
-        all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, 0, from, to));
+        all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, R.drawable.capture_first_film, from, to));
         page.setRows(both ? UPRIGHT : UPRIGHT_ONE, SHARE, both ? ACROSS : ACROSS_ONE);
         page.setRooms(all);
         addView(page, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -156,10 +157,9 @@ public final class CaptureFirst extends FrameLayout {
         ways.add(w);
         ComicRoom r = new ComicRoom(w.key, getContext().getString(name), from, to);
         r.last = getContext().getString(good);
-        r.mark = ComicRoom.Mark.RECORD;
+        r.mark = ComicRoom.Mark.ARROW;                     // it goes there; the red button is there
         r.standIn = ground;
-        if (what != 0) r.meets(what, .5f, .5f, 1);
-        else { r.sign = com.fadcam.studiokit.R.drawable.ic_room_capture; r.signed = true; }
+        r.meets(what, .5f, .5f, 1);
         return r;
     }
 
@@ -256,9 +256,20 @@ public final class CaptureFirst extends FrameLayout {
 
     private void take(String way) {
         Way w = Way.of(way);
-        if (w == null || off) return;
-        host.take(w);
-        close(450);
+        if (w == null || off || waiting) return;
+        waiting = true;                                    // until it is known whether something is asked
+        if (host.take(w)) go();
+    }
+
+    /** What was asked is answered with a yes: the page makes room. */
+    public void go() {
+        if (!off) close(450);
+    }
+
+    /** What was asked was put away without an answer: back to the whole page. */
+    public void answered() {
+        waiting = false;
+        if (!off) page.answered();
     }
 
     private void leave() {

@@ -33,6 +33,18 @@ public final class ComicPrefs {
 
     public static void setFilmed(@NonNull Context c, @NonNull String way) { of(c).edit().putString("filmed", way).apply(); }
 
+    /** In "Film together" this phone was a camera for another one. */
+    public static boolean joined(@NonNull Context c) { return of(c).getBoolean("film_joined", false); }
+
+    public static void setJoined(@NonNull Context c, boolean on) { of(c).edit().putBoolean("film_joined", on).apply(); }
+
+    /** True the first time only, for words that are said once. */
+    public static boolean once(@NonNull Context c, @NonNull String words) {
+        if (of(c).getBoolean("said_" + words, false)) return false;
+        of(c).edit().putBoolean("said_" + words, true).apply();
+        return true;
+    }
+
     /** Joybot has flown round Capture's first page. */
     static boolean toured(@NonNull Context c) { return of(c).getBoolean("capture_toured", false); }
 

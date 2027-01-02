@@ -54,6 +54,11 @@
     <string name="capture_first_waits_for">Waits for movement</string>
     <string name="capture_first_film">Just film</string>
     <string name="capture_first_film_for">The camera, nothing else</string>
+    <string name="capture_first_leads">This phone leads</string>
+    <string name="capture_first_leads_for">It sees every camera and starts them together</string>
+    <string name="capture_first_joins_for">Another phone starts this one</string>
+    <string name="capture_first_recorder">The red button records. The camera adds your face, the eye adds sound bars.</string>
+    <string name="capture_first_others">Hold the red corner for the other ways to film</string>
     <string name="capture_first_back">Back to the lobby</string>
     <string name="capture_first_joybot">Joybot: show me round again</string>
 </resources>

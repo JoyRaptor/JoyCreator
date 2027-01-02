@@ -330,6 +330,7 @@ public final class ComicPage extends FrameLayout {
             setFocusable(true);
             if (android.os.Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false);
             setOnClickListener(v -> go(what));
+            setOnLongClickListener(v -> host.hold(rooms.get(what % 100).key, what >= 100));      // held by key or by a screen reader
             setOnFocusChangeListener((v, has) -> {
                 if (has && !isInTouchMode()) touch(what);
                 else if (touched == what) touch(-1);
@@ -791,7 +792,7 @@ public final class ComicPage extends FrameLayout {
             a.whoShader.setLocalMatrix(matrix);
             fill.setShader(a.whoShader);
             c.drawPath(path, fill);
-        } else if ((a.shader == null || r.signed) && a.sign != null) {
+        } else if (a.shader == null && a.sign != null) {
             float[] o = ComicLayout.box(p.poly);
             float free = o[1] + o[3] - p.nameY - 30, side = Math.min(free * .9f, o[2] * .56f);
             if (side > 24) {
@@ -820,7 +821,7 @@ public final class ComicPage extends FrameLayout {
         }
 
         if (lamp != null && i < lamp.length && lamp[i] < 1) {
-            flat.setColor(Math.round(178 * (1 - lamp[i])) << 24 | 0x06060C);
+            flat.setColor(Math.round(122 * (1 - lamp[i])) << 24 | 0x06060C);
             rounded(path, p.corner, 5.5f);
             c.drawPath(path, flat);
             rounded(path, poly, 6.5f);
@@ -846,15 +847,29 @@ public final class ComicPage extends FrameLayout {
         float s = Math.min(free * r.tall / h, o[2] * (thing ? .9f : .98f) / w);
         float x = o[0] + o[2] * (leftHand ? .56f : thing ? .47f : .43f) - w * s * (thing ? .5f : r.faceX);
         float y = thing ? top + (free - h * s) * .42f : Math.max(top, o[1] + o[3] - h * s * .94f);
+        // a low strip whose words stand on one line: what is left at its end shows nobody of any size
+        if (p.nameY + line(p) + 14 > Math.min(p.whole[5], p.whole[7])) return null;
         // a low and long panel: beside the name there is more room than under it
         small.setTypeface(plain);
         small.setTextSize(line(p));
-        float from = p.nameX + Math.max(p.nameWide, Math.min(p.words, small.measureText(r.last))) + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12;
+        float from = p.nameX + Math.max(p.nameWide, Math.min(p.words, small.measureText(r.last))) + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12, roof = o[1] + 6;
+        if (thing) {                                       // whole between the slanted edges
+            roof = Math.max(p.whole[1], p.whole[3]) + 6;
+            high = Math.min(p.whole[5], p.whole[7]) - 6 - roof;
+        }
         float beside = Math.min(high * r.tall / h, side / w);
         if (!leftHand && beside > s * 1.2f) {
             s = beside;
             x = from + (side - w * s) / 2;
-            y = thing ? o[1] + 6 + (high - h * s) / 2 : Math.max(o[1] + 8, o[1] + o[3] - h * s * .94f);
+            y = thing ? roof + (high - h * s) / 2 : Math.max(o[1] + 8, o[1] + o[3] - h * s * .94f);
+        }
+        // a small one: under the name, but beside the short line, it is taller by that line
+        float end = p.nameX + Math.min(p.words, small.measureText(r.last)) + 10, tail = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - 6 - end;
+        float deep = o[1] + o[3] - p.nameY - 12, along = Math.min(deep / h, tail / w);
+        if (thing && !leftHand && along > s * 1.2f) {
+            s = along;
+            x = end + (tail - w * s) / 2;
+            y = p.nameY + 9 + (deep - h * s) / 2;
         }
         return new float[]{x, y, s, x + w * s * r.faceX, y + h * s * r.faceY};
     }

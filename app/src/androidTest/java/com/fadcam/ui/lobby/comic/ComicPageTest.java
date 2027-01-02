@@ -278,7 +278,10 @@ public class ComicPageTest {
         androidx.activity.ComponentActivity owner = (androidx.activity.ComponentActivity) screen;
         CaptureFirst[] f = new CaptureFirst[1];
         CaptureFirst.Host host = new CaptureFirst.Host() {
-            @Override public void take(@androidx.annotation.NonNull CaptureFirst.Way way) { said.add("take " + way.key); }
+            @Override public boolean take(@androidx.annotation.NonNull CaptureFirst.Way way) {
+                said.add("take " + way.key);
+                return way != CaptureFirst.Way.FOUR;       // that one asks first
+            }
             @Override public void gone() { said.add("gone"); }
         };
         Runnable show = () -> {
@@ -299,6 +302,13 @@ public class ComicPageTest {
         assertTrue("a touch did not end his round", !is[0]);
         keep("capture_first", draw());
         float[] b = new float[4];
+        ins.runOnMainSync(() -> System.arraycopy(f[0].page().where(f[0].at(CaptureFirst.Way.FOUR)), 0, b, 0, 4));
+        tap(b[0] + b[2] * .4f, b[1] + b[3] * .4f, 60);      // something is asked first: the page stays
+        until("take four");
+        SystemClock.sleep(3000);
+        assertTrue("the page went before the answer", !said.contains("gone"));
+        ins.runOnMainSync(() -> f[0].answered());            // put away again
+        SystemClock.sleep(3000);
         ins.runOnMainSync(() -> System.arraycopy(f[0].page().where(f[0].at(CaptureFirst.Way.VOICE)), 0, b, 0, 4));
         tap(b[0] + b[2] * .4f, b[1] + b[3] * .4f, 60);      // the voice
         until("take voice");

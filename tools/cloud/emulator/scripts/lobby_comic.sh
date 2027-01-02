@@ -21,7 +21,7 @@ where() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|
 # middle <label>: "x y" of the view with this label
 middle() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
 # on the page itself: the main screen, its panels there, nothing open over it
-home() { where | grep -q MainActivity || return 1; dump; grep -q "MusicScape: " /tmp/ui.xml && ! grep -q "overlay_fragment_container" /tmp/ui.xml; }
+home() { where | grep -q MainActivity || return 1; dump; grep -q "MusicScape: " /tmp/ui.xml && ! grep -q "Voice: Flag" /tmp/ui.xml && ! grep -q "overlay_fragment_container" /tmp/ui.xml; }
 back_home() { for _ in 1 2 3 4; do home && return 0; key 4; settle 3; done; home || { echo "FAIL not back on the page: $(where)"; shot not_back; launch_app; settle 5; return 1; }; }
 OUT="${OUT:-$PWD/emu-out}"
 # page_shot <name>: a picture, and a fault when it is not of the page (the app went down, another screen is in front)
@@ -37,7 +37,8 @@ for room in "Library: All" "Studio: Edit" "Capture: Screen" "JoyBrush: Flowing" 
     P=$(middle "$room"); [ -n "$P" ] || { echo "FAIL no panel $room"; continue; }
     adb shell input tap $P; settle 8
     for _ in 1 2 3 4; do home || break; settle 5; done      # a slow machine still has the last room to put away
-    home && echo "FAIL $room opened nothing" || echo "ok   $room -> $(where)"
+    if [ "${room%%:*}" = Capture ]; then grep -q "Voice: Flag" /tmp/ui.xml && echo "ok   $room -> its first page" || echo "FAIL $room has no first page"
+    else home && echo "FAIL $room opened nothing" || echo "ok   $room -> $(where)"; fi
     shot "in_$(echo "$room" | cut -d: -f1 | tr -d ' ')"; back_home
 done
 settle 30; back_home                                       # MusicScape takes a slow machine a long time to put away

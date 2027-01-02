@@ -552,6 +552,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ui.removeCallbacks(glanceAgain);
         cc.joycreator.foldergone.GoneLook.watch(null);
         if (statTick != null) ui.removeCallbacks(statTick);
+        ui.removeCallbacks(lookAgain);
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
@@ -597,6 +598,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             comic.setFront(captureFirst == null && isResumed() && !isHidden() && (getActivity() == null
                     || getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0));
             footShade(isHidden());
+            seeRunning();
         }
         if (heroMotion == null) return;
         boolean covered = getActivity() != null
@@ -2899,9 +2901,17 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         fitBanner(banner);
         ((TextView) v.findViewById(R.id.lobby_search)).setTextColor(Studio.INK);
         comic = new com.fadcam.ui.lobby.comic.ComicPage(requireContext(), new com.fadcam.ui.lobby.comic.ComicPage.Host() {
-            @Override public void open(@NonNull String key, boolean fresh) { if (isAdded()) openPanel(key, fresh); }
+            @Override public void open(@NonNull String key, boolean fresh) {
+                if (!isAdded()) return;
+                if (fresh && running != null && key.equals(roomKey(ROOM_CAPTURE))) stopRunning();
+                else openPanel(key, fresh);
+            }
             @Override public boolean hold(@NonNull String key, boolean corner) {
-                if (isAdded() && corner && key.equals(roomKey(ROOM_CAPTURE))) { openCaptureFirst(); return true; }   // the other ways to film
+                if (isAdded() && key.equals(roomKey(ROOM_CAPTURE)) && corner) {
+                    if (running != null) return false;     // it is the Stop now: let go, it stops
+                    openCaptureFirst();                    // the other ways to film
+                    return true;
+                }
                 return isAdded() && cc.joycreator.rooms.RoomHold.menu(requireActivity(), key);
             }
             @Override public void tune() { if (isAdded() && comic != null) com.fadcam.ui.lobby.comic.ComicTuner.show(comic); }
@@ -2995,6 +3005,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 p.meets(R.drawable.lobby_figure_recorder, .5f, .48f, 1);
                 hint = R.string.lobby_comic_for_capture; fresh = R.string.lobby_comic_new_capture; still = R.drawable.lobby_room_capture;
                 p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.RECORD;
+                p.aloud = null;
+                p.live = false;
                 newestTake = null;
                 for (Recent t : recents) {
                     if (t.kind != Kind.RECORDING && t.kind != Kind.SCREEN && t.kind != Kind.STREAM && t.kind != Kind.PHOTO) continue;
@@ -3040,7 +3052,52 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.fresh = getString(fresh);
         p.standIn = p.own ? 0 : still;                     // our picture never stands under the name of their work
         panelPicture(p, p.own ? art : null);
+        if (r.id == ROOM_CAPTURE && running != null) tellRunning(p);
         return p;
+    }
+
+    // ---- something is being recorded: Capture's panel says so, and its corner stops it
+
+    @Nullable private com.fadcam.ui.capture.Running running;
+    /** Stop was pressed here, and the recorder is still closing its film. */
+    private boolean stopping;
+    private long stopAsked;
+    private final Runnable lookAgain = this::seeRunning;
+
+    /** Once a second while the page is in front: a recording can begin and end over it (the floating recorder, a notification). */
+    private void seeRunning() {
+        ui.removeCallbacks(lookAgain);
+        if (comic == null || !isAdded() || !isResumed() || isHidden()) return;
+        boolean was = running != null;
+        running = com.fadcam.ui.capture.Running.now(requireContext());
+        if (running == null || android.os.SystemClock.uptimeMillis() - stopAsked > 20_000) stopping = false;      // no answer: it can be pressed again
+        if (was != (running != null)) {
+            paintComic();
+            if (was) { reloadAsync(); ui.postDelayed(() -> { if (isAdded()) reloadAsync(); }, 2500); }      // the new take, once it is on the list
+        } else if (running != null) {
+            com.fadcam.ui.lobby.comic.ComicRoom p = comicRooms.get(roomKey(ROOM_CAPTURE));
+            if (p != null) { tellRunning(p); comic.said(); }
+        }
+        ui.postDelayed(lookAgain, 1000);
+    }
+
+    private void tellRunning(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p) {
+        boolean runs = !stopping && !running.paused;
+        p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.STOP;
+        p.fresh = getString(R.string.capture_ui_record_stop);
+        p.live = runs;
+        p.aloud = getString(stopping ? R.string.lobby_comic_saving : running.waits ? R.string.lobby_comic_waits
+                : running.paused ? R.string.lobby_comic_paused : R.string.lobby_comic_records);
+        p.last = runs ? getString(R.string.lobby_comic_records_for, android.text.format.DateUtils.formatElapsedTime(running.ms / 1000)) : p.aloud;
+        p.when = "";
+    }
+
+    private void stopRunning() {
+        if (running == null || stopping) return;
+        stopping = true;
+        stopAsked = android.os.SystemClock.uptimeMillis();
+        running.stop(requireContext());
+        seeRunning();
     }
 
     private static String sentence(@NonNull String caps) {
@@ -3133,6 +3190,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             avatarShown = r.id == ROOM_AVATAR ? cc.joycreator.avatar.AvatarLobbyHero.read(requireContext()) : null;
             heroPart = r.id == ROOM_SPRITE ? newestSheet : r.id == ROOM_AVATAR && avatarShown == null ? newestCharacter : null;
             if (r.id == ROOM_STUDIO && (fresh || projects.isEmpty())) newFilm.start();
+            else if (r.id == ROOM_CAPTURE && running != null) {      // to the recorder that runs, whatever was asked for
+                com.fadcam.ui.capture.CaptureFragment.come(requireContext(), running.what == com.fadcam.ui.capture.Running.What.VOICE
+                        ? com.fadcam.ui.lobby.comic.CaptureFirst.Way.VOICE : running.what == com.fadcam.ui.capture.Running.What.SCREEN
+                        ? com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN : com.fadcam.ui.lobby.comic.CaptureFirst.Way.FILM, false);
+                routeTab(TAB_CAPTURE);
+            }
             else if (r.id == ROOM_CAPTURE && (fresh || newestTake == null)) {
                 com.fadcam.ui.lobby.comic.CaptureFirst.Way way =
                         com.fadcam.ui.lobby.comic.CaptureFirst.Way.of(com.fadcam.ui.lobby.comic.ComicPrefs.filmed(requireContext()));

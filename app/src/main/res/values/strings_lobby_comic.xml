@@ -21,6 +21,12 @@
     <string name="lobby_comic_new_music">New scene</string>
     <string name="lobby_comic_new_library">Bring in</string>
     <string name="lobby_comic_new_portal">Send</string>
+    <!-- Capture's line while something is being recorded -->
+    <string name="lobby_comic_records">Recording</string>
+    <string name="lobby_comic_records_for">Recording %1$s</string>
+    <string name="lobby_comic_paused">Paused</string>
+    <string name="lobby_comic_waits">Waiting</string>
+    <string name="lobby_comic_saving">Saving</string>
     <!-- "Studio: carry on with Moonwalk, 2h ago" -->
     <string name="lobby_comic_carry">%1$s: carry on with %2$s, %3$s</string>
     <string name="lobby_comic_enter">%1$s: %2$s</string>

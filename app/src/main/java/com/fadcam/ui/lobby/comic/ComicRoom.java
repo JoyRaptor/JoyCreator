@@ -10,7 +10,7 @@ import androidx.annotation.Nullable;
 public final class ComicRoom {
 
     /** What stands in the corner for something new. */
-    public enum Mark { PLUS, RECORD, ARROW }
+    public enum Mark { PLUS, RECORD, ARROW, STOP }
 
     /** Its key on the launch list ("room_studio"...). */
     @NonNull public final String key;
@@ -20,6 +20,10 @@ public final class ComicRoom {
     @NonNull public String last = "", when = "";
     /** What the corner does, in words ("New film"). */
     @NonNull public String fresh = "";
+    /** What a screen reader says for a line that counts; null: the line itself. */
+    @Nullable public String aloud;
+    /** Something is being recorded here now: a red light stands before the line. */
+    public boolean live;
     /** False: nothing made yet, and the picture shows what can be done here. */
     public boolean own;
     @NonNull public Mark mark = Mark.PLUS;

@@ -340,6 +340,17 @@ public final class ComicPage extends FrameLayout {
         @Override public boolean dispatchTouchEvent(MotionEvent e) { return false; }
     }
 
+    /** A panel's words changed and nothing else. */
+    public void said() {
+        spotWords(false);
+        invalidate();
+    }
+
+    /** How wide its line is. One that counts keeps its width from second to second, or what stands beside it would shake. */
+    private float wide(ComicRoom r) {
+        return r.live || r.aloud != null ? small.measureText(r.last.replaceAll("[0-9]", "0")) + (r.live ? small.getTextSize() * .95f : 0) : small.measureText(r.last);
+    }
+
     private void spotWords(boolean anew) {
         if (anew) {
             for (View v : spots) removeView(v);
@@ -353,7 +364,7 @@ public final class ComicPage extends FrameLayout {
         }
         for (int i = 0; i < rooms.size(); i++) {
             ComicRoom r = rooms.get(i);
-            String open = r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, r.last, r.when)
+            String open = r.aloud != null ? getContext().getString(R.string.lobby_comic_enter, r.title, r.aloud) : r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, r.last, r.when)
                     : getContext().getString(R.string.lobby_comic_enter, r.title, r.last);
             String fresh = getContext().getString(R.string.lobby_comic_fresh, r.title, r.fresh);
             say(spots.get(i * 2), open);
@@ -488,7 +499,7 @@ public final class ComicPage extends FrameLayout {
     private void go(int what) {
         if (into >= 0 || what % 100 >= rooms.size()) return;
         ComicRoom r = rooms.get(what % 100);
-        if (Motion.reduced(getContext())) {
+        if (Motion.reduced(getContext()) || what >= 100 && r.mark == ComicRoom.Mark.STOP) {     // stopped from here, and here they stay
             touch(-1);
             host.open(r.key, what >= 100);
             return;
@@ -852,7 +863,7 @@ public final class ComicPage extends FrameLayout {
         // a low and long panel: beside the name there is more room than under it
         small.setTypeface(plain);
         small.setTextSize(line(p));
-        float from = p.nameX + Math.max(p.nameWide, Math.min(p.words, small.measureText(r.last))) + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12, roof = o[1] + 6;
+        float from = p.nameX + Math.max(p.nameWide, Math.min(p.words, wide(r))) + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12, roof = o[1] + 6;
         if (thing) {                                       // whole between the slanted edges
             roof = Math.max(p.whole[1], p.whole[3]) + 6;
             high = Math.min(p.whole[5], p.whole[7]) - 6 - roof;
@@ -864,7 +875,7 @@ public final class ComicPage extends FrameLayout {
             y = thing ? roof + (high - h * s) / 2 : Math.max(o[1] + 8, o[1] + o[3] - h * s * .94f);
         }
         // a small one: under the name, but beside the short line, it is taller by that line
-        float end = p.nameX + Math.min(p.words, small.measureText(r.last)) + 10, tail = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - 6 - end;
+        float end = p.nameX + Math.min(p.words, wide(r)) + 10, tail = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - 6 - end;
         float deep = o[1] + o[3] - p.nameY - 12, along = Math.min(deep / h, tail / w);
         if (thing && !leftHand && along > s * 1.2f) {
             s = along;
@@ -917,6 +928,13 @@ public final class ComicPage extends FrameLayout {
             room -= p.nameWide + 12 + ComicLayout.box(p.corner)[2];
         }
         String line = fresh ? r.fresh : r.last;
+        if (r.live && !fresh) {                            // the red light of a recorder
+            flat.setColor(0xFFFF4560);
+            flat.setAlpha(alpha);
+            c.drawCircle(x + size * .33f, y - size * .34f, size * .33f, flat);
+            x += size * .95f;
+            room -= size * .95f;
+        }
         float wide = small.measureText(line);
         if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));
         CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
@@ -935,6 +953,7 @@ public final class ComicPage extends FrameLayout {
         flat.setAlpha(alpha);
         float w = s * .1f;
         if (m == ComicRoom.Mark.RECORD) { c.drawCircle(x, y, s * .42f, flat); return; }
+        if (m == ComicRoom.Mark.STOP) { c.drawRoundRect(x - s * .4f, y - s * .4f, x + s * .4f, y + s * .4f, s * .09f, s * .09f, flat); return; }
         if (m == ComicRoom.Mark.PLUS) {
             path.rewind();
             path.moveTo(x - s / 2, y - w); path.lineTo(x - w, y - w); path.lineTo(x - w, y - s / 2); path.lineTo(x + w, y - s / 2);

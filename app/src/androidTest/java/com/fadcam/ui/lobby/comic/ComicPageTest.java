@@ -359,6 +359,29 @@ public class ComicPageTest {
         assertNull(over.findViewById(R.id.lobby_comic_tuner));
     }
 
+    /** Something is being recorded: Capture's line counts behind a red light, and its corner stops it with nobody going anywhere. */
+    @Test
+    public void aRecordingIsSeenAndStoppedFromHere() throws Exception {
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        ComicRoom c = all.get(1);
+        c.mark = ComicRoom.Mark.STOP;
+        c.live = true;
+        c.last = "Recording 12:07";
+        c.aloud = "Recording";
+        c.fresh = "Stop recording";
+        ins.runOnMainSync(() -> page.setRooms(all));
+        Bitmap before = draw();
+        ins.runOnMainSync(() -> { c.last = "Recording 12:08"; page.said(); });
+        Bitmap after = draw();
+        keep("recording", before, after);
+        int changed = compare(before, after);
+        assertTrue("only the last figure changes, not what stands beside it: " + changed, changed > 0 && changed < 3000);
+        float[] m = corner(1);
+        tap(m[0], m[1], 60);
+        until("new b");
+        ins.runOnMainSync(() -> assertTrue("it flew into the corner", page.home()));
+    }
+
     @Test
     public void aTapACornerAndAHold() {
         draw();

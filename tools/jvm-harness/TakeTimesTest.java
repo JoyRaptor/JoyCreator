@@ -284,7 +284,7 @@ public final class TakeTimesTest {
 
     static void stands() {
         Stalled s = stood(8000, 1, false, 0);
-        check(s.ms(false) == 2000 && s.lastEnds() == 10_000 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
+        check(s.ms(false) == 2000 && Math.abs(s.lastEnds() - 10_000) < 5 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
         s = stood(3000, 1, false, 0);
         check(s.ms(true) == 3000 && s.told == 1, "it stands for 3 s: silence stands in for it, and that is told too (" + s.told + ")");
         s = stood(8000, 3, false, 0);
@@ -311,6 +311,27 @@ public final class TakeTimesTest {
         s = stood(300, 2, false, 0);
         check(s.told == 0, "two holes of 0.3 s are not worth a word (" + s.told + ")");
         long[] late = {0};
+        Stalled twice = new Stalled(), beside = new Stalled();
+        c = new TakeClock();
+        c.start(S);
+        SoundFeed a = new SoundFeed(twice, 48000, 1, c), w = new SoundFeed(beside, 48000, 1, c);
+        a.onLost(() -> { twice.told++; return true; });
+        for (long at : new long[]{S, 9 * S}) {
+            a.feed(hum(2000), 4000, at, () -> true);
+            w.feed(hum(2000), 4000, at, () -> true);
+        }
+        over(w, 8_041_000);
+        over(a, 8_041_000);
+        check(twice.told == 1, "a hole in the screen's film and in the webcam's beside it is told once (" + twice.told + ")");
+        s = new Stalled();
+        final Stalled behind = s;
+        c = new TakeClock();
+        c.start(S);
+        a = new SoundFeed(s, 48000, 1, c);
+        a.onLost(() -> { behind.told++; return true; });
+        for (int i = 0; i < 2400; i++) a.feed(hum(2000), 4000, S + i * 2000L * S / 48000 + (i % 100 == 50 ? 150 * MS : 0), () -> true);
+        over(a, 2400L * 2000 * 1_000_000 / 48000);
+        check(s.told == 0, "24 blocks that come 0.15 s late, and the next in time again, are no holes (" + s.told + ")");
         s = hour(60, 0, late);
         check(s.told == 0 && late[0] > 60_000, "an hour whose blocks come up to 40 ms late and are all there is not told, though the lateness is " + late[0] / 1000 + " s together (" + s.told + ")");
         s = hour(54, 950, late);

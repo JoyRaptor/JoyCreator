@@ -22,6 +22,10 @@ public final class SoundFeed {
     /** A hole is a sudden one: two clocks that drift apart are no hole. And no more silence than this is made up. */
     static final long HOLE_US = 15_000L, MOST_US = 5_000_000L;
     private static final long BUSY_MS = 2000;
+    /** What is told at the end (CAP-soundhole): holes from BIG on when they are more than MUCH together; smaller ones when they are twice that and a five-hundredth of the film. */
+    private static final long BIG_US = 100_000L, MUCH_US = 1_000_000L;
+    /** No hole: what a microphone throws away at a pause, and what the sound ends before the last picture at Stop. */
+    private static final long REST_US = 150_000L, TAIL_US = 500_000L;
     /** Tests only: the encoder takes nothing, as on a phone whose processor is busy. */
     public static volatile boolean busyForTest;
 
@@ -35,10 +39,12 @@ public final class SoundFeed {
     private final Into into;
     private final TakeClock take;
     private final int rate, frame;
-    @Nullable private BooleanSupplier lost;
     private boolean gaveUp;
     private long busy = BUSY_MS;
     private long end, last = -1;        // the sound begins where the take does: Android's own reader puts a late one at 0
+    /** What was really heard: from and to where in the film, and how many samples; holes, and what pauses took. */
+    private volatile long first = -1, to, samples, holes, rested;
+    private long lastHole, heardLast;
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
         this(new Into() {
@@ -64,8 +70,39 @@ public final class SoundFeed {
         this.frame = channels * 2;
     }
 
-    /** Asked when sound is lost because the encoder took none, until it says true: the person was told. On the sound's thread. */
-    public void onLost(@Nullable BooleanSupplier tell) { lost = tell; }
+    /** Asked when sound is lost, until it says true: the person was told. For all films of the take; on the thread that finds out. */
+    public void onLost(@Nullable BooleanSupplier tell) { take.onLost(tell); }
+
+    void tellLost() { take.lost(); }
+
+    /** The film ends with the picture at this time: sound that never came is told now, whether silence stands in for it or not. Any thread. */
+    public void over(long pictureUs) {
+        if (first < 0 || pictureUs <= 0) return;        // no sound at all, or no film: others tell that
+        long tail = pictureUs - to, big = holes + (tail >= TAIL_US ? tail : 0);
+        long small = to - first - samples * 1_000_000L / rate - holes - rested;     // a block that only came late adds nothing
+        if (big <= MUCH_US && small <= Math.max(2 * MUCH_US, pictureUs / 500)) return;
+        FLog.w(TAG, "Sound is missing: " + big / 1000 + " ms in holes, " + small / 1000 + " ms in small pieces");
+        tellLost();
+    }
+
+    private void count(long at, long heard, int n) {
+        long gap = first < 0 ? 0 : at - to;
+        if (first < 0) first = at;
+        if (gap > 0 && take.nextOut(heardLast) <= heard) {
+            long spared = Math.min(gap, REST_US);
+            rested += spared;
+            gap -= spared;
+        }
+        if (gap >= BIG_US) holes += lastHole = gap;
+        else if (gap < 0) {         // the block before was only late
+            long back = Math.min(lastHole, -gap);
+            holes -= back;
+            lastHole -= back;
+        }
+        heardLast = heard;
+        samples += n / frame;
+        to = at + us(n);
+    }
 
     /** How long an encoder that takes nothing is waited for before a piece is given up. */
     void waitsFor(long ms) { busy = ms; }
@@ -106,6 +143,7 @@ public final class SoundFeed {
             ByteBuffer piece = pcm.duplicate();
             piece.limit(offset + n).position(offset);
             room.put(piece);
+            count(at, heard, n);
             give(n, at);
             offset += n;
         }
@@ -114,7 +152,7 @@ public final class SoundFeed {
     private void lost(int bytes) {
         FLog.w(TAG, "The sound encoder takes nothing: " + bytes + " bytes lost");
         gaveUp = true;
-        if (lost != null && lost.getAsBoolean()) lost = null;
+        tellLost();
     }
 
     private boolean silence(long us, @NonNull BooleanSupplier on) {

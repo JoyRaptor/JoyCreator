@@ -2,6 +2,8 @@ package com.fadcam.media;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 /**
  * The one clock of a take (AUD-rec): where in the film a moment of the phone's own time ({@code System.nanoTime}) belongs,
@@ -62,6 +64,17 @@ public final class TakeClock {
 
     /** Not in a pause; what was before the take counts as its beginning. */
     public synchronized boolean in(long moment) { return moment < start || nextIn(moment) == moment; }
+
+    private final AtomicReference<BooleanSupplier> tell = new AtomicReference<>();
+
+    /** Asked when sound is missing in a film of this take, until it says true: the person was told. */
+    void onLost(BooleanSupplier t) { tell.set(t); }
+
+    /** Sound is missing in a film of this take; two films side by side tell it once (CAP-soundhole). */
+    void lost() {
+        BooleanSupplier t = tell.getAndSet(null);
+        if (t != null && !t.getAsBoolean()) tell.compareAndSet(null, t);
+    }
 
     private static final long LATE = 10_000_000_000L, EARLY = 50_000_000L;
 

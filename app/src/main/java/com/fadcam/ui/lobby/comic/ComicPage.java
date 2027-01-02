@@ -55,7 +55,7 @@ public final class ComicPage extends FrameLayout {
         void open(@NonNull String key, boolean fresh);
 
         /** A finger rests on a room. False: nothing to offer. */
-        boolean hold(@NonNull String key);
+        boolean hold(@NonNull String key, boolean corner);
 
         /** Two fingers rest on the page. */
         void tune();
@@ -238,8 +238,41 @@ public final class ComicPage extends FrameLayout {
         size();
         if (getWidth() == 0 || rooms.isEmpty()) { at = new ComicLayout.Panel[0]; return; }
         float y = top / d + 2;
-        at = ComicLayout.place(w(), h() - y - 12, names, lit, leftHand);
+        boolean wide = ComicLayout.wide(w(), h() - y - 12);
+        at = ComicLayout.place(w(), h() - y - 12, names, lit, leftHand, wide ? across : upright, wide ? null : share);
         for (ComicLayout.Panel p : at) down(p, y);
+    }
+
+    @Nullable private int[] upright, across;
+    @Nullable private float[] share;
+
+    /** How many panels stand in each row, upright and sideways, and how tall the upright rows are against each other. */
+    public void setRows(@NonNull int[] upright, @NonNull float[] share, @NonNull int[] across) {
+        this.upright = upright;
+        this.share = share;
+        this.across = across;
+        place();
+    }
+
+    /** How much light is on each panel, 0..1 and where that is going; none: all of them are lit. */
+    @Nullable private float[] lamp, lampTo;
+
+    /** The panels stand in the dark and are lit one after the other (-1: all dark, 99: all lit). The one named swells a little. */
+    public void light(int upTo, boolean swell) {
+        if (lamp == null || lamp.length != rooms.size()) { lamp = new float[rooms.size()]; lampTo = new float[rooms.size()]; }
+        for (int i = 0; i < lampTo.length; i++) lampTo[i] = i <= upTo ? 1 : 0;
+        touch(swell && upTo >= 0 && upTo < rooms.size() ? upTo : -1);
+        before = 0;
+        postInvalidateOnAnimation();
+    }
+
+    /** Where a panel stands, in px: left, top, width, height. Null before the page has been laid out. */
+    @Nullable
+    public float[] where(int i) {
+        if (i < 0 || i >= at.length) return null;
+        float[] b = ComicLayout.box(at[i].whole);
+        for (int k = 0; k < 4; k++) b[k] *= d;
+        return b;
     }
 
     private static void down(ComicLayout.Panel p, float y) {
@@ -323,6 +356,7 @@ public final class ComicPage extends FrameLayout {
                     : getContext().getString(R.string.lobby_comic_enter, r.title, r.last);
             String fresh = getContext().getString(R.string.lobby_comic_fresh, r.title, r.fresh);
             say(spots.get(i * 2), open);
+            spots.get(i * 2 + 1).setVisibility(r.fresh.isEmpty() ? GONE : VISIBLE);
             say(spots.get(i * 2 + 1), fresh);
         }
     }
@@ -342,7 +376,7 @@ public final class ComicPage extends FrameLayout {
 
     private void rested() {
         if (touched < 0 || slid || into >= 0 || rooms.size() <= touched % 100) return;
-        if (host.hold(rooms.get(touched % 100).key)) {
+        if (host.hold(rooms.get(touched % 100).key, touched >= 100)) {
             held = true;
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             touch(-1);
@@ -356,7 +390,10 @@ public final class ComicPage extends FrameLayout {
         host.tune();
     }
 
-    private int hit(MotionEvent e) { return ComicLayout.hit(at, e.getX() / d, e.getY() / d); }
+    private int hit(MotionEvent e) {
+        int what = ComicLayout.hit(at, e.getX() / d, e.getY() / d);
+        return what >= 100 && rooms.get(what - 100).fresh.isEmpty() ? what - 100 : what;      // a corner that is only a sign
+    }
 
     private void touch(int what) {
         if (touched == what) return;
@@ -550,6 +587,11 @@ public final class ComicPage extends FrameLayout {
                 into = -1;
             }
             host.away(ease(gone));
+        }
+        if (lamp != null) for (int i = 0; i < lamp.length; i++) if (lamp[i] != lampTo[i]) {
+            float way = calm ? 1 : dt * 4.5f;
+            lamp[i] = lampTo[i] > lamp[i] ? Math.min(lampTo[i], lamp[i] + way) : Math.max(lampTo[i], lamp[i] - way);
+            more = true;
         }
         float k = 1 - (float) Math.exp(-dt * 11);
         if (Math.abs(wantX - eyeX) > .005f || Math.abs(wantY - eyeY) > .005f) {
@@ -748,7 +790,7 @@ public final class ComicPage extends FrameLayout {
             a.whoShader.setLocalMatrix(matrix);
             fill.setShader(a.whoShader);
             c.drawPath(path, fill);
-        } else if (a.shader == null && a.sign != null) {
+        } else if ((a.shader == null || r.signed) && a.sign != null) {
             float[] o = ComicLayout.box(p.poly);
             float free = o[1] + o[3] - p.nameY - 30, side = Math.min(free * .9f, o[2] * .56f);
             if (side > 24) {
@@ -776,6 +818,13 @@ public final class ComicPage extends FrameLayout {
             mark(c, r.mark, p.markX, p.markY, fresh ? (size + (64 - size) * e) / near : size, ink, Math.round(255 * (1 - eq)));
         }
 
+        if (lamp != null && i < lamp.length && lamp[i] < 1) {
+            flat.setColor(Math.round(178 * (1 - lamp[i])) << 24 | 0x06060C);
+            rounded(path, p.corner, 5.5f);
+            c.drawPath(path, flat);
+            rounded(path, poly, 6.5f);
+            c.drawPath(path, flat);
+        }
         if (eq < .7f) {
             c.translate(depth.x(ComicDepth.NAME, eyeX) - wx, depth.y(ComicDepth.NAME, eyeY) - wy);
             words(c, p, r, touched == 100 + i, Math.round(255 * (1 - eq / .7f)));
@@ -797,7 +846,9 @@ public final class ComicPage extends FrameLayout {
         float x = o[0] + o[2] * (leftHand ? .56f : thing ? .47f : .43f) - w * s * (thing ? .5f : r.faceX);
         float y = thing ? top + (free - h * s) * .42f : Math.max(top, o[1] + o[3] - h * s * .94f);
         // a low and long panel: beside the name there is more room than under it
-        float from = p.nameX + p.nameWide + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12;
+        small.setTypeface(plain);
+        small.setTextSize(line(p));
+        float from = p.nameX + Math.max(p.nameWide, Math.min(p.words, small.measureText(r.last))) + 14, side = o[0] + o[2] - ComicLayout.box(p.corner)[2] * .8f - from, high = o[3] - 12;
         float beside = Math.min(high * r.tall / h, side / w);
         if (!leftHand && beside > s * 1.2f) {
             s = beside;
@@ -828,17 +879,27 @@ public final class ComicPage extends FrameLayout {
         c.restore();
     }
 
+    /** The size of the small words under a name. */
+    private float line(ComicLayout.Panel p) {
+        return (p.nameSize > 34 ? 15.5f : 13) * Math.min(1.3f, Math.max(1, getResources().getConfiguration().fontScale));
+    }
+
     private void words(Canvas c, ComicLayout.Panel p, ComicRoom r, boolean fresh, int alpha) {
         name.setTextSize(p.nameSize);
         name.setColor(INK);
         name.setAlpha(alpha);
         c.drawText(caps(r), p.nameX, p.nameY, name);
-        float size = (p.nameSize > 34 ? 15.5f : 13) * Math.min(1.3f, Math.max(1, getResources().getConfiguration().fontScale)), y = p.nameY + size + 5;
+        float size = line(p), y = p.nameY + size + 5;
         small.setTextSize(size);
         small.setTypeface(fresh ? strong : plain);
         small.setColor(fresh ? INK : INK_SUB);
         small.setAlpha(small.getAlpha() * alpha / 255);
         float x = p.nameX, room = p.words;
+        if (y + 9 > Math.min(p.whole[5], p.whole[7])) {    // a low panel: beside its name
+            y = p.nameY - p.nameSize * .06f;
+            x += p.nameWide + 12;
+            room -= p.nameWide + 12 + ComicLayout.box(p.corner)[2];
+        }
         String line = fresh ? r.fresh : r.last;
         float wide = small.measureText(line);
         if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));

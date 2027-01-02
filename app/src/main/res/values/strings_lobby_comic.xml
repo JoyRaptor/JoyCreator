@@ -38,4 +38,22 @@
     <string name="lobby_comic_copy">Copy</string>
     <string name="lobby_comic_done">Done</string>
     <string name="lobby_comic_copied">Copied. Paste it to Claude.</string>
+    <!-- What Capture can do: each way to film, and what it is good for -->
+    <string name="capture_first_title">Capture</string>
+    <string name="capture_first_screen">Screen</string>
+    <string name="capture_first_screen_for">Your screen, your face, your voice</string>
+    <string name="capture_first_words">Teleprompter</string>
+    <string name="capture_first_words_for">Read it, eyes on the lens</string>
+    <string name="capture_first_both">Both sides</string>
+    <string name="capture_first_both_for">Front and back at once</string>
+    <string name="capture_first_four">Film together</string>
+    <string name="capture_first_four_for">Up to four phones, every angle</string>
+    <string name="capture_first_voice">Voice</string>
+    <string name="capture_first_voice_for">Flag the good bits</string>
+    <string name="capture_first_waits">On its own</string>
+    <string name="capture_first_waits_for">Waits for movement</string>
+    <string name="capture_first_film">Just film</string>
+    <string name="capture_first_film_for">The camera, nothing else</string>
+    <string name="capture_first_back">Back to the lobby</string>
+    <string name="capture_first_joybot">Joybot: show me round again</string>
 </resources>

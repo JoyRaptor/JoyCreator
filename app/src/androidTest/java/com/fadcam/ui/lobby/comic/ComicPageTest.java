@@ -66,7 +66,7 @@ public class ComicPageTest {
             over = new FrameLayout(screen);
             page = new ComicPage(screen, new ComicPage.Host() {
                 @Override public void open(@androidx.annotation.NonNull String key, boolean fresh) { said.add((fresh ? "new " : "open ") + key); }
-                @Override public boolean hold(@androidx.annotation.NonNull String key) { said.add("hold " + key); return true; }
+                @Override public boolean hold(@androidx.annotation.NonNull String key, boolean corner) { said.add("hold " + key); return true; }
                 @Override public void tune() { said.add("tune"); ComicTuner.show(page); }
                 @Override public boolean asking() { return asking; }
                 @Override public void away(float e) {}
@@ -269,6 +269,47 @@ public class ComicPageTest {
         asking = false;
         ins.runOnMainSync(() -> page.answered());
         home();
+    }
+
+    /** Capture's first page: Joybot's round begins in the dark, a touch ends it and lights everything, a tap takes that way, Back goes. */
+    @Test
+    public void captureShowsWhatItCanDo() throws Exception {
+        ComicPrefs.of(screen).edit().remove("capture_toured").commit();
+        androidx.activity.ComponentActivity owner = (androidx.activity.ComponentActivity) screen;
+        CaptureFirst[] f = new CaptureFirst[1];
+        CaptureFirst.Host host = new CaptureFirst.Host() {
+            @Override public void take(@androidx.annotation.NonNull CaptureFirst.Way way) { said.add("take " + way.key); }
+            @Override public void gone() { said.add("gone"); }
+        };
+        Runnable show = () -> {
+            f[0] = new CaptureFirst(screen, 0xFFFA3D5D, 0xFFFF008C, host);
+            over.addView(f[0], new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            f[0].come(owner.getOnBackPressedDispatcher(), owner);
+        };
+        ins.runOnMainSync(show);
+        boolean[] is = new boolean[1];
+        for (int i = 0; i < 300 && !is[0]; i++) { SystemClock.sleep(100); ins.runOnMainSync(() -> is[0] = f[0].touring()); }
+        assertTrue("Joybot never set out", is[0]);
+        SystemClock.sleep(3500);
+        keep("capture_round", draw());
+        tap(20, 120, 60);                                  // nowhere in particular
+        SystemClock.sleep(3000);
+        ins.runOnMainSync(() -> is[0] = f[0].touring());
+        assertTrue("a touch did not end his round", !is[0]);
+        keep("capture_first", draw());
+        float[] b = new float[4];
+        ins.runOnMainSync(() -> System.arraycopy(f[0].page().where(4), 0, b, 0, 4));
+        tap(b[0] + b[2] * .4f, b[1] + b[3] * .4f, 60);      // the voice
+        until("take voice");
+        until("gone");
+        said.clear();
+        ins.runOnMainSync(show);
+        SystemClock.sleep(4000);
+        ins.runOnMainSync(() -> is[0] = f[0].touring());
+        assertTrue("his round came a second time", !is[0]);
+        ins.runOnMainSync(() -> owner.getOnBackPressedDispatcher().onBackPressed());
+        until("gone");
+        assertEquals("[gone]", said.toString());
     }
 
     private static int compare(Bitmap a, Bitmap b) {

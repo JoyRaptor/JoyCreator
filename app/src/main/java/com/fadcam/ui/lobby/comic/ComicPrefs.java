@@ -27,4 +27,14 @@ public final class ComicPrefs {
     @NonNull public static String lastRoom(@NonNull Context c) { return of(c).getString("last_room", ""); }
 
     public static void entered(@NonNull Context c, @NonNull String key) { of(c).edit().putString("last_room", key).apply(); }
+
+    /** What was filmed with last ({@link CaptureFirst.Way#key}); empty: nothing was ever chosen, so Capture shows what it can do. */
+    @NonNull public static String filmed(@NonNull Context c) { return of(c).getString("filmed", ""); }
+
+    public static void setFilmed(@NonNull Context c, @NonNull String way) { of(c).edit().putString("filmed", way).apply(); }
+
+    /** Joybot has flown round Capture's first page. */
+    static boolean toured(@NonNull Context c) { return of(c).getBoolean("capture_toured", false); }
+
+    static void setToured(@NonNull Context c) { of(c).edit().putBoolean("capture_toured", true).apply(); }
 }

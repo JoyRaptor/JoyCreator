@@ -521,6 +521,26 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         enter();
     }
 
+    /** What was picked on the lobby's "what Capture can do" page, until this screen shows it. */
+    @Nullable private static String picked;
+
+    /** That page sends the person here: the voice recorder or the camera, and the first time with the picked thing open. */
+    public static void come(@NonNull Context c, @NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way, boolean first) {
+        Mode m = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.VOICE ? Mode.AUDIO
+                : way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN ? Mode.SCREEN : Mode.CAMERA;
+        com.fadcam.SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putString(PREF_MODE, m.key).apply();
+        picked = first ? way.key : null;
+    }
+
+    private void openPicked() {
+        String what = picked;
+        picked = null;
+        if (what == null || !isResumed() || isHidden() || anyLive()) return;
+        if (what.equals(com.fadcam.ui.lobby.comic.CaptureFirst.Way.WORDS.key) && prompter != null) prompter.pickScript();
+        else if (what.equals(com.fadcam.ui.lobby.comic.CaptureFirst.Way.BOTH.key)) small.onMore();
+        else if (what.equals(com.fadcam.ui.lobby.comic.CaptureFirst.Way.WAITS.key)) when.open(true);
+    }
+
     private void enter() {
         Context c = requireContext();
         if (filming != null) {
@@ -541,6 +561,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         when.paint();
         applyMode(false);
         if (prompter != null) prompter.onEnter();
+        if (picked != null) main.postDelayed(this::openPicked, 450);   // once the picture is there
         main.removeCallbacks(ticker);
         main.post(ticker);
     }

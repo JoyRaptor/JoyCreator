@@ -1,0 +1,286 @@
+package com.fadcam.ui.lobby.comic;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.accessibility.AccessibilityManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.OnBackPressedDispatcher;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.appcompat.widget.TooltipCompat;
+import androidx.lifecycle.LifecycleOwner;
+
+import com.fadcam.R;
+import com.fadcam.ui.lobby.JoybotActs;
+import com.fadcam.ui.lobby.JoybotDirector;
+import com.fadcam.ui.lobby.JoybotView;
+import com.fadcam.ui.motion.Motion;
+import com.fadcam.ui.type.Type;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * What Capture can do, as a page of the same slanted panels as the lobby (owner, 2027-01-01): most people have a camera app
+ * already, so the first press of the red corner shows what this one does that theirs does not, and a tap on a panel opens that
+ * very thing. Nothing is asked of the person before that tap. The first time, Joybot flies from panel to panel and each lights
+ * up as he comes to it; a touch anywhere ends his round. Once something was picked, the red corner goes straight back to it.
+ */
+public final class CaptureFirst extends FrameLayout {
+
+    /** The ways to film, in the order they stand. */
+    public enum Way {
+        SCREEN("screen"), WORDS("words"), BOTH("both"), FOUR("four"), VOICE("voice"), WAITS("waits"), FILM("film");
+
+        @NonNull public final String key;
+
+        Way(String key) { this.key = key; }
+
+        @Nullable public static Way of(@Nullable String key) {
+            for (Way w : values()) if (w.key.equals(key)) return w;
+            return null;
+        }
+    }
+
+    public interface Host {
+        void take(@NonNull Way way);
+
+        /** The page is off the screen. */
+        void gone();
+    }
+
+    private static final int[] UPRIGHT = {1, 2, 1, 2, 1}, ACROSS = {2, 2, 3};
+    private static final float[] SHARE = {1.62f, 1.18f, 1.02f, 1f, .44f};
+    /** How long he stays with each panel, on top of his way there. */
+    private static final long STAY = 1250;
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "capture-first");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private final Host host;
+    private final ComicPage page;
+    private final JoybotView bot;
+    private final View back;
+    private final float d;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private int stop = -1;
+    private boolean round, off;
+    private long ended;
+    @Nullable private OnBackPressedCallback key;
+
+    public CaptureFirst(@NonNull Context c, int from, int to, @NonNull Host host) {
+        super(c);
+        this.host = host;
+        d = getResources().getDisplayMetrics().density;
+        setId(R.id.lobby_capture_first);
+        setClickable(true);                                // nothing under it is pressed through it
+        setClipChildren(false);
+        page = new ComicPage(c, new ComicPage.Host() {
+            @Override public void open(@NonNull String way, boolean fresh) { take(way); }
+            @Override public boolean hold(@NonNull String way, boolean corner) { return false; }
+            @Override public void tune() {}
+            @Override public boolean asking() { return off; }
+            @Override public void away(float e) { back.setAlpha(1 - e); bot.setAlpha(1 - e); }
+        });
+        page.setId(View.NO_ID);
+        page.setHead(Math.round(58 * d));
+        List<ComicRoom> all = new ArrayList<>();
+        all.add(way(Way.SCREEN, R.string.capture_first_screen, R.string.capture_first_screen_for, R.drawable.lobby_room_capture, R.drawable.capture_first_screen, from, to));
+        all.add(way(Way.WORDS, R.string.capture_first_words, R.string.capture_first_words_for, R.drawable.lobby_room_avatar, R.drawable.capture_first_words, from, to));
+        all.add(way(Way.BOTH, R.string.capture_first_both, R.string.capture_first_both_for, R.drawable.lobby_room_portal, R.drawable.capture_first_both, from, to));
+        all.add(way(Way.FOUR, R.string.capture_first_four, R.string.capture_first_four_for, R.drawable.lobby_room_sprites, R.drawable.capture_first_four, from, to));
+        all.add(way(Way.VOICE, R.string.capture_first_voice, R.string.capture_first_voice_for, R.drawable.lobby_room_capture, R.drawable.capture_first_voice, from, to));
+        all.add(way(Way.WAITS, R.string.capture_first_waits, R.string.capture_first_waits_for, R.drawable.lobby_room_studio, R.drawable.capture_first_waits, from, to));
+        all.add(way(Way.FILM, R.string.capture_first_film, R.string.capture_first_film_for, R.drawable.lobby_room_capture, 0, from, to));
+        page.setRows(UPRIGHT, SHARE, ACROSS);
+        page.setRooms(all);
+        addView(page, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        FrameLayout head = new FrameLayout(c);
+        ImageView arrow = new ImageView(c);
+        arrow.setImageResource(R.drawable.ic_arrow_back);
+        arrow.setColorFilter(0xFFFFFFFF);
+        int pad = Math.round(13 * d);
+        arrow.setPadding(pad, pad, pad, pad);
+        TextView title = new TextView(c);
+        title.setText(c.getString(R.string.capture_first_title).toUpperCase(java.util.Locale.getDefault()));
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 22);
+        Type.display(title, Type.BLACK);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(arrow, new LayoutParams(Math.round(50 * d), Math.round(50 * d), Gravity.CENTER_VERTICAL | Gravity.START));
+        LayoutParams tp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, Gravity.START);
+        tp.setMarginStart(Math.round(50 * d));
+        head.addView(title, tp);
+        back = head;
+        head.setClickable(true);                           // the arrow and the word are one button
+        head.setFocusable(true);
+        head.setContentDescription(c.getString(R.string.capture_first_back));
+        TooltipCompat.setTooltipText(head, c.getString(R.string.capture_first_back));
+        Motion.press(head);
+        head.setOnClickListener(v -> leave());
+        LayoutParams hp = new LayoutParams(LayoutParams.WRAP_CONTENT, Math.round(56 * d), Gravity.TOP | Gravity.START);
+        addView(head, hp);
+
+        bot = new JoybotView(c);
+        bot.setContentDescription(c.getString(R.string.capture_first_joybot));
+        TooltipCompat.setTooltipText(bot, c.getString(R.string.capture_first_joybot));
+        bot.setVisibility(INVISIBLE);
+        bot.setOnClickListener(v -> { if (android.os.SystemClock.uptimeMillis() - ended > 700) tour(); });      // not by the touch that ended it
+        LayoutParams bp = new LayoutParams(Math.round(58 * d), Math.round(58 * d), Gravity.TOP | Gravity.END);
+        bp.setMarginEnd(Math.round(8 * d));
+        addView(bot, bp);
+    }
+
+    private ComicRoom way(Way w, @StringRes int name, @StringRes int good, @DrawableRes int ground, @DrawableRes int what, int from, int to) {
+        ComicRoom r = new ComicRoom(w.key, getContext().getString(name), from, to);
+        r.last = getContext().getString(good);
+        r.mark = ComicRoom.Mark.RECORD;
+        r.standIn = ground;
+        if (what != 0) r.meets(what, .5f, .5f, 1);
+        else { r.sign = com.fadcam.studiokit.R.drawable.ic_room_capture; r.signed = true; }
+        return r;
+    }
+
+    /** On to the screen: it comes up out of the picture the lobby flew into. */
+    public void come(@NonNull OnBackPressedDispatcher keys, @NonNull LifecycleOwner owner) {
+        key = new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { leave(); }
+        };
+        keys.addCallback(owner, key);
+        page.setFront(true);
+        boolean first = !ComicPrefs.toured(getContext()) && !Motion.reduced(getContext()) && !listening();
+        if (first) page.light(-1, false);
+        setAlpha(0);
+        setScaleX(1.05f);
+        setScaleY(1.05f);
+        animate().alpha(1).scaleX(1).scaleY(1).setDuration(Motion.reduced(getContext()) ? 0 : 220).withEndAction(() -> dress(first)).start();
+    }
+
+    /** Somebody who listens to the page is told what stands on it; a round of lights would only be in the way. */
+    private boolean listening() {
+        AccessibilityManager m = (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return m != null && m.isTouchExplorationEnabled();
+    }
+
+    private void dress(boolean first) {
+        Context app = getContext().getApplicationContext();
+        IO.execute(() -> {
+            JoybotActs acts = JoybotActs.get(app);
+            main.post(() -> {
+                if (off) return;
+                if (acts == null) { page.light(99, false); return; }     // not without him
+                bot.setDirector(new JoybotDirector(bot, acts));
+                bot.markArrived();
+                bot.setVisibility(VISIBLE);
+                if (first) tour();
+                else bot.setMood(JoybotView.Mood.SHOW);
+            });
+        });
+    }
+
+    /** From panel to panel, each lit as he comes to it. */
+    private void tour() {
+        if (off) return;
+        ComicPrefs.setToured(getContext());
+        round = true;
+        stop = -1;
+        page.light(-1, false);
+        bot.setMood(JoybotView.Mood.EXCITED);
+        next();
+    }
+
+    private final Runnable onward = this::next;
+
+    private void next() {
+        if (!round || off) return;
+        stop++;
+        float[] b = page.where(stop);
+        if (b == null || stop >= Way.values().length) { finish(); return; }
+        // at the lower left of the panel, off its words and its corner; beside the name where that leaves room
+        boolean roomy = stop == 0 && b[3] > b[2] * .4f;
+        float x = roomy ? b[0] + b[2] - 46 * d : b[0] + 34 * d, y = roomy ? b[1] + 42 * d : b[1] + b[3] - 30 * d;
+        page.light(stop, true);
+        bot.flyTo(x, y, () -> {
+            if (!round) return;
+            bot.setMood(stop % 2 == 0 ? JoybotView.Mood.SHOW : JoybotView.Mood.EXCITED);
+            main.postDelayed(onward, stop == Way.values().length - 1 ? STAY / 2 : STAY);
+        });
+    }
+
+    private void finish() {
+        round = false;
+        main.removeCallbacks(onward);
+        page.light(99, false);
+        bot.flyTo(bot.getLeft() + bot.getWidth() / 2f, bot.getTop() + bot.getHeight() / 2f, null);
+        bot.setMood(JoybotView.Mood.IDLE);
+    }
+
+    /** A touch ends his round; the same touch still opens what it is on. */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        if (round && e.getActionMasked() == MotionEvent.ACTION_DOWN) { ended = e.getEventTime(); finish(); }
+        return super.dispatchTouchEvent(e);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent e) { return true; }
+
+    private void take(String way) {
+        Way w = Way.of(way);
+        if (w == null || off) return;
+        host.take(w);
+        close(450);
+    }
+
+    private void leave() {
+        if (!off) close(0);
+    }
+
+    private void close(long after) {
+        off = true;
+        round = false;
+        main.removeCallbacks(onward);
+        if (key != null) key.remove();
+        boolean calm = Motion.reduced(getContext());
+        animate().alpha(0).setStartDelay(after).setDuration(calm ? 0 : 200).withEndAction(this::drop).start();
+        main.postDelayed(this::drop, after + 900);         // should the page be out of sight and its animation never run
+    }
+
+    private void drop() {
+        if (getParent() == null) return;
+        ((android.view.ViewGroup) getParent()).removeView(this);
+        host.gone();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        main.removeCallbacksAndMessages(null);
+        off = true;
+        page.setFront(false);
+    }
+
+    /** What is lit and where he is: for tests. */
+    @androidx.annotation.VisibleForTesting
+    @NonNull ComicPage page() { return page; }
+
+    @androidx.annotation.VisibleForTesting
+    boolean touring() { return round; }
+}

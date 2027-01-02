@@ -75,16 +75,22 @@ public final class ComicLayout {
      * @param left  the cut corner is for a left thumb
      */
     public static Panel[] place(float w, float h, float[] names, float[] lit, boolean left) {
+        return place(w, h, names, lit, left, null, null);
+    }
+
+    /** @param own   panels in each row, where a page has its own idea of that; null: {@link #rows}
+     *  @param share how tall each of those rows is against the others; null: the first one is the tallest */
+    static Panel[] place(float w, float h, float[] names, float[] lit, boolean left, int[] own, float[] share) {
         int n = names.length;
         boolean wide = wide(w, h);
-        int[] count = rows(n, wide);
+        int[] count = own != null ? own : rows(n, wide);
         int rows = count.length;
         float[] tall = new float[rows], y = new float[rows + 1];
         float all = 0;
         for (int i = 0, k = 0; i < rows; i++) {
             float most = 0;
             for (int j = 0; j < count[i]; j++) most = Math.max(most, lit[k++]);
-            tall[i] = (i == 0 ? (wide ? 1.4f : 1.75f) : i == 1 && rows > 2 && !wide ? 1.18f : 1f) + most * FLEX_TALL;
+            tall[i] = (share != null ? share[i] : i == 0 ? (wide ? 1.4f : 1.75f) : i == 1 && rows > 2 && !wide ? 1.18f : 1f) + most * FLEX_TALL;
             all += tall[i];
         }
         for (int i = 0; i < rows; i++) y[i + 1] = y[i] + h * tall[i] / all;
@@ -114,7 +120,7 @@ public final class ComicLayout {
                 out[k + j] = panel(new float[]{ax, ay, bx, by, cx, cy, dx, dy}, k + j == 0, left, i);
             }
             // one size for the names of a row
-            float size = Math.min(q == 1 ? 46 : wide && i == 0 ? 38 : 30, Math.max(15, (y[i + 1] - y[i]) * .23f));   // a low row keeps room for its pictures
+            float size = Math.min(q == 1 ? i == 0 ? 46 : 26 : wide && i == 0 ? 38 : 30, Math.max(q == 1 ? 22 : 15, (y[i + 1] - y[i]) * .23f));   // a low row keeps room for its pictures
             for (int j = 0; j < q; j++) size = Math.min(size, ((w - 2 * SIDE) * calm[j] / rest - WORDS_ROUND) / names[k + j]);
             for (int j = 0; j < q; j++) {
                 Panel p = out[k + j];

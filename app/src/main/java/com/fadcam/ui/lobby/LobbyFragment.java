@@ -3299,9 +3299,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         captureFirst.come(requireActivity().getOnBackPressedDispatcher(), getViewLifecycleOwner());
     }
 
-    /** Capture's panel is there to be seen: it says what is recorded, stops it and shows it. */
-    public boolean tellsTakes() { return comic != null && comic.isShown() && captureFirst == null; }
-
     /** Back, while the lobby is in front: true when something over it was closed. */
     public boolean back() {
         if (captureFirst == null) return false;

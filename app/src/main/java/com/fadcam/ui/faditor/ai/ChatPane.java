@@ -544,6 +544,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         actor = findViewById(R.id.chat_actor);
         chipsScroll = findViewById(R.id.chat_chips_scroll);
         chipsRow = findViewById(R.id.chat_chips);
+        chipsRow.post(takeAgain);
         stopButton = findViewById(R.id.chat_stop);
         stopButton.setOnClickListener(v -> stopWorking());
 
@@ -2377,12 +2378,70 @@ public final class ChatPane extends android.content.ContextWrapper {
             com.fadcam.ui.faditor.ai.joybot.RoomTint.pill((TextView) chipsRow.getChildAt(0),
                     com.fadcam.ui.faditor.ai.joybot.RoomColours.of(com.fadcam.ui.faditor.ai.joybot.RoomColours.JOYBOT));
         }
+        takeShown = "";
+        takeFirst();
         chipsScroll.scrollTo(0, 0);
         if (chipsScroll.getVisibility() != View.VISIBLE) {
             chipsScroll.setVisibility(View.VISIBLE);
             com.fadcam.ui.motion.Motion.enter(chipsScroll, 0);
         }
         presentIdeas();
+    }
+
+    /** How the recording stood when its buttons were put there: "" none, "runs", "rests", "waits". */
+    private String takeShown = "";
+    private final Runnable takeAgain = this::takeFirst;
+
+    /**
+     * While something is being recorded his button is red, and the first things he offers are about that: stop it, go and
+     * see it, pause it (owner, 2027-01-02). Looked at once a second, for it can end or begin while his chat is open.
+     */
+    private void takeFirst() {
+        if (chipsRow == null || isFinishing()) return;
+        chipsRow.removeCallbacks(takeAgain);
+        chipsRow.postDelayed(takeAgain, 1000L);
+        com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(this);
+        String how = r == null ? "" : r.waits ? "waits" : r.paused ? "rests" : "runs";
+        if (how.equals(takeShown) && (r != null) == (chipsRow.findViewById(R.id.joybot_take_stop) != null)) return;
+        takeShown = how;
+        for (int id : new int[]{R.id.joybot_take_stop, R.id.joybot_take_show, R.id.joybot_take_rest}) {
+            View old = chipsRow.findViewById(id);
+            if (old != null) chipsRow.removeView(old);
+        }
+        if (r == null) return;
+        int at = 0;
+        TextView stop = takeButton(R.id.joybot_take_stop, R.string.joybot_take_stop, R.string.joybot_take_stop_hint, at++, t -> t.stop(this));
+        float d = getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable red = new android.graphics.drawable.GradientDrawable(), square = new android.graphics.drawable.GradientDrawable();
+        red.setColor(Studio.LIVE);
+        red.setCornerRadius(100 * d);
+        stop.setBackground(red);
+        square.setColor(Studio.INK);
+        square.setSize(Math.round(10 * d), Math.round(10 * d));
+        stop.setCompoundDrawablesRelativeWithIntrinsicBounds(square, null, null, null);
+        stop.setCompoundDrawablePadding(Math.round(8 * d));
+        takeButton(R.id.joybot_take_show, R.string.joybot_take_show, R.string.joybot_take_show_hint, at++, t -> {
+            t.inFront(this);
+            route(IdeaEngine.ROUTE_RECORD);
+        });
+        if (!r.waits) takeButton(R.id.joybot_take_rest, r.paused ? R.string.joybot_take_resume : R.string.joybot_take_pause,
+                r.paused ? R.string.joybot_take_resume_hint : R.string.joybot_take_pause_hint, at, t -> t.rest(this, !t.paused));
+        chipsScroll.scrollTo(0, 0);
+        if (!busy) chipsScroll.setVisibility(View.VISIBLE);
+    }
+
+    private TextView takeButton(int id, int words, int hint, int at, java.util.function.Consumer<com.fadcam.ui.capture.Running> does) {
+        TextView b = JoybotChatViews.pill(this, getString(words), false);
+        b.setOnClickListener(v -> {
+            com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(this);
+            if (r != null) does.accept(r);
+            com.fadcam.ui.joybot.JoybotRecords.soon();
+            v.postDelayed(takeAgain, 300L);
+        });
+        b.setId(id);
+        com.fadcam.ui.faditor.SheetKit.label(b, getString(hint));
+        chipsRow.addView(b, at);
+        return b;
     }
 
     private long lastPresent = 0L, lastPointDown = 0L;

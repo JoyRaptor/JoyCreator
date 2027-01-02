@@ -137,12 +137,6 @@ public final class LiveJobs {
         return live(k) != null;
     }
 
-    /** Whether {@code k} is over and its film is still being closed. */
-    public synchronized boolean isSaving(@NonNull Kind k) {
-        Job j = jobs.get(k);
-        return j != null && j.state == State.SAVING;
-    }
-
     /** How many jobs are running or paused (not finished or failed). */
     public synchronized int runningCount() {
         int n = 0;
@@ -152,13 +146,18 @@ public final class LiveJobs {
 
     /** What the strip should show now, or null for nothing. */
     @Nullable
-    public synchronized Job lead(long nowMs) {
+    public synchronized Job lead(long nowMs) { return lead(nowMs, null); }
+
+    /** The same, as if nothing of the kind {@code but} went on. */
+    @Nullable
+    public synchronized Job lead(long nowMs, @Nullable Kind but) {
         for (Kind k : Kind.values()) {
             Job j = jobs.get(k);
-            if (j != null && (j.state == State.RUNNING || j.state == State.PAUSED)) return j;
+            if (k != but && j != null && (j.state == State.RUNNING || j.state == State.PAUSED)) return j;
         }
         Job best = null;
         for (Job j : jobs.values()) {
+            if (j.kind == but) continue;
             boolean show = j.state == State.FAILED
                     || (j.state == State.DONE && nowMs - j.endedMs <= DONE_LINGER_MS);
             if (!show) continue;

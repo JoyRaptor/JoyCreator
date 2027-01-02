@@ -31,6 +31,11 @@ through_intro
 settle 5
 for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot day_one
+# the paint in JoyBrush's panel runs when the page comes to the front; it rests while Android's animations are off
+adb shell settings put global animator_duration_scale 1
+P=$(middle "Library: All"); [ -n "$P" ] && { adb shell input tap $P; settle 6; key 4; }
+for n in 1 2 3 4 5; do shot drip_$n; sleep 2; done
+adb shell settings put global animator_duration_scale 0
 
 # each room, in and out
 for room in "Library: All" "Studio: Edit" "Capture: Screen" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See"; do

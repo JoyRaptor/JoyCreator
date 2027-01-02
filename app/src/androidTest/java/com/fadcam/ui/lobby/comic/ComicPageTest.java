@@ -104,7 +104,7 @@ public class ComicPageTest {
         String[] name = {"Studio", "Capture", "JoyBrush", "Avatar", "TitleScreen", "Sprite Lab", "Library", "Portal", "MusicScape"};
         int[] from = {0xFF62F5C0, 0xFFFF2F92, 0xFF6A5CFF, 0xFFA63BFF, 0xFF2F6BFF, 0xFFD81BC4, 0xFF4FB6F0, 0xFF38E0D0, 0xFFFF8A1E};
         int[] to = {0xFF9CFF7A, 0xFFFF0A78, 0xFF4B8DFF, 0xFF7A2BFF, 0xFF4B5BFF, 0xFFB51BD8, 0xFF7AD0FF, 0xFF3CF0B0, 0xFFFF6A10};
-        int[] art = {R.drawable.lobby_room_studio, R.drawable.lobby_room_capture, R.drawable.lobby_room_joybrush, R.drawable.lobby_room_avatar,
+        int[] art = {R.drawable.lobby_room_studio, R.drawable.lobby_room_capture, R.drawable.joybrush_drip_dry, R.drawable.lobby_room_avatar,
                 R.drawable.lobby_room_titles, R.drawable.lobby_room_sprites, R.drawable.lobby_room_library, R.drawable.lobby_room_portal, R.drawable.lobby_room_music};
         int[] sign = {com.fadcam.studiokit.R.drawable.ic_room_studio, com.fadcam.studiokit.R.drawable.ic_room_capture, com.fadcam.studiokit.R.drawable.ic_room_joybrush,
                 com.fadcam.studiokit.R.drawable.ic_room_avatar, com.fadcam.studiokit.R.drawable.ic_room_textlab, com.fadcam.studiokit.R.drawable.ic_room_spritelab,

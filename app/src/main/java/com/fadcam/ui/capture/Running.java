@@ -28,15 +28,18 @@ public final class Running {
     @NonNull public final What what;
     /** Stands still: paused, or ({@link #waits}) until something moves or is heard. */
     public final boolean paused, waits;
-    /** How long it is, as far as the recorder says; not known while it stands still. */
+    /** How long it is, without its pauses; -1: not known (a screen film that stood still before anybody looked). */
     public final long ms;
 
     private Running(What what, boolean paused, boolean waits, long ms) {
         this.what = what;
         this.paused = paused;
         this.waits = waits;
-        this.ms = Math.max(0, ms);
+        this.ms = ms;
     }
+
+    /** When a screen film was last seen running, and when first at rest after that. Main thread. */
+    private static long ranAt, stoodAt;
 
     /** Null: nothing is being recorded. Cheap while that is so: it may be asked every second. */
     @Nullable
@@ -46,8 +49,11 @@ public final class Running {
         if (p.isScreenRecordingInProgress() && ServiceUtils.isServiceRunning(c, ScreenRecordingService.class)) {
             boolean still = ScreenRecordingState.PAUSED.name().equals(p.getScreenRecordingState());
             long began = p.sharedPreferences.getLong("screen_recording_start_time", 0);
-            return new Running(What.SCREEN, still, false, began > 0 ? now - began : 0);
+            if (!still) { ranAt = now; stoodAt = 0; }
+            else if (stoodAt == 0 && now - ranAt < 2_500) stoodAt = now;       // the recorder keeps to itself since when it rests
+            return new Running(What.SCREEN, still, false, began <= 0 || still && stoodAt == 0 ? -1 : Math.max(0, (still ? stoodAt : now) - began));
         }
+        ranAt = stoodAt = 0;
         if (filming(c)) {
             boolean two = ServiceUtils.isServiceRunning(c, DualCameraRecordingService.class);
             if (two || ServiceUtils.isServiceRunning(c, RecordingService.class)) {
@@ -77,10 +83,24 @@ public final class Running {
         }
     }
 
-    /** Opens Capture on the recorder that runs. */
-    public void open(@NonNull com.fadcam.MainActivity a) {
+    /** Pause it, or let it go on, as that recorder's own button does. Not for one that {@link #waits}. */
+    public void rest(@NonNull Context c, boolean rest) {
+        switch (what) {
+            case SCREEN:
+                if (rest) new MediaProjectionHelper(c).pauseScreenRecording();
+                else new MediaProjectionHelper(c).resumeScreenRecording();
+                break;
+            case VOICE:
+                if (rest) VoiceEngine.get(c).pause();
+                else VoiceEngine.get(c).record();
+                break;
+            default: CaptureCamera.restRunning(c, rest);
+        }
+    }
+
+    /** Whoever opens Capture next finds it on the recorder that runs. */
+    public void inFront(@NonNull Context c) {
         CaptureRule.Mode m = what == What.SCREEN ? CaptureRule.Mode.SCREEN : what == What.VOICE ? CaptureRule.Mode.AUDIO : CaptureRule.Mode.CAMERA;
-        SharedPreferencesManager.getInstance(a).sharedPreferences.edit().putString(CaptureFragment.PREF_MODE, m.key).apply();
-        a.showCapture();
+        SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putString(CaptureFragment.PREF_MODE, m.key).apply();
     }
 }

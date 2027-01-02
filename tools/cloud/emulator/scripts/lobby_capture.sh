@@ -64,7 +64,14 @@ shot capture_again
 # the voice recorder runs; back on the lobby its panel says so, and its corner stops it
 tap_text "=Record" >/dev/null || tap_text "Start recording" >/dev/null; settle 6; shot voice_runs; back_home; see "Capture: Recording"
 grep -q "Capture: Recording" /tmp/ui.xml && echo "ok   the lobby says that something is being recorded" || echo "FAIL the lobby does not say that something is being recorded"
-shot lobby_records; P=$(middle "Capture: Stop recording"); [ -n "$P" ] && adb shell input tap $P || echo "FAIL no Stop on the lobby"; settle 5; dump
+shot lobby_records
+# the panel as the display of the recording, at other sizes
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1; settle 8; see "Capture: Recording" || echo "FAIL sideways the lobby does not say it"; shot records_sideways
+adb shell settings put system user_rotation 0; adb shell settings put system font_scale 1.5; settle 8; see "Capture: Recording" || echo "FAIL in large text the lobby does not say it"; shot records_big_text
+adb shell settings put system font_scale 1.0; adb shell wm size 720x1280; adb shell wm density 320; settle 8; see "Capture: Recording"; shot records_small_phone
+adb shell wm size reset; adb shell wm density reset; settle 8; see "Capture: Recording" && echo "ok   it records on through all of them" || echo "FAIL it did not last"
+P=$(middle "Capture: Stop recording"); [ -n "$P" ] && adb shell input tap $P || echo "FAIL no Stop on the lobby"; settle 5; dump
 grep -q "Capture: Recording\|Capture: Saving" /tmp/ui.xml && echo "FAIL the Stop did not stop it" || echo "ok   the Stop on the lobby stopped it"
 home && echo "ok   and the lobby stayed" || echo "FAIL the Stop left the lobby: $(where)"
 see "Capture: carry on\|Voice recording"; grep -q "Voice recording" /tmp/ui.xml && echo "ok   the new take stands on the panel" || echo "FAIL the new take is not on the panel"

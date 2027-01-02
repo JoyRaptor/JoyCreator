@@ -24,6 +24,7 @@ import androidx.core.view.ViewCompat;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.joybot.JoybotRecords;
 import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
 
@@ -127,7 +128,7 @@ public final class BridgePlugBadge {
         private boolean touch(@NonNull View v, @NonNull MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    grabbed = shown && onPlug(v, e.getX(), e.getY());
+                    grabbed = shown && !JoybotRecords.covers(v) && onPlug(v, e.getX(), e.getY());
                     return grabbed;
                 case MotionEvent.ACTION_MOVE:
                     return grabbed;
@@ -179,7 +180,8 @@ public final class BridgePlugBadge {
 
         @Override
         public void draw(@NonNull Canvas canvas) {
-            if (!shown) return;
+            View v = orb.get();
+            if (!shown || v != null && JoybotRecords.covers(v)) return;      // a recording comes before it
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             float[] c = centre(b.width(), b.height());

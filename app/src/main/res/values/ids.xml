@@ -3,8 +3,9 @@
     <!-- The part of the upright lobby that scrolls when it is taller than the screen (LobbyTight). -->
     <item name="lobby_middle" type="id"/>
     <item name="live_pill" type="id"/>
-    <item name="live_pill_words" type="id"/>
-    <item name="live_pill_stop" type="id"/>
+    <item name="joybot_take_stop" type="id"/>
+    <item name="joybot_take_show" type="id"/>
+    <item name="joybot_take_rest" type="id"/>
     <item name="shimmer_animator_tag" type="id"/>
     <item name="part_thumb_key" type="id"/>
     <item name="skeleton_tag" type="id"/>

@@ -187,6 +187,8 @@ public class JoybotRecordsTest extends CameraRoomCase {
                         .putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_EXAMPLE, com.fadcam.ui.lobby.hero.HeroExample.SPRITE)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 sleep(up ? 9000 : 4000);
+                long late = android.os.SystemClock.uptimeMillis() + 20_000;     // a slow machine is still opening the room
+                while ((inFront(r[1]) == null || seen(inFront(r[1])) != RED) && android.os.SystemClock.uptimeMillis() < late) sleep(500);
                 View joy = inFront(r[1]);
                 if (joy == null || seen(joy) != RED) bad.append(r[0]).append(up ? " upright" : " sideways").append(joy == null ? ": no Joybot; " : ": not red; ");
                 rig.shot("joybot_in_" + r[0] + (up ? "" : "_sideways"));
@@ -226,9 +228,9 @@ public class JoybotRecordsTest extends CameraRoomCase {
         String locked = "cc.joycreator.joybrush.android.quicksketch.LockedJoyBrushActivity";
         rig.app.startActivity(new android.content.Intent().setClassName(rig.app, locked).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         until("red in the sketch over the lock screen", 25_000, () -> inFront(locked) != null && seen(inFront(locked)) == RED);
-        sleep(1500);
-        tap(inFront(locked));
-        sleep(2500);
+        sleep(6000);                                      // a drawing that is still being opened closes what was opened over it
+        HoverRig.tapTwice(inFront(locked), () -> shown(words("Stop recording")));
+        sleep(800);
         rig.shot("joybot_9_lock_screen_menu");
         until("Stop in the menu", 8000, () -> shown(words("Stop recording")));
         View stop = words("Stop recording");
@@ -236,6 +238,37 @@ public class JoybotRecordsTest extends CameraRoomCase {
         tap(stop);
         until("stopped", 15_000, () -> Running.now(rig.app) == null);
         end(inFront(locked));
+    }
+
+    /** The phone on its side: his chat is another one there, and Stop still stands first and whole, at the largest text too. */
+    @Test public void i_sidewaysChat() {
+        calm(true);
+        room();
+        VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
+        assertTrue("the microphone opens", main(v::record));
+        for (String size : new String[]{"1.0", "2.0"}) {
+            HoverRig.shell("settings put system font_scale " + size);
+            turn("lock 1");
+            sleep(3000);
+            again();
+            chat();
+            rig.shot("joybot_10_sideways_chat_" + size.charAt(0));
+            View stop = byId(R.id.joybot_take_stop);
+            android.graphics.Rect seen = new android.graphics.Rect(), row = new android.graphics.Rect();
+            main(() -> { stop.getGlobalVisibleRect(seen); byId(R.id.chat_chips_scroll).getGlobalVisibleRect(row); return null; });
+            assertEquals("a phone on its side", android.content.res.Configuration.ORIENTATION_LANDSCAPE, (int) main(() -> stop.getResources().getConfiguration().orientation));
+            assertEquals("Stop is whole, text " + size, main(() -> stop.getWidth() + "x" + stop.getHeight()), seen.width() + "x" + seen.height());
+            assertTrue("in its row " + row + " " + seen, row.contains(seen));
+            if (stop instanceof android.widget.TextView) assertFalse("its words are whole, text " + size, main(() -> {
+                android.text.Layout l = ((android.widget.TextView) stop).getLayout();
+                return l == null || l.getEllipsisCount(l.getLineCount() - 1) > 0 || l.getHeight() > stop.getHeight();
+            }));
+            assertTrue("something to tap", seen.height() >= 32 * stop.getResources().getDisplayMetrics().density);
+            if (size.equals("2.0")) tap(stop);
+            else HoverRig.shell("input keyevent 4");
+            sleep(1500);
+        }
+        until("stopped", 15_000, () -> Running.now(rig.app) == null);
     }
 
     private static int top(View v) { int[] at = new int[2]; v.getLocationOnScreen(at); return at[1]; }
@@ -318,6 +351,8 @@ public class JoybotRecordsTest extends CameraRoomCase {
     @org.junit.After public void again_online() {
         main(() -> { VoiceEngine v = VoiceEngine.get(rig.app); if (v.isActive()) v.stop(); return null; });     // a failed one may not spoil the next
         net(true);
+        HoverRig.shell("settings put system font_scale 1.0");
+        turn("lock 0");
         turn("free");
     }
 

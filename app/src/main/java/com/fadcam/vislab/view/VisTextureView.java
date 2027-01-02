@@ -83,6 +83,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     private final int[] eglWH = new int[1];
     private boolean running;
     private long lastFrameNs;
+    private double busy;   // seconds the last frame and the wait after it took
     private double clock;
     private final Features silence = new Features();
     /**
@@ -335,7 +336,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         if (wasPaused && !hold) lastFrameNs = 0;
         wasPaused = hold;
         long began = System.nanoTime();
-        double gap = Sharpness.gap(lastFrameNs, nowNs);
+        double gap = Sharpness.gap(lastFrameNs, nowNs, busy);
         lastFrameNs = nowNs;
         double dt = Math.min(0.1, gap);
         if (kept) gap = dt;
@@ -364,9 +365,11 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         }
         EGL14.eglSwapBuffers(display, surface);
         if (hold) return 0;
-        double took = kept ? 0 : (System.nanoTime() - began) / 1e9;
-        keepSmooth(dt, took, nowNs);
-        return sharp.rest(took, restMs);
+        double took = (System.nanoTime() - began) / 1e9;
+        keepSmooth(dt, kept ? 0 : took, nowNs);
+        long rest = sharp.rest(took, restMs);
+        busy = took + rest / 1000.0;
+        return rest;
     }
 
     /** Ask for a window buffer of view size x scale; Android stretches it to the view. */

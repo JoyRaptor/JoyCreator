@@ -46,9 +46,13 @@ final class Sharpness {
         slowRow = 0;
     }
 
-    /** Seconds from the last frame to this one, all of them: after a wait the look shows now, not where it had stopped. */
-    static double gap(long lastNs, long nowNs) {
-        return lastNs == 0 ? 1.0 / 60 : Math.max(0, (nowNs - lastNs) / 1e9);
+    /**
+     * Seconds from the last frame to this one: after a slow frame and its wait the look shows now, not where it had stopped.
+     * But longer than those two ({@code busy} seconds) by more than a second, and nobody was drawing (hidden, the phone
+     * asleep): then it goes on from where it was, a second on at most.
+     */
+    static double gap(long lastNs, long nowNs, double busy) {
+        return lastNs == 0 ? 1.0 / 60 : Math.max(0, Math.min((nowNs - lastNs) / 1e9, busy + 1));
     }
 
     /** How long the others get after a frame that took so long, ms: as long as it took, {@code most} at most; 0 after one that was not slow. */

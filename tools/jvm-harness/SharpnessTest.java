@@ -65,7 +65,7 @@ public final class SharpnessTest {
         int most = 0;
         for (double wait : new double[]{0, 1 / 60.0, 0.5, 11.5, 0.3, 1 / 60.0, 2}) {
             at += Math.round(wait * 1e9);
-            double gap = Sharpness.gap(last, at), dt = Math.min(0.1, gap);
+            double gap = Sharpness.gap(last, at, wait), dt = Math.min(0.1, gap);
             last = at;
             clock += gap;
             if (gap > dt && tick != Long.MIN_VALUE) tick = Math.max(tick, TickPlan.tickOf(clock - dt));   // VisRenderer.skipTo
@@ -75,6 +75,9 @@ public final class SharpnessTest {
         }
         check(Math.abs(clock - 1 / 60.0 - (at - 7_000_000_000L) / 1e9) < 1e-6, "after every wait the look's clock is the real one: " + clock);
         check(most <= 7, "and a frame after a wait has no more to catch up than before: " + most + " steps");
+        check(Sharpness.gap(at, at + 60_000_000_000L, 0.01) < 1.1, "a minute hidden or asleep: the look goes on from where it was, a second on at most");
+        check(Sharpness.gap(at, at + 72_000_000_000L, 11.5) < 12.6, "the same after a slow frame: only that frame and its wait count");
+        check(Sharpness.gap(0, at, 0) < 0.02, "after a pause it goes on with the next step");
         // As it was before, to the percent: frames a second, for how many seconds, and what that led to
         int[][] was = {{60, 1, 100}, {60, 10, 100}, {45, 1, 90}, {45, 10, 40}, {30, 1, 75}, {30, 10, 40}, {10, 5, 40}};
         for (int[] w : was) {

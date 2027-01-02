@@ -83,7 +83,7 @@ final class ScreenSession implements ScreenWork {
 
     /** Also read on the files' thread, which asks for the next file. */
     @Nullable private volatile ScreenFilm film;
-    @Nullable private WebcamFilm webcam;
+    @Nullable private volatile WebcamFilm webcam;
     @Nullable private EmptyTake empty;
     /** The file it began with, and the one it is in now. */
     @Nullable private TakePlace first;
@@ -414,12 +414,14 @@ final class ScreenSession implements ScreenWork {
     private boolean putAway() {
         room.cancel();
         watch.cancel();
-        webcamClosed();         // first: it listens along with the other
+        WebcamFilm w = webcam;
+        if (w != null) w.rest();        // first: it listens along with the other. Closed after it, or the screen is filmed on meanwhile
         ScreenFilm f = film;
         // Still its film while it ends: a next file that the storage has not opened yet is asked for until the last moment,
         // and what was filmed since the cut goes into it.
         long sofar = f == null ? -1 : f.picturesWritten();
         if (f != null) quietly("the film", f::stopRecording);
+        webcamClosed();
         final boolean pictures = f == null || Math.max(sofar, f.picturesWritten()) != 0;
         film = null;
         TakePlace p = place, b = first;
@@ -511,6 +513,8 @@ final class ScreenSession implements ScreenWork {
         if (!thread.isAlive()) return;
         ScreenFilm f = film;
         if (f != null) f.hurry();       // the film is closed in the time there is; only sound that still waits can miss it
+        WebcamFilm w = webcam;
+        if (w != null) w.hurry();
         h.postAtFrontOfQueue(() -> {
             end(null);
             if (state != State.OVER) leave();

@@ -1087,6 +1087,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
                         FLog.d(TAG, "Size limit reached, rolling over segment");
                         awaitingKeyframeForRollover = false;
                         rolloverSegment();
+                        if (feed != null) feed.begins(at);
                     }
                     file.lock.lock();
                     try {
@@ -1126,6 +1127,8 @@ class ScreenRecordingPipeline implements ScreenFilm {
 
     @Override public void hurry() {
         endsAt = Math.min(endsAt, android.os.SystemClock.elapsedRealtime() + HURRY_MS);
+        com.fadcam.media.SoundFeed f = feed;
+        if (f != null) f.ends(HURRY_MS, 2 * HURRY_MS);
     }
 
     /**
@@ -1450,7 +1453,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private boolean shouldSplitSegment() {
         if (maxFileSizeBytes <= 0) return false;
         if (isStopped || awaitingKeyframeForRollover || rolloverInProgress) return false;
-        return segmentBytesWritten >= maxFileSizeBytes;
+        return segmentBytesWritten >= maxFileSizeBytes && (feed == null || !feed.lags());
     }
 
     /**
@@ -1624,6 +1627,10 @@ class ScreenRecordingPipeline implements ScreenFilm {
         }
         
         lastPictures();     // not under this object's lock: the main thread may want the preview changed meanwhile
+        if (enableAudio && audioEncoder != null) {
+            fillSound();
+            drainAudioEncoder(true);
+        }
         closeFilm();
     }
 
@@ -1632,18 +1639,14 @@ class ScreenRecordingPipeline implements ScreenFilm {
         com.fadcam.media.SoundFeed f = feed;
         if (f == null || soundBroke) return;
         try {
-            if (f.over(lastPictureUs, () -> drainAudioEncoder(false))) lastSoundBy = SystemClock.elapsedRealtime() + 3000;
+            if (f.over(lastPictureUs, () -> drainAudioEncoder(false))) lastSoundBy = SystemClock.elapsedRealtime() + (endsAt == Long.MAX_VALUE ? 3000 : HURRY_MS);
         } catch (RuntimeException e) {
             soundStopped(e);
         }
     }
 
     private synchronized void closeFilm() {
-        if (enableAudio && audioEncoder != null) {
-            fillSound();
-            drainAudioEncoder(true);
-            file.end(this::writeSound);
-        }
+        if (enableAudio && audioEncoder != null) file.end(this::writeSound);
         synchronized (encoderDrainLock) {
             if (!muxerStarted && videoTrackIndex >= 0 && !held.isEmpty()) {     // the sound never began: the film is kept without it
                 mediaMuxer.start();

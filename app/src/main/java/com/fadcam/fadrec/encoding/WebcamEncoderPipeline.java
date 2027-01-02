@@ -116,6 +116,7 @@ public class WebcamEncoderPipeline {
     @Nullable private volatile com.fadcam.media.SoundFeed feed;
     private volatile long lastPictureUs;
     private long lastSoundBy;
+    private volatile boolean hurried;
     private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
     private MediaFormat videoFormat;
     private MediaFormat audioFormat;
@@ -480,8 +481,12 @@ public class WebcamEncoderPipeline {
                         outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
                         file.lock.lock();
                         try {
-                            Output next = segments.takeAt(whole);
-                            if (next != null) changeOver(next);
+                            com.fadcam.media.SoundFeed f = feed;
+                            Output next = segments.takeAt(whole && (f == null || !f.lags()));
+                            if (next != null) {
+                                changeOver(next);
+                                if (f != null) f.begins(at);
+                            }
                             if (muxerStarted) {
                                 hasPictures = true;     // before it is written: in doubt the file is kept
                                 muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
@@ -629,12 +634,19 @@ public class WebcamEncoderPipeline {
         }
     }
 
+    /** Android wants the recorder gone. Any thread. */
+    public void hurry() {
+        hurried = true;
+        com.fadcam.media.SoundFeed f = feed;
+        if (f != null) f.ends(500, 1000);
+    }
+
     /** As the screen's film does: see there. */
     private void fillSound() {
         com.fadcam.media.SoundFeed f = feed;
         if (f == null || soundBroke) return;
         try {
-            if (f.over(lastPictureUs, () -> drainAudioEncoder(false))) lastSoundBy = SystemClock.elapsedRealtime() + 3000;
+            if (f.over(lastPictureUs, () -> drainAudioEncoder(false))) lastSoundBy = SystemClock.elapsedRealtime() + (hurried ? 1000 : 3000);
         } catch (RuntimeException e) {
             soundStopped(e);
         }

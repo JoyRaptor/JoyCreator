@@ -700,6 +700,7 @@ public class GLRecordingPipeline implements CameraFilm {
     private volatile boolean audioEosReceived = false;
     /** The sound encoder has been told that the sound is over. */
     private volatile boolean audioEosQueued = false;
+    private static final long SOUND_ENDS_MS = 13_000;
 
     /**
      * PRODUCTION-GRADE encoder drain that waits for actual EOS from encoders.
@@ -764,10 +765,14 @@ public class GLRecordingPipeline implements CameraFilm {
                 // Wait for audio thread to signal EOS and exit
                 if (audioThread != null) {
                     try {
-                        long most = System.currentTimeMillis() + 3000; // Wait up to 3s for audio thread
-                        while (audioThread.isAlive() && System.currentTimeMillis() < most) {
-                            drainAudioEncoder();        // or it has no room for the silence that is still to go in
-                            audioThread.join(20);
+                        // Up to 3 s, or as long as it still puts in what was heard; then it is told to stop, before the encoder goes.
+                        com.fadcam.media.SoundFeed f = soundFeed;
+                        long from = System.currentTimeMillis(), waited;
+                        while (audioThread.isAlive() && ((waited = System.currentTimeMillis() - from) < 3000
+                                || f != null && f.closing() && waited < SOUND_ENDS_MS + 1000)) {
+                            if (f != null && waited >= SOUND_ENDS_MS) f.ends(0, 0);
+                            drainAudioEncoder();        // or it has no room for what is still to go in
+                            audioThread.join(5);
                         }
                         FLog.d(TAG, "Audio thread joined successfully");
                     } catch (InterruptedException e) {
@@ -1568,13 +1573,15 @@ public class GLRecordingPipeline implements CameraFilm {
                         // Only write if we have valid data and muxer is still valid
                         if (bufferInfo.size > 0 && mediaMuxer != null && muxerStarted && videoTrackIndex != -1) {
                             try {
-                                if (awaitingKeyframeForRollover && isKeyframe && !rolloverInProgress && maxFileSizeBytes > 0 && segmentBytesWritten >= maxFileSizeBytes) {
+                                if (awaitingKeyframeForRollover && isKeyframe && !rolloverInProgress && maxFileSizeBytes > 0 && segmentBytesWritten >= maxFileSizeBytes
+                                        && (soundFeed == null || !soundFeed.lags())) {
                                     // This picture begins the next file: written into this one, the next could show
                                     // nothing until another whole picture came.
                                     FLog.i(TAG, "Whole picture with size >= limit (" + segmentBytesWritten + "): on to the next file");
                                     awaitingKeyframeForRollover = false;
                                     pendingRollover = false;
                                     rolloverSegment();
+                                    if (soundFeed != null) soundFeed.begins(bufferInfo.presentationTimeUs);
                                 }
                                 encodedData.position(bufferInfo.offset);
                                 encodedData.limit(bufferInfo.offset + bufferInfo.size);

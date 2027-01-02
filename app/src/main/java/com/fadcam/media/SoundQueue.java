@@ -51,6 +51,7 @@ final class SoundQueue {
 
     /** Never waits. */
     void put(@NonNull byte[] pcm, int bytes, long heardAt) {
+        feed.comes(heardAt);
         synchronized (this) {
             if (over || broken) return;         // whoever empties the encoder has said that it broke
             if (waiting + bytes <= most) {

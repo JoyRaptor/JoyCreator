@@ -51,7 +51,7 @@ public final class TakeSound {
     @Nullable private EncoderOut out;
     @Nullable private Thread listens;
     @Nullable private SoundQueue queue;
-    @Nullable private SoundFeed feed;
+    @Nullable private volatile SoundFeed feed;
     @Nullable private TakeFilm film;
     /** The last picture is in the film, so it is known how long the sound must be. */
     private final java.util.concurrent.CountDownLatch pictured = new java.util.concurrent.CountDownLatch(1);
@@ -147,6 +147,7 @@ public final class TakeSound {
 
         this.film = film;
         SoundFeed feed = this.feed = new SoundFeed(c, rate, channels, take);
+        film.soundFrom(feed);
         SoundQueue q = queue = new SoundQueue(feed, rate, channels);
         q.onLost(() -> {
             RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
@@ -289,11 +290,16 @@ public final class TakeSound {
     public void stopAt(long moment, boolean filming) {
         end = filming ? moment : 0;
         until = Math.min(until, SystemClock.elapsedRealtime() + SAVING_MS);
+        if (feed != null) feed.ends(SAVING_MS / 2, SAVING_MS);
         on = false;
     }
 
     /** Android wants the recorder gone: what is in the file is whole already, and the sound that waits gets only the time that is surely left. Any thread. */
-    public void hurry() { until = Math.min(until, SystemClock.elapsedRealtime() + HURRY_MS); }
+    public void hurry() {
+        until = Math.min(until, SystemClock.elapsedRealtime() + HURRY_MS);
+        SoundFeed f = feed;
+        if (f != null) f.ends(HURRY_MS / 2, HURRY_MS);
+    }
 
     /** After {@link #stopAt}, and after the last picture: all that was heard is in the film, unless the encoder takes nothing for longer than {@link #SAVING_MS}. */
     public void finish() {

@@ -1054,6 +1054,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         begunAgain = true;
         VirtualDisplay display = watched.giveUpDisplay();
         try {
+            hurryWebcam();
             stopDualStreamWebcam();
             watched.hurry();        // nothing is filmed until this one is put away
             watched.stopRecording();
@@ -1365,6 +1366,19 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             closeWebcamPfd();
             return;
         }
+        letWebcamGo();
+        try {
+            pipeline.stopRecording();
+        } catch (Exception e) {
+            FLog.w(TAG, "Error stopping webcam pipeline", e);
+        }
+        closeWebcamPfd();
+        if (!pipeline.hasPictures()) removeEmptyWebcamFile();
+        FLog.i(TAG, "Dual-stream webcam recording finalized");
+    }
+
+    /** It films no more; what it has is still to be written. */
+    private void letWebcamGo() {
         try {
             if (recordingPipeline != null) {
                 recordingPipeline.setAudioTap(null);
@@ -1377,14 +1391,12 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         }
         FloatingWebcamService.setOverlayLifecycleListener(null);
         webcamOverlayListener = null;
-        try {
-            pipeline.stopRecording();
-        } catch (Exception e) {
-            FLog.w(TAG, "Error stopping webcam pipeline", e);
+    }
+
+    private void hurryWebcam() {
+        synchronized (webcamLock) {
+            if (webcamPipeline != null) webcamPipeline.hurry();
         }
-        closeWebcamPfd();
-        if (!pipeline.hasPictures()) removeEmptyWebcamFile();
-        FLog.i(TAG, "Dual-stream webcam recording finalized");
     }
 
     /** CAP-webcamdies: only for a webcam film that never got one picture; it never moved on to a second file either. */
@@ -1447,9 +1459,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
-            // Finalize the raw-webcam file first so its final drain still sees a
-            // live audio tap / shared clock before the screen pipeline tears down.
-            stopDualStreamWebcam();
+            if (webcamPipeline != null) letWebcamGo();      // its film is closed after the screen's, which would go on filming meanwhile
 
             // "Stay ready": the capture is set aside before the take is finished, which would close it
             if (recordingPipeline != null && !projectionGone && MediaProjectionHelper.stayReady(this)) {
@@ -1465,6 +1475,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                     FLog.w(TAG, "Pipeline stop failed: " + e.getMessage());
                 }
             }
+            stopDualStreamWebcam();
             
             // Cleanup resources
             cleanupPipeline();
@@ -1941,6 +1952,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         // Stop recording if still in progress
         ScreenFilm film = recordingPipeline;
         if (film != null) film.hurry();     // the main thread waits here
+        hurryWebcam();
         if (recordingState != ScreenRecordingState.NONE) {
             stopScreenRecording();
         }

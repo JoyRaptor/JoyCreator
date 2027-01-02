@@ -31,7 +31,7 @@ final class WebcamFilm {
     /** What it began with, and where it is now; those in between the film closes itself. */
     private final TakePlace first;
     private TakePlace now;
-    private boolean over;
+    private boolean rests, over;
 
     private WebcamFilm(Context context, ScreenFilm screen, WebcamEncoderPipeline film, TakePlace place) {
         this.context = context;
@@ -109,12 +109,21 @@ final class WebcamFilm {
         now = mine;
     }
 
-    synchronized void finish() {
-        if (over) return;
-        over = true;
+    /** It films no more; what it has is still written, and the screen's film need not wait for that. */
+    synchronized void rest() {
+        if (rests) return;
+        rests = true;
         screen.setAudioTap(null);
         FloatingWebcamService.setOverlayLifecycleListener(null);
         quietly(FloatingWebcamService::detachRecordingSurface);
+    }
+
+    void hurry() { film.hurry(); }
+
+    synchronized void finish() {
+        if (over) return;
+        over = true;
+        rest();
         quietly(film::stopRecording);
         first.close();
         now.close();

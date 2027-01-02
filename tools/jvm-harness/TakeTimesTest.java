@@ -301,7 +301,7 @@ public final class TakeTimesTest {
     }
 
     /** An encoder that takes sound so many times faster than it is spoken, and keeps what it was given: time, samples, the first one; its buffers hold 64 kB. */
-    static final class Eater implements SoundFeed.Into {
+    static class Eater implements SoundFeed.Into {
         final List<long[]> pieces = new ArrayList<>();
         final int times;
         int silent;
@@ -376,6 +376,97 @@ public final class TakeTimesTest {
         check(told[0] == 1, who + "and it is told, once (" + told[0] + ")");
     }
 
+    /** What only the mend has: on the code before it nothing happens, and the case is red. */
+    static Object call(Object f, String name, Object... with) {
+        for (java.lang.reflect.Method m : f.getClass().getDeclaredMethods()) {
+            if (!m.getName().equals(name) || m.getParameterCount() != with.length) continue;
+            try {
+                m.setAccessible(true);
+                return m.invoke(f, with);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Ten minutes are missing, two seconds more are said, and Stop is pressed; the encoder is slow, so the silence cannot be done
+     * in time. {@code times}: how much faster than speech it is; 0: it takes nothing any more.
+     */
+    static void slowAtStop(boolean queue, int times) {
+        String who = (queue ? "our recorder, " : "the old ones, ") + (times > 0 ? "an encoder " + times + " times as fast as speech: " : "an encoder that takes nothing at the end: ");
+        boolean[] dead = {false};
+        Eater e = new Eater(Math.max(times, 20)) {
+            @Override public ByteBuffer room() {
+                if (!dead[0]) return super.room();
+                android.os.SystemClock.sleep(10);
+                return null;
+            }
+        };
+        TakeClock c = new TakeClock();
+        c.start(S);
+        int[] told = {0};
+        SoundFeed f = new SoundFeed(e, 48000, 1, c);
+        SoundQueue q = queue ? new SoundQueue(f, 48000, 1) : null;
+        f.onLost(() -> { told[0]++; return true; });
+        if (queue) q.start();
+        long each = 2048 * S / 48000, at = S;
+        for (int k = 1; k <= 70; k++, at += each) {
+            if (k == 24) { at += 600 * S; dead[0] = times == 0; }
+            if (queue) q.put(numbered(k), 4096, at); else f.feed(ByteBuffer.wrap(numbered(k)), 4096, at, () -> true);
+        }
+        long stop = System.nanoTime();
+        boolean all = true;
+        if (queue) {
+            call(f, "ends", 2000L, 4000L);
+            q.over(() -> { });
+            all = q.done(4000);
+            if (!all) q.giveUp();
+            call(f, "check", c.at(at));
+        } else {
+            if (times > 0) call(f, "ends", 2000L, 4000L);
+            over(f, c.at(at));
+        }
+        long took = (System.nanoTime() - stop) / MS;
+        if (times > 0) {
+            check(all && e.order(70) == null, who + "nothing that was said is cut off for the silence (" + e.order(70) + ")");
+            long[] l = e.pieces.get(e.pieces.size() - 1);
+            long[] p = e.pieces.stream().filter(x -> x[2] == 24).findFirst().orElse(l);
+            check(p[2] == 24 && Math.abs(p[0] - c.at(S + 23 * each + 600 * S)) < 1000, who + "and it has its true time");
+        } else check(e.order(23) == null, who + "what came before is whole (" + e.order(23) + ")");
+        check(told[0] == 1, who + "it is told, once (" + told[0] + ")");
+        check(took < 5000, who + "Stop comes to its end (" + took + " ms)");
+    }
+
+    /** The take goes on in the next file while sound is missing, and while sound waits behind the silence. */
+    static void nextFile() {
+        Eater e = new Eater(200);
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(e, 48000, 1, c);
+        f.onLost(() -> true);
+        long each = 2048 * S / 48000, at = S;
+        for (int k = 1; k <= 24; k++, at += each) f.feed(ByteBuffer.wrap(numbered(k)), 4096, at, () -> true);
+        long hole = c.at(at);
+        check(!Boolean.TRUE.equals(call(f, "lags")), "while nothing is heard a full file goes on in the next one at once");
+        call(f, "begins", hole + 20_000_000L);
+        at += 60 * S;
+        boolean waits = false;
+        int k = 25;
+        for (; k <= 200; k++, at += each) {
+            f.feed(ByteBuffer.wrap(numbered(k)), 4096, at, () -> true);
+            boolean now = Boolean.TRUE.equals(call(f, "lags"));
+            waits |= now;
+            if (waits && !now) break;
+        }
+        check(waits && k < 200, "while sound waits behind the silence a full file waits with the next one, and then no longer (" + (k - 24) + " blocks)");
+        over(f, c.at(at));
+        long first = e.pieces.stream().filter(x -> x[2] == 0).mapToLong(x -> x[0]).min().orElse(-1);
+        check(first == hole + 20_000_000L && Math.abs(e.silentMs() - 40_000) < 50, "the second file's silence begins with its first picture: none of the first file's goes into it (" + e.silentMs() + " ms)");
+        check(e.order(Math.min(k, 200)) == null, "and all that was said is there (" + e.order(Math.min(k, 200)) + ")");
+    }
+
     static void stands() {
         Stalled s = stood(8000, 1, false, 0);
         check(s.ms(false) == 2000 && Math.abs(s.lastEnds() - 10_000) < 5 && s.told == 1, "the sound's thread stands for 8 s: the hole is told, once (" + s.told + ")");
@@ -403,6 +494,10 @@ public final class TakeTimesTest {
         check(done && ours.told == 1, "our recorder's queue tells it as well, once (" + ours.told + ")");
         tenMinutes(true);
         tenMinutes(false);
+        slowAtStop(true, 20);
+        slowAtStop(false, 20);
+        slowAtStop(false, 0);
+        nextFile();
         s = stood(0, 0, false, 7000);
         check(Math.abs(s.lastEnds() - 8000) < 5 && Math.abs(s.ms(true) - 7000) < 5, "a hole until Stop is silence up to the last picture (the sound ends at " + s.lastEnds() + " ms)");
         s = stood(0, 3, true, 0);

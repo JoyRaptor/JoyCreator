@@ -72,6 +72,7 @@ public final class TakeFilm {
     private final WholeDue due = new WholeDue();
     private final Object news = new Object();
     @Nullable private Runnable lost;
+    @Nullable private volatile SoundFeed from;
     private boolean isLost, toldLost;
     private volatile long pictures, sounds, lastPicture, lastSound;
 
@@ -145,6 +146,8 @@ public final class TakeFilm {
 
     long lastPicture() { return lastPicture; }
 
+    void soundFrom(@NonNull SoundFeed f) { from = f; }
+
     /** For the log: how much is in it, and until when. */
     @NonNull @Override public String toString() {
         return pictures + " pictures to " + lastPicture / 1000 + " ms, " + sounds + " sounds to " + lastSound / 1000 + " ms";
@@ -206,9 +209,11 @@ public final class TakeFilm {
             return;
         }
         boolean whole = picture && isWhole(info);
-        if (whole && bytes >= most) {
+        SoundFeed f = from;
+        if (whole && bytes >= most && (f == null || !f.lags())) {
             try {
                 goOn();
+                if (f != null) f.begins(info.presentationTimeUs);
             } catch (RuntimeException e) {
                 broke("The next file of the take did not begin", e);
                 return;

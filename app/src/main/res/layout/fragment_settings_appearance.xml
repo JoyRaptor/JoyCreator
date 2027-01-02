@@ -136,42 +136,6 @@
                     android:src="@drawable/ic_arrow_right"
                     android:tint="@color/s_ink_faint"/>
             </LinearLayout>
-            <View style="@style/SettingsDivider" />
-
-            <!-- App Icon Row (compact) -->
-            <LinearLayout
-                android:id="@+id/row_app_icon"
-                style="@style/SettingsGroupRow"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginEnd="16dp"
-                    android:src="@drawable/ic_camera"
-                    android:tint="@color/s_ink_faint"/>
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/setting_app_icon"
-                    android:fontFamily="@font/joy_body"
-                    android:textSize="14sp"
-                    android:textColor="?attr/colorHeading"/>
-                <TextView
-                    android:id="@+id/value_app_icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="-"
-                    android:textColor="@color/s_ink_dim"
-                    android:textSize="13sp"/>
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="8dp"
-                    android:src="@drawable/ic_arrow_right"
-                    android:tint="@color/s_ink_faint"/>
-            </LinearLayout>
             <!-- FREE-1 (owner 12-08): the "Eye colour" and "Header logo" rows are gone. Both only dressed FadCam's
                  mascot, which Joybot replaced on the camera preview; the header always shows the Joy Creator banner. -->
             <!-- Removed trailing divider under last row for cleaner card bottom -->

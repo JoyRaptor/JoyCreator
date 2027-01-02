@@ -94,6 +94,14 @@ public class EmptyTakeTest {
         try {
             assertFalse("it was judged before it was closed", goes(opening, true));
             assertFalse("it was judged before it was closed, with no picture counted", goes(opening, false));
+            for (byte[] now : new byte[][]{{}, opening}) {
+                put(now);
+                EmptyTake t = new EmptyTake();
+                t.made(app, f, null);
+                assertFalse("the other recorders judged it before it was closed", t.removeIfEmpty(app));
+                assertTrue(f.exists());
+            }
+            EmptyTake.late(app).edit().clear().commit();
         } finally {
             slow.countDown();
         }
@@ -282,6 +290,41 @@ public class EmptyTakeTest {
             assertEquals("once", 0, EmptyTake.next(app, EmptyTake.late(app)));
             EmptyTake.late(app).edit().clear().commit();
         }
+    }
+
+    /** Nothing of the take came, and the storage reports no fault: its file goes once it is closed, and that is told, once. */
+    @Test public void anEmptyOneGoesLaterAndIsTold() throws Exception {
+        put(opening);
+        com.fadcam.media.FileLine line = new com.fadcam.media.FileLine();
+        java.util.concurrent.CountDownLatch slow = new java.util.concurrent.CountDownLatch(1);
+        line.then(() -> {
+            try {
+                slow.await();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        java.util.concurrent.atomic.AtomicBoolean saved = new java.util.concurrent.atomic.AtomicBoolean();
+        try {
+            EmptyTake t = new EmptyTake();
+            t.made(app, f, null);
+            t.ended(app, 7000);
+            RecorderSays.saidForTest.clear();
+            ClosingFilm closing = new ClosingFilm(app, t);
+            assertFalse(t.removeIfEmpty(app));
+            closing.closed(true, () -> saved.set(true));
+            SystemClock.sleep(1500);
+            assertTrue("it went while it was being written", f.exists());
+            assertEquals("told too soon", Collections.emptyList(), RecorderSays.saidForTest);
+        } finally {
+            slow.countDown();
+        }
+        assertTrue(line.settle(5000));
+        SystemClock.sleep(3000);
+        assertEquals(Collections.singletonList(R.string.record_stopped_nothing_kept), RecorderSays.saidForTest);
+        assertFalse("its empty file stays", f.exists());
+        assertFalse("it was called saved", saved.get());
+        assertFalse("and it is told again at the next start", EmptyTake.late(app).contains("file"));
     }
 
     private static final long AT = 1_798_000_320_000L;

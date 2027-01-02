@@ -395,9 +395,6 @@ N	Answer
 N	App
 N	AppActions
 N	AppCtx
-N	AppIcon
-N	AppIconAdapter
-N	AppIconChoices
 N	AppLanguage
 N	AppProcess
 N	AppearanceSettingsFragment
@@ -3361,7 +3358,6 @@ N	ITS_OWN_TROUBLE
 N	IV_LEN
 N	IconDrawable
 N	IconDrop
-N	IconRainView
 N	IconSpan
 N	IconViewHolder
 N	IconViews
@@ -7217,7 +7213,6 @@ N	SheetShelf
 N	SheetTiles
 N	SheetToStudio
 N	ShimmerEffectHelper
-N	ShortcutIconGridBottomSheet
 N	ShortcutsManager
 N	ShortcutsPreferences
 N	ShortcutsSettingsFragment

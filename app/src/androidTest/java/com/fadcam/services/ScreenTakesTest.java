@@ -58,7 +58,13 @@ public class ScreenTakesTest {
             return TakeTrouble.pictures(film) >= 60;
         }));
         ((Runnable) TakeTrouble.field(film, "writeFailureListener")).run();
-        SystemClock.sleep(10_000);
+        // On a slow machine the first file alone may take ten seconds to close.
+        assertTrue("no picture in the second file", t.until(120, () -> {
+            t.rig.ins.getUiAutomation().performGlobalAction(SystemClock.elapsedRealtime() / 1000 % 2 == 0
+                    ? AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS : AccessibilityService.GLOBAL_ACTION_HOME);
+            Object now = TakeTrouble.film(false);
+            return now != null && now != film && TakeTrouble.pictures(now) > 3;
+        }));
         assertTrue("it speaks again after the person muted it", t.rig.prefs.isScreenRecordingMuted());
         assertEquals("its clock began again", began, clock());
         t.go(false, false);

@@ -39,7 +39,7 @@ public final class SettingsFile {
     /** The settings that travel with the folder. Choices the person made, nothing secret, nothing per-device. */
     public static final Set<String> ALLOWED = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
             // look of the app
-            "app_theme", "app_icon", "pref_avatar_eye_color", "pref_header_logo_style",
+            "app_theme", "pref_avatar_eye_color", "pref_header_logo_style",
             "pref_home_clock_hour_format", "pref_home_elapsed_alignment", "pref_home_elapsed_display_mode",
             "pref_home_elapsed_size", "pref_home_elapsed_font", "pref_home_elapsed_show_flag",
             "pref_home_elapsed_background", "pref_home_storage_indicator_style", "pref_home_storage_show_total",

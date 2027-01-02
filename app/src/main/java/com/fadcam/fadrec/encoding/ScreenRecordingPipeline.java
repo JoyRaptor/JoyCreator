@@ -212,6 +212,11 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private boolean filmless;
     /** Longer than any healthy renderer needs to let go of its encoder. */
     private static final long STUCK_MS = 2000;
+    /** The encoder gets this long at Stop for the pictures it still has; less when none ever came, or when Android wants us gone. */
+    private static final long LAST_MS = 5000, HURRY_MS = 1000;
+    private volatile long endsAt = Long.MAX_VALUE;
+    /** Tests only: the encoder never says that it has ended. */
+    private static volatile boolean endlessForTest;
 
     private static final class HeldPicture {
         final ByteBuffer data;
@@ -1006,7 +1011,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
                     return;
                 }
                 
-                drainVideoEncoder(false);
+                drainVideoEncoder();
                 
                 // Continue loop
                 if (isRecording && !isStopped) {
@@ -1021,13 +1026,12 @@ class ScreenRecordingPipeline implements ScreenFilm {
      * <p>
      * Synchronised on {@link #encoderDrainLock} to prevent concurrent access from the
      * video-encoding poll thread and the stop / release thread.
+     * @return true once the encoder has given all it had, after it was told that no more will come
      */
-    private void drainVideoEncoder(boolean endOfStream) {
+    private boolean drainVideoEncoder() {
+        boolean ended = false;
         synchronized (encoderDrainLock) {
-        if (filmless) return;
-        if (endOfStream) {
-            videoEncoder.signalEndOfInputStream();
-        }
+        if (filmless) return true;
 
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
 
@@ -1069,11 +1073,14 @@ class ScreenRecordingPipeline implements ScreenFilm {
                     if (!muxerStarted) {
                         if (held.size() < MOST_HELD) held.add(new HeldPicture(outputBuffer, bufferInfo));
                         videoEncoder.releaseOutputBuffer(outputBufferIndex, false);
-                        if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+                        if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                            ended = !endlessForTest;
+                            break;
+                        }
                         continue;
                     }
                     writeHeld();
-                    if (whole && awaitingKeyframeForRollover) {     // this picture begins the next file
+                    if (whole && awaitingKeyframeForRollover && !isStopped) {     // this picture begins the next file
                         FLog.d(TAG, "Size limit reached, rolling over segment");
                         awaitingKeyframeForRollover = false;
                         rolloverSegment();
@@ -1102,6 +1109,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
                 videoEncoder.releaseOutputBuffer(outputBufferIndex, false);
 
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                    ended = !endlessForTest;
                     break;
                 }
             } else {
@@ -1110,6 +1118,43 @@ class ScreenRecordingPipeline implements ScreenFilm {
         }
         writeHeld();
         } // end synchronized (encoderDrainLock)
+        return ended;
+    }
+
+    @Override public void hurry() {
+        endsAt = Math.min(endsAt, android.os.SystemClock.elapsedRealtime() + HURRY_MS);
+    }
+
+    /**
+     * After Stop: the picture being drawn is finished, and what the encoder still has comes into the film (CAP-screentail). On a
+     * busy phone that is seconds of it. When the time is up the film is closed with what is there.
+     */
+    private void lastPictures() {
+        long from = android.os.SystemClock.elapsedRealtime();
+        long until = from + (picturesWritten > 0 || !held.isEmpty() ? LAST_MS : HURRY_MS);
+        CountDownLatch drawn = new CountDownLatch(1);
+        Handler drawing = glRenderHandler;
+        if (drawing == null || !drawing.post(drawn::countDown)) drawn.countDown();
+        boolean told = false, ended = false;
+        try {
+            while (!ended && android.os.SystemClock.elapsedRealtime() < Math.min(until, endsAt)) {
+                if (!told && drawn.getCount() == 0) {
+                    told = true;
+                    synchronized (encoderDrainLock) {
+                        // One that rests in a pause would never come to its end.
+                        if (!glInitialized && recordingClock.isPaused()) RecordingClock.rest(videoEncoder, false);
+                        videoEncoder.signalEndOfInputStream();
+                    }
+                }
+                ended = drainVideoEncoder();
+                if (!ended) android.os.SystemClock.sleep(5);
+            }
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "The picture encoder broke at the end of the take", e);
+        }
+        long took = android.os.SystemClock.elapsedRealtime() - from;
+        if (ended) FLog.i(TAG, "The last pictures took " + took + " ms");
+        else FLog.w(TAG, "The picture encoder did not come to its end in " + took + " ms; the film is closed without the rest");
     }
 
     /** The next picture the encoder makes can be shown without the ones before it. */
@@ -1397,7 +1442,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
 
     private boolean shouldSplitSegment() {
         if (maxFileSizeBytes <= 0) return false;
-        if (awaitingKeyframeForRollover || rolloverInProgress) return false;
+        if (isStopped || awaitingKeyframeForRollover || rolloverInProgress) return false;
         return segmentBytesWritten >= maxFileSizeBytes;
     }
 
@@ -1550,14 +1595,16 @@ class ScreenRecordingPipeline implements ScreenFilm {
     /**
      * Stop recording and release resources
      */
-    @Override public synchronized void stopRecording() {
-        if (isStopped) {
-            return;
+    @Override public void stopRecording() {
+        synchronized (this) {
+            if (isStopped) {
+                return;
+            }
+
+            FLog.d(TAG, "Stopping screen recording");
+            isStopped = true;
+            isRecording = false;
         }
-        
-        FLog.d(TAG, "Stopping screen recording");
-        isStopped = true;
-        isRecording = false;
         
         // Stop audio recording
         if (audioRecord != null) {
@@ -1568,8 +1615,11 @@ class ScreenRecordingPipeline implements ScreenFilm {
             }
         }
         
-        // Drain encoders with EOS
-        drainVideoEncoder(true);
+        lastPictures();     // not under this object's lock: the main thread may want the preview changed meanwhile
+        closeFilm();
+    }
+
+    private synchronized void closeFilm() {
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
             file.end(this::writeSound);

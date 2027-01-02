@@ -59,6 +59,7 @@ final class CaptureFull {
     private final LinearLayout content, side;
     private final LensRow lens;
     private final FrameLayout picture;
+    private final View turn;
 
     private final FrameLayout bar;                 // everything that fades, except the corner buttons
     private final LinearLayout strip, tools, pills;
@@ -86,6 +87,7 @@ final class CaptureFull {
         lens = root.findViewById(R.id.capture_lens_row);
         picture = root.findViewById(R.id.capture_picture);
         eye = root.findViewById(R.id.capture_eye);
+        turn = root.findViewById(R.id.capture_turn);
         asleep = root.findViewById(R.id.capture_sleep_words);
         time = root.findViewById(R.id.capture_time_pill);
         prompterToggle = root.findViewById(R.id.capture_prompter_toggle);
@@ -168,7 +170,7 @@ final class CaptureFull {
         hp.setMarginEnd(dp(24));
         picture.addView(hint, hp);
 
-        for (View v : new View[]{leave, eye, prompterToggle, hint, time,
+        for (View v : new View[]{leave, eye, turn, prompterToggle, hint, time,
                 root.findViewById(R.id.capture_rec_line), root.findViewById(R.id.capture_prompter_slot)}) {
             FrameLayout.LayoutParams m = (FrameLayout.LayoutParams) v.getLayoutParams();
             edges.put(v, new int[]{m.getMarginStart(), m.topMargin, m.getMarginEnd()});
@@ -245,7 +247,7 @@ final class CaptureFull {
         picture.setBackground(pictureWas);
         picture.setKeepScreenOn(false);
         for (Map.Entry<View, int[]> e : edges.entrySet()) margins(e.getKey(), e.getValue(), 0, 0, 0);
-        seatWords(Gravity.BOTTOM, dp(28));
+        seatWords(Gravity.BOTTOM, dp(52));
         window(false);
     }
 
@@ -301,7 +303,7 @@ final class CaptureFull {
             View v = e.getKey();
             boolean atStart = v == leave || v == prompterToggle;
             margins(v, e.getValue(), start + (atStart && rtl ? column : 0) + (v == prompterToggle ? dp(50) : 0),
-                    safe.top, end + (v == eye && !rtl ? column : 0));
+                    safe.top, end + ((v == eye || v == turn) && !rtl ? column : 0));
         }
         paint();
     }
@@ -402,7 +404,7 @@ final class CaptureFull {
     }
 
     private View[] fading() {
-        return new View[]{bar, eye, prompterToggle, leave};
+        return new View[]{bar, eye, turn, prompterToggle, leave};
     }
 
     private void maybeHint() {

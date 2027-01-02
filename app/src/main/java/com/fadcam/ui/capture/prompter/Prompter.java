@@ -97,7 +97,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         strip.setListener(this);
         strip.setVisibility(View.GONE);
         SheetKit.label(strip, c.getString(R.string.capture_prompter_strip));
-        frame.addView(strip, new FrameLayout.LayoutParams(dp(c, 36), dp(c, 150)));    // on top of the whole screen
+        frame.addView(strip, new FrameLayout.LayoutParams(dp(c, 200), dp(c, 40)));    // on top of the whole screen
 
         controls = new PrompterControls(c, this);
         cues = new PrompterCues(words, controls, prefs, take, main, this::paint);
@@ -113,6 +113,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         });
         words.motion().lps = prefs.speed();
         words.setLook(prefs.look(), prefs.size(), prefs.width(), prefs.mirror());
+        words.setBacking(prefs.backing());
         words.setShape(prefs.ticker() ? Shape.TICKER : Shape.COLUMN);
         controls.setShape(prefs.ticker());
         paint();
@@ -223,6 +224,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
 
     /** What is kept was changed elsewhere (Joybot): the look, the speed, the shape, the script, shown or not. */
     public void again() {
+        words.setBacking(prefs.backing());
         words.setLook(prefs.look(), prefs.size(), prefs.width(), prefs.mirror());
         if (words.motion().lps != prefs.speed()) {
             if (words.motion().running) words.setSpeed(prefs.speed());
@@ -302,6 +304,11 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
             setVisible(on && PrompterTake.offered(mode) && !take.hiddenThisTake());
         }
         paint();
+    }
+
+    /** Whether the words and their controls stand on the page now. */
+    public boolean showing() {
+        return visible;
     }
 
     private void setVisible(boolean on) {
@@ -406,18 +413,24 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         if (h <= 0) return;
         Context c = picture.getContext();
         int want = words.shape() == Shape.TICKER ? words.tickerHeight()       // DOC-1f: one line under the lens
-                : Math.max(dp(c, 140), Math.round(h * 0.42f));
+                : Math.max(dp(c, 140), Math.round(h * 0.46f));
         ViewGroup.LayoutParams lp = slot.getLayoutParams();
         if (lp.height != want) {
             lp.height = want;
             slot.setLayoutParams(lp);
             FLog.i(TAG, "fit shape=" + words.shape() + " height=" + want);
         }
+        int across = Math.min(picture.getWidth() - dp(c, 24), dp(c, 480));
+        ViewGroup.LayoutParams sl = strip.getLayoutParams();
+        if (across > 0 && sl.width != across) {
+            sl.width = across;
+            strip.setLayoutParams(sl);
+        }
         strip.post(this::placeStrip);
         slot.post(() -> words.setLensX(lensX()));
     }
 
-    /** The strip where he left it on the screen, or (never moved) at the picture's right edge; clear of the dock. */
+    /** The strip where he left it on the screen, or (never moved) along the picture's bottom, below the face; clear of the dock. */
     private void placeStrip() {
         if (frame.getWidth() <= 0) return;
         int[] f = new int[2], p = new int[2];
@@ -428,8 +441,10 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         float dock = cl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) cl).bottomMargin : 0;
         strip.setBottomInset(dock);
         float[] s = prefs.strip();
-        strip.placeShare(s[0], s[1], dx + picture.getWidth() - strip.getWidth() / 2f - dp(picture.getContext(), 8),
-                dy + picture.getHeight() * 0.42f);
+        boolean full = picture.getHeight() > frame.getHeight() * 0.9f;
+        strip.placeShare(s[0], s[1], dx + picture.getWidth() / 2f, dy + (full
+                ? picture.getHeight() * 0.64f                                     // the record row stands on a full picture's bottom
+                : picture.getHeight() - strip.getHeight() / 2f - dp(picture.getContext(), 4)));
     }
 
     /** Where the lens is across the words' view: the cutout on the top edge, when the phone says (API 28+). */
@@ -542,11 +557,13 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     public void tune() {
         Activity a = host.getActivity();
         if (a == null) return;
-        PrompterTune.show(a, prefs, (look, size, width, mirror) -> {
+        PrompterTune.show(a, prefs, (look, size, width, mirror, backing) -> {
             prefs.look(look);
             prefs.size(size);
             prefs.width(width);
             prefs.mirror(mirror);
+            prefs.backing(backing);
+            words.setBacking(backing);
             words.setLook(look, size, width, mirror);
             if (words.shape() == Shape.TICKER) fit();
             FLog.i(TAG, "tuned look=" + look + " size=" + size + " width=" + width + " mirror=" + mirror);

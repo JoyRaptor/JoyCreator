@@ -180,6 +180,7 @@ file | faditor/remuxed | stays | playback copies, made again
 file | faditor/chunks | stays | parts of an export, made again
 file | faditor/pretrim | stays | made again
 file | faditor/incoming | stays | a project on its way in
+file | faditor/stays_in_app | stays | which projects a test made on this phone: they never go into the Joy Creator folder
 file | faditor/export_carry_on.json | stays | an export that runs now
 file | faditor/export_room_held | stays | room held for an export
 file | whisper | stays | a speech model, fetched again (about 40 to 130 MB)

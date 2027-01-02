@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -124,5 +125,83 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         fullNow();
         written(40_000);
         nothingKept();
+    }
+
+    /** The same with a storage so slow that the recorder no longer waits for it: one sentence, a true one, and none more at the next start. */
+    @Test public void l_veryslowAndNothingOfItFits() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        sleep(42_000);
+        fullNow();
+        written(40_000);
+        for (File f : fresh()) Log.i(TAG, "VERY SLOW AND FULL | " + f.getName() + " " + f.length() + " bytes");
+        nothingKept();
+    }
+
+    /** Two films in a row, each longer with the storage than the recorder waits, and nothing of either fits: each is told as lost, neither as kept. */
+    @Test public void m_twoVerySlowAndNothingFits() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        Object work = work();
+        fullOnceStopped(line(field(work, "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        File one = mineToo();
+        until("the recorder waits no longer for the older film", 50_000, () -> !closes(work));
+        next();
+        until("the next one's file line", 30_000, () -> line(field(work(), "glRecordingPipeline"), 4) != null);
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        sleep(34_000);
+        Log.i(TAG, "TWO VERY SLOW | said before the storage answers " + RecorderSays.saidForTest.size() + " | " + one.getName() + " " + one.length() + " bytes, and " + fresh());
+        fullNow();
+        written(40_000);
+        nothingKept(2);
+        assertTrue("the older film's empty file is still there", !one.exists());
+    }
+
+    /** The storage stands still for longer than the recorder waits, and then it writes everything: nothing of the film may go. */
+    @Test public void o_stuckAndThenItWritesEverything() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        int clock = stuck();
+        stoodStill("the camera");
+        whole("stuck", mineToo(), clock);
+    }
+
+    /** The same with a film in a folder that the person chose, as on a card. */
+    @Test public void p_stuckInAChosenFolder() throws Exception {
+        androidx.documentfile.provider.DocumentFile root = chosenFolder();
+        java.util.List<android.net.Uri> there = PressWaitsTest.films(root);
+        try {
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+            walkIn();
+            mode(R.string.capture_ui_mode_camera_hint);
+            int clock = stuck();
+            stoodStillIn(root, there, clock);
+        } finally {
+            prefs.setCustomStorageUri(null);
+        }
+    }
+
+    /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */
+    private int stuck() throws Exception {
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        standsStill(line(field(work(), "glRecordingPipeline"), 4), -1);
+        until("filming", 30_000, () -> clock() >= 6);
+        return stop(0);
     }
 }

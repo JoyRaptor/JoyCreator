@@ -2,7 +2,7 @@
 <!-- Joy Creator's own Capture screen (REB-CAM step 2; owner's picks 12-10 "mixed · A2 J2 B2 C2 D2 E3 F2 G3 H3 I3 K1",
      B2 changed to a 3-way Camera | Screen | Audio toggle). Sizes copied from .claude/artifacts/REB-capture-options.html.
      Upright: picture on top, info under it, the record row last. Sideways (CaptureFragment.arrange): picture left,
-     one side column right. The bottom margin clears MainActivity's dock (K1). -->
+     one side column right, with the top bar in it, so the picture has the whole height (owner, 1-1). No dock under it. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/capture_frame"
     android:layout_width="match_parent"
@@ -69,12 +69,12 @@
         android:id="@+id/capture_content"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginBottom="72dp"
         android:layout_weight="1"
         android:orientation="vertical"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
-        android:paddingTop="4dp">
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
 
         <!-- The picture: camera preview, Joybot asleep on it, the screen note or the voice recorder. -->
         <FrameLayout
@@ -139,7 +139,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
-                    android:layout_marginBottom="28dp"
+                    android:layout_marginBottom="52dp"
                     android:fontFamily="@font/joy_body"
                     android:gravity="center"
                     android:text="@string/capture_ui_asleep"
@@ -302,6 +302,21 @@
                 android:textColor="@color/s_ink"
                 android:textSize="22sp" />
 
+            <!-- The film the other way up. Gone during a take: a film does not turn halfway. -->
+            <TextView
+                android:id="@+id/capture_turn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="58dp"
+                android:layout_marginEnd="10dp"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="screen_rotation"
+                android:textColor="@color/s_ink"
+                android:textSize="22sp"
+                android:visibility="gone" />
+
             <!-- DOC-1d teleprompter (ui/capture/prompter): the words near the top centre, toward the lens, under the
                  eye and the time pill. Gone until the teleprompter is open in Camera mode; outside its column of words
                  touches fall through to the picture (E3 owns those). Prompter sizes it and adds the speed strip. -->
@@ -310,9 +325,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginStart="24dp"
                 android:layout_marginTop="56dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone" />
 
             <!-- DOC-1d: opens and closes the teleprompter (Camera mode); ON is solid cyan with the icon cut out. -->
@@ -337,6 +350,18 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- Sideways these roll when they are taller than the column; the lenses and the record row always stay in sight. -->
+            <ScrollView
+                android:id="@+id/capture_side_roll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
             <!-- C2: camera, time left, elapsed -->
             <LinearLayout
                 android:id="@+id/capture_info"
@@ -359,6 +384,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:visibility="gone" />
+
+            </LinearLayout>
+            </ScrollView>
 
             <Space
                 android:id="@+id/capture_side_gap"

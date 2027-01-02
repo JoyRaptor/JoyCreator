@@ -330,6 +330,7 @@ A placed audio-reactive waveform/spectrum visualizer. **(v7)**
 | `colorOverride` | int | (optional) ARGB override. |
 | `sensitivityOverride` | float | (optional, JSON key `sensitivity`) Amplitude sensitivity. |
 | `gradientStartOverride` / `gradientEndOverride` | int | (optional, JSON keys `gradStart`/`gradEnd`) Written together only. |
+| `compositing` | object | (optional) Its mask, as a picture's. A project with one is stamped `FaditorProject.MASKED_LAYER_SCHEMA_VERSION`, so an older app opens it read-only instead of dropping the mask. **(v18)** |
 
 ## Sprite Sheet Object (top-level `spriteSheets` array)
 

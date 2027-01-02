@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Wiederholen: %1$s</string>
     <string name="textlab_redo_none">Nichts zu wiederholen</string>
     <string name="textlab_no_tilt">Dieses Handy hat keinen Neigungssensor: nur Still und Wiegen.</string>
-    <string name="textlab_studio_closed">Studio wurde geschlossen, deshalb konnte der Look nicht zum Titel zurück. Speichere ihn stattdessen als Look.</string>
+    <string name="textlab_studio_closed">Studio wurde geschlossen. Deine Änderungen bleiben erhalten und werden dir angeboten, wenn du diesen Titel wieder öffnest. Du kannst sie auch als Look speichern.</string>
     <string name="textlab_save_first_rename">Speichere ihn zuerst als eigenen Look; dann lässt er sich umbenennen.</string>
     <string name="textlab_save_as_title">Als neuen Look speichern</string>
     <string name="textlab_saved">Gespeichert</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Dieser Look ließ sich auf diesem Handy nicht zeichnen. Versuche einen anderen Look; deine Titel erscheinen trotzdem als schlichte Wörter.</string>
     <string name="textlab_draft_title">Deine ungespeicherten Änderungen</string>
     <string name="textlab_draft_body">Deine Änderungen an %1$s wurden letztes Mal nicht gespeichert. Zurückholen?</string>
+    <string name="textlab_draft_title_changed">Der Titel wurde seitdem geändert.</string>
     <string name="textlab_draft_bring">Zurückholen</string>
     <string name="textlab_draft_let_go">Verwerfen</string>
 </resources>

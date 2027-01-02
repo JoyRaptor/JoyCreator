@@ -8,7 +8,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -16,13 +15,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.fadcam.BuildConfig;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.shortcuts.AppIcon;
 import com.fadcam.ui.AppearanceSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.faditor.SheetKit;
@@ -42,7 +39,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** "Appearance": the app in the theme's colours and its icon on the home screen, over what sets them (FR1-pages). */
+/** "Appearance": the app and its place on the home screen in the theme's colours, over what sets them (FR1-pages). */
 public final class LookPageFragment extends Fragment {
     /** The app's languages, as they are saved. Each is named in itself: whoever is lost in another one can read their own. */
     private static final String[] LANGUAGES = {"en", "zh", "ar", "fr", "tr", "ps", "in", "it", "el", "de", "es", "et", "ru"};
@@ -53,7 +50,7 @@ public final class LookPageFragment extends Fragment {
     private ThemeLook look;
     private SharedPreferences prefs;
     @Nullable private ThemeShelf packs;
-    private Choice theme, language, icon;
+    private Choice theme, language;
     /** Which choice stood open, for after the restart. */
     private String open = "theme";
 
@@ -86,10 +83,9 @@ public final class LookPageFragment extends Fragment {
     private void show() {
         if (page == null || !isAdded()) return;
         look.show(colours());
-        AppIcon i = AppIcon.now(requireContext());
-        CharSequence under = i.label(requireContext());
-        look.home(i.picture, under);
-        SheetKit.label(look, getString(R.string.look_page_look, themeName(), under.toString().trim().isEmpty() ? getString(i.name) : under));
+        String under = getString(R.string.app_name);
+        look.home(R.mipmap.ic_launcher, under);
+        SheetKit.label(look, getString(R.string.look_page_look, themeName(), under));
         page.refresh();
     }
 
@@ -116,18 +112,13 @@ public final class LookPageFragment extends Fragment {
             open = "theme";
             themes(b);
         }).id(R.id.look_page_theme);
-        icon = new Choice("apps", getString(R.string.look_page_icon), () -> getString(AppIcon.now(requireContext()).name), b -> {
-            open = "icon";
-            icons(b);
-        }).id(R.id.look_page_icon).shown(() -> !BuildConfig.PLAY_BUILD);     // the Play build has no disguises (SHOW-1)
         language = new Choice("language", getString(R.string.look_page_language), () -> own(language()), b -> {
             open = "language";
             languages(b);
         }).id(R.id.look_page_language);
         page.row(theme);
-        page.row(icon);
         page.row(language);
-        page.open("language".equals(open) ? language : "icon".equals(open) && !BuildConfig.PLAY_BUILD ? icon : theme);
+        page.open("language".equals(open) ? language : theme);
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,
                 v -> OverlayNavUtil.show(requireActivity(), new AppearanceSettingsFragment(), "AppearanceSettingsFragment")));
     }
@@ -212,26 +203,6 @@ public final class LookPageFragment extends Fragment {
     private void theme(String id) {
         prefs.edit().putString(Constants.PREF_APP_THEME, id).putBoolean(AGAIN, true).apply();
         if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).applyThemeFromSettings(id);
-    }
-
-    private void icons(Body b) {
-        Context c = b.context();
-        AppIcon now = AppIcon.now(c);
-        LinearLayout line = new LinearLayout(c);
-        for (AppIcon i : AppIcon.offered(c)) {
-            ImageView v = new ImageView(c);
-            v.setImageResource(i.picture);
-            LivePage.round(v);
-            line.addView(card(c, v, 52, 52, getString(i.name), i == now, () -> {
-                i.use(c);
-                show();
-            }));
-        }
-        HorizontalScrollView scroll = new HorizontalScrollView(c);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.addView(line);
-        b.put(scroll);
-        b.say(getString(R.string.look_page_icon_hint));
     }
 
     private String language() {

@@ -889,6 +889,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (ok) {
             if (notSaved) JoyToast.done(this, R.string.studio_saved_after_all, Toast.LENGTH_LONG).show();
             notSaved = false;
+            for (String title : titlesUsed) cc.joycreator.textlab.TlTitleEdit.saved(this, title);
+            titlesUsed.clear();
             return;
         }
         savedUndoHistoryVersion = -1;   // the history goes with the next save that works
@@ -899,6 +901,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private static final long NOT_SAVED_AGAIN_MS = 10_000L;
+
+    /** Titles that took changes from TitleScreen since the last save: TitleScreen keeps those changes until they are saved. */
+    private final java.util.Set<String> titlesUsed = new java.util.HashSet<>();
 
     /** True until we receive ExoPlayer's real duration and correct the project. */
     private boolean durationCorrectionPending = true;
@@ -2995,6 +3000,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     FLog.i(TAG, "raised the stretch bound on " + freed
                             + " still(s) that were pinned at their creation length");
                 }
+                turnOldGifs(project, true);   // before anything asks whether its films are there
                 // Why did we die last time? Reads the OS's own post-mortem (PSS/RSS + the ANR
                 // trace) and saves it where it survives. The long-file ANR has been "root-cause
                 // owed" since 2026-07-16 purely because nobody was holding a cable when it fired.
@@ -4557,6 +4563,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 saveProjectNow();
             }
 
+            /** How near a cut counts as on it goes by the zoom, so the button may have to change. */
+            @Override
+            public void onZoomed() {
+                if (isHealableHere() != splitHealMode) updateSplitHealButton();
+            }
+
             @Override
             public void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging) {
                 if (!markerLoopSeeking) markerPlaybackRequested = false;
@@ -5003,6 +5015,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // release instead of at pull-up.
                 if (project == null) return;
                 if (segmentIndex < 0 || segmentIndex >= project.getTimeline().getClipCount()) return;
+                if (gifLiftFirst(segmentIndex, () -> onClipCarriedToLayer(segmentIndex, atMs, laneId, trimToMs, newLane))) return;
                 selectSegment(segmentIndex);
                 String id = moveSelectedClipToLayer();
                 if (id == null) return;
@@ -5055,6 +5068,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // mid-drag); this is the authority, and it is idempotent, so calling it here costs
                 // nothing when the drop was already clean.
                 enforceLaneInvariantUndoably();
+                gifOnLayer(id);
                 syncTimelineOverlays();
                 if (editorTimeline != null) editorTimeline.invalidate();
                 saveProjectNow();
@@ -9078,6 +9092,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return demoted.getId();
     }
 
+    /** A GIF lifted off the film lets the film show through (STU-giflift). */
+    @Nullable private com.fadcam.ui.faditor.util.GifLift gifLift;
+
+    /** Whether the clip is a GIF not ready for a layer yet: it is made ready behind a card with Cancel, and then {@code again} runs. */
+    private boolean gifLiftFirst(int index, @NonNull Runnable again) {
+        if (project == null || projectStorage == null) return false;
+        return gifLift().first(() -> project, index, again);
+    }
+
+    private com.fadcam.ui.faditor.util.GifLift gifLift() {
+        if (gifLift == null) gifLift = new com.fadcam.ui.faditor.util.GifLift(this, assetImportExecutor, projectStorage);
+        return gifLift;
+    }
+
+    /** The lifted clip {@code id}, if it is such a GIF, becomes a sprite where it lies. Part of the move's one Undo step. */
+    private void gifOnLayer(@Nullable String id) {
+        Runnable[] step = gifLift == null || project == null ? null
+                : gifLift.onLayer(project, id, () -> exportManager == null ? null : exportManager.filmSize(project));
+        if (step == null) return;
+        EditActions.LambdaAction swap = new EditActions.LambdaAction(getString(R.string.faditor_m12_undo_to_layer),
+                () -> { step[0].run(); syncTimelineOverlays(); saveProjectNow(); },
+                () -> { step[1].run(); syncTimelineOverlays(); });
+        swap.execute();
+        undoManager.amendOrRecord(swap);
+    }
+
     /**
      * Drop the SELECTED FLOATING CLIP into the main track at the spine position matching its own
      * time, pushing later clips right. ONE undo step.
@@ -9345,6 +9385,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             shortenSoon(p, films);
             runOnUiThread(() -> openingFilmsRead = false);
         }, "film-lengths").start();
+    }
+
+    /** GIFs that still are clips themselves get the film they play in the finished film, in a quiet moment (STU-gifopen). */
+    private void turnOldGifs(@NonNull FaditorProject p, boolean read) {
+        com.fadcam.ui.faditor.util.GifOpened.turn(this, projectStorage, p, read, new com.fadcam.ui.faditor.util.GifOpened.Editor() {
+            @Override public FaditorProject project() { return isFinishing() || isDestroyed() || editorTimeline == null ? null : project; }
+            @Override public int version() { return undoManager.getHistoryVersion(); }
+            @Override public int[] filmSize() { return exportManager == null ? null : exportManager.filmSize(p); }
+            @Override public boolean waits() { return openingOverlayPending || openingFilmsRead || editorTouchDown; }
+            @Override public boolean plays() {
+                return imagePlaybackActive || audioTailActive || playerManager != null && playerManager.getPlayWhenReady()
+                        || exportManager != null && exportManager.isExporting();
+            }
+            @Override public boolean busy() { return !editorOnScreen || waits() || plays(); }
+            @Override public void show(@NonNull Runnable change) {
+                showLayerTimes(() -> { change.run(); resolvableCache.clear(); });
+                undoManager.resetBaseline();
+            }
+        });
     }
 
     /** The opening's own check of every film is not done yet: it cuts them all in one go, so nothing else does meanwhile. */
@@ -11751,7 +11810,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // CLIP keeps the promote/demote pair, which is symmetric and meaningful for a clip.
         moveLayerUp.setOnClickListener(v -> {
             if (nudgeSelectedObjectLane(true)) return;
-            moveSelectedClipToLayer();
+            if (gifLiftFirst(selectedClipIndex, () -> gifOnLayer(moveSelectedClipToLayer()))) return;
+            gifOnLayer(moveSelectedClipToLayer());
         });
         moveLayerDown.setOnClickListener(v -> {
             if (nudgeSelectedObjectLane(false)) return;
@@ -11836,6 +11896,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         setMoveButtonEnabled(moveClipLeft, canLeft);
         setMoveButtonEnabled(moveClipRight, canRight);
         setMoveButtonEnabled(moveClipEnd, canRight);
+        // Grey, but not disabled: a disabled button shows no words when it is held, and could not say why.
+        View reorderAll = findViewById(R.id.move_clip_reorder_all);
+        if (reorderAll == null) return;
+        String says = getString(count > 1 ? R.string.studio_reorder_all_clips : R.string.studio_toast_reorder_needs_two_clips);
+        reorderAll.setAlpha(count > 1 ? 1f : 0.3f);
+        reorderAll.setContentDescription(says);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(reorderAll, says);
     }
 
     private void setMoveButtonEnabled(@Nullable TextView btn, boolean enabled) {
@@ -12331,6 +12398,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void refreshToolRow() {
         refreshToolTiles();
         if (volumeDrawerOpen) refreshVolumeDrawer();
+        refreshMoveDrawer();
         queueDrawerSync();
     }
 
@@ -19830,6 +19898,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         this.project = restored;
+        turnOldGifs(restored, false);
         // Load canonical markers first: old history has no payload, and unreadable/newer
         // sidecars must remain authoritative even if an older history entry contains v1 marks.
         wireBookmarks();
@@ -24532,158 +24601,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .show();
     }
 
-    /**
-     * Manual word-edit dialog (the companion to the AI {@code correct_transcript} tool):
-     * long-pressing a transcript word opens this so the user can fix a mis-transcribed
-     * word. Typing multiple words splits the original word's time span across them;
-     * clearing the text deletes the word.
-     */
-    private void showWordEditDialog(int index, @NonNull String currentText) {
-        final float dp = getResources().getDisplayMetrics().density;
-        int pad = (int) (20 * dp);
-        final Clip clip = getSelectedClip();
-        final long segStart = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
-        final float speed = Math.max(0.01f, clip.getSpeedMultiplier());
-        final long clipIn = clip.getInPointMs();
-        final long frameMs = 33L; // ≈ one frame at 30fps
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(pad, pad / 2, pad, 0);
-
-        final android.widget.EditText input = new android.widget.EditText(this);
-        input.setText(currentText);
-        input.setSelectAllOnFocus(true);
-        input.setSingleLine(true);
-        input.setTextColor(Studio.INK);
-        col.addView(input);
-
-        // ── Timing row: [◄ frame] [absolute timestamp box, tap to type] [► frame] ──
-        LinearLayout timeRow = new LinearLayout(this);
-        timeRow.setOrientation(LinearLayout.HORIZONTAL);
-        timeRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        timeRow.setPadding(0, (int) (14 * dp), 0, 0);
-        android.graphics.Typeface iconFont =
-                androidx.core.content.res.ResourcesCompat.getFont(this, R.font.materialicons);
-
-        TextView prev = new TextView(this), next = new TextView(this);
-        for (TextView c : new TextView[]{prev, next}) {
-            if (iconFont != null) c.setTypeface(iconFont);
-            c.setTextSize(26);
-            c.setTextColor(Studio.INK_DIM);
-            c.setGravity(android.view.Gravity.CENTER);
-            c.setPadding((int) (10 * dp), (int) (6 * dp), (int) (10 * dp), (int) (6 * dp));
-            c.setBackgroundResource(R.drawable.floating_button_item_bg);
-        }
-        prev.setText("chevron_left");
-        next.setText("chevron_right");
-
-        final TextView tsBox = new TextView(this);
-        tsBox.setTextColor(Studio.ARMED);
-        tsBox.setTextSize(18);
-        tsBox.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        tsBox.setGravity(android.view.Gravity.CENTER);
-        tsBox.setPadding((int) (14 * dp), (int) (8 * dp), (int) (14 * dp), (int) (8 * dp));
-        tsBox.setBackgroundResource(R.drawable.settings_home_row_bg);
-
-        // Renders the word's current ABSOLUTE timeline start into the box.
-        final Runnable refreshTs = () -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            tsBox.setText(formatTsMs(Math.max(0, absMs)));
-        };
-        refreshTs.run();
-
-        // Apply a new ABSOLUTE start to the word (live: updates the panel + inline timeline + caption).
-        final java.util.function.LongConsumer applyAbs = absMs -> {
-            long srcStart = clipIn + PreviewClock.mediaSpan(speed, Math.max(0, absMs)) - PreviewClock.mediaSpan(speed, segStart);
-            transcriptView.setWordStart(index, Math.max(0, srcStart));
-            refreshTs.run();
-            syncTimelineTranscript();
-            editorTimeline.invalidate();
-            if (captionsActive && clip.hasTranscript()) bindCaptionData(clip);
-            scheduleAutoSave();
-        };
-        prev.setContentDescription(getString(R.string.desc_word_earlier));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(prev, getString(R.string.desc_word_earlier));
-        prev.setOnClickListener(v -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            applyAbs.accept(absMs - frameMs);
-        });
-        next.setContentDescription(getString(R.string.desc_word_later));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(next, getString(R.string.desc_word_later));
-        next.setOnClickListener(v -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            applyAbs.accept(absMs + frameMs);
-        });
-        // Tap the timestamp box → type an exact value
-        tsBox.setTooltipText(tsBox.getContext().getString(com.fadcam.R.string.hover_sweep_time_box));
-        tsBox.setOnClickListener(v -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long curAbs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            showExactTimeDialog(curAbs, applyAbs);
-        });
-
-        timeRow.addView(prev);
-        LinearLayout.LayoutParams tsLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        tsLp.setMarginStart((int) (10 * dp));
-        tsLp.setMarginEnd((int) (10 * dp));
-        timeRow.addView(tsBox, tsLp);
-        timeRow.addView(next);
-        col.addView(timeRow);
-
-        TextView hint = new TextView(this);
-        hint.setText(R.string.studio_text_tap_the_time_to_type);
-        hint.setTextColor(Studio.INK_FAINT);
-        hint.setTextSize(11);
-        hint.setPadding(0, (int) (8 * dp), 0, 0);
-        col.addView(hint);
-
-        // W1-P016 rich text inside captions: this word bold in its caption ("bold reference, plain body").
-        LinearLayout boldRow = new LinearLayout(this);
-        boldRow.setOrientation(LinearLayout.HORIZONTAL);
-        boldRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        boldRow.setPadding(0, (int) (10 * dp), 0, 0);
-        TextView boldLabel = new TextView(this);
-        boldLabel.setText(R.string.studio_word_bold_in_captions);
-        boldLabel.setTextColor(Studio.INK_DIM);
-        boldLabel.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        boldRow.addView(boldLabel);
-        final com.google.android.material.checkbox.MaterialCheckBox boldBox = SheetKit.tickBox(this);
-        com.fadcam.ui.faditor.transcript.TranscriptWord editing = transcriptView.getWord(index);
-        boldBox.setChecked(editing != null && editing.bold);
-        boldBox.setContentDescription(getString(R.string.studio_word_bold_in_captions));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldBox, getString(R.string.studio_word_bold_in_captions));
-        boldRow.addView(boldBox);
-        boldLabel.setOnClickListener(v -> boldBox.toggle());
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldLabel, getString(R.string.studio_word_bold_in_captions));   // HOV-b: the label is tappable too
-        col.addView(boldRow);
-
-        StudioDialog.builder(this).kind(DialogKind.WORDS)
-                .setTitle(R.string.studio_ui_edit_word)
-                .setView(col)
-                .setPositiveButton(R.string.studio_ui_save, (d, w) -> {
-                    // editWord carries the old word's bold onto every word it becomes, so set it first.
-                    com.fadcam.ui.faditor.transcript.TranscriptWord cur = transcriptView.getWord(index);
-                    if (cur != null) cur.bold = boldBox.isChecked();
-                    transcriptView.editWord(index, input.getText().toString());
-                    syncRemovedSpansAsEdit();
-                    syncTimelineTranscript();
-                    if (captionsActive && clip.hasTranscript()) bindCaptionData(clip);
-                    scheduleAutoSave();
-                })
-                .setNegativeButton(R.string.studio_ui_close, null)
-                .show();
-        input.requestFocus();
-    }
-
     /** mm:ss.SSS compact timestamp for the word-edit box. */
     private String formatTsMs(long ms) {
         // A word in a trimmed-off part of its clip sits BEFORE the clip's start, so its time is
@@ -24970,7 +24887,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (int i = 0; i < t.words.size(); i++) afterSnapshot[i] = t.words.get(i).startMs;
             // One undo step for this nudge (§6a: prev/next tap is one press)
             if (!java.util.Arrays.equals(before, afterSnapshot)) {
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, afterSnapshot));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, afterSnapshot), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, before));
             }
         } else {
             // Simple (non-ripple) fallback — shouldn't happen when drawer is mode, but keep for safety
@@ -24984,7 +24901,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             long[] after = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
             if (!java.util.Arrays.equals(before, after)) {
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, after));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, after), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, before));
             }
         }
         refreshWordScrubChrome();
@@ -25313,7 +25230,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             long[] after = new long[t.words.size()];
                             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
                             if (!java.util.Arrays.equals(wordSyncShuttleBeforeStarts, after)) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, wordSyncShuttleBeforeStarts, after));
+                                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, wordSyncShuttleBeforeStarts, after), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, wordSyncShuttleBeforeStarts));
                                 syncTimelineTranscript();
                                 if (editorTimeline != null) editorTimeline.invalidate();
                                 if (transcriptView != null) transcriptView.invalidate();
@@ -25451,10 +25368,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> after = snapshotWords(t);
             String desc = wordEditBlockMode
                     ? getString(R.string.studio_opt_caption_text_one_block) : getString(R.string.studio_opt_caption_text) + toks.length + " word" + (toks.length == 1 ? "" : "s") + ")";
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
+            recordWords(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                     desc,
                     () -> restoreWords(t, after),
-                    () -> restoreWords(t, before)));
+                    () -> restoreWords(t, before)), t, before);
         }
 
         refreshWordScrubChrome();
@@ -25495,6 +25412,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (editorTimeline != null) editorTimeline.invalidate();
         refreshCaptionsAfterTranscriptEdit();
         scheduleAutoSave();
+    }
+
+    /** Words slid or changed, as one step; a struck one takes its cut along (STU-wordedit). {@code was}: the words as they were. */
+    private void recordWords(@NonNull com.fadcam.ui.faditor.undo.EditAction did, @NonNull com.fadcam.ui.faditor.transcript.Transcript t,
+                             @NonNull java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> was) {
+        undoManager.recordAction(project == null ? did
+                : com.fadcam.ui.faditor.transcript.WordCutsFollow.edited(did, t, was, project.getTimeline()));
+        lastTranscriptStrikesSnapshot = captureTranscriptStrikes();   // the next strike is undone to these words, not to a longer list
+        if (soundDesk != null) soundDesk.wordsChanged();
+        refreshTotalTimeDisplay();
     }
 
     @NonNull
@@ -25550,8 +25477,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final long[] startsAfter = wordStarts(tt);
         if (tt != null && !java.util.Arrays.equals(startsBefore, startsAfter)) {
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(
-                    tt, startsBefore, startsAfter));
+            recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(tt, startsBefore, startsAfter), tt, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(tt, startsBefore));
         }
 
         refreshWordScrubChrome();
@@ -25585,7 +25511,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (t == null) return;
                 long[] b = before.clone();
                 long[] a = after.clone();
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, b, a));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, b, a), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, b));
                 syncTimelineTranscript();
                 if (editorTimeline != null) editorTimeline.invalidate();
                 if (transcriptView != null) transcriptView.invalidate();
@@ -33173,7 +33099,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return hit == null ? null : idOf.get(hit);
     }
 
-    private void onImageAsNewLayerPicked(@NonNull Uri pickedUri) {
+    private void onImageAsNewLayerPicked(@NonNull Uri picked) {
+        if (!gifAsNewLayer(picked)) pictureAsNewLayer(picked);
+    }
+
+    /** A GIF as a new layer moves (STU-gifpaste): a sprite where the picture would be. One that stands still, or is too big, is a picture. */
+    private boolean gifAsNewLayer(@NonNull Uri picked) {
+        if (project == null || projectStorage == null) return false;
+        return gifLift().add(() -> project, picked, gif -> {
+            if (gif.sheet() == null) {
+                pictureAsNewLayer(picked);
+                if (gif.note() != 0) JoyToast.warn(this, gif.note(), Toast.LENGTH_LONG).show();
+                return;
+            }
+            project.getSpriteSheets().add(gif.sheet());
+            com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = placeSpriteOnVideo(gif.sheet(), gif.sheet());
+            if (item == null) return;
+            gif.onto(item, getCanvasWHForImagePreset());
+            syncTimelineOverlays();
+            JoyToast.done(this, R.string.studio_toast_image_added_as_new_layer, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void pictureAsNewLayer(@NonNull Uri pickedUri) {
         if (project == null) return;
         try {
             getContentResolver().takePersistableUriPermission(
@@ -37147,6 +37095,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (overlayLayer != null) overlayLayer.invalidate();
         // The layer under the film's effects draws the aids too: left alone it kept the outline after Close (12-31).
         if (overlayLayerBelow != null) overlayLayerBelow.invalidate();
+        if (waveformOverlayView != null) waveformOverlayView.invalidate();
         if (project != null) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         if (fxLivePreview != null) fxLivePreview.drawAgain();
     };
@@ -37464,7 +37413,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     wf.animatedHeightFraction(playheadMs) / 2f,
                                     -wf.animatedRotation(playheadMs),
                                     Math.max(0f, Math.min(1f, waveformOverlayView.glAlphaFor(wf.getId()))),
-                                    null, playheadMs, null,
+                                    null, playheadMs, wf.compositingAt(playheadMs, frameW, frameH),
                                     com.fadcam.ui.faditor.model.BlendModes.modeCode(wf.getOverlayBlendMode()),
                                     frameW, frameH, "viz:" + wf.getId(), still, 1f)
                                     // A Bitmap's colour is premultiplied (a VisLab glow is mostly
@@ -40664,6 +40613,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // W1-P011: its only way to move in time was the old sheet, which nothing opens any more.
         tabs.add(moveTab(getString(R.string.drawer_title_visualizer),
                 com.fadcam.ui.faditor.layers.TimedItem.ofWaveform(wf)).fitAbove(vizFloor));
+        tabs.add(maskTabOf(getString(R.string.drawer_title_visualizer), "viz:" + wf.getId(), wf.getCompositing(), wf::setCompositing, wf::timelinePose).fitAbove(vizFloor));
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         final Runnable afterToggle = () -> { refreshVizAfterMenuWrite(); scheduleAutoSave(); };
         toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
@@ -40675,6 +40625,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VISUALIZER);
         drawer.show(tabs, toggles, false);
+        drawer.setAlsoOnClose(endOf(compSession));   // the mask of one visit is one Undo step
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.VISUALISER, wf.getId(), wf);
         offerItemRename(drawer, wf.getName(), wf::setName);
     }
@@ -45152,9 +45103,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 cc.joycreator.textlab.TitleLook cur = o.getTextLook();
                 if (cur == null) return;
                 final cc.joycreator.textlab.TitleLook before = cur.copy();
-                cc.joycreator.textlab.TlTitleEdit.start(FaditorEditorActivity.this, before, o.getText(), (json, key, name) -> {
+                final String place = cc.joycreator.textlab.TlTitleEdit.place(project.getId(), o.getId());
+                cc.joycreator.textlab.TlTitleEdit.start(FaditorEditorActivity.this, before, o.getText(), place, (json, key, name) -> {
                     // the look as edited in TextLab (or another look picked there): TlTitleBack decides what it wears
                     apply(before, cc.joycreator.textlab.TlTitleBack.after(before, json, key, name), "Look edited in TitleScreen");
+                    if (place != null) {
+                        titlesUsed.add(place);
+                        saveProjectNow();
+                    }
                     if (overlayLayer != null) overlayLayer.refreshLookSizes();
                     back.run();
                 });
@@ -46884,11 +46840,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @NonNull
     private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab overlayMaskTab(
             @NonNull String name, @NonNull final com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        return maskTabOf(name, o.getId(), o.getCompositing(), o::setCompositing, o::timelinePose);
+    }
+
+    /** The Mask tab of anything that stores a mask. {@code drawnAs}: the name its picture has in the preview's GPU chain. */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab maskTabOf(@NonNull String name, @NonNull String drawnAs,
+            @Nullable com.fadcam.ui.faditor.model.CompositingSpec has,
+            @NonNull java.util.function.Consumer<com.fadcam.ui.faditor.model.CompositingSpec> keep,
+            @NonNull com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource pose) {
         commitPendingCompUndo();
-        final com.fadcam.ui.faditor.model.CompositingSpec spec = o.getCompositing() != null
-                ? o.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final com.fadcam.ui.faditor.model.CompositingSpec spec = has != null ? has : new com.fadcam.ui.faditor.model.CompositingSpec();
         final Runnable apply = () -> {
-            o.setCompositing(spec.isEmpty() ? null : spec);
+            keep.accept(spec.isEmpty() ? null : spec);
             refreshAfterMarqueeBatchDelete();
             if (overlayLayer != null) overlayLayer.invalidate();   // the cut is made as the layer draws its children
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
@@ -46898,8 +46862,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
                 ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
-                        ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
-                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId()));
+                        ctx, pose, spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), drawnAs));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */
@@ -55500,6 +55463,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             transcriptReopenTab.setVisibility(View.GONE);
             transcriptReopenTab.setTranslationX(0f);
             updateTranscriptBreakButton();
+            if (transcriptView != null) transcriptView.ask(() -> new com.fadcam.ui.faditor.transcript.WordsQuestion(this, transcriptView, () -> project, () -> transcriptClipId, () -> playerManager != null && playerManager.isPlaying(), undoManager, () -> { refreshAfterUndoRedoAtPlayhead(); scheduleAutoSave(); }));
         } else {
             transcriptPanelOpen = false;
             if (soundDesk != null) soundDesk.placeCloseUp();
@@ -56788,7 +56752,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.setTransitions(timeline.getTransitions());
         editorTimeline.setAudioClips(timeline.getAudioClips());
         prepareAudioPlayer();
-        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs);
+        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs, false);
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
             com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers,
                     -plan.savedMs);   // what the clip lost: black under a longer sound can leave the whole just as long
@@ -56811,6 +56775,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // cut+undo left the project further out of sync.
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
         final EditActions.ReplaceClipsAction cut = new EditActions.ReplaceClipsAction(timeline, index, original, keeps);
+        final boolean leavesWebcam = com.fadcam.ui.faditor.audio.PipsAlong.leftBehind(timeline, original, keepRanges);
         cut.execute();
         // Riders anchored to the clip that was cut up are ORPHANED — every keep-clip has a fresh
         // id. Which keep should own one is genuinely ambiguous (its footage may have been in a
@@ -56820,10 +56785,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(cut);
         handleOrphanedAnchors(stranded);
         editorTimeline.setTransitions(timeline.getTransitions());
-        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved);
+        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved, leavesWebcam);
     }
 
-    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved) {
+    /** @param leavesWebcam the webcam filmed with the clip stayed whole: said in the same notice, once */
+    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved, boolean leavesWebcam) {
         editorTimeline.setTimeline(project.getTimeline(), index);
         selectSegment(index);
         syncTimelineOverlays();
@@ -56836,7 +56802,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         saveProjectNow();
 
         JoyToast.done(this,
-                getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f),
+                getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f)
+                        + (leavesWebcam ? ". " + getString(R.string.studio_silence_webcam_left) : ""),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -60460,7 +60427,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private static final long HEAL_DEFAULT_RANGE_MS = 500L;
     private static final long HEAL_MIN_EDGE_MS = 100L;
-    private static final long SPLIT_HEAL_SEAM_MS = 250L;
     /** A seam within this many source-ms of "exactly contiguous" is still offered as healable,
      *  with a confirm that says how much will be added/removed (JoyRaptor, §3.6). */
     private static final long HEAL_NEAR_MS = 150L;
@@ -60475,9 +60441,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int healableSeam(long playheadMs) {
         if (project == null || editorTimeline == null) return -1;
         Timeline t = project.getTimeline();
+        long near = com.fadcam.ui.faditor.timeline.HealReach.ms(editorTimeline.getMsPerPixel(),
+                getResources().getDisplayMetrics().density, projectFps());
         for (int i = 0; i + 1 < t.getClipCount(); i++) {
             long seam = editorTimeline.getSegmentStartTimeMs(i + 1);
-            if (Math.abs(playheadMs - seam) > SPLIT_HEAL_SEAM_MS) continue;
+            if (Math.abs(playheadMs - seam) > near) continue;
             Clip a = t.getClip(i), b = t.getClip(i + 1);
             if (a.isImageClip() || b.isImageClip()) continue;
             if (a.getSourceUri() == null || !a.getSourceUri().equals(b.getSourceUri())) continue;

@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.dualcam.DualCameraConfig;
-import com.fadcam.shortcuts.AppIcon;
 import com.fadcam.streaming.RemoteStreamManager;
 
 import java.util.HashSet;
@@ -97,17 +96,15 @@ public class SharedPreferencesManager {
         return context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE).getBoolean("auto_update_check_enabled", false);
     }
 
-    public String getCurrentAppIcon() { return words(Constants.PREF_APP_ICON, Constants.APP_ICON_DEFAULT); }
+    // The app stands under its own icon and name only, whatever an older version kept (FR1-appicons).
 
-    public int getCurrentAppIconResId() { return getAppIconResId(getCurrentAppIcon()); }
+    public String getCurrentAppIcon() { return Constants.APP_ICON_DEFAULT; }
 
-    public int getAppIconResId(String iconKey) { return AppIcon.of(iconKey).picture; }
+    public int getCurrentAppIconResId() { return R.mipmap.ic_launcher; }
 
-    /** The name to go by with that icon; none at all with the blank one. */
-    public String getAppIconDisplayName() {
-        AppIcon i = AppIcon.of(getCurrentAppIcon());
-        return i == AppIcon.BLANK ? "" : context.getString(i == AppIcon.JOY ? R.string.app_name : i.name);
-    }
+    public int getAppIconResId(String iconKey) { return R.mipmap.ic_launcher; }
+
+    public String getAppIconDisplayName() { return context.getString(R.string.app_name); }
 
     public static String DEFAULT_CLOCK_CARD_COLOR = "#673AB7";
 
@@ -453,7 +450,23 @@ public class SharedPreferencesManager {
 
     public String getVideoOrientation() { return words(PREF_VIDEO_ORIENTATION, ORIENTATION_PORTRAIT); }
 
-    public void setVideoOrientation(String orientation) { keep(PREF_VIDEO_ORIENTATION, orientation); }
+    /** One way for good, by choice: the film no longer follows the phone. */
+    public void setVideoOrientation(String orientation) {
+        sharedPreferences.edit().putBoolean(PREF_VIDEO_ORIENTATION_FOLLOWS, false).putString(PREF_VIDEO_ORIENTATION, orientation).apply();
+    }
+
+    public static final String PREF_VIDEO_ORIENTATION_FOLLOWS = "video_orientation_follows";
+
+    /** Whether the film is upright or sideways as the phone is held. Who had chosen sideways before this existed keeps it. */
+    public boolean isVideoOrientationFollowing() {
+        return sharedPreferences.getBoolean(PREF_VIDEO_ORIENTATION_FOLLOWS, !ORIENTATION_LANDSCAPE.equals(getVideoOrientation()));
+    }
+
+    /** As the phone is held now; it goes on following. */
+    public void followVideoOrientation(boolean sideways) {
+        sharedPreferences.edit().putBoolean(PREF_VIDEO_ORIENTATION_FOLLOWS, true)
+                .putString(PREF_VIDEO_ORIENTATION, sideways ? ORIENTATION_LANDSCAPE : ORIENTATION_PORTRAIT).apply();
+    }
 
     public static final String PREF_VIDEO_SPLITTING_ENABLED = "video_splitting_enabled";
     public static final String PREF_VIDEO_SPLIT_SIZE_MB = "video_split_size_mb";

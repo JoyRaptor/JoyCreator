@@ -11,7 +11,13 @@ public final class PrompterPlace {
     private PrompterPlace() {}
 
     /** The column's width as a share of the room: narrowest, widest, one step, the default. */
-    public static final float MIN_WIDTH = 0.4f, MAX_WIDTH = 1f, WIDTH_STEP = 0.1f, DEFAULT_WIDTH = 0.86f;
+    public static final float MIN_WIDTH = 0.4f, MAX_WIDTH = 1f, WIDTH_STEP = 0.1f, DEFAULT_WIDTH = 1f;
+    /** How solid the page behind the words is: one step, the default (the face is seen through it). */
+    public static final float BACKING_STEP = 0.1f, DEFAULT_BACKING = 0.2f;
+    /** From this solid on, a light look has enough paper behind it for its dark words. */
+    public static final float PAGE_FROM = 0.6f;
+    /** The share of the window's height over which the words fade out at its top and come in at its bottom. */
+    public static final float FADE_TOP = 0.14f, FADE_BOTTOM = 0.36f;
     /** The words' size factor: smallest, biggest, one step. */
     public static final float MIN_SIZE = 0.6f, MAX_SIZE = 2.4f, SIZE_STEP = 0.1f;
     /** The reading line, as a share of the window's height from its top. */
@@ -43,6 +49,15 @@ public final class PrompterPlace {
     /** One step wider (1) or narrower (-1), on the step grid. */
     public static float stepWidth(float share, int dir) {
         return clampWidth(Math.round(share / WIDTH_STEP) * WIDTH_STEP + dir * WIDTH_STEP);
+    }
+
+    /** One step more solid (1) or clearer (-1), on the step grid. */
+    public static float stepBacking(float k, int dir) {
+        return clampBacking(Math.round(k / BACKING_STEP) * BACKING_STEP + dir * BACKING_STEP);
+    }
+
+    public static float clampBacking(float k) {
+        return Math.max(0f, Math.min(1f, k));
     }
 
     /** One step bigger (1) or smaller (-1), on the step grid. */

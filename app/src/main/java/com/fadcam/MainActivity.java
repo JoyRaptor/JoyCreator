@@ -724,7 +724,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 if (isFinishing() || isDestroyed()) return;
                 new Thread(() -> {
                     try {
-                        new com.fadcam.shortcuts.ShortcutsManager(this).publishAllDynamic();
+                        new com.fadcam.shortcuts.ShortcutsManager(this).start();
                     } catch (RuntimeException e) {
                         FLog.w("MainActivity", "the icon's shortcuts were not set", e);
                     }
@@ -1147,7 +1147,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                         case "space":
                             startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(this));
                             break;
-                        case "appearance":   // the same: Settings, then Appearance over it (UI-1 phone looks: the App icon picker)
+                        case "appearance":   // the same: Settings, then Appearance over it
                             com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                                 if (!isFinishing()) OverlayNavUtil.show(this,
@@ -2320,10 +2320,12 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         
         // The lobby carries its own navigation — a bottom bar underneath it would be a
         // SECOND navigation system on one screen, and the user would have to work out which
-        // one they were in. Every other room keeps the bar as its way back.
+        // one they were in. Capture has its own way back too (its arrow), and needs the whole height for the picture
+        // (owner, 1-1). The other tabs keep the bar as their way back.
         View navContainerForTab = findViewById(R.id.nav_container);
         if (navContainerForTab != null) {
-            navContainerForTab.setVisibility(position == TAB_LOBBY ? View.GONE : View.VISIBLE);
+            navContainerForTab.setVisibility(position == TAB_LOBBY || position == 0
+                    && !com.fadcam.ui.capture.CaptureChoice.classic(this) ? View.GONE : View.VISIBLE);
         }
 
         // Restore correct bar colors for the selected tab

@@ -79,9 +79,9 @@
     <string name="settingshub_location_embed_desc">Garde le lieu d\'un enregistrement dans le fichier vidéo</string>
     <string name="settingshub_location_embed_names">lieu, position, gps, intégrer, géolocalisation, métadonnées, endroit, confidentialité</string>
     <string name="settingshub_watermark_names">filigrane, horodatage, date, heure, superposition, lieu, gps, vitesse, altitude, météo, marque, logo, tampon</string>
-    <string name="settingshub_appearance">Thème, langue et icône</string>
-    <string name="settingshub_appearance_desc">Thème, langue, icône de l\'app, logo d\'en-tête et couleur de l\'œil</string>
-    <string name="settingshub_appearance_names">apparence, thème, sombre, couleur, langue, traduction, icône, icône de l\'app, logo, œil, aspect</string>
+    <string name="settingshub_appearance">Thème et langue</string>
+    <string name="settingshub_appearance_desc">Les couleurs et la langue de l\'appli</string>
+    <string name="settingshub_appearance_names">apparence, thème, sombre, couleur, langue, traduction, aspect</string>
     <string name="settingshub_notifications">Notification d\'enregistrement</string>
     <string name="settingshub_notifications_desc">Son aspect pendant l\'enregistrement, et son bouton Stop</string>
     <string name="settingshub_notifications_names">notifications, notification, alertes, bouton stop, style, préréglage</string>

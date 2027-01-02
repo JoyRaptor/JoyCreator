@@ -782,7 +782,7 @@ public class AIToolExecutor {
                 storage.save(proj);
                 // The script's description becomes the undo-history label for this step.
                 AIChatState.signalModified(projectId, script.getDescription());
-                return "Applied " + result.appliedCount + " operations successfully." + mics.said;
+                return "Applied " + result.appliedCount + " operations successfully." + mics.said(proj.getTimeline());
             } else {
                 return "Apply failed: " + result.error;
             }
@@ -3402,11 +3402,11 @@ public class AIToolExecutor {
             com.fadcam.ui.faditor.ai.actions.OtherMics mics = com.fadcam.ui.faditor.ai.actions.OtherMics.of(context, () -> storage.load(projectId), script, args);
             if (mics.stop != null || mics.project == null) return "Error: " + mics.stop;
             proj = mics.project;
-            said = mics.said;
             EditScriptApplier applier = new EditScriptApplier();
             applier.setAlongWithFilm(mics.along);
             EditScriptApplier.Result result = applier.apply(proj, script);
             if (!result.success) return "Error: " + result.error;
+            said = mics.said(proj.getTimeline());
         } catch (Exception e) {
             return "Error: " + e.getMessage();
         }
@@ -3806,6 +3806,7 @@ public class AIToolExecutor {
             return "Error: clip has no transcript. Run generate_transcript first.";
         java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> words = nt.transcript.words;
         int n = words.size();
+        java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> was = new java.util.ArrayList<>(words);
 
         // Resolve each anchor to a word index + target time.
         // Each anchor: {word:"...", timeMs:N} or {index:N, timeMs:N}
@@ -3857,8 +3858,7 @@ public class AIToolExecutor {
                 for (int w = fromIdx + 1; w < toIdx; w++) {
                     long dur = Math.max(1, words.get(w).endMs - words.get(w).startMs);
                     long end = Math.min(toTime, cursor + dur);
-                    words.set(w, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                            words.get(w).text, cursor, end, words.get(w).struck));
+                    words.set(w, words.get(w).at(cursor, end));
                     cursor = end;
                 }
             } else {
@@ -3875,8 +3875,7 @@ public class AIToolExecutor {
                             : Math.max(1, totalSpan * len / totalChars);
                     long start = fromTime + consumed;
                     long end = Math.min(toTime, start + dur);
-                    words.set(w, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                            words.get(w).text, start, end, words.get(w).struck));
+                    words.set(w, words.get(w).at(start, end));
                     consumed += dur;
                 }
             }
@@ -3888,10 +3887,10 @@ public class AIToolExecutor {
             long t = pair[1];
             com.fadcam.ui.faditor.transcript.TranscriptWord w = words.get(wIdx);
             long dur = Math.max(1, w.endMs - w.startMs);
-            words.set(wIdx, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                    w.text, t, t + dur, w.struck));
+            words.set(wIdx, w.at(t, t + dur));
         }
 
+        com.fadcam.ui.faditor.transcript.WordCutsFollow.follow(nt.transcript, was, proj.getTimeline());
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Retimed " + m + " anchor(s) and interpolated " + (n - m)

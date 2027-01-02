@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">重做：%1$s</string>
     <string name="textlab_redo_none">没有可重做的</string>
     <string name="textlab_no_tilt">这部手机没有倾斜传感器：只有“静止”和“摇摆”。</string>
-    <string name="textlab_studio_closed">Studio 已关闭，所以这个样式没法回到标题上。请改为把它保存成样式。</string>
+    <string name="textlab_studio_closed">Studio 已关闭。你的更改已保留，再次打开这个标题时会提供给你。你也可以把它们保存成样式。</string>
     <string name="textlab_save_first_rename">请先把它保存成你自己的样式，然后才能重命名。</string>
     <string name="textlab_save_as_title">另存为新样式</string>
     <string name="textlab_saved">已保存</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">这个样式在这部手机上画不出来。换一个样式试试；你的标题仍会显示为普通文字。</string>
     <string name="textlab_draft_title">你未保存的修改</string>
     <string name="textlab_draft_body">上次你对%1$s的修改没有保存。要找回吗？</string>
+    <string name="textlab_draft_title_changed">此后标题已被更改。</string>
     <string name="textlab_draft_bring">找回</string>
     <string name="textlab_draft_let_go">不要了</string>
 </resources>

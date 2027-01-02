@@ -17,8 +17,8 @@ import androidx.annotation.Nullable;
 import com.fadcam.ui.faditor.Studio;
 
 /**
- * DOC-1e A2 + DOC-1q: the short vertical speed strip, at the right edge by default. The knob's distance from the middle
- * sets the speed and its side the direction (below the middle reads on); the middle stops ({@link PrompterSpeed}).
+ * DOC-1e A2 + DOC-1q: the speed strip, a slim line along the picture's bottom by default (owner, 1-1). The knob's distance from the middle
+ * sets the speed and its side the direction (right of the middle reads on); the middle stops ({@link PrompterSpeed}).
  * Held still for a moment, then dragged, the whole strip moves anywhere on the screen (owner 12-10; it sits on the
  * Capture screen's whole frame, clear of the dock) and remembers where.
  */
@@ -33,6 +33,7 @@ public final class SpeedStrip extends View {
 
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), knob = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tick = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final int slop;
     private final float d;
@@ -48,6 +49,9 @@ public final class SpeedStrip extends View {
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         track.setColor(0x8C111114);
         tick.setColor(Studio.INK_DIM);
+        edge.setStyle(Paint.Style.STROKE);
+        edge.setStrokeWidth(d);
+        edge.setColor(0x40FFFFFF);
         knob.setColor(Studio.ARMED);
         setClickable(true);
         setFocusable(false);                          // the words keep the remote's keys
@@ -66,20 +70,20 @@ public final class SpeedStrip extends View {
     }
 
     private float half() {
-        return Math.max(1f, getHeight() / 2f - getWidth() / 2f);
+        return Math.max(1f, getWidth() / 2f - getHeight() / 2f);
     }
 
     @Override
     protected void onDraw(@NonNull Canvas c) {
-        float w = getWidth(), h = getHeight(), rad = w / 2f;
-        r.set(0, 0, w, h);
-        track.setColor(moving ? 0x8C22D3EE : 0x8C111114);
-        c.drawRoundRect(r, rad, rad, track);
-        float cy = h / 2f;
-        c.drawRect(w * 0.25f, cy - d * 0.75f, w * 0.75f, cy + d * 0.75f, tick);       // the middle: stop
-        float y = cy + PrompterSpeed.toStrip(lps, half());
+        float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, t = d * 8f;       // slim to see, the whole height to touch
+        r.set(h / 2f - t, cy - t, w - h / 2f + t, cy + t);
+        track.setColor(moving ? 0x8C22D3EE : 0x66111114);
+        c.drawRoundRect(r, t, t, track);
+        c.drawRoundRect(r, t, t, edge);                                                // on a dark picture the line shows too
+        c.drawRect(cx - d * 0.75f, cy - t * 0.6f, cx + d * 0.75f, cy + t * 0.6f, tick);    // the middle: stop
+        float x = cx + PrompterSpeed.toStrip(lps, half());
         knob.setColor(lps == 0f ? Studio.INK_DIM : Studio.ARMED);
-        c.drawCircle(w / 2f, y, rad * 0.62f, knob);
+        c.drawCircle(x, cy, d * 11f, knob);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -102,7 +106,7 @@ public final class SpeedStrip extends View {
                 } else if (knobbing || Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) {
                     removeCallbacks(longPress);
                     knobbing = true;
-                    knobAt(e.getY());
+                    knobAt(e.getX());
                 }
                 return true;
             case MotionEvent.ACTION_UP:
@@ -115,7 +119,7 @@ public final class SpeedStrip extends View {
                         listener.onStripMoved((getX() + getWidth() / 2f) / p.getWidth(), (getY() + getHeight() / 2f) / p.getHeight());
                     }
                 } else if (armed) {
-                    knobAt(e.getY());                                              // a tap: there (the middle stops)
+                    knobAt(e.getX());                                              // a tap: there (the middle stops)
                     performClick();
                 }
                 armed = knobbing = false;
@@ -135,8 +139,9 @@ public final class SpeedStrip extends View {
         return super.performClick();
     }
 
-    private void knobAt(float y) {
-        float set = PrompterSpeed.fromStrip(y - getHeight() / 2f, half());
+    private void knobAt(float x) {
+        float set = PrompterSpeed.fromStrip(x - getWidth() / 2f, half());
+        if (Math.abs(set) < 0.05f) set = 0f;                                           // a hair past the middle crept; it stops
         lps = set;
         invalidate();
         if (listener != null) listener.onStripSpeed(set);
@@ -166,7 +171,7 @@ public final class SpeedStrip extends View {
 
     /**
      * Put the strip's middle at a share of the parent's size (a remembered place); negative = never moved: its middle at
-     * ({@code defX}, {@code defY}) in the parent's px (the picture's right edge).
+     * ({@code defX}, {@code defY}) in the parent's px (the picture's bottom).
      */
     void placeShare(float fx, float fy, float defX, float defY) {
         ViewGroup p = (ViewGroup) getParent();

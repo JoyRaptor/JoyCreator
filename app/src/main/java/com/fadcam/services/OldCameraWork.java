@@ -1780,7 +1780,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 recordingWakeLock.release();
             if (safRecordingPfd != null) {
                 try {
-                    safRecordingPfd.close();
+                    com.fadcam.media.FileLine.closeWhenWritten(safRecordingPfd);
                     FLog.d(TAG, "Closed SAF ParcelFileDescriptor after recording");
                 } catch (Exception e) {
                     FLog.e(TAG, "Error closing SAF ParcelFileDescriptor", e);
@@ -1790,7 +1790,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             // ⚠️ Also close segment PFD if it exists
             if (currentSegmentParcelFileDescriptor != null) {
                 try {
-                    currentSegmentParcelFileDescriptor.close();
+                    com.fadcam.media.FileLine.closeWhenWritten(currentSegmentParcelFileDescriptor);
                     FLog.d(TAG, "Closed current segment ParcelFileDescriptor during early cleanup");
                 } catch (Exception e) {
                     FLog.e(TAG, "Error closing segment PFD during early cleanup", e);
@@ -1818,7 +1818,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         final EmptyTake ending = emptyTake;     // this take's own file, whatever starts next
         if (ending != null) ending.ended(this, getEffectiveTimelineMs());
         puttingAway = true;
-        final ClosingFilm film = began ? new ClosingFilm(this) : null;
+        final ClosingFilm film = began ? new ClosingFilm(this, ending) : null;
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
         com.fadcam.ActiveRecordingStats.clearActiveSegment();
@@ -1983,7 +1983,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     // -----
                     if (safRecordingPfd != null) {
                         try {
-                            safRecordingPfd.close();
+                            com.fadcam.media.FileLine.closeWhenWritten(safRecordingPfd);
                             FLog.d(TAG, "Closed SAF ParcelFileDescriptor after recording (background thread)");
                         } catch (Exception e) {
                             FLog.e(TAG, "Error closing SAF ParcelFileDescriptor (background thread)", e);
@@ -1995,7 +1995,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     // This keeps the PFD alive during segment rollover to prevent EBADF errors
                     if (currentSegmentParcelFileDescriptor != null) {
                         try {
-                            currentSegmentParcelFileDescriptor.close();
+                            com.fadcam.media.FileLine.closeWhenWritten(currentSegmentParcelFileDescriptor);
                             FLog.d(TAG, "Closed current segment ParcelFileDescriptor after recording");
                         } catch (Exception e) {
                             FLog.e(TAG, "Error closing current segment PFD", e);
@@ -2441,7 +2441,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         // -----
         if (safRecordingPfd != null) {
             try {
-                safRecordingPfd.close();
+                com.fadcam.media.FileLine.closeWhenWritten(safRecordingPfd);
                 FLog.d(TAG, "Closed SAF ParcelFileDescriptor after resource cleanup");
             } catch (Exception e) {
                 FLog.e(TAG, "Error closing SAF ParcelFileDescriptor (resource cleanup)", e);
@@ -2452,7 +2452,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         // ⚠️ CRITICAL: Close segment PFD for video splitting (SAF mode)
         if (currentSegmentParcelFileDescriptor != null) {
             try {
-                currentSegmentParcelFileDescriptor.close();
+                com.fadcam.media.FileLine.closeWhenWritten(currentSegmentParcelFileDescriptor);
                 FLog.d(TAG, "Closed current segment ParcelFileDescriptor (resource cleanup)");
             } catch (Exception e) {
                 FLog.e(TAG, "Error closing segment PFD (resource cleanup)", e);

@@ -371,6 +371,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         
         if (recordingState != ScreenRecordingState.NONE) {
             FLog.w(TAG, "Recording already in progress, ignoring start request");
+            if (recordingState == ScreenRecordingState.STOPPING) com.fadcam.media.RecorderSays.warn(this, R.string.record_refused_still_saving);
             return;
         }
         
@@ -1054,6 +1055,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         VirtualDisplay display = watched.giveUpDisplay();
         try {
             stopDualStreamWebcam();
+            watched.hurry();        // nothing is filmed until this one is put away
             watched.stopRecording();
         } catch (RuntimeException e) {
             FLog.w(TAG, "The take without pictures did not stop cleanly", e);
@@ -1102,7 +1104,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         // Close SAF ParcelFileDescriptor if open
         if (safRecordingPfd != null) {
             try {
-                safRecordingPfd.close();
+                com.fadcam.media.FileLine.closeWhenWritten(safRecordingPfd);
                 FLog.d(TAG, "SAF ParcelFileDescriptor closed");
             } catch (Exception e) {
                 FLog.e(TAG, "Error closing SAF ParcelFileDescriptor", e);
@@ -1112,11 +1114,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
         // Close any pending segment rollover PFDs
         if (previousSegmentPfd != null) {
-            try { previousSegmentPfd.close(); } catch (Exception ignore) {}
+            com.fadcam.media.FileLine.closeWhenWritten(previousSegmentPfd);
             previousSegmentPfd = null;
         }
         if (currentSegmentPfd != null) {
-            try { currentSegmentPfd.close(); } catch (Exception ignore) {}
+            com.fadcam.media.FileLine.closeWhenWritten(currentSegmentPfd);
             currentSegmentPfd = null;
         }
     }
@@ -1183,6 +1185,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 if (sharedPreferencesManager.isScreenRecordingMuted()) return false;
                 com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_sound_stopped);
                 return true;
+            });
+            pipeline.setPicturesStoppedListener(() -> {
+                if (recordingState == ScreenRecordingState.STOPPING) return;        // it is closed in a moment anyway
+                com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_stopped);
+                backgroundHandler.post(this::stopDualStreamWebcam);
             });
             pipeline.startRecording();
 
@@ -1260,6 +1267,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
      * sibling DocumentFile in the same directory. Returns false on failure.
      */
     private boolean configureWebcamOutput(WebcamEncoderPipeline.Builder builder) {
+        webcamOutputFile = null;
+        webcamOutputUri = null;
         try {
             if (outputFile != null) {
                 String base = outputFile.getAbsolutePath();
@@ -1374,15 +1383,30 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             FLog.w(TAG, "Error stopping webcam pipeline", e);
         }
         closeWebcamPfd();
+        if (!pipeline.hasPictures()) removeEmptyWebcamFile();
         FLog.i(TAG, "Dual-stream webcam recording finalized");
+    }
+
+    /** CAP-webcamdies: only for a webcam film that never got one picture; it never moved on to a second file either. */
+    private void removeEmptyWebcamFile() {
+        File file = webcamOutputFile;
+        android.net.Uri uri = webcamOutputUri;
+        webcamOutputFile = null;
+        webcamOutputUri = null;
+        try {
+            if (file != null && file.exists() && !file.delete()) FLog.w(TAG, "The webcam's empty file stays");
+            if (uri != null) {
+                androidx.documentfile.provider.DocumentFile d = androidx.documentfile.provider.DocumentFile.fromSingleUri(this, uri);
+                if (d != null && d.exists()) d.delete();
+            }
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "The webcam's empty file stays", e);
+        }
     }
 
     private void closeWebcamPfd() {
         if (webcamPfd != null) {
-            try {
-                webcamPfd.close();
-            } catch (Exception ignore) {
-            }
+            com.fadcam.media.FileLine.closeWhenWritten(webcamPfd);
             webcamPfd = null;
         }
     }
@@ -1401,6 +1425,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingState == ScreenRecordingState.STOPPING) return;
 
         recordingState = ScreenRecordingState.STOPPING;
+        updateNotification();       // the last pictures may take a moment; the widget goes on showing Stop until the film is closed
 
         Handler h = backgroundHandler;
         if (h != null) h.post(this::stopScreenRecording);
@@ -1418,7 +1443,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
-        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this);
+        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this, emptyTake);
         if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
@@ -1837,6 +1862,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     /** While it films Android counts the time in the notification's head. That clock cannot stand still, so a pause has it here. */
     private String getNotificationText() {
+        if (recordingState == ScreenRecordingState.STOPPING) return getString(R.string.sound_still_saving);
         if (recordingState != ScreenRecordingState.PAUSED) return getString(R.string.notification_video_recording_progress_description);
         return getString(R.string.livestrip_recording_paused,
                 android.text.format.DateUtils.formatElapsedTime((pauseStartTime - recordingStartTime) / 1000));
@@ -1913,6 +1939,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         projectionGone = true;      // a take that ends now has no service left to stay ready in
         
         // Stop recording if still in progress
+        ScreenFilm film = recordingPipeline;
+        if (film != null) film.hurry();     // the main thread waits here
         if (recordingState != ScreenRecordingState.NONE) {
             stopScreenRecording();
         }

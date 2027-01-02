@@ -126,4 +126,6 @@
     <string name="studio_toast_slide_updated_re_rendering_in_background">تم تحديث الشريحة — يجري إعادة عرضها في الخلفية</string>
     <string name="studio_toast_couldn_t_apply_the_slide_edit">تعذّر تطبيق تعديل الشريحة</string>
     <string name="studio_toast_linked_pair_deleted">تم حذف الزوج المرتبط</string>
+    <string name="studio_reorder_all_clips">إعادة ترتيب كل المقاطع</string>
+    <string name="studio_toast_reorder_needs_two_clips">أضف مقطعًا ثانيًا لإعادة الترتيب</string>
 </resources>

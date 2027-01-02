@@ -85,6 +85,29 @@ public class WebcamEncoderPipeline {
     /** Asked when this film has lost its sound, until it says true: the person was told. On the sound's thread. */
     public void setSoundStoppedListener(@Nullable java.util.function.BooleanSupplier tell) { soundListener = tell; }
 
+    /** CAP-webcamdies: the pictures' encoder broke. This film is over, the other one goes on. */
+    private volatile boolean picturesBroke;
+    private volatile boolean hasPictures;
+    @Nullable private volatile Runnable picturesListener;
+
+    /** Told once, on this film's own thread, when it gets no more pictures in the middle of a take; not while it is being stopped. */
+    public void setPicturesStoppedListener(@Nullable Runnable tell) { picturesListener = tell; }
+
+    /** Whether any picture ever went into a file of this film. */
+    public boolean hasPictures() { return hasPictures; }
+
+    private void picturesStopped(RuntimeException why) {
+        if (isStopped) {
+            FLog.w(TAG, "The pictures' encoder broke as the webcam's film was closed", why);
+            return;
+        }
+        if (picturesBroke) return;
+        picturesBroke = true;
+        FLog.e(TAG, "The pictures' encoder broke: the webcam's film ends here", why);
+        Runnable tell = picturesListener;
+        if (tell != null) tell.run();
+    }
+
     private int videoTrackIndex = -1;
     private int audioTrackIndex = -1;
     private volatile boolean muxerStarted = false;
@@ -376,12 +399,17 @@ public class WebcamEncoderPipeline {
                 if (isStopped || !isRecording) {
                     return;
                 }
-                if (resting != clock.isPaused()) {
-                    resting = !resting;
-                    RecordingClock.rest(videoEncoder, resting);
-                    if (!resting) askForWhole();
+                try {
+                    if (resting != clock.isPaused()) {
+                        resting = !resting;
+                        RecordingClock.rest(videoEncoder, resting);
+                        if (!resting) askForWhole();
+                    }
+                    drainVideoEncoder(false);
+                } catch (RuntimeException e) {
+                    picturesStopped(e);
+                    return;
                 }
-                drainVideoEncoder(false);
                 if (isRecording && !isStopped) {
                     videoEncodingHandler.postDelayed(this, 10);
                 }
@@ -451,7 +479,10 @@ public class WebcamEncoderPipeline {
                         try {
                             Output next = segments.takeAt(whole);
                             if (next != null) changeOver(next);
-                            if (muxerStarted) muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                            if (muxerStarted) {
+                                hasPictures = true;     // before it is written: in doubt the file is kept
+                                muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                            }
                         } finally {
                             file.lock.unlock();
                         }
@@ -599,13 +630,31 @@ public class WebcamEncoderPipeline {
         isStopped = true;
         isRecording = false;
 
-        drainVideoEncoder(true);
+        try {
+            drainVideoEncoder(true);
+        } catch (RuntimeException e) {      // what came before is closed all the same
+            picturesStopped(e);
+        }
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
             file.end(this::writeSound);
         }
         release();
         FLog.d(TAG, "Webcam recording stopped");
+    }
+
+    /** One that broke will not stop, and is given back to Android all the same. */
+    private static void letGo(MediaCodec encoder) {
+        try {
+            encoder.stop();
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "A webcam encoder would not stop", e);
+        }
+        try {
+            encoder.release();
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "A webcam encoder would not be released", e);
+        }
     }
 
     public void release() {
@@ -626,21 +675,11 @@ public class WebcamEncoderPipeline {
             encoderInputSurface = null;
         }
         if (videoEncoder != null) {
-            try {
-                videoEncoder.stop();
-                videoEncoder.release();
-            } catch (Exception e) {
-                FLog.w(TAG, "Error releasing webcam video encoder", e);
-            }
+            letGo(videoEncoder);
             videoEncoder = null;
         }
         if (audioEncoder != null) {
-            try {
-                audioEncoder.stop();
-                audioEncoder.release();
-            } catch (Exception e) {
-                FLog.w(TAG, "Error releasing webcam audio encoder", e);
-            }
+            letGo(audioEncoder);
             audioEncoder = null;
         }
         if (muxer != null) {

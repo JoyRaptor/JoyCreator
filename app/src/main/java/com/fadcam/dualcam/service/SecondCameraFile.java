@@ -87,6 +87,7 @@ final class SecondCameraFile {
             }
             out.encoder = builder.build();
             out.encoder.setWriteFailureListener(writeFailed);
+            out.encoder.setPicturesStoppedListener(() -> com.fadcam.media.RecorderSays.warn(out.context, com.fadcam.R.string.second_camera_stopped));
             return out;
         } catch (Exception e) {
             FLog.e(TAG, "Cannot make the second camera's file", e);
@@ -168,7 +169,7 @@ final class SecondCameraFile {
     private void close() {
         if (pfd == null) return;
         try {
-            pfd.close();
+            com.fadcam.media.FileLine.closeWhenWritten(pfd);
         } catch (Exception e) {
             FLog.w(TAG, "Error closing the second file", e);
         }

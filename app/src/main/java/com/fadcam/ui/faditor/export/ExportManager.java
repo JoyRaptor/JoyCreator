@@ -1764,6 +1764,8 @@ public class ExportManager {
                 c.put("startClip", r[0]);
                 c.put("endClip", r[1]);
                 c.put("key", key == null ? "" : key);
+                c.put("from", winStart);
+                c.put("to", winEnd);
                 c.put("file", f.getAbsolutePath());
                 c.put("done", key != null && f.isFile());
                 chunks.put(c);
@@ -2196,6 +2198,8 @@ public class ExportManager {
 
     /** The chunked run in flight (driver side); null outside one. Main-thread state. */
     private final class ChunkRun {
+        /** What was missing before a part was begun. */
+        final List<ExportNotes.Note> missingBefore = ExportNotes.current().all();
         final FaditorProject project;
         final String finalOutputPath;
         final org.json.JSONObject manifest;
@@ -2632,6 +2636,26 @@ public class ExportManager {
         return false;
     }
 
+    /**
+     * STU-partolddoc: where a finished part goes. One made while something it shows was missing ({@link ExportNotes#leftOutIn}) gets a name
+     * no later film asks for, as a part without a key does, and goes after this film: the next one makes it afresh, and says again what is missing.
+     */
+    @NonNull
+    private String keptName(@NonNull ChunkRun run, int i, @NonNull String planned) {
+        org.json.JSONArray all = run.manifest.optJSONArray("chunks");
+        org.json.JSONObject c = all == null ? null : all.optJSONObject(i);
+        if (c == null || !ExportNotes.current().leftOutIn(c.optLong("from", 0L), c.optLong("to", Long.MAX_VALUE), run.missingBefore)) return planned;
+        String once = new File(chunkDirFor(run.project), "part_once_" + System.currentTimeMillis() + "_" + i + ".mp4").getAbsolutePath();
+        try {
+            c.put("key", "");
+            c.put("file", once);
+        } catch (org.json.JSONException e) {
+            return planned;
+        }
+        trace("CHUNK " + i + " made without something it shows: not kept for a later film");
+        return once;
+    }
+
     private void startPart(@NonNull ChunkRun run, final int i) {
         final String chunkPath;
         try {
@@ -2694,7 +2718,7 @@ public class ExportManager {
                                     + " s). Export again to redo just this part."));
                     return;
                 }
-                File done = new File(chunkPath);
+                File done = new File(keptName(run, i, chunkPath));
                 //noinspection ResultOfMethodCallIgnored
                 done.delete();
                 if (!new File(writePath).renameTo(done)) {
@@ -2809,6 +2833,9 @@ public class ExportManager {
                 try {
                     run.manifest.put("audioDone", true);
                     run.manifest.put("audioFile", outputPath);
+                    List<String> left = ExportNotes.current().subjects(ExportNotes.Kind.LEFT_OUT);
+                    if (left.contains(context.getString(com.fadcam.R.string.faditor_export_note_sound))
+                            || left.contains(context.getString(com.fadcam.R.string.faditor_export_note_pip_sound))) run.manifest.put("audioKey", "");   // not kept either
                 } catch (Exception ignored) {}
                 trace("CHUNK sound done (" + new File(outputPath).length() + " bytes)");
                 pumpChunks(run);
@@ -8348,7 +8375,8 @@ public class ExportManager {
      */
     @NonNull
     private String generateOutputPath(@NonNull FaditorProject project, @NonNull String extension) {
-        boolean toChosen = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(prefsManager.getStorageMode());
+        boolean toChosen = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(prefsManager.getStorageMode())
+                && !com.fadcam.joyfolder.studio.StaysInApp.is(context, project.getId());
         boolean toJoyFolder = toChosen && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri());
         String name = project.getExportSettings() == null ? null
                 : sanitizeFileBaseName(project.getExportSettings().getOutputFileName());

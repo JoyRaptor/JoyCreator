@@ -27,6 +27,7 @@ com/fadcam/looks/StateRowsLooksTest.java | the whole test joybotPictureGoesInLin
 com/fadcam/looks/StudioSoundLooksTest.java | the long clean-up: preview, Before and After, estimate, progress | the cleaner is an ARM library that stops the app there | real phones only, by hand: no run on GitHub does it
 com/fadcam/motion/emu/DetectorEmuTest.java | nothing: the stop sign was found and judged | the test fails when the loop ends without it | everywhere
 com/fadcam/services/AskOnceTest.java | that the next take asks again | older Androids need not ask | Android 14 and newer
+com/fadcam/services/TakeTrouble.java | nothing: a smaller screen to film | only the emulator is too slow for the whole one | emulators
 com/fadcam/ui/faditor/motion/emu/JoybotReachTest.java | nothing: the Undo of the snapping has no button | looking for the button has failed the test already | everywhere
 com/fadcam/ui/faditor/motion/emu/JoybotReachTest.java | nothing: the Undo of the pictures has no button | looking for the button has failed the test already | everywhere
 com/fadcam/ui/faditor/motion/emu/MotionFootageTrailTest.java | nothing: it slows the playing | a real phone draws every frame at full speed | emulators

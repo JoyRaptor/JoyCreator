@@ -20,7 +20,6 @@
     <string name="jw_reason">Reason: %1$s</string>
     <string name="jw_restoring_item_s">Restoring items: %1$s…</string>
     <string name="jw_saving_file">Saving “%1$s”…</string>
-    <string name="jw_saving_name">Saving %1$s…</string>
     <string name="jw_successfully_processed_items">Successfully processed %1$s items</string>
     <string name="jw_will_be_saved_as">Will be saved as: %1$s</string>
     <string name="jw_folder_consent">Your projects use %1$s of pictures, clips and sounds that only exist inside the app. Copy them into your folder too, so nothing is missing if the app is removed?</string>

@@ -218,7 +218,7 @@ public final class PressWaitsTest extends LeftAndBackCase {
         notFilming("after the Stop");
     }
 
-    private static java.util.List<android.net.Uri> films(androidx.documentfile.provider.DocumentFile in) {
+    static java.util.List<android.net.Uri> films(androidx.documentfile.provider.DocumentFile in) {
         java.util.List<android.net.Uri> out = new java.util.ArrayList<>();
         for (androidx.documentfile.provider.DocumentFile f : in.listFiles()) {
             if (f.isDirectory()) out.addAll(films(f));

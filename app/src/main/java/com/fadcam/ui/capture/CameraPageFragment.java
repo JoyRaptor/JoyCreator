@@ -141,8 +141,8 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
                         : getString(R.string.camera_page_auto), this::details).id(R.id.camera_page_detail),
                 new Choice("aspect_ratio", getString(R.string.camera_page_shape), () -> name(film.shape()), this::shape)
                         .id(R.id.camera_page_shape),
-                new Choice("screen_rotation", getString(R.string.camera_page_way), () -> getString(film.upright()
-                        ? R.string.camera_page_upright : R.string.camera_page_sideways), this::way).id(R.id.camera_page_way));
+                new Choice("screen_rotation", getString(R.string.camera_page_way), () -> getString(FilmWay.follows(prefs) ? R.string.camera_page_follows
+                        : film.upright() ? R.string.camera_page_upright : R.string.camera_page_sideways), this::way).id(R.id.camera_page_way));
         page.section(getString(R.string.camera_page_more));
         Choice both = new Choice("picture_in_picture_alt", getString(R.string.camera_page_both), () -> getString(prefs.isDualTwoFiles()
                 ? R.string.dual_files_two : R.string.camera_page_one_film), this::both).id(R.id.camera_page_both)
@@ -239,13 +239,15 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
     }
 
     private void way(Body b) {
-        b.chips(Arrays.asList(getString(R.string.camera_page_upright), getString(R.string.camera_page_sideways)),
-                film.upright() ? 0 : 1, i -> {
-                    prefs.setVideoOrientation(i == 0 ? SharedPreferencesManager.ORIENTATION_PORTRAIT
+        boolean follows = FilmWay.follows(prefs);
+        b.chips(Arrays.asList(getString(R.string.camera_page_follows), getString(R.string.camera_page_upright), getString(R.string.camera_page_sideways)),
+                follows ? 0 : film.upright() ? 1 : 2, i -> {
+                    if (i == 0) FilmWay.follow(requireContext(), prefs);
+                    else prefs.setVideoOrientation(i == 1 ? SharedPreferencesManager.ORIENTATION_PORTRAIT
                             : SharedPreferencesManager.ORIENTATION_LANDSCAPE);
                     changed();
                 });
-        b.say(getString(film.upright() ? R.string.camera_page_upright_hint : R.string.camera_page_sideways_hint));
+        b.say(getString(follows ? R.string.camera_page_follows_hint : film.upright() ? R.string.camera_page_upright_hint : R.string.camera_page_sideways_hint));
     }
 
     private float zoomNow() {

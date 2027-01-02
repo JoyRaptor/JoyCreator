@@ -74,6 +74,11 @@ public final class PhoneHold extends OrientationEventListener {
         return forTest >= 0 ? forTest : Math.max(0, last);
     }
 
+    /** Whether the phone ever said how it is held: one that lay flat all along has not. */
+    public static boolean known() {
+        return forTest >= 0 || last >= 0;
+    }
+
     @VisibleForTesting public static void holdForTest(int hold) {
         forTest = hold;
     }

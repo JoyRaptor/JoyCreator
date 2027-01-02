@@ -73,6 +73,10 @@ final class WebcamFilm {
                 com.fadcam.media.RecorderSays.warn(c, com.fadcam.R.string.webcam_sound_stopped);
                 return true;
             });
+            film.setPicturesStoppedListener(() -> {
+                com.fadcam.media.RecorderSays.warn(c, com.fadcam.R.string.webcam_stopped);
+                closed.run();
+            });
             film.startRecording();
             if (hears) screen.setAudioTap(film::queueAudioData);
             FloatingWebcamService.setOverlayLifecycleListener(closed::run);
@@ -114,6 +118,10 @@ final class WebcamFilm {
         quietly(film::stopRecording);
         first.close();
         now.close();
+        if (!film.hasPictures()) {
+            first.removeWithoutPictures(context);
+            if (now != first) now.removeWithoutPictures(context);
+        }
         FLog.i(TAG, "the webcam's film is whole");
     }
 

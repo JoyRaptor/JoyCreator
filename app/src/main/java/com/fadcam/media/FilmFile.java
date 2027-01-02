@@ -10,6 +10,7 @@ import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.function.BooleanSupplier;
 
 /**
  * The file a take is filmed into. It is written in whole pieces of two seconds, each playable as soon as it is in, so a
@@ -59,6 +60,9 @@ public interface FilmFile {
      * stays a whole film. It runs on the thread that was writing and must only hand the news on.
      */
     void setWriteFailureListener(@Nullable Runnable listener);
+
+    /** Asked when silence is to stand in for sound that is missing: some that was heard is still on its way. Before {@link #start}. */
+    default void soundWaits(@Nullable BooleanSupplier waits) { }
 
     int addTrack(@NonNull MediaFormat format);
 

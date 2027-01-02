@@ -23,13 +23,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wing | Points |
 |---|---|
 | Studio | 146 |
-| JoyBrush | 98 |
+| JoyBrush | 97 |
 | VisLab | 9 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 11 |
-| FadCam freedom | 130 |
+| FadCam freedom | 131 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-partolddoc | LANDED 1-1 (ee43842437), walk green. Left: a film of over 5 minutes joined on a real phone. WAS: GROUP A, by reading, red on the PC: films over about 5 minutes are made in parts that are used again, and a part's key does not hold the document's file: edit a document, export again, and the film may show the old one. Mend written (ee43842437), its walk to come | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 
-## JoyBrush (98)
+## JoyBrush (97)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -251,7 +251,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JB-filesfirsttap | Group B: on a page begun sideways the first tap on Files in Joybot's menu does nothing, the second works (both runs of the time-lapse walk; shared chat, RoomCard; guess: still scrolling) | 1 | Surface, 1-2 | Surface |
 | BOT-savedhead | Group B: Joybot's head is cut by the coloured bar in the shared "Saved" banner (JoyBanner), seen in 53264675303 | 1 | Surface, 1-2 | Surface |
 | TST-titleslow | Group B, A if it is seen on a phone: a room that was left goes on drawing its small pictures and starves the next one. The Title Screen made "dark-steel" for 43 to 52 s on into the next room (TextLabPreviews.queueChip, LookPreview.make, own graphics thread), Studio its transition strips, MusicScape its look stills; the next room then answers nothing for 5 to 10 s and Android may end the app. Seen on the emulator: Story Board from the Title Screen (53260949856, 53268546761), MusicScape while recording (53280710195, 53283328211; the green 53280212613 shows a stop of 10 s at the same place). Wanted: small pictures stop at once when their room is left, and only one lot at a time | 2 | orchestrator, 1-2 | Surface |
-| TST-gapsaid | Group B: HoverScreenEndTest.menu counts every word said, so the new notice about missing sound (sound_has_gaps) turns it red on a slow emulator (53280710195); let that one through, refuse every other | 1 | orchestrator, 1-2 | Surface |
 | BOT-pauseswipe | Group B: sideways at the largest text Joybot's chat shows Stop whole, Pause only after a swipe | 1 | designer, 1-2 | Surface |
 | SH2-playwalk | The two walks that film for Google Play (play_walk.py, fgs_films.py) look for the old lobby; they need a way through the new one | 1 | designer, 1-2 | Surface |
 | TST-unsteady4 | Group B: red in the sweep 53260949856, green in 53268546761, test or machine not known: AvatarImpatientTest, JoybotUndoRoomsTest.storyBoard (both red the night before too), JoyBrushWalkSelectTest, JoybotRigTest | 1 | Surface, 1-2 | Surface |
@@ -355,7 +354,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (130)
+## FadCam freedom (131)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -403,7 +402,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-motionmark | MENDED and landed 12-31: one number for the mark, the start and the going on, so movement that reaches the mark films at every setting. Left: a phone in a still, dim room at 96 to 100 (a noisy picture can keep a take going that ended by itself before; it comes set to 80), and a slow wave just to the mark | 1 | Surface, Capture walk 2 | Surface |
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD at the end of a take, landed 1-2 (11faa2dcbf): sound missing in the middle of a film or before its end is told from about 1 s on, also where silence stands in for it, once a take and never for pauses, a microphone switched off or the last fraction (before, a hole of 8.3 s passed in silence). Left: our recorder's SCREEN take with a webcam is not proven (the emulator's own encoder breaks first; the old one's is proven); the banner in a picture; a phone. Keeping the sound after a long hole: CAP-soundafterhole | 1 | Surface, 1-2 | Surface |
-| CAP-soundafterhole | GROUP A: what is heard after a hole of more than 5 s is lost to players although it is in the film; holes of any length are to be filled with silence. Built, its runs going (surface/cap-soundafterhole) | 1 | Surface, 1-2 | Surface |
+| CAP-soundafterhole | LANDED 1-2 (3c03c46e3b): where sound is missing, silence goes into the film, so the sound after a hole keeps its true time and every player plays it; nothing waits at Stop. 12 of 16 red before, 14 of 14 after, kill and full disk in the hole 8 of 8. Cost: while the sound encoder takes nothing for over 1.2 s, about one 21 ms piece of heard sound a second turns into silence. Left: a real phone; the webcam's next file; a first file whose sound begins only after more than 5 s is not filled from its beginning | 1 | Surface, 1-2 | Surface |
+| CAP-beeplost | GROUP A until understood: an ordinary take with a webcam, nothing broken on purpose, lost a beep in both films and the person was told (webcamWholeOld, 53285824579; the log counts 2.9 s of missing sound before anything reaches a file). Green in 53270638051 and 53289113949, so likely a slow machine; not proven | 1 | Surface, 1-2 | Surface |
 | CAP-heldends | By reading, no road to it in the app known: if Android ends the camera service itself while a film closes, without another taking over, the film closes on without a service and without keeping the phone awake. The crash after Stop itself is mended and landed 1-2 (85114657ce) | 1 | Surface, 1-2 | Surface |
 | CAP-twosays | Test only: TwoCamerasInTroubleTest asks for exactly one sentence; on a slow machine "Saving the end of the recording" comes too, honestly. Allow that second one and no other | 1 | Surface, 1-1 | Surface |
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
@@ -1705,3 +1705,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-02 NORTH-1 (the owner's ask, Northern Lights rebuilt) landed; its Note 9 look and speed are owed (+1). Found: VIS-jumplevels (+2). Found and fixed: two MusicScape looks in one Studio film, one drew with the other's clock and sound (`LooksInTurnsTest`). Total 562
 - 2027-01-01 The crash right after Stop is mended (CAP-heldcrash closed); new CAP-heldends. Total 562
 - 2027-01-01 The new lobby and Joybot as the recording sign landed (DR2-b 8 to 2, LF-a closed: the owner picked Comic); TST-titleslow widened (+1); new TST-gapsaid, BOT-pauseswipe, SH2-playwalk. Total 559
+- 2027-01-01 Sound after a hole keeps its place (CAP-soundafterhole landed, a phone is left); TST-gapsaid closed; new CAP-beeplost. Total 559

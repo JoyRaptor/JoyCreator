@@ -67,7 +67,14 @@ public final class Running {
         switch (what) {
             case SCREEN: new MediaProjectionHelper(c).stopScreenRecording(); break;
             case VOICE: VoiceEngine.get(c).stop(); break;
-            default: CaptureCamera.now(c).stop(c);
+            default: CaptureCamera.stopRunning(c);
         }
+    }
+
+    /** Opens Capture on the recorder that runs. */
+    public void open(@NonNull com.fadcam.MainActivity a) {
+        CaptureRule.Mode m = what == What.SCREEN ? CaptureRule.Mode.SCREEN : what == What.VOICE ? CaptureRule.Mode.AUDIO : CaptureRule.Mode.CAMERA;
+        SharedPreferencesManager.getInstance(a).sharedPreferences.edit().putString(CaptureFragment.PREF_MODE, m.key).apply();
+        a.showCapture();
     }
 }

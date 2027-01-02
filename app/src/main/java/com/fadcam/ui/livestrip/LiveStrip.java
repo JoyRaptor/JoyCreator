@@ -38,7 +38,8 @@ import com.fadcam.ui.faditor.export.ExportService;
  * (which job leads, how long "done" stays, failures stay until tapped) live in {@link LiveJobs},
  * which is host-tested. This class only listens, draws and ticks the clock. A running export or
  * the like lets the room underneath have the touches; a finished or failed pill is tapped away; a
- * recording has its Stop here, for the owner could not find how to stop one (1-1).</p>
+ * recording has its Stop here, for the owner could not find how to stop one (1-1), and its words
+ * open Capture on it.</p>
  */
 public final class LiveStrip {
 
@@ -47,7 +48,9 @@ public final class LiveStrip {
 
     private final Context context;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final TextView pill;
+    /** The pill, and in it the words and, while something is recorded, its Stop: each as tall as a finger, the pill drawn lower. */
+    private final android.widget.LinearLayout row;
+    private final TextView pill, stop;
     private final FrameLayout holder;
     private final LiveJobs.Listener listener = () -> ui.post(this::render);
     private boolean receiving;
@@ -60,7 +63,7 @@ public final class LiveStrip {
         @Override public void run() {
             watchExport();
             render();
-            if (pill.getVisibility() == View.VISIBLE) ui.postDelayed(this, 1000L);
+            if (row.getVisibility() == View.VISIBLE) ui.postDelayed(this, 1000L);
         }
     };
 
@@ -128,16 +131,18 @@ public final class LiveStrip {
         }
     }
 
-    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull TextView pill,
+    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull android.widget.LinearLayout row,
                       @NonNull java.util.function.BooleanSupplier clockInFront) {
         this.clockInFront = clockInFront;
+        this.row = row;
         this.context = context;
         this.holder = holder;
-        this.pill = pill;
+        this.pill = (TextView) row.getChildAt(0);
+        this.stop = (TextView) row.getChildAt(1);
     }
 
     /** The pill's height and the space above and below it, dp. */
-    private static final int TALL = 28, SPACE = 6;
+    private static final int TALL = 28, SPACE = 8;
 
     /**
      * Put the strip over {@code activity}'s content and start listening. {@code clockInFront}: whether what is in front
@@ -148,46 +153,71 @@ public final class LiveStrip {
         ViewGroup content = activity.findViewById(android.R.id.content);
         float d = activity.getResources().getDisplayMetrics().density;
 
+        int out = Math.round(SPACE * d);                   // how far a touch reaches past what is drawn
         TextView pill = new TextView(activity);
+        pill.setId(com.fadcam.R.id.live_pill_words);
         pill.setTextColor(Studio.INK);
         pill.setTextSize(12f);
         pill.setGravity(Gravity.CENTER);
         pill.setSingleLine(true);
-        pill.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
-        pill.setVisibility(View.GONE);
-        pill.setElevation(24 * d);
+        pill.setEllipsize(android.text.TextUtils.TruncateAt.END);
+
+        TextView stop = new TextView(activity);
+        stop.setId(com.fadcam.R.id.live_pill_stop);
+        stop.setText(R.string.livestrip_stop);
+        stop.setTextColor(Studio.INK);
+        stop.setTextSize(12f);
+        stop.setGravity(Gravity.CENTER);
+        stop.setSingleLine(true);
+        GradientDrawable square = new GradientDrawable();
+        square.setColor(Studio.INK);
+        square.setSize(Math.round(7 * d), Math.round(7 * d));
+        stop.setCompoundDrawablesRelativeWithIntrinsicBounds(square, null, null, null);
+        stop.setCompoundDrawablePadding(Math.round(5 * d));
+        GradientDrawable red = new GradientDrawable();
+        red.setColor(Studio.LIVE);
+        red.setCornerRadius(11 * d);
+        int in = out + Math.round(3 * d);
+        boolean rtl = activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        stop.setBackground(new android.graphics.drawable.InsetDrawable(red, rtl ? in : 0, in, rtl ? 0 : in, in));
+        stop.setPaddingRelative(Math.round(9 * d), 0, in + Math.round(10 * d), 0);
+        stop.setContentDescription(activity.getString(R.string.livestrip_hover_stop));
+        TooltipCompat.setTooltipText(stop, activity.getString(R.string.livestrip_hover_stop));
+
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        row.setId(com.fadcam.R.id.live_pill);
+        row.setVisibility(View.GONE);
+        row.setElevation(24 * d);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(14 * d);
         bg.setColor(Studio.PANEL);
         bg.setStroke((int) Math.max(1, d), Studio.LINE);
-        pill.setBackground(bg);
+        row.setBackground(new android.graphics.drawable.InsetDrawable(bg, out));
+        row.setPadding(0, 0, 0, 0);                        // the background brings its own, and the touch would stop there
+        row.addView(pill, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        row.addView(stop, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // A full-width, touch-transparent holder keeps the pill centred and lets every tap
         // outside the pill itself fall through to the room underneath.
         FrameLayout holder = new FrameLayout(activity);
         holder.setClipChildren(false);
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, (int) (TALL * d), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        plp.topMargin = (int) (SPACE * d);
-        holder.addView(pill, plp);
+                ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(TALL * d) + 2 * out, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        holder.addView(row, plp);
         content.addView(holder, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        final int base = (int) (SPACE * d);
         ViewCompat.setOnApplyWindowInsetsListener(holder, (v, insets) -> {
             int top = topOf(insets);
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) pill.getLayoutParams();
-            if (lp.topMargin != top + base) { lp.topMargin = top + base; pill.setLayoutParams(lp); }
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) row.getLayoutParams();
+            if (lp.topMargin != top) { lp.topMargin = top; row.setLayoutParams(lp); }
             return insets;
         });
 
-        LiveStrip s = new LiveStrip(activity, holder, pill, clockInFront);
+        LiveStrip s = new LiveStrip(activity, holder, row, clockInFront);
         pill.setOnClickListener(v -> s.onPillTapped());
+        stop.setOnClickListener(v -> s.stopRecording(SystemClock.elapsedRealtime()));
         s.start();
         holder.getViewTreeObserver().addOnGlobalLayoutListener(s.looked);
-        pill.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {      // as large as a finger, though it is drawn small
-            int more = Math.round(8 * d);
-            holder.setTouchDelegate(new android.view.TouchDelegate(new android.graphics.Rect(l - more, t - more, r + more, b + more), pill));
-        });
         return s;
     }
 
@@ -200,7 +230,7 @@ public final class LiveStrip {
      * room's title and Capture's tabs did. 0 while there is no pill. The window's insets are asked for again when it changes.
      */
     public int roomsBegin(@NonNull WindowInsetsCompat insets) {
-        if (pill.getVisibility() != View.VISIBLE) return 0;
+        if (row.getVisibility() != View.VISIBLE) return 0;
         return topOf(insets) + Math.round((SPACE + TALL + SPACE) * context.getResources().getDisplayMetrics().density);
     }
 
@@ -231,6 +261,11 @@ public final class LiveStrip {
             receiving = true;
         } catch (Exception ignored) {
             // No strip is better than a crash at launch.
+        }
+        com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(context);
+        if (r != null && !JOBS.isLive(LiveJobs.Kind.RECORDING)) {      // begun before this window was there: from the floating button, say
+            JOBS.start(LiveJobs.Kind.RECORDING, SystemClock.elapsedRealtime() - r.ms);
+            if (r.paused) JOBS.pause(LiveJobs.Kind.RECORDING);
         }
         render();
     }
@@ -325,7 +360,8 @@ public final class LiveStrip {
     private void onPillTapped() {
         LiveJobs.Job j = JOBS.lead(SystemClock.elapsedRealtime());
         if (records(j)) {
-            if (!stopping(SystemClock.elapsedRealtime())) stopRecording(SystemClock.elapsedRealtime());
+            com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(context);
+            if (r != null && context instanceof com.fadcam.MainActivity) r.open((com.fadcam.MainActivity) context);
             return;
         }
         if (j != null && (j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED)) {
@@ -364,8 +400,8 @@ public final class LiveStrip {
     private final Runnable later = this::render;
 
     private void show(boolean on) {
-        if ((pill.getVisibility() == View.VISIBLE) == on) return;
-        pill.setVisibility(on ? View.VISIBLE : View.GONE);
+        if ((row.getVisibility() == View.VISIBLE) == on) return;
+        row.setVisibility(on ? View.VISIBLE : View.GONE);
         ViewCompat.requestApplyInsets(holder.getRootView());
     }
 
@@ -382,7 +418,7 @@ public final class LiveStrip {
         else {
             long young = FIRST_MS - (now - j.sinceMs);
             if (takeShownBelow) j = null;
-            else if (young > 0 && pill.getVisibility() != View.VISIBLE) {
+            else if (young > 0 && row.getVisibility() != View.VISIBLE) {
                 ui.postDelayed(later, young);
                 j = null;
             }
@@ -398,28 +434,25 @@ public final class LiveStrip {
         boolean stops = records(j), busy = stops && stopping(now);
         float d = context.getResources().getDisplayMetrics().density;
         if (busy) text = context.getString(R.string.livestrip_stopping);
-        if (stops && !busy) {
-            android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder(text).append("   ");
-            int from = s.length();
-            s.append(context.getString(R.string.livestrip_stop));
-            s.setSpan(new StopSpan(d), from, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            pill.setText(s);
-        } else pill.setText(text);
-        pill.setPaddingRelative((int) (14 * d), 0, (int) ((stops && !busy ? 4 : 14) * d), 0);
+        boolean stoppable = stops && !busy;
+        pill.setText(text);
+        stop.setVisibility(stoppable ? View.VISIBLE : View.GONE);
+        int out = Math.round(SPACE * d), side = out + Math.round(14 * d);
+        pill.setPaddingRelative(side, 0, stoppable ? Math.round(10 * d) : side, 0);
 
         boolean finished = j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED;
         int accent = j.state == LiveJobs.State.FAILED ? Studio.DANGER
                 : j.state == LiveJobs.State.DONE ? Studio.GO
                 : j.kind == LiveJobs.Kind.RECORDING ? Studio.LIVE : Studio.ARMED;
-        GradientDrawable bg = (GradientDrawable) pill.getBackground();
+        GradientDrawable bg = (GradientDrawable) ((android.graphics.drawable.InsetDrawable) row.getBackground()).getDrawable();
         bg.setStroke((int) Math.max(1, context.getResources().getDisplayMetrics().density), accent);
-        // A finished pill takes touches, and one that stops a recording; any other lets the room underneath have them.
-        pill.setClickable(finished || stops && !busy);
-        pill.setContentDescription(stops && !busy ? text + ". " + context.getString(R.string.livestrip_hover_stop) : text);
+        // A finished pill takes touches, and the words of a recording, which open it; any other lets the room underneath have them.
+        pill.setClickable(finished || stoppable);
+        pill.setContentDescription(stoppable ? text + ". " + context.getString(R.string.livestrip_hover_open) : text);
         // A hover label makes a view take every touch, so only a pill that can be tapped has one.
         TooltipCompat.setTooltipText(pill, finished ? context.getString(R.string.livestrip_hover_done)
-                : stops && !busy ? context.getString(R.string.livestrip_hover_stop) : null);
-        if (pill.getVisibility() != View.VISIBLE) {
+                : stoppable ? context.getString(R.string.livestrip_hover_open) : null);
+        if (row.getVisibility() != View.VISIBLE) {
             show(true);
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, 1000L);
@@ -431,8 +464,9 @@ public final class LiveStrip {
         switch (j.kind) {
             case RECORDING:
                 if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_recording);
-                com.fadcam.ui.capture.Running r = j.state == LiveJobs.State.RUNNING ? com.fadcam.ui.capture.Running.now(context) : null;
-                if (r != null && r.ms > 0) return context.getString(R.string.livestrip_recording, LiveJobs.elapsed(r.ms));      // its own clock: without the pauses
+                com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(context);
+                if (r != null && r.waits) return context.getString(R.string.livestrip_waits);
+                if (r != null && !r.paused && r.ms > 0) return context.getString(R.string.livestrip_recording, LiveJobs.elapsed(r.ms));      // its own clock: without the pauses
                 return context.getString(j.state == LiveJobs.State.PAUSED
                         ? R.string.livestrip_recording_paused : R.string.livestrip_recording,
                         LiveJobs.elapsed(now - j.sinceMs));
@@ -450,31 +484,6 @@ public final class LiveStrip {
                 if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_other);
                 if (j.state == LiveJobs.State.FAILED) return context.getString(R.string.livestrip_failed_other);
                 return context.getString(R.string.livestrip_ai);
-        }
-    }
-
-    /** "Stop" as the button it is: a square and the word, on the red of a recorder. */
-    private static final class StopSpan extends android.text.style.ReplacementSpan {
-        private final float d;
-        private final android.graphics.RectF box = new android.graphics.RectF();
-
-        StopSpan(float d) { this.d = d; }
-
-        @Override
-        public int getSize(@NonNull android.graphics.Paint p, CharSequence t, int from, int to, @Nullable android.graphics.Paint.FontMetricsInt fm) {
-            return Math.round(p.measureText(t, from, to) + 30 * d);
-        }
-
-        @Override
-        public void draw(@NonNull android.graphics.Canvas c, CharSequence t, int from, int to, float x, int top, int y, int bottom, @NonNull android.graphics.Paint p) {
-            int ink = p.getColor();
-            float middle = y + (p.ascent() + p.descent()) / 2, half = 10 * d, side = 7 * d;
-            box.set(x, middle - half, x + getSize(p, t, from, to, null), middle + half);
-            p.setColor(Studio.LIVE);
-            c.drawRoundRect(box, half, half, p);
-            p.setColor(ink);
-            c.drawRect(x + 9 * d, middle - side / 2, x + 9 * d + side, middle + side / 2, p);
-            c.drawText(t, from, to, x + 21 * d, y, p);
         }
     }
 }

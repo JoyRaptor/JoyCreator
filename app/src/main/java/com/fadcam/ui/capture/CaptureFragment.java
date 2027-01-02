@@ -530,7 +530,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     /** The mode Joybot left it in (the voice recorder he started). */
     private void chosenElsewhere() {
         Mode kept = Mode.fromKey(prefs.sharedPreferences.getString(PREF_MODE, null));
-        if (kept == mode || !CaptureRule.canSwitchMode(anyLive())) return;
+        boolean toIt = kept == Mode.SCREEN && screen.live() || kept == Mode.CAMERA && camera.live();     // to the take that runs: always
+        if (kept == mode || !toIt && !CaptureRule.canSwitchMode(anyLive())) return;
         if (mode == Mode.AUDIO && voice != null) voice.onHidden();
         mode = kept;
     }
@@ -553,7 +554,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     /** Still waiting to be filmed while this page never went away (it lay under the Library): come in again. */
     public void filmAsked() {
-        if (filming == null || !isResumed() || isHidden() || prompter == null) return;
+        if (!isResumed() || isHidden() || prompter == null) return;
+        if (filming == null) {                                         // only its mode may be another: the pill opened the take that runs
+            Mode was = mode;
+            chosenElsewhere();
+            if (mode == was) return;
+            ranges();
+            applyMode(false);
+            return;
+        }
         String rel = filming;
         leave();                                                       // keeps the place in the script that was showing
         prompter.forget();

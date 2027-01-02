@@ -65,6 +65,9 @@ public final class RoomChat {
 
         /** The chat has gone (closed, or the room is going). */
         default void chatClosed() { }
+
+        /** The chat begins to go: Joybot is flying home, and the room may take its place back with him. */
+        default void chatLeaves() { }
     }
 
     /** An activity whose screens (fragments) share one chat inside it: the app's main screen (lobby, Library). */
@@ -159,6 +162,7 @@ public final class RoomChat {
         }
         pane = new ChatPane(a, root, intent, new ChatPane.Host() {
             @Override public void close() { drop(); }
+            @Override public void leaves() { if (!a.isFinishing() && !a.isDestroyed()) room.chatLeaves(); }
             @Override public boolean inRoom() { return true; }
             @Override public void afterStep() { if (!a.isFinishing() && !a.isDestroyed()) room.afterStep(); }
             @Nullable @Override public String selectedId() { return room.selectedId(); }

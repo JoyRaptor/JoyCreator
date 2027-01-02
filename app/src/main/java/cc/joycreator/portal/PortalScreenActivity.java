@@ -620,7 +620,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void addSides() {
         android.content.SharedPreferences kept = getPreferences(MODE_PRIVATE);
-        lefty = kept.getBoolean("lefty", false);
+        lefty = kept.getBoolean("lefty", com.fadcam.ui.faditor.tools.DrawerPlace.left(this));
         for (int i = 0; i < 3; i++) zones[i] = PortalZones.of(kept.getString("zone" + i, ""), i);
         sides = new PortalSides(this, hears, new PortalSides.Act() {
             @Override public void back() {
@@ -672,8 +672,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         omni.also = () -> {
             keyPanel.show();
             zonesShow();
-            if (typed == omni.keys.direct() || !typingOn || !beside) return;
-            typed = !typed;                         // into the box or straight over there: the box comes or goes
+            if (typed == boxed() || !beside) return;
+            typed = !typed;                         // the first letter in the box brings it, the last one gone takes it away
             omniPlace();
             sidesPlace(true);
         };
@@ -683,6 +683,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         sides.setVisibility(View.GONE);
         sides.lefty(lefty);
         zonesShow();
+    }
+
+    /** Words stand in the box: only then it comes over the foot of the picture, and the columns make room for it. */
+    private boolean boxed() {
+        return omniOn && typingOn && omni.keys.showsDraft();
     }
 
     private double free() {
@@ -709,7 +714,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
         sides.setVisibility(now ? View.VISIBLE : View.GONE);
         sides.glass.setVisibility(omniOn ? View.VISIBLE : View.INVISIBLE);
-        boolean panel_ = now && keysOut && omniOn && (!typingOn || omni.keys.direct());
+        boolean panel_ = out_ && omniOn && !boxed();
         if (panel_) {
             FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) keyPanel.getLayoutParams();
             int w = dp((int) PortalZones.keys(room)), side = lefty ? Gravity.LEFT : Gravity.RIGHT;
@@ -750,7 +755,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (sides == null || !beside) return;
         wasCovered = covered();
         boolean replaced = keysOut && omniOn || typingOn;
-        sides.show(!wasCovered || bar.shown(), replaced, PortalZones.stays(free()), still());
+        // His chat stands where the signs are, and the picture where the places are.
+        sides.show(!joybotOut && (!wasCovered || bar.shown()), replaced, PortalZones.stays(free()), still());
     }
 
     private boolean still() {
@@ -853,8 +859,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void callJoybot(View from) {
         if (joybot == null) {
             joybot = new PortalJoybot(this, null, hub, (name, data) -> {
-                if ("joybot_closed".equals(name)) {
-                    joybotOut = false;
+                if ("joybot_leaves".equals(name) || "joybot_closed".equals(name)) {
+                    if (!joybotOut) return;
+                    joybotOut = false;              // the picture comes back while he flies home
+                    joybot.seat(beside ? sides.joybot : moreSign);
                     bars();
                     sidesPlace(true);
                 } else if ("joybot_set".equals(name) && data instanceof JSONObject) {
@@ -950,6 +958,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         super.onConfigurationChanged(c);
         bars();
         if (joybot != null) joybot.chat.onConfigurationChanged(c);
+    }
+
+    @Override public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        if (has && stage != null) bars();
     }
 
     @Override protected void onPause() {
@@ -1214,12 +1227,13 @@ public final class PortalScreenActivity extends AppCompatActivity
             keysSeen = false;
             omniPlace();
             sidesPlace(true);
-            typed = omni.keys.direct();
+            typed = boxed();
             omni.box.requestFocus();
             android.view.inputmethod.InputMethodManager glassKeys =
                     (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             omni.box.post(() -> {
                 if (typingOn && glassKeys != null) glassKeys.showSoftInput(omni.box, 0);
+                if (beside) main.postDelayed(this::bars, 400);      // a floating one says nothing when it is there
             });
             main.post(this::lift);
             return;
@@ -1257,6 +1271,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                     (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             if (glassKeys != null) glassKeys.hideSoftInputFromWindow(omni.box.getWindowToken(), 0);
             if (wide()) omniOut = false;
+            bars();
             omniPlace();
             sidesPlace(true);
             lift();
@@ -1288,6 +1303,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (typingOn) {
             if (out_) {
                 keysSeen = true;
+                if (beside) main.post(this::bars);  // it brought the phone's own bars along
             } else if (keysSeen) {
                 main.postDelayed(() -> {            // turning the phone takes it away for a moment too
                     WindowInsetsCompat now = ViewCompat.getRootWindowInsets(stage);
@@ -1300,7 +1316,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void lift() {
         double goal = locked() ? (lockBox.writing() ? keysTall : 0) + (wide() ? 0 : lockBox.getHeight())
-                : omniOn && beside ? typingOn ? keysTall + (omni.keys.direct() ? 0 : omni.getHeight()) : 0 : omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
+                : omniOn && beside ? typingOn ? keysTall + (boxed() ? omni.getHeight() : 0) : 0 : omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
                 : typingOn ? keysTall + strip.getHeight() : 0;
         if (phoneKeys != null) phoneKeys.writing(typingOn);
         if (lifting != null) lifting.cancel();
@@ -1475,11 +1491,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             m.gravity = Gravity.BOTTOM | (right && lying ? Gravity.START : Gravity.END);
             map.setLayoutParams(m);
         }
-        // Beside the picture the keys stand in columns; the bar comes only for its box. Typing straight to the computer needs no
-        // box: it has to be there for the phone's keyboard, but out of sight.
-        boolean boxed = !beside || typingOn;
-        omni.setVisibility(omniOn && omniOut && boxed && !locked() ? View.VISIBLE : View.GONE);
-        omni.setTranslationX(beside && omni.keys.direct() ? 3 * Math.max(stage.getWidth(), stage.getHeight()) : 0);
+        // Beside the picture the keys stand in columns; the bar comes only with words in its box. Until then it has to be there
+        // for the phone's keyboard, but out of sight.
+        boolean here = !beside || typingOn;
+        omni.setVisibility(omniOn && omniOut && here && !locked() ? View.VISIBLE : View.GONE);
+        omni.setTranslationX(beside && !boxed() ? 3 * Math.max(stage.getWidth(), stage.getHeight()) : 0);
         tab.setVisibility(omniOn && !omniOut && !beside && !locked() ? View.VISIBLE : View.GONE);
         main.post(this::lift);
         main.removeCallbacks(omniLook);
@@ -1871,6 +1887,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void watchNow() {
         if (!started || !ready || asking || watch != null || stopped) return;
         asking = true;
+        decode();
         penIsMouse = phone;                         // what it takes may have changed; a phone has only fingers
         shown = false;
         cover("Asking " + computer + "…", false);
@@ -1974,11 +1991,17 @@ public final class PortalScreenActivity extends AppCompatActivity
         watchNow();
     }
 
-    @Override public void surfaceCreated(@NonNull SurfaceHolder holder) {
-        closeDecoder();
-        PortalDecoder made = new PortalDecoder(holder.getSurface(), this);
+    /** A picture that was let go took its decoder with it: the next one needs a new one, on the same glass. */
+    private void decode() {
+        if (decoder != null || !surface.getHolder().getSurface().isValid()) return;
+        PortalDecoder made = new PortalDecoder(surface.getHolder().getSurface(), this);
         if (picW > 0) made.size(picW, picH);
         decoder = made;
+    }
+
+    @Override public void surfaceCreated(@NonNull SurfaceHolder holder) {
+        closeDecoder();
+        decode();
         if (watch != null) needKey();
     }
 

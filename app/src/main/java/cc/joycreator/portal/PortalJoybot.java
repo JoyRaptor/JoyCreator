@@ -53,6 +53,7 @@ final class PortalJoybot implements RoomCard.Rows {
     private final PortalJoybotRows rows = new PortalJoybotRows();
     final RoomChat chat;
     private boolean open;
+    @Nullable private Intent shown;
 
     /** @param work what makes room for his chat; null: the page does that itself */
     PortalJoybot(@NonNull Activity room, @Nullable View work, @NonNull PortalHub hub, @NonNull Page page) {
@@ -63,6 +64,8 @@ final class PortalJoybot implements RoomCard.Rows {
             @Nullable @Override public View workArea() { return work; }
 
             @Override public void chatClosed() { closed(); }
+
+            @Override public void chatLeaves() { page.event("joybot_leaves", new JSONObject()); }
         });
         RoomCard.give(IdeaEngine.Room.PORTAL, this);
     }
@@ -76,6 +79,7 @@ final class PortalJoybot implements RoomCard.Rows {
             hub.acquire();                        // on a phone held upright the chat is a screen of its own, and Portal stops under it
         }
         Intent go = new Intent(room, ChatAssistantActivity.class).putExtra(ChatAssistantActivity.EXTRA_ROOM, "PORTAL");
+        shown = go;
         JSONArray from = args.optJSONArray("from");
         if (from != null && from.length() == 4) {
             float d = room.getResources().getDisplayMetrics().density;
@@ -85,6 +89,14 @@ final class PortalJoybot implements RoomCard.Rows {
             go.setSourceBounds(new Rect(x, y, x + Math.round(from.optInt(2) * d), y + Math.round(from.optInt(3) * d)));
         }
         chat.open(null, go, 0f);
+    }
+
+    /** His sign stands somewhere else now: there he flies home to. */
+    void seat(@NonNull View sign) {
+        if (shown == null || sign.getWidth() == 0) return;
+        int[] at = new int[2];
+        sign.getLocationOnScreen(at);
+        shown.setSourceBounds(new Rect(at[0], at[1], at[0] + sign.getWidth(), at[1] + sign.getHeight()));
     }
 
     /** The page's {@code joybot_rows}: how it is now. */

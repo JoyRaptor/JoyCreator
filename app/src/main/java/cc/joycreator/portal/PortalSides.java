@@ -58,13 +58,13 @@ final class PortalSides extends FrameLayout {
 
     final TextView name;
     final PortalWedge wedge;
-    final Sign ear, glass;
+    final Sign ear, glass, joybot;
     private final Act act;
     private final LinearLayout signs, places;
     private final Zone[] zones = new Zone[3];
     private final View slow;
     private final PortalGlow glow = new PortalGlow(this);
-    private boolean lefty, shown = true, keys, stays = true;
+    private boolean shown = true, keys, stays = true;
 
     PortalSides(Context c, PortalVolume.Ear hears, Act act) {
         super(c);
@@ -72,7 +72,7 @@ final class PortalSides extends FrameLayout {
         signs = column(c);
         places = column(c);
 
-        Sign joybot = sign(signs, R.drawable.joybot_neutral, R.string.portal_side_joybot, act::joybot);
+        joybot = sign(signs, R.drawable.joybot_neutral, R.string.portal_side_joybot, act::joybot);
         joybot.small(28);
         room(signs, 1);
         ear = sign(signs, R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> act.ear());
@@ -87,15 +87,11 @@ final class PortalSides extends FrameLayout {
         sign(signs, R.drawable.ic_portal_keys, R.string.portal_side_keys, v -> act.keys());
 
         sign(places, R.drawable.ic_portal_back, R.string.portal_live_back, v -> act.back());
-        name = new TextView(c);
+        name = new Name(c);
         name.setTypeface(PortalSkin.archivo(c));
         name.setTextColor(PortalSkin.INK);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         name.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        name.setMaxLines(2);
-        name.setEllipsize(TextUtils.TruncateAt.END);
         name.setMinHeight(dp(44));
-        name.setPadding(dp(2), dp(2), dp(2), 0);
         name.setShadowLayer(dp(3), 0, 0, Color.BLACK);
         name.setOnClickListener(act::name);
         places.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -151,7 +147,6 @@ final class PortalSides extends FrameLayout {
 
     /** All of it the other way round. */
     void lefty(boolean on) {
-        lefty = on;
         int wide = dp(PortalZones.COL);
         signs.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.LEFT : Gravity.RIGHT));
         places.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.RIGHT : Gravity.LEFT));
@@ -216,6 +211,27 @@ final class PortalSides extends FrameLayout {
     @Override protected void onDetachedFromWindow() {
         glow.detached();
         super.onDetachedFromWindow();
+    }
+
+    /** A computer's name in a narrow place: two lines broken where a name has a joint, and smaller before it breaks inside a word. */
+    private static final class Name extends TextView {
+        Name(Context c) {
+            super(c);
+            setMaxLines(2);
+            setEllipsize(TextUtils.TruncateAt.END);
+            setPadding(PortalSkin.dp(c, 2), PortalSkin.dp(c, 2), PortalSkin.dp(c, 2), 0);
+        }
+
+        @Override public void setText(CharSequence words, BufferType type) {
+            String all = String.valueOf(words), said = PortalZones.twoLines(all);
+            Paint p = new Paint(getPaint());
+            float sp = getResources().getDisplayMetrics().scaledDensity, longest = 1;
+            p.setTextSize(10 * sp);
+            for (String l : said.split("\n")) longest = Math.max(longest, p.measureText(l));
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(7.5f, Math.min(10, 10 * PortalSkin.dp(getContext(), PortalZones.COL - 5) / longest)));
+            setContentDescription(all);
+            super.setText(said, type);
+        }
     }
 
     /** One sign, all of them of one white: a dark edge keeps it readable should it ever lie on a bright picture. */

@@ -164,7 +164,7 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
     private void tellNoFile() {
         Runnable l;
         synchronized (this) {
-            l = noFile && !released ? writeFailureListener : null;
+            l = noFile ? writeFailureListener : null;
             if (l != null) noFile = false;
         }
         if (l != null) l.run();
@@ -185,7 +185,7 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
         return new FragmentFileWriter(FragmentFileWriter.forStream(out), () -> {
             FLog.e(TAG, "The recording file can no longer be written; it was cut back to its last whole piece");
             Runnable l = writeFailureListener;
-            if (l != null && !released) l.run();      // let go of: another take may be filming by now, and it would be stopped
+            if (l != null) l.run();
         });
     }
 

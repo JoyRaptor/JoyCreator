@@ -50,7 +50,7 @@ final class PiecedFilm implements FilmFile {
     private boolean goesOn, follows, remote;
     @Nullable private TakeZero.Shared shared;
 
-    private volatile State state = State.GETTING_READY;
+    private State state = State.GETTING_READY;
     @Nullable private TakeZero zero;
     /** Remote's page has the beginning of the film; without it no piece can be shown. */
     private boolean remoteHasHead;
@@ -135,7 +135,7 @@ final class PiecedFilm implements FilmFile {
     private void tell() {
         Runnable l;
         synchronized (this) {
-            if (!lost || told || listener == null || state == State.GONE) return;      // gone: another take may be filming by now
+            if (!lost || told || listener == null) return;
             told = true;
             l = listener;
         }

@@ -152,7 +152,7 @@
                     android:fontFamily="@font/joy_body"
                     android:gravity="center"
                     android:text="@string/capture_ui_asleep"
-                    android:textColor="@color/s_ink_dim"
+                    android:textColor="#E6DEDBEA"
                     android:textSize="13sp" />
             </FrameLayout>
 

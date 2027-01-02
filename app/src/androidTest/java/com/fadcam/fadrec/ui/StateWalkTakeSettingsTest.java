@@ -103,23 +103,18 @@ public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
         return film;
     }
 
-    /** By the row of rooms at the foot of the screen to Settings, and there Camera and video. */
+    /** By the first of Capture's three cards, the button to what it films with. */
     private void settings() {
-        hit(R.id.navigation_settings);
-        hit(R.id.group_video_quick);
+        hit(R.id.capture_settings);
         until("the page", 10_000, () -> shown(byId(R.id.camera_page_quality)));
         sleep(3000);
     }
 
-    /** The page's own back arrow, then the phone's Back to the lobby, and in again. */
+    /** The page's own back arrow lies over Capture itself. */
     private void backToCapture() {
         tap(byId(R.id.livepage_back));
-        until("Settings again", 8000, () -> !shown(byId(R.id.camera_page)) && shown(byId(R.id.group_video_quick)));
-        sleep(800);
-        shell("input keyevent 4");
-        until("the lobby", 8000, () -> shown(byId(R.id.lobby_new_row)));
+        until("Capture again", 8000, () -> !shown(byId(R.id.camera_page)) && shown(byId(R.id.capture_settings)));
         sleep(2500);
-        lobbyToCapture();
     }
 
     private void choose(int row, String word) {

@@ -512,7 +512,6 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void others(@Nullable JSONArray devices) {
         others = PortalJump.others(devices, to);
         top.named(getString(R.string.portal_jump, computer), others.isEmpty() ? null : v -> names());
-        if (sides != null) sides.name.setContentDescription(others.isEmpty() ? computer : getString(R.string.portal_jump, computer));
         if (!naming) return;
         if (others.isEmpty()) list(false);
         else jump.show(others);
@@ -627,10 +626,6 @@ public final class PortalScreenActivity extends AppCompatActivity
                 finish();
             }
 
-            @Override public void name(View from) {
-                if (!others.isEmpty()) names();
-            }
-
             @Override public void joybot(View from) {
                 callJoybot(from);
             }
@@ -661,7 +656,6 @@ public final class PortalScreenActivity extends AppCompatActivity
                 showBar();
             }
         });
-        sides.name.setText(computer);
         sides.glass.setVisibility(View.INVISIBLE);
         keyPanel = new PortalKeyPanel(this, omni, this::write, () -> {
             if (typingOn) typeEnd();
@@ -717,6 +711,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 sides.tell();
             }
         }
+        sides.wide(PortalZones.column(room));
         sides.setVisibility(now ? View.VISIBLE : View.GONE);
         sides.glass.setVisibility(omniOn ? View.VISIBLE : View.INVISIBLE);
         boolean panel_ = out_ && omniOn && !boxed();
@@ -906,6 +901,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 screen = screens.length() > 1 ? at + 1 : 0;
                 zones = PortalScreenActivity.this.zones;
                 zoneNames = names;
+                more = !others.isEmpty();
             }
         });
     }
@@ -941,6 +937,10 @@ public final class PortalScreenActivity extends AppCompatActivity
             case "screen":
                 nextScreen();
                 break;
+            case "jump":
+                joybot.chat.back();
+                main.postDelayed(PortalScreenActivity.this::names, 500);
+                return;
             case "whole":
                 sight.whole();
                 break;
@@ -1074,7 +1074,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         ear.setContentDescription(now);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(ear, now);
         if (sides == null) return;
-        sides.ear.says(on ? R.drawable.ic_portal_ear : R.drawable.ic_portal_ear_off, on ? R.string.portal_live_sound_on : R.string.portal_live_sound_off);
+        sides.ear.says(on ? R.drawable.ic_side_ear : R.drawable.ic_side_ear_off, on ? R.string.portal_live_sound_on : R.string.portal_live_sound_off);
         sides.wedge.look();
     }
 
@@ -1581,7 +1581,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         String now = getString(pad ? R.string.portal_omni_trackpad : R.string.portal_omni_touch);
         glass.setContentDescription(now);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(glass, now);
-        if (sides != null) sides.glass.says(pad ? R.drawable.ic_portal_trackpad : R.drawable.ic_portal_touch,
+        if (sides != null) sides.glass.says(pad ? R.drawable.ic_side_pad : R.drawable.ic_side_touch,
                 pad ? R.string.portal_omni_trackpad : R.string.portal_omni_touch);
     }
 
@@ -1840,7 +1840,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         try {
             int own = Color.parseColor(stops.optString(stops.length() / 2));
             top.name.setTextColor(own);
-            if (sides != null) sides.name.setTextColor(own);
             map.colour(own);
             int[] all = new int[stops.length()];
             for (int i = 0; i < all.length; i++) all[i] = Color.parseColor(stops.optString(i));

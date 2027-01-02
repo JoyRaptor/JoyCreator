@@ -8,8 +8,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -18,7 +16,6 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.TooltipCompat;
@@ -29,15 +26,13 @@ import com.fadcam.R;
 /**
  * The live screen on its side: everything stands beside the picture, on the wall, and nothing lies over it (the owner, 2027-01-01).
  * On the one side, from the top: Joybot, the ear with how loud it is, touch or touchpad, and at the bottom the keys. On the other:
- * Back and the name, and three places of one's own. Left-handed, the two change sides. No backing and no cards.
+ * Back, and three places of one's own. Left-handed, the two change sides. No backing and no cards.
  */
 @SuppressLint("ViewConstructor")
 final class PortalSides extends FrameLayout {
 
     interface Act {
         void back();
-
-        void name(View from);
 
         void joybot(View from);
 
@@ -56,15 +51,16 @@ final class PortalSides extends FrameLayout {
         void touched();
     }
 
-    final TextView name;
     final PortalWedge wedge;
     final Sign ear, glass, joybot;
+    private final Sign keysSign;
     private final Act act;
     private final LinearLayout signs, places;
     private final Zone[] zones = new Zone[3];
     private final View slow;
     private final PortalGlow glow = new PortalGlow(this);
-    private boolean shown = true, keys;
+    private boolean shown = true, keys, lefty;
+    private int wide;
 
     PortalSides(Context c, PortalVolume.Ear hears, Act act) {
         super(c);
@@ -73,30 +69,23 @@ final class PortalSides extends FrameLayout {
         places = column(c);
 
         joybot = sign(signs, R.drawable.joybot_neutral, R.string.portal_side_joybot, act::joybot);
-        joybot.small(28);
-        wedge = new PortalWedge(c, hears);
-        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
-        signs.addView(wedge, w);
-        ear = sign(signs, R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> act.ear());
+        joybot.small(38);
+        room(signs, 1);
+        ear = sign(signs, R.drawable.ic_side_ear_off, R.string.portal_live_sound_off, v -> act.ear());
+        room(signs, 1);
+        glass = sign(signs, R.drawable.ic_side_touch, R.string.portal_omni_touch, v -> act.glass());
+        room(signs, 1);
+        keysSign = sign(signs, R.drawable.ic_side_keys, R.string.portal_side_keys, v -> act.keys());
+        wedge = new PortalWedge(c, hears, on -> {
+            for (View v : new View[]{joybot, ear, glass, keysSign}) v.animate().alpha(on ? 0 : Sign.REST).setDuration(PortalOmniNames.still(c) ? 0 : 140);
+        });
         wedge.on(ear);
-        if (!wedge.works()) wedge.setVisibility(INVISIBLE);
-        glass = sign(signs, R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> act.glass());
-        sign(signs, R.drawable.ic_portal_keys, R.string.portal_side_keys, v -> act.keys());
 
-        sign(places, R.drawable.ic_portal_back, R.string.portal_live_back, v -> act.back());
-        name = new Name(c);
-        name.setTypeface(PortalSkin.archivo(c));
-        name.setTextColor(PortalSkin.INK);
-        name.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        name.setMinHeight(dp(44));
-        name.setShadowLayer(dp(3), 0, 0, Color.BLACK);
-        name.setOnClickListener(act::name);
-        places.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sign(places, R.drawable.ic_side_back, R.string.portal_live_back, v -> act.back());
         slow = new Slow(c);
         slow.setContentDescription(c.getString(R.string.portal_live_slow));
-        slow.setVisibility(GONE);
-        places.addView(slow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20)));
-        room(places, 1);
+        slow.setVisibility(INVISIBLE);
+        places.addView(slow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(18)));
         for (int i = 0; i < 3; i++) {
             int at = i;
             zones[i] = new Zone(c);
@@ -109,9 +98,10 @@ final class PortalSides extends FrameLayout {
                 act.choose(at);
                 return true;
             });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 3.4f);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
             places.addView(zones[i], p);
         }
+        wide = dp(PortalZones.COL);
         lefty(false);
     }
 
@@ -119,7 +109,7 @@ final class PortalSides extends FrameLayout {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER_HORIZONTAL);
-        l.setPadding(0, PortalSkin.dp(c, 4), 0, PortalSkin.dp(c, 6));
+        l.setPadding(0, PortalSkin.dp(c, 22), 0, PortalSkin.dp(c, 20));
         return l;
     }
 
@@ -145,17 +135,32 @@ final class PortalSides extends FrameLayout {
 
     /** All of it the other way round. */
     void lefty(boolean on) {
-        int wide = dp(PortalZones.COL);
+        lefty = on;
+        columns();
+    }
+
+    /** As wide as what is beside the picture. */
+    void wide(double dp) {
+        int px = PortalSkin.dp(getContext(), (int) Math.round(dp));
+        if (px == wide) return;
+        wide = px;
+        columns();
+    }
+
+    private void columns() {
+        boolean on = lefty;
         signs.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.LEFT : Gravity.RIGHT));
         places.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.RIGHT : Gravity.LEFT));
+        wedge.setLayoutParams(new LayoutParams(wide, ViewGroup.LayoutParams.MATCH_PARENT, on ? Gravity.LEFT : Gravity.RIGHT));
         if (signs.getParent() == null) {
             addView(places);
             addView(signs);
+            addView(wedge);
         }
     }
 
     void slow(boolean on) {
-        slow.setVisibility(on ? VISIBLE : GONE);
+        slow.setVisibility(on ? VISIBLE : INVISIBLE);
     }
 
     void zone(int at, String words, String says, int lit) {
@@ -214,36 +219,16 @@ final class PortalSides extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    /** A computer's name in a narrow place: two lines broken where a name has a joint, and smaller before it breaks inside a word. */
-    private static final class Name extends TextView {
-        Name(Context c) {
-            super(c);
-            setMaxLines(2);
-            setEllipsize(TextUtils.TruncateAt.END);
-            setPadding(PortalSkin.dp(c, 2), PortalSkin.dp(c, 2), PortalSkin.dp(c, 2), 0);
-        }
-
-        @Override public void setText(CharSequence words, BufferType type) {
-            String all = String.valueOf(words), said = PortalZones.twoLines(all);
-            Paint p = new Paint(getPaint());
-            float sp = getResources().getDisplayMetrics().scaledDensity, longest = 1;
-            p.setTextSize(10 * sp);
-            for (String l : said.split("\n")) longest = Math.max(longest, p.measureText(l));
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(7.5f, Math.min(10, 10 * PortalSkin.dp(getContext(), PortalZones.COL - 5) / longest)));
-            setContentDescription(all);
-            super.setText(said, type);
-        }
-    }
-
     /** One sign, all of them of one white: a dark edge keeps it readable should it ever lie on a bright picture. */
     static final class Sign extends View {
-        private int side = 24;
+        static final float REST = .9f;
+        private int side = 27;
         private Drawable picture, edge;
 
         Sign(Context c) {
             super(c);
             setFocusable(true);
-            setAlpha(.86f);
+            setAlpha(REST);
         }
 
         void small(int dp) {
@@ -263,7 +248,7 @@ final class PortalSides extends FrameLayout {
 
         @Override protected void drawableStateChanged() {
             super.drawableStateChanged();
-            setAlpha(isPressed() ? 1 : .86f);
+            setAlpha(isPressed() ? 1 : REST);
         }
 
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {

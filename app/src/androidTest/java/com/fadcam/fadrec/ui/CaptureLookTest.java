@@ -145,7 +145,7 @@ public class CaptureLookTest extends CameraRoomCase {
             tap(byId(R.id.capture_record));
             until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
             sleep(5000);
-            int n = pictures();
+            int n = picturesOfTheFilm();
             got[way] += n;
             said.append(way == 0 ? "plain " : way == 1 ? "wall " : "painted anew ").append(n).append("; ");
         }
@@ -154,7 +154,7 @@ public class CaptureLookTest extends CameraRoomCase {
     }
 
     /** In the one film made since {@code before}, which goes again. */
-    private int pictures() throws Exception {
+    private int picturesOfTheFilm() throws Exception {
         java.util.Set<java.io.File> made = fresh();
         if (made.isEmpty()) return 0;
         java.io.File film = PageTouch.aside(made.iterator().next());      // the recorder's own files do not say how many

@@ -108,4 +108,12 @@ public class PortalJoybotTest {
         assertTrue(r.kept("x"));
         assertEquals(null, r.keeps(r.shown().rows.get(1)));                      // nobody came with this one
     }
+
+    @Test
+    public void aLevelSaysWhereItStands() {
+        PortalJoybotRows r = new PortalJoybotRows();
+        r.begin(page("{'id':'wall','kind':'level','words':'Wall','now':'22'}", "null"));
+        assertEquals(PortalJoybotRows.LEVEL, r.shown().rows.get(0).kind);
+        assertEquals("22", r.shown().rows.get(0).now);
+    }
 }

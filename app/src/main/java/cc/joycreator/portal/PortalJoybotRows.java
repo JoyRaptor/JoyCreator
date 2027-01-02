@@ -20,9 +20,9 @@ import java.util.Set;
  */
 final class PortalJoybotRows {
 
-    static final int SWITCH = 0, CHOICE = 1, GROUP = 2, GO = 3, DO = 4, ASK = 5, FIX = 6;
+    static final int SWITCH = 0, CHOICE = 1, GROUP = 2, GO = 3, DO = 4, ASK = 5, FIX = 6, LEVEL = 7;
     private static final List<String> KINDS =
-            java.util.Arrays.asList("switch", "choice", "group", "go", "do", "ask", "fix");
+            java.util.Arrays.asList("switch", "choice", "group", "go", "do", "ask", "fix", "level");
 
     static final class Row {
         String id = "", words = "", note = "", now = "", sure = "", yes = "", no = "", other = "", asks = "";

@@ -48,6 +48,9 @@ final class PortalScreenCard {
                 places.put(row("choice", "zone" + i, c.getString(which[i])).put("now", n.zones[i].id).put("all", does));
             }
             rows.put(row("group", "zones", c.getString(R.string.portal_zone_all)).put("rows", places));
+            PortalLook look = PortalLook.of(c);
+            rows.put(row("level", "wall", c.getString(R.string.portal_side_wall)).put("now", String.valueOf(Math.round(look.wall * 100))));
+            rows.put(row("level", "wallc", c.getString(R.string.portal_side_wall_color)).put("now", String.valueOf(Math.round(look.wallColor * 100))));
             if (n.more) rows.put(row("do", "jump", c.getString(R.string.portal_side_jump)));
             if (n.screen > 0) rows.put(row("do", "screen", c.getString(R.string.portal_side_screen, n.screen)));
             rows.put(row("do", "whole", c.getString(R.string.portal_live_whole)));

@@ -284,7 +284,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         sight.finger = phone;
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackground(PortalSkin.still(this)); // where the computer ends, the same wall without its colours
+        root.setBackground(PortalSkin.wall(this));  // where the computer ends, Joy Creator begins
 
         stage = new FrameLayout(this);
         surface = new SurfaceView(this);
@@ -945,6 +945,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             case "screen":
                 nextScreen();
                 break;
+            case "wall":
+            case "wallc":
+                PortalLook.set(this, id, d.optInt("value") / 100f);
+                if (stage.getParent() instanceof View) ((View) stage.getParent()).setBackground(PortalSkin.wall(this));
+                return;                             // his finger is still on the slider: the rows stay as they are
             case "jump":
                 joybot.chat.back();
                 main.postDelayed(PortalScreenActivity.this::names, 500);

@@ -210,6 +210,9 @@ final class PortalJoybot implements RoomCard.Rows {
                     box.addView(does);
                     break;
                 }
+                case PortalJoybotRows.LEVEL:
+                    box.addView(level(c, r));
+                    break;
                 case PortalJoybotRows.ASK:
                     if (unfolded) {
                         View q = question(c, r);
@@ -234,6 +237,54 @@ final class PortalJoybot implements RoomCard.Rows {
                 }
             }
         }
+    }
+
+    /** A slider, 0 to 100. What it sets is to be seen while the finger moves, so nothing is drawn anew here meanwhile. */
+    private View level(Context c, PortalJoybotRows.Row r) {
+        LinearLayout box = column(c);
+        int at = 0;
+        try {
+            at = Integer.parseInt(r.now);
+        } catch (NumberFormatException e) {
+            com.fadcam.FLog.w("Portal", "a level without a number");
+        }
+        LinearLayout head = pair(c, r.words, at + "%", r.note);
+        box.addView(head);
+        TextView says = said(head, at + "%");
+        android.widget.SeekBar s = new android.widget.SeekBar(c);
+        s.setMax(100);
+        s.setProgress(at);
+        s.setContentDescription(r.words);
+        s.setProgressTintList(ColorStateList.valueOf(Studio.ARMED));
+        s.setThumbTintList(ColorStateList.valueOf(Studio.INK));
+        s.setMinimumHeight(SheetKit.dp(c, 40));
+        s.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int to, boolean his) {
+                if (!his) return;
+                r.now = String.valueOf(to);
+                if (says != null) says.setText(to + "%");
+                set(r.id, to);
+            }
+
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) {
+                bar.getParent().requestDisallowInterceptTouchEvent(true);
+            }
+
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) { }
+        });
+        box.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, SheetKit.dp(c, 40)));
+        return box;
+    }
+
+    /** The words at the right of such a row, to be changed while a finger moves. */
+    @Nullable private static TextView said(ViewGroup in, String words) {
+        for (int i = 0; i < in.getChildCount(); i++) {
+            View v = in.getChildAt(i);
+            if (v instanceof TextView && words.contentEquals(((TextView) v).getText())) return (TextView) v;
+            TextView deeper = v instanceof ViewGroup ? said((ViewGroup) v, words) : null;
+            if (deeper != null) return deeper;
+        }
+        return null;
     }
 
     private View toggle(Context c, PortalJoybotRows.Row r) {

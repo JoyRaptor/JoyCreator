@@ -10,6 +10,8 @@
     <string name="portal_side_lefty_note">Everything changes sides</string>
     <string name="portal_side_pace_note">Or slide three fingers sideways</string>
     <string name="portal_side_screen">Go to its next screen (now %1$d)</string>
+    <string name="portal_side_wall">Wall</string>
+    <string name="portal_side_wall_color">Wall color</string>
     <string name="portal_side_jump">See another computer</string>
     <string name="portal_side_turn">Hold the phone upright</string>
     <string name="portal_zone_all">The three buttons at the edge</string>

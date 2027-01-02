@@ -1,8 +1,11 @@
 package cc.joycreator.portal;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ComposeShader;
@@ -43,7 +46,7 @@ final class PortalLook {
     final boolean flip;
     final int behind;
     final int[] colors;
-    final float strength, reach, speed, edge, glow, under, round, wall, padRound, horizon, fog, sun, circuit, floor, stars;
+    final float strength, reach, speed, edge, glow, under, round, wall, wallColor, padRound, horizon, fog, sun, circuit, floor, stars;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     /** What he made different on one part alone: "pad", "row" (the keys), "enter". */
@@ -71,6 +74,7 @@ final class PortalLook {
         under = level(o, "under", 0);
         round = level(o, "round", .35f);
         wall = level(o, "wall", .22f);
+        wallColor = level(o, "wallc", 1);
         padRound = level(o, "padr", .35f);
         horizon = level(o, "horizon", 0);
         fog = level(o, "fog", 0);
@@ -113,8 +117,60 @@ final class PortalLook {
 
     /** What the page says he made. */
     static void keep(Context c, JSONObject said) {
-        c.getSharedPreferences(KEPT, Context.MODE_PRIVATE).edit().putString(LOOK, said.toString()).remove("touch").apply();
+        SharedPreferences p = c.getSharedPreferences(KEPT, Context.MODE_PRIVATE);
+        SharedPreferences.Editor to = p.edit().remove("touch");
+        JSONObject newer = owed(c);
+        if (newer != null) {
+            boolean knows = true;
+            for (String name : LEVELS) {
+                double his = newer.optDouble(name, said.optDouble(name, 1));
+                knows &= Math.abs(said.optDouble(name, 1) - his) < .006;
+                put(said, name, his);               // the page was asleep while he set it on the live screen
+            }
+            if (knows) to.remove(OWED);
+        }
+        to.putString(LOOK, said.toString()).apply();
         now = new PortalLook(said);
+    }
+
+    /** What can be set outside the page: how bright the wall is, and how much colour it has. */
+    private static final String[] LEVELS = {"wall", "wallc"};
+    private static final String OWED = "look_owed";
+
+    /** He slid one of these on the live screen. The page hears of it when it is there again ("look_levels"). */
+    static void set(Context c, String name, float to) {
+        of(c);
+        SharedPreferences p = c.getSharedPreferences(KEPT, Context.MODE_PRIVATE);
+        try {
+            JSONObject look = new JSONObject(p.getString(LOOK, FIRST));
+            put(look, name, to);
+            JSONObject owed = new JSONObject();
+            PortalLook l = new PortalLook(look);
+            put(owed, "wall", l.wall);
+            put(owed, "wallc", l.wallColor);
+            p.edit().putString(LOOK, look.toString()).putString(OWED, owed.toString()).apply();
+            now = l;
+        } catch (JSONException e) {
+            com.fadcam.FLog.w("Portal", "the look could not be read");
+        }
+    }
+
+    /** What the page does not know yet, or null. */
+    @Nullable static JSONObject owed(Context c) {
+        String s = c.getSharedPreferences(KEPT, Context.MODE_PRIVATE).getString(OWED, null);
+        try {
+            return s == null ? null : new JSONObject(s);
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    private static void put(JSONObject o, String name, double to) {
+        try {
+            o.put(name, Math.round(to * 1000) / 1000.0);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** His first colour as letters: as light as it must be on a dark ground, as dark as it must be on a light one. */
@@ -336,7 +392,16 @@ final class PortalLook {
 
     /** `backdrop` of kit.js, layer for layer, with the horizon where the room has it. w and h are in dp. */
     void backdrop(@NonNull Canvas c, float dp, float w, float h, @Nullable Bitmap lines) {
-        c.drawColor(0xFF040309);
+        if (wallColor < 1) {                        // less of his colours, down to grey lines on nearly black
+            ColorMatrix less = new ColorMatrix();
+            less.setSaturation(wallColor);
+            Paint p = new Paint();
+            p.setColorFilter(new ColorMatrixColorFilter(less));
+            c.saveLayer(0, 0, w * dp, h * dp, p);
+        } else {
+            c.save();
+        }
+        c.drawColor(PortalInk.mix(0xFF020203, 0xFF040309, wallColor));
         c.save();
         c.scale(dp, dp);
         float y = h * .36f;
@@ -399,6 +464,7 @@ final class PortalLook {
             c.restore();
         }
         int[] over = {PortalInk.mix(colors[2], 0xFF8F8AB0, .35f), PortalInk.mix(colors[1], 0xFF8F8AB0, .35f), PortalInk.mix(colors[0], 0xFF8F8AB0, .35f)};
+        for (int i = 0; i < 3; i++) over[i] = PortalInk.mix(0xFF9393A0, over[i], wallColor);
         Shader g = new LinearGradient(0, 0, w, h, over, null, Shader.TileMode.CLAMP);
         paint.setStyle(Paint.Style.FILL);
         if (wall > 0 && lines != null) {
@@ -427,6 +493,7 @@ final class PortalLook {
                 PortalTouchLight.cube(c, paint, x, j, s, colors[i % 3], stars * .6f);
             }
         }
+        c.restore();
         c.restore();
     }
 

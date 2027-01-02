@@ -312,6 +312,7 @@ public final class PortalActivity extends AppCompatActivity {
                     break;
                 case "app_look":              // {look}: all he set in the mixer, for the native screens too (PortalLook)
                     PortalLook.keep(this, args.getJSONObject("look"));
+                    lookOwed();
                     break;
                 case "app_jobs":
                     answer(r.id, hub.jobs.json());
@@ -502,6 +503,12 @@ public final class PortalActivity extends AppCompatActivity {
 
     private void answer(long id, Object data) throws JSONException {
         post(PortalWire.reply(id, new JSONObject().put("ok", true).put("data", data).toString()));
+    }
+
+    /** He changed the wall on a computer's screen: the page, which has all of the look, takes it over. */
+    private void lookOwed() {
+        JSONObject levels = engine == null ? null : PortalLook.owed(this);
+        if (levels != null) event("look_levels", levels);
     }
 
     private void event(@NonNull String name, @NonNull Object data) {
@@ -747,6 +754,7 @@ public final class PortalActivity extends AppCompatActivity {
             event("app_design", new JSONObject(java.util.Collections.singletonMap("screen", "keys")));
         }
         if (joybot != null) joybot.onResume();
+        lookOwed();
         watchForCall();
         if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile
         if (hub != null && hub.brain != null) hub.brain.tell();   // and the AI that is set up

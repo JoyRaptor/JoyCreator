@@ -9,7 +9,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
-import android.graphics.Region;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -24,7 +23,7 @@ import androidx.annotation.Nullable;
 
 /**
  * Going into a computer: its picture on the page grows to where its live screen will be, darkened, its name pulsing
- * on it while it waits; then the live screen opens from the middle as a growing circle and the wall loses its colour. Leaving is the same way back. It lies over everything, draws only while something moves or waits,
+ * on it while it waits; then the live screen opens from the middle as a growing circle. Leaving is the same way back. It lies over everything, draws only while something moves or waits,
  * and holds a picture of the page as it was left.
  */
 final class PortalZoom extends View {
@@ -52,8 +51,8 @@ final class PortalZoom extends View {
     }
 
     private static final long MOVE_MS = 320;
-    /** The designer's times, in seconds: one pulse, the opening, the name going, the wall, and when the signs may come. */
-    private static final float PULSE = 1.5f, OPEN = 1.15f, NAME = .5f, WALL = 1.1f, SIGNS = 1;
+    /** The designer's times, in seconds: one pulse, the opening, the name going, and when the signs may come. */
+    private static final float PULSE = 1.5f, OPEN = 1.15f, NAME = .5f, SIGNS = 1;
     private static final float DARK = 0.5f;
     @Nullable private static Door waiting;
 
@@ -92,7 +91,7 @@ final class PortalZoom extends View {
 
     private final Door door;
     private final Place place;
-    private final Drawable wall, still;
+    private final Drawable wall;
     private final String name;
     /** The desktop is there, or something else has to be said: the signs may come. */
     private final Runnable signs;
@@ -121,7 +120,6 @@ final class PortalZoom extends View {
         calm = PortalOmniNames.still(a);
         dp = getResources().getDisplayMetrics().density;
         wall = PortalSkin.wall(a);
-        still = PortalSkin.still(a);
         letters.setTypeface(PortalSkin.archivo(a));
         if (android.os.Build.VERSION.SDK_INT >= 26) letters.setFontVariationSettings("'wdth' 125, 'wght' 800");
         letters.setTextAlign(Paint.Align.CENTER);
@@ -153,7 +151,7 @@ final class PortalZoom extends View {
         if (!moving) open();
     }
 
-    /** The live screen comes from the middle outward, and the wall around it goes dark. */
+    /** The live screen comes from the middle outward. */
     private void open() {
         if (getVisibility() != VISIBLE || open >= 0) return;
         setClickable(false);                        // it is there: a finger may already use it
@@ -301,26 +299,11 @@ final class PortalZoom extends View {
         if (since != 0 && open < 0 && !calm) postInvalidateOnAnimation();
     }
 
-    /** Around the picture: his wall, which goes dark as the desktop opens; on the way back it is dark until the page is there. */
+    /** Around the picture: his wall. While the desktop opens it is the live screen's own, the same one in the same place. */
     private void ground(Canvas c) {
-        if (start != null) {
-            still.setBounds(0, 0, getWidth(), getHeight());
-            still.draw(c);
-            return;
-        }
+        if (open >= 0) return;
         wall.setBounds(0, 0, getWidth(), getHeight());
-        if (open < 0) {
-            wall.draw(c);
-            return;
-        }
-        int a = Math.round(255 * (1 - ease(open / WALL)));
-        if (a <= 0) return;
-        c.save();
-        c.clipRect(at, Region.Op.DIFFERENCE);       // the live screen is under this view
-        c.saveLayerAlpha(0, 0, getWidth(), getHeight(), a);
         wall.draw(c);
-        c.restore();
-        c.restore();
     }
 
     /** With each beat a soft ring of light leaves the name. */

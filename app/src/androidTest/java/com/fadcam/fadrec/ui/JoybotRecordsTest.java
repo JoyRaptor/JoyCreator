@@ -33,7 +33,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * While something is being recorded Joybot is red on black in the rooms, yellow while it is paused or waits, before
+ * While the camera or the microphone records Joybot is red on black in the rooms (a screen film: HoverScreenEndTest), yellow while it is paused or waits, before
  * anything else his disc can show, and his chat begins with what to do about it: stop it, go and see it, pause it. No pill. Pictures: files/avatar-emu/hover/joybot_*.
  */
 @RunWith(AndroidJUnit4.class)

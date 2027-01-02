@@ -84,8 +84,9 @@ public class HoverScreenEndTest extends HoverCase {
         rig.floorAside(true);
         rig.app.startActivity(new android.content.Intent(rig.app, com.fadcam.MainActivity.class)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        until("LOST: Joybot shows the take, which began before the app was open", 40_000, () -> JoybotRecordsTest.red(JoybotRecordsTest.orb()));
+        until("LOST: Joybot in the app", 40_000, () -> HoverRig.shown(JoybotRecordsTest.orb()));
         sleep(2500);
+        org.junit.Assert.assertFalse("he stays himself in a film of the screen", JoybotRecordsTest.red(JoybotRecordsTest.orb()));
         rig.shot("22_take_shown_in_the_app");
         tap(JoybotRecordsTest.orb());
         until("LOST: his chat offers Stop", 15_000, () -> HoverRig.shown(HoverRig.byId(R.id.joybot_take_stop)));

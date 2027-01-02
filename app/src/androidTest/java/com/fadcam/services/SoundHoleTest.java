@@ -24,8 +24,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * CAP-soundhole: the thread that carries the sound stands still for eight seconds, as on a phone that is too busy, and the film
- * has a hole in its sound. Whoever filmed is told, once, by the end of the take at the latest.
+ * CAP-soundhole: the thread that carries the sound stands still for fourteen seconds, as on a phone that is too busy, and the film
+ * has a hole in its sound. Whoever filmed is told, once, by the end of the take at the latest. And what was said after the hole is
+ * in the film, for Android's own reader too, at the moment it was said (CAP-soundafterhole): silence stands for the hole.
+ * That reader loses the sound only behind a whole piece of the file without any, so the hole is longer than the longest piece.
  */
 @RunWith(AndroidJUnit4.class)
 public class SoundHoleTest {
@@ -33,7 +35,7 @@ public class SoundHoleTest {
     private TakeTrouble t;
     private boolean webcamWas;
     private int encodersWere = -1;
-    /** The thread has stood its eight seconds. */
+    /** The thread has stood its time. */
     private final AtomicBoolean began = new AtomicBoolean(), stood = new AtomicBoolean();
 
     @Before public void ready() {
@@ -47,6 +49,7 @@ public class SoundHoleTest {
         if (began.get()) t.until(30, stood::get);
         if (t.rig.prefs.isRecordingInProgress()) t.go(true, false);
         t.until(40, () -> !films() && com.fadcam.media.FileLine.allWritten());
+        com.fadcam.media.MicReader.feedForTest = null;
         t.rig.app.stopService(new Intent(t.rig.app, FloatingWebcamService.class));
         t.rig.prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, webcamWas).commit();
         if (encodersWere != -1) encoders().setInt(null, encodersWere);
@@ -79,6 +82,65 @@ public class SoundHoleTest {
 
     @Test public void quietOurs() throws Exception { quiet(false); }
 
+    /** The take goes on in a second file while the sound is missing: what is said after it has its true time there. */
+    @Test public void cameraOldNextFile() throws Exception { nextFile(true, true); }
+
+    @Test public void cameraOursNextFile() throws Exception { nextFile(true, false); }
+
+    @Test public void screenOldNextFile() throws Exception { nextFile(false, true); }
+
+    @Test public void screenOursNextFile() throws Exception { nextFile(false, false); }
+
+    private void nextFile(boolean camera, boolean old) throws Exception {
+        t.pieces(50);       // it may be split; how full the file is, the test says itself
+        t.rig.recorder.want(old);
+        Beeps beeps = new Beeps();
+        com.fadcam.media.MicReader.feedForTest = beeps;
+        t.go(camera, true);
+        t.filming();
+        SystemClock.sleep(2000);
+        long before = beeps.in(200);
+        SystemClock.sleep(1500);
+        listensAlong(camera, old);
+        assertTrue("the sound's thread was never held", t.until(20, began::get));
+        SystemClock.sleep(4000);
+        Object film = TakeTrouble.film(camera);
+        if (!old) film = TakeTrouble.field(film, "film");
+        Field most = film.getClass().getDeclaredField(old ? "maxFileSizeBytes" : "most");
+        most.setAccessible(true);
+        long had = most.getLong(film);
+        most.setLong(film, 1);
+        assertTrue("no second file", t.until(20, () -> {
+            if (!camera) move();
+            return t.rig.fresh().size() > 1;
+        }));
+        most.setLong(film, had);
+        assertTrue("the sound came back before the second file began", !stood.get());
+        assertTrue("the sound's thread stands for ever", t.until(40, stood::get));
+        double apart = (beeps.in(2500) - before) / 1000.0;
+        SystemClock.sleep(5000);
+        if (!camera) move();
+        t.go(camera, false);
+        ended(camera);
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, next file: " : "ours, next file: ") + all + ", said " + t.rig.heard());
+        assertTrue("the sound's encoder broke, so this shows nothing: " + all + ", said " + t.rig.heard(), !t.heard("sound_stopped"));
+        inThem();
+        double from = 0;
+        List<Double> at = new java.util.ArrayList<>();
+        for (TakeTrouble.Piece p : all) {       // the older first
+            for (java.io.File f : t.rig.fresh()) {
+                if (!f.getName().equals(p.name)) continue;
+                for (double b : Beeps.in(f)) at.add(from + b);
+            }
+            from += p.pictureTo;
+        }
+        TakeTrouble.Piece last = all.get(all.size() - 1);
+        assertTrue("LOST or out of place: beeps at " + at + " of the take, and they were " + apart + " s apart; " + all, at.size() == 2 && Math.abs(at.get(1) - at.get(0) - apart) < 0.7);
+        assertTrue("LOST: the sound ends before the pictures: " + all, last.soundTo > last.pictureTo - 0.8);
+        assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
+    }
+
     private void untilStop(boolean camera, boolean old) throws Exception {
         t.rig.recorder.want(old);
         t.go(camera, true);
@@ -100,7 +162,8 @@ public class SoundHoleTest {
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old, until Stop: " : "ours, until Stop: ") + all + ", said " + t.rig.heard());
         assertEquals("films: " + all, 1, all.size());
         SoundInFile f = inThem().get(0);
-        assertTrue("its sound goes to the end, so this shows nothing: " + f + "; " + all, Math.max(f.hole, all.get(0).pictureTo - f.to) > 3);
+        assertEquals("the sound's encoder broke, so this shows nothing: " + all, false, t.heard("sound_stopped"));
+        assertTrue("LOST: the sound does not go to the last picture: " + f + "; " + all, f.hole < 0.5 && Math.abs(all.get(0).pictureTo - f.to) < 0.8 && Math.abs(all.get(0).soundTo - f.to) < 0.5);
         assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }
 
@@ -172,13 +235,18 @@ public class SoundHoleTest {
 
     private void held(boolean camera, boolean old, int films) throws Exception {
         t.rig.recorder.want(old);
+        Beeps beeps = new Beeps();
+        com.fadcam.media.MicReader.feedForTest = beeps;
         t.go(camera, true);
         t.filming();
         assertTrue("not so many films", t.until(20, () -> t.rig.fresh().size() == films));
-        SystemClock.sleep(3000);
+        SystemClock.sleep(2000);
+        long before = beeps.in(200);
+        SystemClock.sleep(1500);
         ScreenFilm.AudioTap also = listensAlong(camera, old);
         if (!camera) assertEquals("the webcam's film hears the screen's sound", films == 2, also != null);
         assertTrue("the sound's thread was never held", t.until(40, stood::get));
+        double apart = (beeps.in(2500) - before) / 1000.0;
         SystemClock.sleep(5000);
         t.go(camera, false);
         ended(camera);
@@ -186,7 +254,15 @@ public class SoundHoleTest {
         Log.i(TAG, (camera ? "camera, " : "screen, ") + (old ? "old: " : "ours: ") + all + ", said " + t.rig.heard());
         assertEquals("films: " + all, films, all.size());
         // The emulator's own sound encoders break now and then; then there is no sound to have a hole, and other words are said.
-        for (SoundInFile f : inThem()) assertTrue("no hole in the sound, so this shows nothing: " + f + "; " + all + ", said " + t.rig.heard(), f.hole > 5);
+        assertTrue("the sound's encoder broke, so this shows nothing: " + all + ", said " + t.rig.heard(), !t.heard("sound_stopped") && !t.heard("webcam_sound_stopped"));
+        inThem();
+        StringBuilder wrong = new StringBuilder();
+        for (java.io.File f : t.rig.fresh()) {
+            java.util.List<Double> at = Beeps.in(f);
+            if (at.size() != 2 || Math.abs(at.get(1) - at.get(0) - apart) > 0.2) wrong.append(f.getName()).append(": beeps at ").append(at).append("; ");
+        }
+        assertEquals("LOST or out of place: the sound after the hole, of beeps " + apart + " s apart; " + all, "", wrong.toString());
+        for (TakeTrouble.Piece p : all) assertTrue("LOST: the sound ends before the pictures: " + all, p.soundTo > p.pictureTo - 0.8);
         assertEquals("told that sound is missing: " + t.rig.heard() + "; " + all, 1, told());
     }
 
@@ -209,7 +285,7 @@ public class SoundHoleTest {
         return was;
     }
 
-    private volatile long holdMs = 8000;
+    private volatile long holdMs = 14_000;
 
     private void hold() {
         if (!began.compareAndSet(false, true)) return;

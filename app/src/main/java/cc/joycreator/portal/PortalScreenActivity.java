@@ -387,15 +387,20 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     /** Leaving goes back the way it came, when the page it came from still fits. */
     @Override public void finish() {
-        if (zoom == null || leaving || !shown || !zoom.fits() || !surface.getHolder().getSurface().isValid()) {
+        if (zoom == null || leaving || !shown && (zoom.getVisibility() != View.VISIBLE || !zoom.fits()) || !surface.getHolder().getSurface().isValid()) {
             boolean own = leaving;
             super.finish();
-            if (own) overridePendingTransition(0, 0);
+            if (own) overridePendingTransition(0, zoom != null && !zoom.fits() ? R.anim.fade_out_quick : 0);
             return;
         }
         leaving = true;
         letGo();
         typeEnd();
+        if (!shown) {                               // it had not come yet: the picture just goes back
+            zoom.shrink(null, picW > 0 ? pictureNow() : null, this::finish);
+            return;
+        }
+        if (sides != null) sides.animate().alpha(0).setDuration(180);
         android.graphics.RectF from = pictureNow();
         Bitmap last = Bitmap.createBitmap(Math.max(1, picW / 2), Math.max(1, picH / 2), Bitmap.Config.RGB_565);
         try {
@@ -1912,6 +1917,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         penIsMouse = phone;                         // what it takes may have changed; a phone has only fingers
         shown = false;
         cover("Asking " + computer + "…", false);
+        if (zoom != null) main.post(zoom::go);      // all that takes long has been made
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         boolean hot = Build.VERSION.SDK_INT >= 29 && power != null
                 && power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;

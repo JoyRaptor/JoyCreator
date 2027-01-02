@@ -226,9 +226,9 @@ public class JoybotRecordsTest extends CameraRoomCase {
         String locked = "cc.joycreator.joybrush.android.quicksketch.LockedJoyBrushActivity";
         rig.app.startActivity(new android.content.Intent().setClassName(rig.app, locked).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         until("red in the sketch over the lock screen", 25_000, () -> inFront(locked) != null && seen(inFront(locked)) == RED);
-        sleep(1500);
-        tap(inFront(locked));
-        sleep(2500);
+        sleep(6000);                                      // a drawing that is still being opened closes what was opened over it
+        HoverRig.tapTwice(inFront(locked), () -> shown(words("Stop recording")));
+        sleep(800);
         rig.shot("joybot_9_lock_screen_menu");
         until("Stop in the menu", 8000, () -> shown(words("Stop recording")));
         View stop = words("Stop recording");

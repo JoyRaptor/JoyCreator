@@ -83,13 +83,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private Mode mode = Mode.CAMERA;
 
     private View root;
-    private LinearLayout content, side, modes;
+    private LinearLayout content, side, modes, page;
+    @Nullable private com.fadcam.opengl.PhoneHold hold;
     private FrameLayout picture, voiceSlot;
     /** A film closed sooner than this says nothing: the words would only flicker. */
     private static final long SAVING_AFTER_MS = 500;
-    private View saving, cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
+    private View saving, cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, sideRoll, top, row, whenSlot;
     private TextureView texture;
-    private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
+    private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo, turn;
     private TextView[] modeButtons;
     private RecordButton record;
     private LensRow lensRow;
@@ -184,6 +185,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         content = v.findViewById(R.id.capture_content);
         side = v.findViewById(R.id.capture_side);
         sideGap = v.findViewById(R.id.capture_side_gap);
+        sideRoll = v.findViewById(R.id.capture_side_roll);
+        top = v.findViewById(R.id.capture_top);
+        page = v.findViewById(R.id.capture_root);
+        turn = v.findViewById(R.id.capture_turn);
         modes = v.findViewById(R.id.capture_modes);
         picture = v.findViewById(R.id.capture_picture);
         voiceSlot = v.findViewById(R.id.capture_voice_slot);
@@ -224,7 +229,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         for (TextView b : modeButtons) com.fadcam.ui.WordFit.bigWhileKeeping(b, orb, 12f);
         TextView room = v.findViewById(R.id.capture_title);
         com.fadcam.ui.WordFit.hideWhenCut(room, null);   // no room for the name: left out, not one letter of it
-        info = new CaptureInfo(v.findViewById(R.id.capture_info));
+        info = new CaptureInfo(v.findViewById(R.id.capture_info), this::openSettings);
         whenSlot = v.findViewById(R.id.capture_when);
         when = new CaptureWhen(v.findViewById(R.id.capture_when));
         voiceSlot.setClickable(true);   // the voice recorder's empty space is not the camera picture's
@@ -254,6 +259,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             ranges();
         });
         photo.setOnClickListener(b -> takePhoto());
+        turn.setOnClickListener(b -> {
+            full.poke();
+            if (anyLive()) return;
+            FilmWay.turn(prefs);
+            pictureAgain();
+        });
         eye.setOnClickListener(b -> toggleEye());
         View touch = v.findViewById(R.id.capture_touch);
         CapturePicture fingers = new CapturePicture(c, this);
@@ -309,6 +320,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         recLine.setBackground(round(ContextCompat.getColor(c, R.color.s_live), dp(2)));
         timePill.setBackground(round(0x8C111114, dp(99)));
         eye.setBackground(oval(0x8C111114));
+        turn.setBackground(oval(0x8C111114));
+        turn.setClickable(true);
+        turn.setFocusable(true);
+        SheetKit.press(turn);
+        SheetKit.label(turn, getString(R.string.capture_ui_turn));
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
         ring.setStroke(dp(2), ContextCompat.getColor(c, R.color.s_ink));
@@ -362,19 +378,33 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
     }
 
-    /** A2: upright the picture sits on top with the info under it; sideways the picture left, one column right. */
+    /**
+     * A2: upright the picture sits on top with the info under it; sideways the picture left over the whole height, and
+     * everything else, the top bar too, in one column right (owner, 1-1: the bars above and below squeezed the picture).
+     */
     private void arrange() {
         if (root == null || content == null) return;
         int w = root.getWidth(), h = root.getHeight();
         if (w <= 0 || h <= 0) return;
         boolean sideways = w > h;
+        if (!isFull()) {                               // full screen puts the column back as it found it, then asks again
+            ViewGroup home = sideways && mode != Mode.AUDIO ? side : page;      // the voice recorder has no column
+            if (top.getParent() != home) {
+                ((ViewGroup) top.getParent()).removeView(top);
+                home.addView(top, 0);
+            }
+            boolean narrow = home == side;             // the column has its own edges
+            top.setPaddingRelative(narrow ? 0 : dp(8), 0, narrow ? 0 : dp(12), 0);
+            content.setPadding(dp(12), dp(sideways ? 8 : 4), dp(12), dp(8));
+        }
         content.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         picture.setLayoutParams(sideways
                 ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout.LayoutParams sl;
         if (sideways) {
-            int sideW = Math.min(dp(400), Math.round(w * 0.34f));
+            // what a wide picture over the whole height leaves, as long as the buttons fit in it
+            int sideW = Math.max(dp(284), Math.min(dp(400), w - dp(36) - Math.round((h - dp(16)) * 16f / 9f)));
             sl = new LinearLayout.LayoutParams(sideW, ViewGroup.LayoutParams.MATCH_PARENT);
             sl.setMarginStart(dp(12));
         } else {
@@ -382,10 +412,20 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         side.setLayoutParams(sl);
         sideGap.setLayoutParams(sideways
-                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        sideRoll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                sideways ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT, sideways ? 1f : 0f));
+        roomForWords();
         if (full != null) full.arrange(w, h);
         row.post(this::placeRow);
+    }
+
+    /** Sideways the teleprompter's controls need the room of the three facts and the start choice, which come back with it shut. */
+    private void roomForWords() {
+        boolean away = root.getWidth() > root.getHeight() && prompter != null && prompter.showing();
+        root.findViewById(R.id.capture_info).setVisibility(away ? View.GONE : View.VISIBLE);
+        if (away) whenSlot.setVisibility(View.GONE);
     }
 
     /** The row's round buttons: raised grey in the room, dark glass on the picture. */
@@ -541,12 +581,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         when.paint();
         applyMode(false);
         if (prompter != null) prompter.onEnter();
+        if (hold == null) hold = new com.fadcam.opengl.PhoneHold(c);      // asked here too: the picture may be hidden
+        else hold.enable();
         main.removeCallbacks(ticker);
         main.post(ticker);
     }
 
     private void leave() {
         Context c = getContext();
+        if (hold != null) hold.disable();
         main.removeCallbacks(ticker);
         main.removeCallbacks(previewAgain);
         main.removeCallbacks(hideHints);
@@ -620,6 +663,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         screenNote.setVisibility(scr ? View.VISIBLE : View.GONE);
         voiceSlot.setVisibility(aud ? View.VISIBLE : View.GONE);
         side.setVisibility(aud ? View.GONE : View.VISIBLE);
+        if (!isFull() && (top.getParent() == page) != (aud || root.getWidth() <= root.getHeight())) arrange();
         eye.setVisibility(cam ? View.VISIBLE : View.GONE);
         torch.setVisibility(cam ? View.VISIBLE : View.GONE);
         photo.setVisibility(cam ? View.VISIBLE : View.GONE);
@@ -1015,6 +1059,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
     };
 
+    /** The settings of what is filmed here, over this page; they show the picture themselves meanwhile. */
+    private void openSettings() {
+        if (getActivity() == null) return;
+        leaveFull();
+        Fragment p = mode == Mode.SCREEN ? new com.fadcam.ui.livepage.ScreenPageFragment() : new CameraPageFragment();
+        OverlayNavUtil.show(getActivity(), p, p.getClass().getSimpleName());
+    }
+
     /** The small camera's box is there while two are chosen and the picture shows. */
     private void paintBoth() {
         boolean take = camera.live() && camera.both;
@@ -1138,6 +1190,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
         // D2 and I3.
         whenSlot.setVisibility(cam && !dualChosen() ? View.VISIBLE : View.GONE);   // two at once record straight away
+        roomForWords();
+        boolean turns = cam && !live && !anyLive() && previewOn();
+        turn.setVisibility(turns ? View.VISIBLE : View.GONE);
+        if (cam && !anyLive() && !camera.closingFor(c, 0) && FilmWay.sync(c, prefs)) pictureAgain();      // as the phone is held
         when.setTake(camera.live(), CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()));
         saving.setVisibility(cam && previewOn() && camera.closingFor(c, SAVING_AFTER_MS) ? View.VISIBLE : View.GONE);
         boolean marks = live && mode != Mode.AUDIO;

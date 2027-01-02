@@ -58,18 +58,7 @@ public final class GifWait {
         int[] size = film.get();
         boolean[] stop = {false};
         LinearProgressIndicator bar = new LinearProgressIndicator(a);
-        bar.setMax(1000);
-        FrameLayout around = new FrameLayout(a);
-        int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
-        around.setPadding(pad, pad, pad, pad);
-        around.addView(bar, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        Dialog card = StudioDialog.builder(a).kind(DialogKind.WORKING)
-                .setTitle(R.string.gif_film_making)
-                .setView(around)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> { synchronized (stop) { stop[0] = true; } })
-                .setCancelable(false)
-                .create();
-        card.show();
+        Dialog card = card(a, bar, stop);
         work.execute(() -> {
             Map<Uri, GifFilm.Made> now = new HashMap<>();
             boolean[] bad = {false};
@@ -120,7 +109,25 @@ public final class GifWait {
         return true;
     }
 
-    private static boolean stopped(boolean[] stop) { synchronized (stop) { return stop[0]; } }
+    /** The card, shown: {@code bar} runs to 1000, and Cancel sets {@code stop}. */
+    @NonNull
+    static Dialog card(@NonNull Activity a, @NonNull LinearProgressIndicator bar, @NonNull boolean[] stop) {
+        bar.setMax(1000);
+        FrameLayout around = new FrameLayout(a);
+        int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
+        around.setPadding(pad, pad, pad, pad);
+        around.addView(bar, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        Dialog card = StudioDialog.builder(a).kind(DialogKind.WORKING)
+                .setTitle(R.string.gif_film_making)
+                .setView(around)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> { synchronized (stop) { stop[0] = true; } })
+                .setCancelable(false)
+                .create();
+        card.show();
+        return card;
+    }
+
+    static boolean stopped(boolean[] stop) { synchronized (stop) { return stop[0]; } }
 
     /** What was made of {@code picked}, once; null when it was no GIF. */
     @Nullable

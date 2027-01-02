@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">جارٍ تجهيز ملف GIF</string>
+    <string name="gif_film_stands">ملف GIF هذا أكبر من أن يتحرك هنا. أُضيفت صورته الأولى بدلًا منه.</string>
+    <string name="gif_film_unreadable">تتعذّر قراءة ملف GIF هذا.</string>
+    <string name="gif_film_none_added">لم يُضَف شيء.</string>
+    <string name="gif_film_none_replaced">لم يُستبدَل شيء.</string>
+    <string name="gif_film_left_out">تُرك ملف GIF. وأُضيف كل ما عداه.</string>
+    <string name="gif_film_export_phase">جارٍ تجهيز ملف GIF، %1$d%%</string>
+    <string name="gif_film_export_stands">لا يتحرك في هذا الفيلم: %1$s (تعذّر تشغيل ملف GIF)</string>
+    <string name="gif_lift_stays">يحتفظ ملف GIF هذا بخلفيته على الطبقة.</string>
+    <string name="gif_lift_too_big">ملف GIF هذا أكبر من أن تُزال خلفيته على الطبقة.</string>
+</resources>

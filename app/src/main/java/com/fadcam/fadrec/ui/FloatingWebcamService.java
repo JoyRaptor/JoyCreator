@@ -1089,6 +1089,8 @@ public class FloatingWebcamService extends Service {
                                 session.setRepeatingRequest(builder.build(), null, cameraHandler);
                             } catch (CameraAccessException e) {
                                 FLog.e(TAG, "Failed to start preview", e);
+                            } catch (IllegalStateException e) {     // a newer one has closed it, and shows the picture
+                                FLog.w(TAG, "This session was over before it began", e);
                             }
                         }
 
@@ -1099,6 +1101,8 @@ public class FloatingWebcamService extends Service {
                     }, cameraHandler);
         } catch (CameraAccessException e) {
             FLog.e(TAG, "Failed to create preview session", e);
+        } catch (IllegalArgumentException | IllegalStateException e) {  // the film's surface is gone already; the next session comes without it
+            FLog.w(TAG, "No session with what was there a moment ago", e);
         }
     }
 

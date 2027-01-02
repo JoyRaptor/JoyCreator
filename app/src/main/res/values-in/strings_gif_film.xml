@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">Menyiapkan GIF</string>
+    <string name="gif_film_stands">GIF ini terlalu besar untuk bergerak di sini. Sebagai gantinya, gambar pertamanya ditambahkan.</string>
+    <string name="gif_film_unreadable">GIF ini tidak bisa dibaca.</string>
+    <string name="gif_film_none_added">Tidak ada yang ditambahkan.</string>
+    <string name="gif_film_none_replaced">Tidak ada yang diganti.</string>
+    <string name="gif_film_left_out">GIF tidak disertakan. Yang lainnya ditambahkan.</string>
+    <string name="gif_film_export_phase">Menyiapkan GIF, %1$d%%</string>
+    <string name="gif_film_export_stands">Tidak bergerak di film ini: %1$s (GIF tidak bisa diputar)</string>
+    <string name="gif_lift_stays">GIF ini tetap memakai latar belakangnya di layer.</string>
+    <string name="gif_lift_too_big">GIF ini terlalu besar untuk dihilangkan latar belakangnya di layer.</string>
+</resources>

@@ -115,6 +115,21 @@ public final class DocPictures implements DocLayout.Pictures {
         return p;
     }
 
+    /** Which files {@code blocks}' pictures are, with size and time: a page looks as it did while this is the same. Empty without pictures. */
+    @WorkerThread
+    @NonNull
+    public static String stamp(@NonNull JoyFolder jf, @NonNull String docRel, @NonNull List<Block> blocks) throws java.io.IOException {
+        StringBuilder b = new StringBuilder();
+        java.util.Set<String> asked = new java.util.HashSet<>();
+        for (Block x : blocks) {
+            if (x.kind != Block.Kind.PICTURE || !asked.add(x.src)) continue;
+            String at = find(jf, docRel, x.src);
+            JoyFs.Entry e = at == null ? null : jf.fs.stat(at);
+            b.append('|').append(e == null ? "gone" : at + ':' + e.size + '/' + e.modified);
+        }
+        return b.toString();
+    }
+
     /** The longest side each of {@code n} pictures is kept at. */
     static int sideFor(int n) {
         return Math.max(LEAST_SIDE, Math.min(MAX_SIDE, (int) Math.sqrt(ROOM / 4.0 / Math.max(1, Math.min(n, MAX_PICTURES)))));

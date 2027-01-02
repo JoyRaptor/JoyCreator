@@ -242,6 +242,47 @@ public class WaveformOverlayInstance implements LinkFollower {
         return BlendModes.modeCode(overlayBlendMode) != 0;
     }
 
+    /**
+     * Its mask (STU-maskwhere), the same spec a picture and a title carry; its keys run on the film's clock. Null = none, and then
+     * nothing is saved, so every older project saves as before.
+     */
+    @Nullable private CompositingSpec compositing;
+
+    @Nullable public CompositingSpec getCompositing() { return compositing; }
+    public void setCompositing(@Nullable CompositingSpec c) { compositing = c; }
+
+    /** Its pose on the film's clock, for a mask that moves with it: {@code TextOverlayItem.timelinePose}'s twin, its width as the size. */
+    @NonNull
+    public KeyframeSet timelinePose() {
+        KeyframeSet out = new KeyframeSet();
+        pose(out, KeyframeSet.X, KeyframeSet.X, centerX);
+        pose(out, KeyframeSet.Y, KeyframeSet.Y, centerY);
+        pose(out, KeyframeSet.SCALE, VIZ_WIDTH, widthFraction);
+        pose(out, KeyframeSet.ROTATION, KeyframeSet.ROTATION, rotationDeg);
+        return out;
+    }
+
+    private void pose(KeyframeSet out, String as, String from, float unkeyed) {
+        com.fadcam.ui.faditor.keyframe.KeyframeTrack src = keyframes.get(from), dst = out.getOrCreate(as);
+        if (src == null || src.keyframes.isEmpty()) {
+            dst.put(0L, unkeyed, com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
+            return;
+        }
+        for (com.fadcam.ui.faditor.keyframe.Keyframe k : src.keyframes) dst.put(k.timeMs + startMs, k.value, k.easing);
+    }
+
+    /** {@link #timelinePose} when a mask moves with it, else null. */
+    @Nullable
+    public KeyframeSet maskLinkPose() {
+        return compositing != null && compositing.hasLinkedMask() ? timelinePose() : null;
+    }
+
+    /** The mask as it stands at this moment of the film. */
+    @Nullable
+    public CompositingSpec compositingAt(long timelineMs, float frameW, float frameH) {
+        return MaskAnimator.resolve(compositing, maskLinkPose(), timelineMs, frameW, frameH);
+    }
+
     /** Normalized placement in canvas coords [0,1]. */
     private float centerX = 0.5f;
     private float centerY = 0.5f;
@@ -321,6 +362,7 @@ public class WaveformOverlayInstance implements LinkFollower {
         if (this.startMs == before) return;
         if (!keyframes.isEmpty()) keyframes.shiftAll(this.startMs - before);
         visKeys.shiftAll(this.startMs - before);
+        KeyRide.by(null, null, compositing, null, this.startMs - before);
     }
 
     @Nullable public String getAttachedClipId() { return attachedClipId; }

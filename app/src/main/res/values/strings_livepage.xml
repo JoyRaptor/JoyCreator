@@ -22,6 +22,7 @@
     <item name="camera_page_detail" type="id" />
     <item name="camera_page_shape" type="id" />
     <item name="camera_page_way" type="id" />
+    <item name="capture_settings" type="id" />
     <item name="camera_page_both" type="id" />
     <item name="camera_page_zoom" type="id" />
     <item name="camera_page_split" type="id" />
@@ -101,6 +102,10 @@
     <string name="camera_page_cut">The faded parts are cut off. You keep the middle: %1$d%% of what the camera sees.</string>
     <string name="camera_page_cut_both">It is cut from the middle: %1$d%% of what the camera sees.</string>
     <string name="camera_page_way">Way up</string>
+    <string name="camera_page_follows">As you hold it</string>
+    <string name="camera_page_follows_hint">Hold the phone upright and the film is tall. Turn it on its side and the film is wide. A film that is running never turns.</string>
+    <string name="capture_ui_turn">Turn the picture</string>
+    <string name="capture_ui_settings">Recording settings</string>
     <string name="camera_page_upright">Upright</string>
     <string name="camera_page_sideways">Sideways</string>
     <string name="camera_page_upright_hint">Taller than it is wide, for watching on phones.</string>

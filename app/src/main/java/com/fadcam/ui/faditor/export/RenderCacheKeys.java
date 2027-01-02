@@ -75,6 +75,9 @@ final class RenderCacheKeys {
      * at all, so replacing it left the old rendered part in use.
      */
     interface UriStamper {
+        /** What the project only names: a document of the Joy Creator folder, a document look there, a MusicScape look. */
+        String DOC = "joydoc:", LOOK = "joylook:", VIS = "vislook:";
+
         @Nullable
         String stampOf(@NonNull String uri);
     }
@@ -115,7 +118,7 @@ final class RenderCacheKeys {
             String total = runsToEnd ? String.valueOf(totalMs) : "-";
             return sha256(normalizeIds(canonical(root)) + "|clips=" + clipStart + ".." + clipEnd
                     + "|win=" + winStartMs + ".." + winEndMs + "|total=" + total
-                    + "|files=" + fileStamps(root, stamper) + "|" + extras);
+                    + "|files=" + fileStamps(root, stamper, true) + "|" + extras);
         } catch (Exception e) {
             return null;
         }
@@ -163,7 +166,7 @@ final class RenderCacheKeys {
             }
             JSONObject settings = root.optJSONObject("exportSettings");
             if (settings != null) settings.remove("resolution");
-            return sha256(normalizeIds(canonical(root)) + "|files=" + fileStamps(root, stamper)
+            return sha256(normalizeIds(canonical(root)) + "|files=" + fileStamps(root, stamper, false)
                     + "|" + extras);
         } catch (Exception e) {
             return null;
@@ -331,9 +334,29 @@ final class RenderCacheKeys {
         }
     }
 
-    /** Local files the tree points at, with size + mtime: a replaced picture re-renders. */
+    /** STU-partolddoc: what a part draws that the project only names: each document, its look when that is a file, every MusicScape look. */
+    private static void collectNamed(@NonNull Object node, @NonNull Set<String> out) throws Exception {
+        if (node instanceof JSONArray) {
+            JSONArray a = (JSONArray) node;
+            for (int i = 0; i < a.length(); i++) collectNamed(a.get(i), out);
+        }
+        if (!(node instanceof JSONObject)) return;
+        JSONObject o = (JSONObject) node, doc = o.optJSONObject("doc"), vis = o.optJSONObject("vis");
+        if (doc != null && doc.has("rel")) {
+            out.add(UriStamper.DOC + doc.optString("rel"));
+            String look = doc.optString("look");
+            if (look.startsWith("folder:")) out.add(UriStamper.LOOK + look.substring(7));
+            if (doc.opt("vis") instanceof String) out.add(UriStamper.VIS + doc.optString("vis"));
+        }
+        if (o.opt("visLook") instanceof String) out.add(UriStamper.VIS + o.optString("visLook"));
+        JSONObject at = vis == null ? null : vis.optJSONObject("looks");
+        if (at != null) for (String k : keysOf(at)) out.add(UriStamper.VIS + at.optString(k));
+        for (String k : keysOf(o)) collectNamed(o.get(k), out);
+    }
+
+    /** Local files the tree points at, with size + mtime: a replaced picture re-renders. {@code drawn}: and what it names ({@link #collectNamed}). */
     @NonNull
-    private static String fileStamps(@NonNull JSONObject root, @Nullable UriStamper stamper)
+    private static String fileStamps(@NonNull JSONObject root, @Nullable UriStamper stamper, boolean drawn)
             throws Exception {
         Set<String> strings = new HashSet<>();
         collectStrings(root, strings);
@@ -343,6 +366,11 @@ final class RenderCacheKeys {
             String p = s.startsWith("file://") ? s.substring(7) : s;
             if (p.startsWith("/") && p.length() < 1024) paths.add(p);
             else if (stamper != null && s.startsWith("content://") && s.length() < 2048) uris.add(s);
+        }
+        if (drawn && stamper != null) {
+            Set<String> named = new HashSet<>();
+            collectNamed(root, named);
+            uris.addAll(named);
         }
         Collections.sort(paths);
         Collections.sort(uris);

@@ -123,7 +123,10 @@ final class ImageOverlayDraw {
             try (java.io.InputStream in = context.getContentResolver().openInputStream(uri)) {
                 raw = android.graphics.BitmapFactory.decodeStream(in, null, opts);
             }
-            if (raw == null) return null;
+            if (raw == null) {
+                LeftOut.picture(context, o);
+                return null;
+            }
             // EXIF ORIENTATION. BitmapFactory ignores the tag, so a phone photo stored 3:4 with a
             // "rotate 90" flag decodes as a PORTRAIT bitmap here while every viewer — including the
             // editor's own preview — shows it landscape. The export then drew it in the stored
@@ -144,6 +147,7 @@ final class ImageOverlayDraw {
             // the caller can only report that it got nothing back.
             com.fadcam.FLog.w("ImageOverlayDraw", "image overlay " + o.getId()
                     + " could not be decoded from " + o.getImageUri(), t);
+            LeftOut.picture(context, o);
             return null;
         }
     }

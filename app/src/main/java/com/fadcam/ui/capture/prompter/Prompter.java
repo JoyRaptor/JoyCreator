@@ -305,6 +305,11 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         paint();
     }
 
+    /** Whether the words and their controls stand on the page now. */
+    public boolean showing() {
+        return visible;
+    }
+
     private void setVisible(boolean on) {
         if (on == visible) {
             if (on) load(prefs.script(), false);

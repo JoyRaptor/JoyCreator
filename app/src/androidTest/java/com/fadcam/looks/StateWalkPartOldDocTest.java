@@ -39,8 +39,6 @@ import cc.joycreator.avatar.emu.JoyFolderForWalks;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkPartOldDocTest {
     private static final long[] AT = {500, 2000};
-    /** The two pages are only some 3 % of the picture apart; a film is within 0.4 % of its preview. */
-    private static final double CLOSE = 0.01;
     private static final String WORDS = "TEST old part.md";
     private static final long CLIP_MS = 3000;
 
@@ -116,25 +114,17 @@ public final class StateWalkPartOldDocTest {
         return now;
     }
 
-    private double off(File part, String name, int i, Bitmap preview) throws Exception {
-        MediaMetadataRetriever r = new MediaMetadataRetriever();
-        try {
-            r.setDataSource(part.getPath());
-            Bitmap b = r.getFrameAtTime(AT[i] * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
-            if (b == null) throw new AssertionError("no picture in the part at " + AT[i]);
-            Bitmap f = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), preview.getWidth(), preview.getHeight(), true);
-            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(look.dir, name + "-part-" + AT[i] + ".png"))) { f.compress(Bitmap.CompressFormat.PNG, 100, o); }
-            double off = StateWalkMaskHand.off(f, preview);
-            look.info(name + " at " + AT[i] + " ms: the part against the preview " + Math.round(off * 1000) / 10.0 + " %");
-            return off;
-        } finally { r.release(); }
-    }
-
     private void shows(List<File> made, String name, Bitmap[] preview) throws Exception {
         if (made.size() != 1) throw new AssertionError("made now: " + made + ", wanted the one part with the document");
-        for (int i = 0; i < AT.length; i++) {
-            double off = off(made.get(0), name, i, preview[i]);
-            if (off > CLOSE) throw new AssertionError("at " + AT[i] + " ms the part differs from the preview on " + Math.round(off * 1000) / 10.0 + " %");
+        try (MediaMetadataRetriever r = new MediaMetadataRetriever()) {
+            r.setDataSource(made.get(0).getPath());
+            for (int i = 0; i < AT.length; i++) {
+                Bitmap b = r.getFrameAtTime(AT[i] * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
+                if (b == null) throw new AssertionError("no picture in the part at " + AT[i]);
+                Bitmap f = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), preview[i].getWidth(), preview[i].getHeight(), true);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(look.dir, name + "-part-" + AT[i] + ".png"))) { f.compress(Bitmap.CompressFormat.PNG, 100, o); }
+                SamePage.must(look, name + " at " + AT[i] + " ms", f, preview[i]);
+            }
         }
     }
 
@@ -149,7 +139,7 @@ public final class StateWalkPartOldDocTest {
             h.leaveAndReopen();
             second = h.previews("second", AT);
         }
-        if (StateWalkMaskHand.off(first[0], second[0]) < 2 * CLOSE) throw new AssertionError("NOTHING PROVEN: the two documents look alike");
+        SamePage.differ(first[0], second[0]);
         look = new Look("walk-part-old-document");
         ProjectStorage storage = new ProjectStorage(Look.app());
         project = film("filmed");

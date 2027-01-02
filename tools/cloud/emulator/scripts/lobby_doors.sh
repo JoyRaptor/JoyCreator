@@ -47,6 +47,15 @@ into new_character "Avatar: New" "Avatar|haracter"
 into new_title "TitleScreen: New" "TextLab"
 # the phone's own picker, which through_intro switched off to get past the first folder
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1
+# with a picker the app first asks where the work lives: answered as a person would, on a folder made for it
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest; back_home; adb shell am force-stop "$PKG"; launch_app; settle 10
+if tap_text "=Make my Joy Creator folder" >/dev/null 2>&1; then
+    settle 8; tap_text "=Documents" >/dev/null 2>&1 || tap_text "Documents" >/dev/null 2>&1; settle 3
+    tap_text "JoyCreatorTest" >/dev/null 2>&1; settle 3
+    for t in "ALLOW ACCESS TO" "Allow access to" "USE THIS FOLDER" "Use this folder"; do tap_text "$t" >/dev/null 2>&1 && break; done; settle 3
+    tap_text "=ALLOW" >/dev/null 2>&1 || tap_text "=Allow" >/dev/null 2>&1; settle 6; shot folder_chosen
+    tap_text "Start creating" >/dev/null 2>&1; settle 5
+fi
 make_test_png /tmp/joy_test_pic.png; adb push /tmp/joy_test_pic.png /sdcard/Download/joy_test_pic.png >/dev/null
 into new_sprite "Sprite Lab: New" "SpriteLab|Picker|PickActivity|Chooser|Resolver"
 into new_scene "MusicScape: New" "VisLab"

@@ -372,6 +372,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
             mediaMuxer = FilmFile.at(currentOutputFilePath, files);
         }
         mediaMuxer.leads(recordingClock.zero());
+        mediaMuxer.soundWaits(() -> com.fadcam.media.SoundFeed.waits(feed));
         if (segmentNumber > 1) mediaMuxer.goesOn();
         mediaMuxer.setWriteFailureListener(writeFailureListener);
     }

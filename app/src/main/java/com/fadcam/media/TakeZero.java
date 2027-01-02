@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
+import java.util.function.BooleanSupplier;
 
 /**
  * Where 0 is in a file of a take (AUD-rec): one moment for its pictures and its sound. Each track used to begin at a 0 of
@@ -14,6 +15,10 @@ import java.util.ArrayDeque;
  * file that goes on where another one ended leaves out nothing: it begins at the earlier of the two. A second film of the
  * same take (the webcam beside the screen) begins at the same moment as the first. When what it waits for does not come,
  * what there is is written: a take is never lost for this. Not thread safe: the muxer's lock covers it.</p>
+ *
+ * <p>Where sound is missing, silence goes into the file ({@link #quiet}, CAP-soundafterhole): a piece of the file without any
+ * sound ends the film's sound for Android's own reader, and a player runs on over a hole. It is written as the encoder would
+ * have made it, so it costs the encoder nothing and nobody waits for it, also at Stop.</p>
  */
 public final class TakeZero {
 
@@ -52,12 +57,44 @@ public final class TakeZero {
     private long zero = NONE, firstPicture = NONE, firstSound = NONE, bytes, since = -1;
     private long lastPicture = -1, lastSound = -1;
     private boolean begun;
+    /** As the pieces of the file are cut: at a whole picture, two seconds or more after the last cut. */
+    static final long PIECE_US = 2_000_000L;
+    /** A hole from so long on is filled. Sound may come so late: what the microphone keeps. And what the sound may end before the last picture. */
+    private static final long HOLE_US = 100_000L, LATE_US = 1_200_000L, TAIL_US = 500_000L;
+    private static final int[] RATES = {96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350};
+    /** One frame of silence, AAC-LC, in one and in two channels. */
+    private static final byte[] ONE = {0, (byte) 0xC8, 0, (byte) 0x80, 0x23, (byte) 0x80},
+            TWO = {0x21, 0, 0x49, (byte) 0x90, 2, 0x19, 0, 0x23, (byte) 0x80};
+    @Nullable private byte[] silence;
+    private int soundTrack, soundFlags, rate;
+    private long cut, silentTo = NONE;
+    private boolean heard;      // the piece in hand has sound
+    @Nullable private BooleanSupplier waits;
 
     /** @param both the file has pictures and sound; with one of them there is nothing to wait for */
     TakeZero(boolean both, @NonNull Out out) {
         this.both = both;
         this.out = out;
     }
+
+    /**
+     * The file's sound is AAC and says this of itself ({@code csd-0}): holes in it are filled. Any other kind is left as it is.
+     *
+     * @param flags what each piece of sound is marked with
+     */
+    void quiet(int track, @Nullable ByteBuffer says, int flags) {
+        if (says == null || says.remaining() < 2) return;
+        int a = says.get(says.position()) & 255, b = says.get(says.position() + 1) & 255;
+        int which = (a & 7) << 1 | b >> 7, channels = b >> 3 & 15;
+        if (a >> 3 != 2 || which >= RATES.length || channels < 1 || channels > 2) return;
+        silence = channels == 1 ? ONE : TWO;
+        rate = RATES[which];
+        soundTrack = track;
+        soundFlags = flags;
+    }
+
+    /** Asked: sound that was heard is still on its way here, so silence must not take its place. */
+    void waits(@Nullable BooleanSupplier w) { waits = w; }
 
     /** This file goes on where another one ended. */
     void goesOn() { goesOn = true; }
@@ -78,7 +115,7 @@ public final class TakeZero {
             firstPicture = at;
         }
         if (!picture && firstSound == NONE) firstSound = at;
-        if (zero != NONE) { put(picture, track, data, at, flags); return; }
+        if (zero != NONE) { put(picture, track, data, at, flags, key); return; }
         if (since < 0) since = now;
         held.add(new Held(picture, track, data, at, flags, key));
         bytes += data.remaining();
@@ -89,6 +126,7 @@ public final class TakeZero {
     /** The take ends: what still waits is written. */
     void finish() throws Exception {
         if (zero == NONE && !held.isEmpty()) begin(zeroNow(true));
+        if (lastPicture - Math.max(0, lastSound) >= TAIL_US) silent(lastPicture);
     }
 
     private long zeroNow(boolean enough) {
@@ -104,22 +142,43 @@ public final class TakeZero {
         if (!goesOn && !follows && shared != null && shared.us == NONE) shared.us = z;
         while (!held.isEmpty()) {
             Held h = held.poll();
-            put(h.picture, h.track, h.data, h.at, h.flags);
+            put(h.picture, h.track, h.data, h.at, h.flags, h.key);
         }
     }
 
-    private void put(boolean picture, int track, @NonNull ByteBuffer data, long at, int flags) throws Exception {
+    private void put(boolean picture, int track, @NonNull ByteBuffer data, long at, int flags, boolean key) throws Exception {
         long p = at - zero;
         if (picture) {
             if (!begun) p = 0;   // a film shows its first picture from its beginning
             else if (p <= 0) p = lastPicture + 1;
             begun = true;
             lastPicture = Math.max(lastPicture, p);
+            if (key && p - cut >= PIECE_US) {
+                if (!heard) silent(waits != null && waits.getAsBoolean() ? 0 : p - LATE_US);
+                heard = false;
+                cut = p;
+            }
         } else {
-            if (p < 0 && !goesOn) return;
+            if (p < 0 && !goesOn || p < silentTo) return;       // silence stands there already
+            if (silence != null && p - Math.max(0, lastSound) >= HOLE_US && (goesOn || lastSound >= 0)) silent(p - frames(1));
             p = Math.max(Math.max(0, p), lastSound + 1);
             lastSound = p;
+            heard = true;
         }
         out.write(track, data, p, flags);
     }
+
+    /** From the last sound to there, and one frame at least. Not before any sound has come, unless it is a file that goes on. */
+    private void silent(long to) throws Exception {
+        if (silence == null || lastSound < 0 && !goesOn) return;
+        long from = lastSound < 0 ? 0 : lastSound + frames(1);
+        for (long n = 0; n == 0 || from + frames(n) <= to; n++) {
+            lastSound = from + frames(n);
+            out.write(soundTrack, ByteBuffer.wrap(silence), lastSound, soundFlags);
+        }
+        silentTo = lastSound + frames(1) / 2;
+        heard = true;
+    }
+
+    private long frames(long n) { return n * 1024 * 1_000_000L / rate; }
 }

@@ -37,6 +37,10 @@ public final class DetectTurnedTest {
 
     private static void comesAndGoes(Callable<Fragment> page) {
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(c);
+        boolean intro = prefs.isShowOnboarding();
+        prefs.sharedPreferences.edit().putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true).commit();
+        prefs.setShowOnboarding(false);                          // or the intro takes the window's place
         AtomicInteger fell = new AtomicInteger();
         Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
@@ -60,6 +64,7 @@ public final class DetectTurnedTest {
             SystemClock.sleep(3000);
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(was);
+            prefs.setShowOnboarding(intro);
         }
         assertEquals("times the app would have closed", 0, fell.get());
     }

@@ -373,6 +373,42 @@ public class ProjectStorage {
         }
     }
 
+    /** What {@code project} says, but for its time ({@link SameAsSaved}): the same for two that differ in nothing a person did. */
+    @Nullable
+    public String says(@NonNull FaditorProject project) {
+        try {
+            return SameAsSaved.print(gson, treeForSave(project), plainBlack());
+        } catch (Exception e) {
+            FLog.w(TAG, "Could not read what the project says", e);
+            return null;
+        }
+    }
+
+    /**
+     * Studio changed {@code project} by itself, and that is no reason to save it (STU-gifopen): as long as the file says what the
+     * project said before ({@link #says}), a save of the project as it is now writes nothing. Any change after this is saved with it.
+     */
+    public void sameBut(@NonNull FaditorProject project, @Nullable String before) {
+        if (before == null) return;
+        final String id = project.getId();
+        final JsonObject tree = treeForSave(project);
+        lastWrite = ioExecutor.submit(() -> {
+            File dir = getProjectDir(id), file = new File(dir, PROJECT_FILE);
+            synchronized (writeLock(dir)) {
+                try {
+                    long[] seen = seenOnDisk.get(id);
+                    if (seen == null || !file.isFile() || DiskStamp.differs(seen, file)) return;
+                    if (!before.equals(SameAsSaved.print(gson, gson.fromJson(readWhole(file), JsonObject.class), plainBlack()))) return;
+                    Said now = new Said(seen, gson.toJson(tree));
+                    now.print = SameAsSaved.print(gson, tree, plainBlack());
+                    saidOnDisk.put(id, now);
+                } catch (Exception doubt) {
+                    FLog.w(TAG, "The next save writes the project: " + id, doubt);
+                }
+            }
+        });
+    }
+
     /** A save with nothing new turned the file into its own backup all the same: a project saved only once still gets one. */
     private static void backUpOnce(@NonNull File projectDir, @NonNull File file) {
         File bak = new File(projectDir, PROJECT_FILE + ".bak"), part = new File(projectDir, PROJECT_FILE + ".bak.part");
@@ -2898,6 +2934,10 @@ public class ProjectStorage {
             for (com.fadcam.ui.faditor.model.TextOverlayItem part : src.getTimeline().getTextOverlays()) {
                 if (part.getWikiSource() != null) stampedVersion = Math.max(stampedVersion, FaditorProject.WIKI_CARD_SCHEMA_VERSION);
             }
+            // A mask on a visualizer (see the constant): an older build would drop it without a word.
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : src.getTimeline().getWaveformOverlays()) {
+                if (w.getCompositing() != null && !w.getCompositing().isEmpty()) stampedVersion = Math.max(stampedVersion, FaditorProject.MASKED_LAYER_SCHEMA_VERSION);
+            }
             json.addProperty("schemaVersion", stampedVersion);
             json.addProperty("id", src.getId());
             json.addProperty("name", src.getName());
@@ -3295,6 +3335,7 @@ public class ProjectStorage {
                     if (!"NORMAL".equals(wo.getOverlayBlendMode())) {
                         wj.addProperty("overlayBlendMode", wo.getOverlayBlendMode());
                     }
+                    if (wo.getCompositing() != null && !wo.getCompositing().isEmpty()) wj.add("compositing", wo.getCompositing().toJson());   // its mask
                     // Its keyframable VisLab values (look keys, Reactivity, Fade); absent = defaults.
                     if (!wo.getVisKeys().isDefault()) wj.add("vis", wo.getVisKeys().toJson());
                     // Look layers following other objects (R8); absent = none.
@@ -4309,6 +4350,13 @@ public class ProjectStorage {
                         // Blend against what is beneath (tolerant read, absent = NORMAL).
                         if (hasValue(wj, "overlayBlendMode")) {
                             wo.setOverlayBlendMode(wj.get("overlayBlendMode").getAsString());
+                        }
+                        if (hasValue(wj, "compositing")) {
+                            try {
+                                wo.setCompositing(com.fadcam.ui.faditor.model.CompositingSpec.fromJson(wj.getAsJsonObject("compositing")));
+                            } catch (Exception ignored) {
+                                // Tolerant: lose the mask, keep the visualizer.
+                            }
                         }
                         // G5 attach/detach (tolerant, absent = detached)
                         if (hasValue(wj, "attachedClipId")) {

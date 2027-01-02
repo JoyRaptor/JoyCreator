@@ -21,6 +21,8 @@ for k in 1 2 3; do case "$(front)" in *MainActivity*) break;; esac; key KEYCODE_
 shot after_studio; echo "front: $(front)"
 
 adb shell am force-stop "$PKG"; settle 2
+# the seed above turned the system's file picker on, and with it the app asks for its folder before the lobby
+for p in com.android.documentsui com.google.android.documentsui; do adb shell pm disable-user --user 0 $p >/dev/null 2>&1; done
 launch_app; settle 9; shot lobby
 IN=0
 for k in 1 2 3 4 5 6; do

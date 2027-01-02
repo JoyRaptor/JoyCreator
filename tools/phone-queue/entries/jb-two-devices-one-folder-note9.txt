@@ -1,0 +1,37 @@
+JB-newersays, piece 1 and 1b: TWO DEVICES, ONE SHARED FOLDER
+By hand at the Note 9 sitting, with a second TEST device. About 15 minutes. Comes after the films.
+
+STOP: NOT TO BE RUN YET. It needs a Joy Creator folder of its own, and the app cannot be pointed at one without touching
+the real one: on choosing another folder it copies every project and drawing of this app into it, sends new recordings there,
+and writes for every drawing the new folder's place over the old one's. Chosen back, the real folder's copies are looked at as
+strange ones. So: only on devices or installs whose app holds no real work, or after another answer from the Samsung.
+Never the owner's own phone as the second device. No test drawing goes into the real folder.
+
+NEEDS
+- The same build with this piece on both devices.
+- Both on one new, empty test folder, kept in step by a sync app.
+- Made on the Note 9 (A), one thick red line in each: "Test swap 1", "Test swap 2", "Test swap 3".
+  "Test swap 1" also has a large picture on ten layers, so that keeping its old copy takes a while.
+- Wait until the second device (B) shows all three.
+
+1. OPENED AND DRAWN ON
+   A: JoyBrush closed. B: a blue line in "Test swap 1", leave.
+   As soon as the file has reached A: open the Library on A and tap the drawing at once.
+   Expect: the picture does not change while it is open. Draw a green line, leave.
+   Expect: "Test swap 1" with red and green, and beside it "(other device ...)" with red and blue.
+2. OPENED, NOTHING DRAWN
+   The same with "Test swap 2", only look and leave.
+   Expect one of two: the other's version beside ours (it opened before the swap), or the blue line already in it (the swap was first).
+   Blue is never missing.
+3. DELETED ELSEWHERE
+   B: delete "Test swap 3". A: open it as soon as the Library appears.
+   Expect one of two: it opens, and after leaving it is still on the list; or it was gone before the tap.
+   Never an open drawing whose place on the list is gone.
+4. IN PEACE
+   Nothing open on A. B: one more line in its "Test swap 1".
+   Expect: A shows it at the next look, and the version before is under Earlier versions.
+
+WRITE DOWN: a picture of each Library, and A's log lines JoyBrushSave and DrawingLibrary.
+HONEST LIMIT: in 1 to 3 the tap must fall into seconds or less. A tap that came too late shows only that nothing was lost, not that
+the second look was used. So three tries each, and write down which of the two outcomes came.
+AFTERWARDS: delete only the three test drawings, their "(other device ...)" copies and the test folder.

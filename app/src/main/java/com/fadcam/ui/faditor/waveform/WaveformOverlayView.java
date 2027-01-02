@@ -355,14 +355,17 @@ public class WaveformOverlayView extends View {
                     float a = fadeAlpha * o.visFadeAt(playheadMs);   // the VisLab Fade, keyframable
                     visPaint.setAlpha(Math.round(Math.max(0f, Math.min(1f, a)) * 255f));
                     visDst.set(cx - rw / 2f, cy - rh / 2f, cx + rw / 2f, cy + rh / 2f);
-                    canvas.drawBitmap(vis, null, visDst, visPaint);
+                    final Bitmap look = vis;
+                    masked(canvas, o, w, h, rot, cx, cy, () -> canvas.drawBitmap(look, null, visDst, visPaint));
                 }
             } else if (fadeAlpha >= 0.999f) {
-                canvas.drawBitmap(bmp, cx - rw / 2f, cy - rh / 2f, null);
+                final Bitmap bars = bmp;
+                masked(canvas, o, w, h, rot, cx, cy, () -> canvas.drawBitmap(bars, cx - rw / 2f, cy - rh / 2f, null));
             } else {
                 if (fadePaint == null) fadePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 fadePaint.setAlpha(Math.round(Math.max(0f, Math.min(1f, fadeAlpha)) * 255f));
-                canvas.drawBitmap(bmp, cx - rw / 2f, cy - rh / 2f, fadePaint);
+                final Bitmap bars = bmp;
+                masked(canvas, o, w, h, rot, cx, cy, () -> canvas.drawBitmap(bars, cx - rw / 2f, cy - rh / 2f, fadePaint));
             }
             if (fallbackWhy != com.fadcam.vislab.studio.LookFallback.Reason.NONE) {
                 drawFallbackChip(canvas, cx - rw / 2f, cy - rh / 2f, rw,
@@ -384,6 +387,20 @@ public class WaveformOverlayView extends View {
             }
             canvas.restore();
         }
+    }
+
+    /** Its picture, cut by its mask. The canvas is turned with the visualizer here and the mask lies in the frame: turned back around it. */
+    private void masked(@NonNull Canvas canvas, @NonNull WaveformOverlayInstance o, int w, int h, float rot, float cx, float cy,
+                        @NonNull Runnable picture) {
+        if (!com.fadcam.ui.faditor.model.CompositingSpec.masked(o.getCompositing())) { picture.run(); return; }
+        int turned = canvas.save();
+        canvas.rotate(-rot, cx, cy);
+        MaskedVisualizer.drawWithAids(canvas, o, playheadMs, w, h, () -> {
+            canvas.rotate(rot, cx, cy);
+            picture.run();
+            canvas.rotate(-rot, cx, cy);
+        });
+        canvas.restoreToCount(turned);
     }
 
     /** Preview drawing yields all gestures to the shared transform controls beneath it. */

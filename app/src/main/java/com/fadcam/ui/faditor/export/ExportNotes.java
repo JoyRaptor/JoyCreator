@@ -88,9 +88,49 @@ public final class ExportNotes {
         }
     }
 
+    /** Where in the film each thing is missing, in film ms: {from, to} by subject. Only this process needs it; it does not travel. */
+    private final java.util.Map<String, List<long[]>> missing = new java.util.HashMap<>();
+
+    /** {@link Kind#LEFT_OUT}, and where: the thing's own times in the film (to past any end: to the end), or one moment. */
+    public void leftOut(String subject, long fromMs, long toMs) {
+        String s = subject == null ? "" : subject;
+        synchronized (notes) {
+            notes.add(new Note(Kind.LEFT_OUT, s));
+            List<long[]> spans = missing.computeIfAbsent(s, k -> new ArrayList<>());
+            for (long[] x : spans) {   // asked on every frame
+                if (x[0] == fromMs && x[1] == toMs) return;
+                if (fromMs != toMs || x[0] > toMs || x[1] < fromMs - 1000) continue;
+                x[1] = Math.max(x[1], toMs);   // one moment after the other
+                return;
+            }
+            spans.add(new long[]{fromMs, toMs});
+        }
+    }
+
+    /**
+     * STU-partolddoc: whether a part of the film was made without something it should show; such a part is not kept for the next
+     * film. {@code before}: what was missing before any part was begun (found at the start of every export, and told every time).
+     * A thing nobody can place counts for every part.
+     */
+    public boolean leftOutIn(long fromMs, long toMs, java.util.Collection<Note> before) {
+        synchronized (notes) {
+            for (Note n : notes) {
+                if (n.kind != Kind.LEFT_OUT) continue;
+                List<long[]> spans = missing.get(n.subject);
+                if (spans == null) {
+                    if (!before.contains(n)) return true;
+                    continue;
+                }
+                for (long[] x : spans) if (x[0] <= toMs && x[1] >= fromMs) return true;
+            }
+            return false;
+        }
+    }
+
     public void clear() {
         synchronized (notes) {
             notes.clear();
+            missing.clear();
         }
     }
 

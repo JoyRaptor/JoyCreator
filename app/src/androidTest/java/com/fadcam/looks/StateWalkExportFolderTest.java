@@ -1,7 +1,8 @@
 package com.fadcam.looks;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -32,7 +33,6 @@ import cc.joycreator.avatar.emu.JoyFolderForWalks;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkExportFolderTest {
     private static final long[] AT = {500, 2000};
-    private static final double CLOSE = 0.01;
     private static final String WORDS = "TEST export folder.md", OTHER = "OtherJoy";   // as in FolderChangeTest: a name further down lies under the picker's own bar
 
     private interface OnFolder { void go(JoyFolder f) throws Exception; }
@@ -90,10 +90,17 @@ public final class StateWalkExportFolderTest {
         String[] copy = {film[0]};
         h.look.step(name + "-where", () -> copy[0] = inFolder(h, film[0]));
         h.look.step(name + "-picture", () -> {
-            h.filmIsThePreview(copy[0], name, AT, preview);
-            for (int i = 0; i < AT.length; i++) {   // the other folder's page is only some 3 % away
-                double off = StateWalkMaskHand.off(BitmapFactory.decodeFile(new File(h.look.dir, name + "-film-" + AT[i] + ".png").getPath()), preview[i]);
-                if (off > CLOSE) throw new AssertionError(name + " at " + AT[i] + " ms is not this folder's page: " + Math.round(off * 1000) / 10.0 + " % apart");
+            long is = StateWalkMaskHand.length(copy[0]), want = h.project().getTimeline().getTotalDurationMs();
+            if (Math.abs(is - want) > 150) throw new AssertionError("the film is " + is + " ms long, the project " + want);
+            try (MediaMetadataRetriever r = new MediaMetadataRetriever()) {
+                if (copy[0].startsWith("content:")) r.setDataSource(Look.app(), Uri.parse(copy[0])); else r.setDataSource(copy[0]);
+                for (int i = 0; i < AT.length; i++) {
+                    Bitmap b = r.getFrameAtTime(AT[i] * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
+                    if (b == null) throw new AssertionError("no picture at " + AT[i] + " ms");
+                    Bitmap f = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), StateWalkMaskHand.W, StateWalkMaskHand.H, true);
+                    h.save(f, name + "-film-" + AT[i]);
+                    SamePage.must(h.look, name + " at " + AT[i] + " ms", f, preview[i]);
+                }
             }
         });
     }
@@ -128,10 +135,7 @@ public final class StateWalkExportFolderTest {
         }
     }
 
-    private static void seen(Bitmap[] a, Bitmap[] b) {
-        double off = StateWalkMaskHand.off(a[0], b[0]);
-        if (off < 2 * CLOSE) throw new AssertionError("NOTHING PROVEN: the two previews differ on only " + Math.round(off * 1000) / 10.0 + " %");
-    }
+    private static void seen(Bitmap[] a, Bitmap[] b) { SamePage.differ(a[0], b[0]); }
 
     /** The finished screen itself, before it is left. */
     private static void named(StateWalkMaskHand h) throws Exception {

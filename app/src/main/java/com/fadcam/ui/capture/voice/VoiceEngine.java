@@ -75,6 +75,12 @@ public final class VoiceEngine {
     @Nullable
     public static VoiceEngine atWork() { return instance != null && instance.isActive() ? instance : null; }
 
+    /** When the recording that opens with the recorder was last saved; 0: none. Asks the disk, makes no engine. */
+    public static long lastSaved(@NonNull Context c) {
+        String path = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREF_OPEN, null);
+        return path == null ? 0 : VoiceBounce.fileIn(new File(path)).lastModified();
+    }
+
     private VoiceEngine(Context app) {
         this.app = app;
         recorder.setPcmListener((samples, count, rate) -> {

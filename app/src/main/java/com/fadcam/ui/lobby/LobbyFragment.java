@@ -2886,6 +2886,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private final java.util.Map<String, com.fadcam.ui.lobby.comic.ComicRoom> comicRooms = new java.util.HashMap<>();
     /** What the Capture panel shows and opens. */
     @Nullable private Recent newestTake;
+    /** Or a voice recording is the last thing made there: it opens with the voice recorder. */
+    private boolean voiceIsLast;
 
     /** The page goes under the logo's row; all that stood below that row steps aside. The big panel keeps the hero's moving picture. */
     private void buildComic(@NonNull View v) {
@@ -3013,6 +3015,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     newestTake = t; name = sentence(kindWords(t.kind)); art = t.thumbUri; when = t.when;
                     break;
                 }
+                long spoken = com.fadcam.ui.capture.voice.VoiceEngine.lastSaved(requireContext());
+                voiceIsLast = spoken > when;
+                if (voiceIsLast) { when = spoken; name = getString(R.string.lobby_comic_voice_take); art = null; }
                 break;
             case ROOM_SPRITE:
                 p.meets(R.drawable.lobby_figure_star, .5f, .56f, .9f);
@@ -3053,6 +3058,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.standIn = p.own ? 0 : still;                     // our picture never stands under the name of their work
         panelPicture(p, p.own ? art : null);
         if (r.id == ROOM_CAPTURE && running != null) tellRunning(p);
+        else if (r.id == ROOM_CAPTURE && android.os.SystemClock.uptimeMillis() < savingUntil && when < stopClock - 5_000) {
+            p.last = p.aloud = getString(R.string.lobby_comic_saving);      // until the take itself stands here
+            p.when = "";
+        }
         return p;
     }
 
@@ -3061,7 +3070,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Nullable private com.fadcam.ui.capture.Running running;
     /** Stop was pressed here, and the recorder is still closing its film. */
     private boolean stopping;
-    private long stopAsked;
+    private long stopAsked, stopClock, savingUntil;
     private final Runnable lookAgain = this::seeRunning;
 
     /** Once a second while the page is in front: a recording can begin and end over it (the floating recorder, a notification). */
@@ -3070,15 +3079,23 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (comic == null || !isAdded() || !isResumed() || isHidden()) return;
         boolean was = running != null;
         running = com.fadcam.ui.capture.Running.now(requireContext());
+        if (was && running == null && stopping) savingUntil = android.os.SystemClock.uptimeMillis() + 6_000;
         if (running == null || android.os.SystemClock.uptimeMillis() - stopAsked > 20_000) stopping = false;      // no answer: it can be pressed again
         if (was != (running != null)) {
             paintComic();
-            if (was) { reloadAsync(); ui.postDelayed(() -> { if (isAdded()) reloadAsync(); }, 2500); }      // the new take, once it is on the list
+            if (was) { newTake(); ui.postDelayed(this::newTake, 2500); ui.postDelayed(this::newTake, 6100); }
         } else if (running != null) {
             com.fadcam.ui.lobby.comic.ComicRoom p = comicRooms.get(roomKey(ROOM_CAPTURE));
             if (p != null) { tellRunning(p); comic.said(); }
         }
         ui.postDelayed(lookAgain, 1000);
+    }
+
+    /** Looks for what was just recorded, which takes the lists a moment. */
+    private void newTake() {
+        if (!isAdded() || getView() == null || isHidden()) return;
+        reloadAsync();
+        paintComic();
     }
 
     private void tellRunning(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p) {
@@ -3088,7 +3105,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         p.live = runs;
         p.aloud = getString(stopping ? R.string.lobby_comic_saving : running.waits ? R.string.lobby_comic_waits
                 : running.paused ? R.string.lobby_comic_paused : R.string.lobby_comic_records);
-        p.last = runs ? getString(R.string.lobby_comic_records_for, android.text.format.DateUtils.formatElapsedTime(running.ms / 1000)) : p.aloud;
+        p.last = runs ? getString(R.string.lobby_comic_records_for, com.fadcam.ui.capture.CaptureRule.clock(running.ms)) : p.aloud;
         p.when = "";
     }
 
@@ -3096,6 +3113,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (running == null || stopping) return;
         stopping = true;
         stopAsked = android.os.SystemClock.uptimeMillis();
+        stopClock = System.currentTimeMillis();
         running.stop(requireContext());
         seeRunning();
     }
@@ -3194,6 +3212,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 com.fadcam.ui.capture.CaptureFragment.come(requireContext(), running.what == com.fadcam.ui.capture.Running.What.VOICE
                         ? com.fadcam.ui.lobby.comic.CaptureFirst.Way.VOICE : running.what == com.fadcam.ui.capture.Running.What.SCREEN
                         ? com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN : com.fadcam.ui.lobby.comic.CaptureFirst.Way.FILM, false);
+                routeTab(TAB_CAPTURE);
+            }
+            else if (r.id == ROOM_CAPTURE && !fresh && voiceIsLast) {
+                com.fadcam.ui.capture.CaptureFragment.come(requireContext(), com.fadcam.ui.lobby.comic.CaptureFirst.Way.VOICE, false);
                 routeTab(TAB_CAPTURE);
             }
             else if (r.id == ROOM_CAPTURE && (fresh || newestTake == null)) {

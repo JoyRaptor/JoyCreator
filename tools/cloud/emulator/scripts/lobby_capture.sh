@@ -46,7 +46,9 @@ grep -q "Capture: Recording" /tmp/ui.xml && echo "ok   the lobby says that somet
 shot lobby_records; P=$(middle "Capture: Stop recording"); [ -n "$P" ] && adb shell input tap $P || echo "FAIL no Stop on the lobby"; settle 5; dump
 grep -q "Capture: Recording\|Capture: Saving" /tmp/ui.xml && echo "FAIL the Stop did not stop it" || echo "ok   the Stop on the lobby stopped it"
 home && echo "ok   and the lobby stayed" || echo "FAIL the Stop left the lobby: $(where)"
-shot lobby_stopped; held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
+see "Capture: carry on\|Voice recording"; grep -q "Voice recording" /tmp/ui.xml && echo "ok   the new take stands on the panel" || echo "FAIL the new take is not on the panel"
+shot lobby_stopped; P=$(middle "Voice recording"); [ -n "$P" ] && { adb shell input tap $P; settle 8; shot voice_take; key 4; settle 3; }
+held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
 for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Up" "Screen: Your"; do
     held; P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }
     adb shell input tap $P; settle 12; echo "     $way -> $(where)"

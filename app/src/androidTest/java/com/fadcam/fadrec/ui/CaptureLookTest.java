@@ -122,6 +122,59 @@ public class CaptureLookTest extends CameraRoomCase {
         }
     }
 
+    /** The wall goes on under the phone's own bars: at first, turned on its side, and upright again. */
+    @Test public void e_theWallGoesOnUnderTheBars() {
+        calm(true);
+        mode("screen");
+        underTheBars("look_bars_1_upright");
+        turn("lock 1");
+        sleep(6000);
+        underTheBars("look_bars_2_sideways");
+        turn("lock 0");
+        sleep(6000);
+        underTheBars("look_bars_3_upright_again");
+        assertTrue(black.toString(), black.length() == 0);
+    }
+
+    private final StringBuilder black = new StringBuilder();
+
+    private void underTheBars(String name) {
+        rig.shot(name);
+        android.graphics.Bitmap b = HoverRig.screen();
+        View page = byId(R.id.capture_frame);
+        android.graphics.Rect p = main(() -> HoverRig.place(page));
+        int dark = 0, all = 0;
+        for (int y = 0; y < b.getHeight(); y += 3) for (int x = 0; x < b.getWidth(); x += 3) {
+            if (p.contains(x, y)) continue;
+            all++;
+            if ((b.getPixel(x, y) & 0xFFFFFF) == 0) dark++;
+        }
+        String stands = main(() -> standing(page));
+        android.util.Log.i("CaptureLook", name + ": page " + p + " of " + b.getWidth() + "x" + b.getHeight() + ", black " + dark + " of " + all + "\n" + stands);
+        if (all == 0 || dark > all / 20) black.append(name).append(": black ").append(dark).append(" of ").append(all).append(", page ").append(p).append('\n').append(stands);
+    }
+
+    /** What the page stands in, up to the window, with everything beside it: for the log. */
+    private static String standing(View v) {
+        StringBuilder s = new StringBuilder();
+        for (Object at = v; at instanceof View; at = ((View) at).getParent()) {
+            View w = (View) at;
+            s.append(one(w)).append('\n');
+            if (!(w.getParent() instanceof android.view.ViewGroup)) break;
+            android.view.ViewGroup g = (android.view.ViewGroup) w.getParent();
+            for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i) != w) s.append("    beside ").append(one(g.getChildAt(i))).append('\n');
+        }
+        return s.toString();
+    }
+
+    private static String one(View w) {
+        String id = "-";
+        try { if (w.getId() != View.NO_ID) id = w.getResources().getResourceEntryName(w.getId()); } catch (Exception ignored) { }
+        return w.getClass().getSimpleName() + " " + id + " " + HoverRig.place(w) + " seen " + (w.getVisibility() == View.VISIBLE) + " alpha " + w.getAlpha()
+                + " up " + w.getElevation() + " pad " + w.getPaddingLeft() + "," + w.getPaddingTop() + "," + w.getPaddingRight() + "," + w.getPaddingBottom()
+                + " ground " + (w.getBackground() == null ? "none" : w.getBackground().getClass().getName() + " " + w.getBackground().getBounds());
+    }
+
     @After public void asItWas() {
         main(() -> { VoiceEngine v = VoiceEngine.get(rig.app); if (v.isActive()) v.stop(); return null; });
         HoverRig.shell("settings put system font_scale 1.0");

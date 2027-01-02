@@ -675,6 +675,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         if (holds.getBackground() != wallRound) holds.setBackground(wallRound);
         wall.reach(root.getLeft(), root.getTop(), Math.max(0, holds.getWidth() - root.getRight()), Math.max(0, holds.getHeight() - root.getBottom()));
+        holds.invalidate();                                // the wall tells the page that it changed, not what lies round it
     }
 
     private static void place(@NonNull View v, float at, boolean down) {

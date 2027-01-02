@@ -294,7 +294,7 @@ public class ComicPageTest {
         Bitmap got = pose(-1, 0, 0, 0);
         keep("dark_drawing", got);
         float[] m = corner(5);
-        float lit = android.graphics.Color.luminance(got.getPixel(Math.round(m[0]) - 187, Math.round(m[1]) - 79));
+        float lit = android.graphics.Color.luminance(got.getPixel(Math.round(m[0] - got.getWidth() * .213f), Math.round(m[1] - got.getWidth() * .065f)));
         assertTrue("the drawing stands in the dark: " + lit, lit > .06f);
     }
 

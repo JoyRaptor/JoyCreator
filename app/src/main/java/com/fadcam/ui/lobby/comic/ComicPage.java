@@ -101,6 +101,8 @@ public final class ComicPage extends FrameLayout {
     private final TextPaint name = new TextPaint(Paint.ANTI_ALIAS_FLAG), small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Matrix matrix = new Matrix(), behind = new Matrix();
+    /** A step back from the corner, which stays the brightest thing in its panel. */
+    private static final android.graphics.ColorFilter BEHIND = new android.graphics.LightingColorFilter(0xFFB4B4B4, 0);
     private Shader hazeTop, hazeFoot;
     private final Typeface plain, strong;
     private final List<View> spots = new ArrayList<>();
@@ -985,6 +987,7 @@ public final class ComicPage extends FrameLayout {
                 behind.postTranslate(b[0], b[1]);
                 a.corner.setLocalMatrix(behind);
                 fill.setShader(a.corner);
+                fill.setColorFilter(BEHIND);
                 c.drawPath(path, fill);
             }
             fill.setShader(a.shader);

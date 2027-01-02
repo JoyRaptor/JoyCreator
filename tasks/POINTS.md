@@ -18,13 +18,13 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 557 points**
+**Total open: 558 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 146 |
 | JoyBrush | 93 |
-| VisLab | 6 |
+| VisLab | 7 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **557** |
+| **Total** | **558** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -257,13 +257,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 
-## VisLab (6)
+## VisLab (7)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VIS-firstlooks | On a NEW Joy folder the built-in looks are all written in one job on the folder's one thread; whatever else needs the folder waits behind it (166 s on an emulator, a document's page and looks came late; seconds on a phone by the code's own note). Write each look as a small job of its own. Note 9: fresh install, new folder, open a document's drawer first thing | 1 | Surface, 1-1 | Surface, behind the wrap-up |
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
+| NORTH-1 | Northern Lights rebuilt: see it on the Note 9 (look, frame rate, temperature; the phone was not plugged in 01-02) | 1 | [card](jobs/NORTH-1_northern_lights.md) | northern-lights |
 
 ## TextLab (3)
 
@@ -1691,3 +1692,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 The owner asked for a simple time-lapse in JoyBrush, before launch (new JB-timelapse +3). Total 554
 - 2027-01-01 The time-lapse gets a scrubber in JoyBrush, the owner's wish (JB-timelapse 3 to 4). Total 555
 - 2027-01-01 Lost sound in a recording is told at its end (CAP-soundhole); new CAP-soundafterhole, HOV-sizetest. Total 557
+- 2027-01-02 NORTH-1 (owner's ask, Northern Lights rebuilt) built; its Note 9 look and speed are owed: +1 (558)

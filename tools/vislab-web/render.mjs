@@ -121,8 +121,8 @@ function page() {
         if (engine.hearLand) engine.hearLand(f, 1 / 60);
       };
       const send = async (name) => {
-        const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-        await fetch('/shot?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+        // Text, not a Blob: the browser keeps Blobs until it tidies up, and after some 380 of them every send failed.
+        await fetch('/shot?name=' + encodeURIComponent(name), { method: 'POST', body: c.toDataURL('image/png').split(',')[1] });
       };
       // Living layers (snow, trails) need the seconds before a moment drawn too; the rest only needs to be heard.
       const upTo = (t, warm) => {
@@ -192,7 +192,7 @@ const server = http.createServer((q, s) => {
     if (u.pathname === '/shot') {
       const name = path.basename(u.searchParams.get('name'));
       const to = path.join(job.film ? frames : out, name + '.png');
-      fs.writeFileSync(to, body);
+      fs.writeFileSync(to, Buffer.from(body.toString('latin1'), 'base64'));
       if (!job.film) console.log(to);
       s.end(); return;
     }

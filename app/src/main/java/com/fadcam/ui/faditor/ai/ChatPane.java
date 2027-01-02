@@ -322,6 +322,9 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** True once {@link #finish} has run to its end. */
     public boolean closed() { return closed; }
 
+    /** From {@link #finish} on, his flight home and the folding included: what is pressed now is meant for the room under it. */
+    public boolean leaving() { return closed || arrival != null && arrival.closing(); }
+
     private boolean closed;
 
     /** How the chat opens and Joybot arrives (owner's picks, 15 Nov 2026). */
@@ -550,6 +553,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         actor = findViewById(R.id.chat_actor);
         chipsScroll = findViewById(R.id.chat_chips_scroll);
         chipsRow = findViewById(R.id.chat_chips);
+        chipsRow.post(takeAgain);
         stopButton = findViewById(R.id.chat_stop);
         stopButton.setOnClickListener(v -> stopWorking());
 
@@ -2218,7 +2222,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             // BOT-7: the lobby's own doors, never a project's ideas (no project is open here).
             currentOffer = null;
             if (!busy && createFlow == null && tourStops == null) {
-                showChips(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.firstButtons());
+                showChips(lobbyButtons());
             }
             return;
         }
@@ -2352,6 +2356,25 @@ public final class ChatPane extends android.content.ContextWrapper {
         messagesContainer.postDelayed(() -> { if (!isFinishing()) handToRoom(); }, 900L);
     }
 
+    /**
+     * His first buttons in the lobby. Where the lobby is one page of panels it has no words along its foot: Setup, Bits,
+     * Remote, Detect and Packs are his to open, right after "Create something" (owner, 2027-01-01).
+     */
+    @NonNull
+    private List<Idea> lobbyButtons() {
+        List<Idea> l = com.fadcam.ui.faditor.ai.joybot.LobbyGuide.firstButtons();
+        if (!com.fadcam.ui.lobby.comic.ComicPrefs.on(this)) return l;
+        String[][] places = {{"floor_setup", "setup"}, {"floor_bits", "tools"}, {"floor_remote", "remote"}, {"floor_detect", "finder"}, {"floor_packs", "supplies"}};
+        int[] word = {R.string.lobby_floor_setup, R.string.lobby_floor_bits, R.string.lobby_floor_remote, R.string.lobby_floor_finder, R.string.lobby_floor_packs};
+        int[] hint = {R.string.hover_lobby_floor_setup, R.string.hover_lobby_floor_bits, R.string.hover_lobby_floor_remote, R.string.hover_lobby_floor_detect, R.string.hover_lobby_floor_packs};
+        int at = 1;
+        for (int i = 0; i < places.length; i++) {
+            if (com.fadcam.launch.LaunchGate.hidden(this, places[i][0])) continue;
+            l.add(at++, Idea.of(places[i][0], Idea.Kind.ROUTE, getString(word[i])).flow(places[i][1]).say(getString(word[i])).hint(getString(hint[i])).build());
+        }
+        return l;
+    }
+
     private void showChips(@NonNull List<Idea> ideas) {
         shownIdeas = ideas;
         JoybotChatViews.fillChips(chipsRow, withRecipesChip(ideas), new JoybotChatViews.OnChip() {
@@ -2364,12 +2387,71 @@ public final class ChatPane extends android.content.ContextWrapper {
             com.fadcam.ui.faditor.ai.joybot.RoomTint.pill((TextView) chipsRow.getChildAt(0),
                     com.fadcam.ui.faditor.ai.joybot.RoomColours.of(com.fadcam.ui.faditor.ai.joybot.RoomColours.JOYBOT));
         }
+        takeShown = "";
+        takeFirst();
         chipsScroll.scrollTo(0, 0);
         if (chipsScroll.getVisibility() != View.VISIBLE) {
             chipsScroll.setVisibility(View.VISIBLE);
             com.fadcam.ui.motion.Motion.enter(chipsScroll, 0);
         }
         presentIdeas();
+    }
+
+    /** How the recording stood when its buttons were put there: "" none, "runs", "rests", "waits". */
+    private String takeShown = "";
+    private final Runnable takeAgain = this::takeFirst;
+
+    /**
+     * While something is being recorded his button says so, and the first things he offers are about that: stop it, go and
+     * see it, pause it (owner, 2027-01-02). Looked at once a second, for it can end or begin while his chat is open.
+     */
+    private void takeFirst() {
+        if (chipsRow == null || isFinishing()) return;
+        chipsRow.removeCallbacks(takeAgain);
+        chipsRow.postDelayed(takeAgain, 1000L);
+        com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(this);
+        String how = r == null ? "" : r.waits ? "waits" : r.paused ? "rests" : "runs";
+        if (how.equals(takeShown) && (r != null) == (chipsRow.findViewById(R.id.joybot_take_stop) != null)) return;
+        takeShown = how;
+        for (int id : new int[]{R.id.joybot_take_stop, R.id.joybot_take_show, R.id.joybot_take_rest}) {
+            View old = chipsRow.findViewById(id);
+            if (old != null) chipsRow.removeView(old);
+        }
+        if (r == null) return;
+        int at = 0;
+        TextView stop = takeButton(R.id.joybot_take_stop, R.string.joybot_take_stop, r.what == com.fadcam.ui.capture.Running.What.SCREEN ? R.string.joybot_take_stop_screen
+                : r.what == com.fadcam.ui.capture.Running.What.VOICE ? R.string.joybot_take_stop_voice : R.string.joybot_take_stop_camera, at++, t -> t.stop(this));
+        float d = getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable red = new android.graphics.drawable.GradientDrawable(), square = new android.graphics.drawable.GradientDrawable();
+        red.setColor(androidx.core.content.ContextCompat.getColor(this, R.color.s_danger));
+        red.setCornerRadius(100 * d);
+        stop.setBackground(red);
+        square.setColor(Studio.INK);
+        square.setSize(Math.round(10 * d), Math.round(10 * d));
+        stop.setCompoundDrawablesRelativeWithIntrinsicBounds(square, null, null, null);
+        stop.setCompoundDrawablePadding(Math.round(8 * d));
+        takeButton(R.id.joybot_take_show, R.string.joybot_take_show, R.string.joybot_take_show_hint, at++, t -> {
+            t.inFront(this);
+            openOverlay("capture");                 // and not under the Library or a page of Settings
+        });
+        if (!r.waits) takeButton(R.id.joybot_take_rest, r.paused ? R.string.joybot_take_resume : R.string.joybot_take_pause,
+                r.paused ? R.string.joybot_take_resume_hint : R.string.joybot_take_pause_hint, at, t -> t.rest(this, !t.paused));
+        chipsScroll.scrollTo(0, 0);
+        if (!busy) chipsScroll.setVisibility(View.VISIBLE);
+    }
+
+    private TextView takeButton(int id, int words, int hint, int at, java.util.function.Consumer<com.fadcam.ui.capture.Running> does) {
+        TextView b = JoybotChatViews.pill(this, getString(words), false);
+        b.setOnClickListener(v -> {
+            com.fadcam.ui.capture.Running r = com.fadcam.ui.capture.Running.now(this);
+            if (r != null) does.accept(r);
+            com.fadcam.ui.joybot.JoybotRecords.soon();
+            v.postDelayed(takeAgain, 300L);
+        });
+        b.setId(id);
+        com.fadcam.ui.faditor.SheetKit.label(b, getString(hint));
+        chipsRow.addView(b, at);
+        return b;
     }
 
     private long lastPresent = 0L, lastPointDown = 0L;
@@ -3850,6 +3932,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             case "remote": openOverlay("remote"); return;
             case "finder": openOverlay("detect"); return;
             case "supplies": openOverlay("supplies"); return;
+            case "tools": openOverlay("tools"); return;
             case "storyboard":
                 startActivity(com.fadcam.ui.library.StoryBoardActivity.intent(this));
                 finish();

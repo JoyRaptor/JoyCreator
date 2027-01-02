@@ -6,10 +6,8 @@ import static com.fadcam.fadrec.ui.HoverRig.name;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
-import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.res.Configuration;
@@ -38,17 +36,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The small "Recording 0:09" at the top of the main window lies on nothing: not on a room's title, its back arrow or
- * Capture's tabs, on a phone upright and sideways, in the largest letters, on a tablet and right to left. Capture, which
- * shows the take's own time, has no second clock. Pictures: files/avatar-emu/hover/pill_*.
+ * The small pill of a running job at the top of the main window lies on nothing: not on a room's title, its back arrow or
+ * Capture's tabs, on a phone upright and sideways, in the largest letters, on a tablet and right to left. What is
+ * recorded has none: Joybot shows it (JoybotRecordsTest). Pictures: files/avatar-emu/hover/pill_*.
  */
 @RunWith(AndroidJUnit4.class)
 public class LivePillPlaceTest extends CameraRoomCase {
     private String letters, language;
     private boolean sized;
 
+    /** In the lobby before this one: the new one says itself what is recorded, and no pill comes there. */
+    @org.junit.BeforeClass public static void theLobbyBefore() { comic(false); }
+    @org.junit.AfterClass public static void theNewLobby() { comic(true); }
+    private static void comic(boolean on) {
+        com.fadcam.ui.lobby.comic.ComicPrefs.setOn(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(), on);
+    }
+
     @After public void asItWas() {
-        LiveStrip.JOBS.dismiss(LiveJobs.Kind.RECORDING);
+        LiveStrip.JOBS.dismiss(LiveJobs.Kind.AI);
         if (letters != null) shell("settings put system font_scale " + (letters.isEmpty() || letters.equals("null") ? "1.0" : letters));
         if (sized) {
             shell("wm size reset");
@@ -91,47 +96,6 @@ public class LivePillPlaceTest extends CameraRoomCase {
         assertEquals("right to left", View.LAYOUT_DIRECTION_RTL, (int) main(() -> activity().getWindow().getDecorView().getLayoutDirection()));
     }
 
-    /** A real take: Capture has one clock, its own; another room has the pill; and back. */
-    @Test public void g_aTake() {
-        calm(true);
-        room();
-        until("live", 25_000, CameraRoomCase::live);
-        before = takes();
-        tap(byId(R.id.capture_record));
-        until("filming", 25_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
-        sleep(5000);
-        rig.shot("pill_take_1_capture");
-        assertFalse("one clock in Capture, not two", shown(pill()));
-        clear("take, Capture");
-        go(MainActivity.TAB_LOBBY);
-        until("the pill in the lobby", 8000, () -> shown(pill()));
-        sleep(1500);
-        rig.shot("pill_take_2_lobby");
-        clear("take, the lobby");
-        go(0);
-        until("no second clock again", 8000, () -> !shown(pill()) && shown(byId(R.id.capture_time_pill)));
-        main(() -> {
-            OverlayNavUtil.show(activity(), new LookPageFragment(), "LookPageFragment");
-            return null;
-        });
-        until("the pill over a page opened from Capture", 8000, () -> shown(pill()));
-        sleep(1500);
-        rig.shot("pill_take_3_page_over_capture");
-        clear("take, a page over Capture");
-        main(() -> {
-            OverlayNavUtil.dismiss(activity());
-            return null;
-        });
-        until("Capture again", 8000, () -> !shown(pill()));
-        assertTrue("still filming", prefs.isRecordingInProgress());
-        tap(byId(R.id.capture_record));
-        until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
-        // "Saved" stays a few seconds, then its room is given back
-        until("the pill is gone", 15_000, () -> !shown(pill()));
-        sleep(1500);
-        assertEquals("the room has all its height again", bars(), (int) main(() -> byId(R.id.fragment_container).getPaddingTop()));
-    }
-
     // ---- hands and eyes
 
     private void large() {
@@ -145,7 +109,7 @@ public class LivePillPlaceTest extends CameraRoomCase {
         assertEquals("the screen is held that way", wide, (boolean) main(() ->
                 activity().getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE));
         List<String> wrong = new ArrayList<>();
-        LiveStrip.JOBS.start(LiveJobs.Kind.RECORDING, SystemClock.elapsedRealtime());
+        LiveStrip.JOBS.start(LiveJobs.Kind.AI, SystemClock.elapsedRealtime());
         look(how + "_capture", wrong);
         go(MainActivity.TAB_LOBBY);
         look(how + "_lobby", wrong);
@@ -178,11 +142,6 @@ public class LivePillPlaceTest extends CameraRoomCase {
         wrong.addAll(under(what));
     }
 
-    private void clear(String what) {
-        List<String> w = under(what);
-        assertTrue(w.toString(), w.isEmpty());
-    }
-
     private void go(int tab) {
         main(() -> {
             activity().switchFragment(tab, false);
@@ -191,18 +150,13 @@ public class LivePillPlaceTest extends CameraRoomCase {
         sleep(1200);
     }
 
-    private static int bars() {
-        return main(() -> androidx.core.view.ViewCompat.getRootWindowInsets(activity().getWindow().getDecorView())
-                .getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).top);
-    }
-
     /** It lies in a holder of its own over the main window. */
     private static View pill() {
         return main(() -> {
             ViewGroup all = activity().findViewById(android.R.id.content);
             for (int i = all.getChildCount() - 1; i > 0; i--) {
                 View v = all.getChildAt(i);
-                if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() == 1 && ((ViewGroup) v).getChildAt(0) instanceof TextView) return ((ViewGroup) v).getChildAt(0);
+                if (v.findViewById(R.id.live_pill) != null) return v.findViewById(R.id.live_pill);
             }
             return null;
         });

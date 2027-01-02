@@ -75,17 +75,20 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
      * and microphone are allowed, so a No lands back where the person was.
      */
     public void openCaptureFromOverlay() {
-        captureAccess.open(() -> {
-            androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
-            if (!fm.isStateSaved()) fm.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
-            hideOverlayIfNoFragments();
-            switchFragment(0, true);
-            // Capture was already the page under the Library: nothing tells it that it is back, so it is told here
-            getWindow().getDecorView().post(() -> {
-                for (androidx.fragment.app.Fragment f : fm.getFragments()) {
-                    if (f instanceof com.fadcam.ui.capture.CaptureFragment) ((com.fadcam.ui.capture.CaptureFragment) f).filmAsked();
-                }
-            });
+        captureAccess.open(this::showCapture);
+    }
+
+    /** Capture, with nothing lying over it, and nothing asked: what it shows is allowed or already running. */
+    public void showCapture() {
+        androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
+        if (!fm.isStateSaved()) fm.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        hideOverlayIfNoFragments();
+        switchFragment(0, true);
+        // Capture was already the page under the Library: nothing tells it that it is back, so it is told here
+        getWindow().getDecorView().post(() -> {
+            for (androidx.fragment.app.Fragment f : fm.getFragments()) {
+                if (f instanceof com.fadcam.ui.capture.CaptureFragment) ((com.fadcam.ui.capture.CaptureFragment) f).filmAsked();
+            }
         });
     }
 
@@ -464,7 +467,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         setContentView(R.layout.activity_main);
 
         // One strip in every room for a running recording or export (SHELL-20).
-        liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this, this::clockInFront);
+        liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this);
 
         // Enable edge-to-edge display for Android 15 compatibility
         enableEdgeToEdge();
@@ -1114,6 +1117,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                             // The same screen the Library's Trash and the Lobby's logo-hold open.
                             com.fadcam.ui.trash.RecentlyDeletedFragment.open(this);
                             break;
+                        case "capture":
+                            showCapture();
+                            break;
                         case "library":
                             com.fadcam.ui.library.LibraryFragment.open(this, false);
                             break;
@@ -1137,6 +1143,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                             break;
                         case "avatar":
                             startActivity(new Intent(this, cc.joycreator.avatar.AvatarRoomActivity.class));   // the new room (job 23)
+                            break;
+                        case "tools":
+                            com.fadcam.ui.settingshub.SettingsHubFragment.openAt(this, com.fadcam.ui.settingshub.SettingsKey.TORCH);
                             break;
                         case "supplies":
                             com.fadcam.ui.library.LibraryFragment.open(this, com.fadcam.ui.library.LibraryKind.SUPPLIES, false);
@@ -1385,6 +1394,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             FLog.d("OverlayDebug", "onBackPressed: dismissed overlay fragment");
             return;
         }
+        // What lies over the lobby closes first. This method goes before the dispatcher, where that page listens too.
+        Fragment front = getCurrentFragment();
+        if (front instanceof com.fadcam.ui.lobby.LobbyFragment && ((com.fadcam.ui.lobby.LobbyFragment) front).back()) return;
 
         // Home is the LOBBY. See the dispatcher callback above for why.
         if (getCurrentFragmentPosition() != TAB_LOBBY) {
@@ -1945,13 +1957,6 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             setStatusBarColor(0);
             setNavigationBarColor(0);
         }
-    }
-
-    /** Capture shows the running take's time itself, filling the screen or not, and no page lies over it. */
-    private boolean clockInFront() {
-        if (fullPicture) return true;
-        View over = findViewById(R.id.overlay_fragment_container), clock = findViewById(R.id.capture_time_pill);
-        return clock != null && clock.isShown() && (over == null || over.getVisibility() != View.VISIBLE);
     }
 
     /**

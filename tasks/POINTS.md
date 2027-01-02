@@ -18,24 +18,24 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 557 points**
+**Total open: 559 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 146 |
-| JoyBrush | 93 |
-| VisLab | 6 |
+| JoyBrush | 98 |
+| VisLab | 9 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
-| Lobby/first-run | 18 |
-| FadCam freedom | 129 |
+| Lobby/first-run | 11 |
+| FadCam freedom | 130 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **557** |
+| **Total** | **559** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-partolddoc | LANDED 1-1 (ee43842437), walk green. Left: a film of over 5 minutes joined on a real phone. WAS: GROUP A, by reading, red on the PC: films over about 5 minutes are made in parts that are used again, and a part's key does not hold the document's file: edit a document, export again, and the film may show the old one. Mend written (ee43842437), its walk to come | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 
-## JoyBrush (93)
+## JoyBrush (98)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -247,7 +247,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10a | The pencil with a real pen. The Boards / Tile / Sprite sweep, the dark canvas and the tile seam are done (12-16, 12-17), and the black paper swatch's grey ring was seen on black paper (emulator 51551828005, 12-24). **Only the owner's own pen is left:** Draw and shade with the pencil brush and the pen, light and hard, upright and on its side: does it look and feel like a pencil? | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| JB-timelapse | Simple time-lapse of a painting (owner 2 Jan: "do a simple time lapse for now"): a small picture of the canvas alone after each stroke. Two things come of it: a little scrubber in JoyBrush to slide through the painting from its start up to now and back (owner: "you can just kind of see where you are at, which is pretty cool", as in Infinite Painter), and a short film. Works with every brush, no menus in the shot, must not slow the pen; looking back never changes the drawing. Reuse: the small whole-page picture in GlPaintEngine.renderCompositedThumbnail; JoyBrush has no film writer of its own (it exports GIF and PNG), the app has. Only what is painted from then on. The replay that keeps every stroke stays parked (LIVE) | 4 | owner, 1-2 | Surface |
+| JB-timelapse | LANDED 1-2 (615ae5f51a), the owner saw the pictures: a small picture of the canvas after each change, a scrubber from the start to now under Joybot > Files > Time-lapse, a video of 15 s, 30 s or all; goes on over many visits, first mark always kept; a tick box switches it off. Left: THE PEN'S COST on the Note 9, with and without it (on the emulator fetching a picture held the drawing thread over 1 s, most likely the emulator's own; the code waits for the chip and only fetches with the pen up), also the size on a long full painting; PREF_EXPORT_TO_FOLDER lost its comment and its "private" in JoyBrushActivity | 1 | owner, 1-2 | Surface |
+| JB-filesfirsttap | Group B: on a page begun sideways the first tap on Files in Joybot's menu does nothing, the second works (both runs of the time-lapse walk; shared chat, RoomCard; guess: still scrolling) | 1 | Surface, 1-2 | Surface |
+| BOT-savedhead | Group B: Joybot's head is cut by the coloured bar in the shared "Saved" banner (JoyBanner), seen in 53264675303 | 1 | Surface, 1-2 | Surface |
+| TST-titleslow | Group B, A if it is seen on a phone: a room that was left goes on drawing its small pictures and starves the next one. The Title Screen made "dark-steel" for 43 to 52 s on into the next room (TextLabPreviews.queueChip, LookPreview.make, own graphics thread), Studio its transition strips, MusicScape its look stills; the next room then answers nothing for 5 to 10 s and Android may end the app. Seen on the emulator: Story Board from the Title Screen (53260949856, 53268546761), MusicScape while recording (53280710195, 53283328211; the green 53280212613 shows a stop of 10 s at the same place). Wanted: small pictures stop at once when their room is left, and only one lot at a time | 2 | orchestrator, 1-2 | Surface |
+| TST-gapsaid | Group B: HoverScreenEndTest.menu counts every word said, so the new notice about missing sound (sound_has_gaps) turns it red on a slow emulator (53280710195); let that one through, refuse every other | 1 | orchestrator, 1-2 | Surface |
+| BOT-pauseswipe | Group B: sideways at the largest text Joybot's chat shows Stop whole, Pause only after a swipe | 1 | designer, 1-2 | Surface |
+| SH2-playwalk | The two walks that film for Google Play (play_walk.py, fgs_films.py) look for the old lobby; they need a way through the new one | 1 | designer, 1-2 | Surface |
+| TST-unsteady4 | Group B: red in the sweep 53260949856, green in 53268546761, test or machine not known: AvatarImpatientTest, JoybotUndoRoomsTest.storyBoard (both red the night before too), JoyBrushWalkSelectTest, JoybotRigTest | 1 | Surface, 1-2 | Surface |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
@@ -257,13 +264,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 
-## VisLab (6)
+## VisLab (9)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VIS-firstlooks | On a NEW Joy folder the built-in looks are all written in one job on the folder's one thread; whatever else needs the folder waits behind it (166 s on an emulator, a document's page and looks came late; seconds on a phone by the code's own note). Write each look as a small job of its own. Note 9: fresh install, new folder, open a document's drawer first thing | 1 | Surface, 1-1 | Surface, behind the wrap-up |
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
+| NORTH-1 | Northern Lights rebuilt: see it on the Note 9 (look, frame rate, temperature; the phone was not plugged in 01-02) | 1 | [card](jobs/NORTH-1_northern_lights.md) | northern-lights |
+| VIS-jumplevels | After a scrub, every look hears the mids and highs too quietly for a while (after a jump mids 0.02, the same moment played through 0.20, in a made song with a loud and a quiet half): `SoundClock` replays 2.2 s, the automatic level in `FeatureExtractor` needs longer. So a paused frame can differ from the film. Found by NORTH-1's test | 2 | [card](jobs/NORTH-1_northern_lights.md) | worker |
 
 ## TextLab (3)
 
@@ -326,19 +335,18 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 | P110-phone | Owed: the person cut-out on a real phone (the body model is ARM only, the emulator cannot run it). `PeopleFinderPhoneTest` finds the three people of the drawn photo, cuts each out and draws hearts and stars; look at its pictures, then try one real photo | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 
-## Lobby/first-run (18)
+## Lobby/first-run (11)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | DR3-n | The folder screen says "Done. 0 projects are in your folder." beside "1 project is kept here." (small-phone emulator) **Done 12-24:** the count is said once; emulator `lobfirst_folderdone` fails on the old build (51561112953), passes on the new (51561112951) | 0 | [ROADMAP](ROADMAP.md) | worker |
 | DR2-a | S18: pick front-door parts, or say "build the reels" | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| DR2-b | LANDED 1-2 (claude/lobby-comic 023f573767): the new lobby the owner picked ("Comic"): a panel for every room with your last work in it, a corner that starts something new, Capture's panel large and red with the time and Stop while it records, and Joybot himself red on black as the recording sign in every room. Full list green on the merge (orch/lobby-cand 0564a7091c). Left: the owner's look on a real phone; Portal's door (joint app) and Sprite Lab from its panel | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | designer |
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) **Done 12-24:** at the opened Fold's own size (1812x2176, cloud emulator `dr2d_fold_open` 51567423934) a picture-only project fills the hero with its picture and the stat line stays right of the name; an emulator at that size, not the Fold itself | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-e | Palette and "Reading the words": both seen on the Note 9 (queues 1402, 1466b). **Left: the owner's S Pen hover look** | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | FIRST10-a | The first ten seconds on the Note 9: old against new in one run (queued: `1453-startclock-both`, `1459-startclock-both2`), and each room and back; fix what is slow there **Done 12-24:** old against new on the Note 9 (`1453-startclock-both`, debug builds, 956 projects): the lobby answers 3.55 s after a closed app is opened instead of 5.3, 3.68 instead of 5.27 after a restart, and about half of what is left passes before our code runs. Fixed on the way: opening the app started the recorder (and GPS, if places are saved); the biggest rooms' code is now read while the lobby is quiet (Studio's first opening 1.55 -> 1.08 s, middle of five on the cloud emulator, 51597362640 / 51597353430; Note 9, two rounds each (`1462-front-rooms-ab`): Studio's first opening 2.00 -> 1.67 s; JoyBrush and Avatar within the noise). | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | front door |
 | FIND-a | Owner picks whether projects get a colour to be sorted and found by (there is none today; nothing built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
-| LF-a | Owner picks what the front page shows before anything is made: an example in every room, six big doors, or Joybot asking ([three pictures](screens/lobby-first-five-20261223/empty_lobby_options.png); none is built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-c | Hands-on fresh install on a real phone: the real folder chooser and how the first two minutes feel (steps in the card). The flow and layout are proven on the emulator (12-22, `first_run_play` 13/13) | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | owner |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
@@ -347,7 +355,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (129)
+## FadCam freedom (130)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -396,6 +404,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD at the end of a take, landed 1-2 (11faa2dcbf): sound missing in the middle of a film or before its end is told from about 1 s on, also where silence stands in for it, once a take and never for pauses, a microphone switched off or the last fraction (before, a hole of 8.3 s passed in silence). Left: our recorder's SCREEN take with a webcam is not proven (the emulator's own encoder breaks first; the old one's is proven); the banner in a picture; a phone. Keeping the sound after a long hole: CAP-soundafterhole | 1 | Surface, 1-2 | Surface |
 | CAP-soundafterhole | GROUP A: what is heard after a hole of more than 5 s is lost to players although it is in the film; holes of any length are to be filled with silence. Built, its runs going (surface/cap-soundafterhole) | 1 | Surface, 1-2 | Surface |
+| CAP-heldends | By reading, no road to it in the app known: if Android ends the camera service itself while a film closes, without another taking over, the film closes on without a service and without keeping the phone awake. The crash after Stop itself is mended and landed 1-2 (85114657ce) | 1 | Surface, 1-2 | Surface |
 | CAP-twosays | Test only: TwoCamerasInTroubleTest asks for exactly one sentence; on a slow machine "Saving the end of the recording" comes too, honestly. Allow that second one and no other | 1 | Surface, 1-1 | Surface |
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
 | CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
@@ -1691,3 +1700,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 The owner asked for a simple time-lapse in JoyBrush, before launch (new JB-timelapse +3). Total 554
 - 2027-01-01 The time-lapse gets a scrubber in JoyBrush, the owner's wish (JB-timelapse 3 to 4). Total 555
 - 2027-01-01 Lost sound in a recording is told at its end (CAP-soundhole); new CAP-soundafterhole, HOV-sizetest. Total 557
+- 2027-01-01 The app can crash right after Stop, seen once in the cloud (new CAP-heldcrash, group A). Total 558
+- 2027-01-01 JoyBrush keeps a time-lapse (JB-timelapse 4 to 1, the Note 9 is left); new JB-filesfirsttap, BOT-savedhead, TST-titleslow, TST-unsteady4. Total 559
+- 2027-01-02 NORTH-1 (the owner's ask, Northern Lights rebuilt) landed; its Note 9 look and speed are owed (+1). Found: VIS-jumplevels (+2). Found and fixed: two MusicScape looks in one Studio film, one drew with the other's clock and sound (`LooksInTurnsTest`). Total 562
+- 2027-01-01 The crash right after Stop is mended (CAP-heldcrash closed); new CAP-heldends. Total 562
+- 2027-01-01 The new lobby and Joybot as the recording sign landed (DR2-b 8 to 2, LF-a closed: the owner picked Comic); TST-titleslow widened (+1); new TST-gapsaid, BOT-pauseswipe, SH2-playwalk. Total 559

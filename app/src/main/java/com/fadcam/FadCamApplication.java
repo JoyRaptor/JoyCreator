@@ -33,6 +33,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.library.LibraryArrivals.install(this);   // LIB-x2: a finished export shows in the Library at once
         com.fadcam.ui.dialogkit.JoyToast.watchScreens(this);  // LIB-x1: a recording's notice knows which screen is up
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
+        com.fadcam.ui.joybot.JoybotRecords.install(this);        // Joybot is red while something is being recorded
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
         com.fadcam.ui.faditor.ai.JoyBrushRoomChatHost.install();   // JBR-d: Joybot's chat inside JoyBrush (RoomChat)
         cc.joycreator.joybrush.android.JoyBrushEvents.setOnDrawn(() ->   // BOT5-d: a first drawing ever, Joybot shows off
@@ -53,6 +54,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
                 });
         cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.fadrec.ui.JoyBrushScreenRecorder.install();   // EVD-i: JoyBrush's record row uses Capture's screen recorder
+        com.fadcam.ui.faditor.util.JoyBrushFilms.install();   // JB-TIMELAPSE: JoyBrush saves a time-lapse as a video
         com.fadcam.fadrec.ui.annotation.ScreenDrawingReader.install();   // FLD-f: JoyBrush opens copies of screen drawings
         if (com.fadcam.utils.AppProcess.isMain(this)) onceAtStart();
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);

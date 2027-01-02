@@ -65,7 +65,7 @@
 
     <!-- adding a phone -->
     <string name="fleet_near_title">Phones nearby</string>
-    <string name="fleet_near_none">Looking. On the other phone, open Remote and tap Join as a camera. Both phones need the same Wi-Fi.</string>
+    <string name="fleet_near_none">Looking. On the other phone, open Joy Creator, tap Film together in Capture, then Join as a camera. Both phones need the same Wi-Fi.</string>
     <string name="fleet_near_let">Let it join</string>
     <string name="fleet_type_hint">Or type the number it shows</string>
     <string name="fleet_type_bad">That is not a number a phone shows, like 192.168.1.20</string>

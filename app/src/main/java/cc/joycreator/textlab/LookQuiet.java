@@ -28,6 +28,11 @@ public final class LookQuiet {
         else HELD.remove(why);
     }
 
+    /** A finger is down in Studio. */
+    public static boolean finger() {
+        return HELD.contains(FINGER);
+    }
+
     /** Quiet for the next {@code ms}: a step whose result is about to be drawn. */
     public static void forMs(long ms) {
         untilNs = System.nanoTime() + ms * 1_000_000L;

@@ -18,6 +18,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/vislab/audio/OnsetDetector.java \
   app/src/main/java/com/fadcam/vislab/audio/FeatureExtractor.java \
   app/src/main/java/com/fadcam/vislab/audio/SpectrumAnalyzer.java \
+  app/src/main/java/com/fadcam/vislab/audio/Land.java \
   app/src/main/java/com/fadcam/vislab/audio/HitCounts.java \
   tools/jvm-harness/SpriteClockTest.java \
   tools/jvm-harness/VisReviewTest.java || exit 1

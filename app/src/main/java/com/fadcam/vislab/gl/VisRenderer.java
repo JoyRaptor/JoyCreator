@@ -10,9 +10,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.vislab.audio.Features;
+import com.fadcam.vislab.audio.Land;
 import com.fadcam.vislab.audio.Signals;
 import com.fadcam.vislab.model.CompiledScene;
 import com.fadcam.vislab.model.KnobSet;
+import com.fadcam.vislab.model.VisMap;
 import com.fadcam.vislab.model.VisScene;
 import com.fadcam.vislab.model.VisType;
 import com.fadcam.vislab.model.VisTypes;
@@ -109,6 +111,14 @@ public final class VisRenderer {
         void at(int ticksBack, @NonNull Features out);
     }
 
+    /**
+     * The land the song has made by this frame (Studio: the song is a file, so it is the same however the frame was
+     * reached). Without it, or when it cannot say yet, the renderer goes by what it has heard.
+     */
+    public interface LandSource {
+        boolean land(@NonNull Land out, double lookSeconds);
+    }
+
     private final ShaderLib lib;
     private final VisTypes types;
 
@@ -149,6 +159,10 @@ public final class VisRenderer {
     @Nullable private volatile HitCounter hitCounter;
     @Nullable private volatile TickSound tickSound;
     private final Features tickF = new Features();
+    @Nullable private volatile LandSource landSource;
+    private final Land land = new Land();
+    /** The Reactivity the land on the GPU was scaled by. */
+    private float landReact = 1f;
     @Nullable private volatile float[] layerFollow;
     @Nullable private volatile String[] layerImages;
     private final SpriteLayers sprites = new SpriteLayers();
@@ -160,9 +174,12 @@ public final class VisRenderer {
     GlTarget.Format hdrFormat = GlTarget.RGBA8;
     GlTarget.Format stateFormat = null;
     private int vao, ubo;
-    private int texSpec, texWave, texHist, texBlack;
+    private int texSpec, texWave, texHist, texLand, texBlack;
+    /** The land's texture unit: past any a layer counts up to from {@link #useBare}. */
+    private static final int LAND_UNIT = 15;
     private final FloatBuffer uboBuf = buf(32);
     private final FloatBuffer specBuf = buf(NB * 4), waveBuf = buf(NW * 4), histBuf = buf(NB * NH);
+    private final FloatBuffer landBuf = buf(Land.ROWS * Land.LEVELS * Land.BANDS);
     private final Map<String, GlProgram> programs = new HashMap<>();
     private final Map<String, String> brokenPrograms = new HashMap<>();
     private GlTarget main, half, echoA, echoB;
@@ -179,6 +196,8 @@ public final class VisRenderer {
     private CompiledScene compiled;
     private final IdentityHashMap<Object, LivingLayers.State> living = new IdentityHashMap<>();
     private final IdentityHashMap<Object, String> brokenLayers = new IdentityHashMap<>();
+    /** The small pictures a layer draws for itself before every frame ({@link VisMap}), in order. */
+    private final IdentityHashMap<Object, GlTarget[]> maps = new IdentityHashMap<>();
     private final IdentityHashMap<Object, int[]> imageTex = new IdentityHashMap<>();   // {tex, w, h}
     /** Particles born off a picture: each layer's birthplaces (TX-i). */
     private final ShapeEmitters shapes = new ShapeEmitters();
@@ -277,6 +296,11 @@ public final class VisRenderer {
     /** What the look heard on earlier ticks (Studio); null = every tick hears its frame's sound. */
     public void setTickSound(@Nullable TickSound s) {
         tickSound = s;
+    }
+
+    /** Where rolling land gets the song's past (Studio); null = from what the look has heard. */
+    public void setLandSource(@Nullable LandSource s) {
+        landSource = s;
     }
 
     /**
@@ -540,6 +564,8 @@ public final class VisRenderer {
         texSpec = dataTex(NB, 1, GLES30.GL_RGBA16F, GLES30.GL_RGBA);
         texWave = dataTex(NW, 1, GLES30.GL_RGBA16F, GLES30.GL_RGBA);
         texHist = dataTex(NB, NH, GLES30.GL_R16F, GLES30.GL_RED);
+        texLand = dataTex(Land.ROWS, Land.LEVELS, GLES30.GL_RGBA16F, GLES30.GL_RGBA);
+        land.touch();
         texBlack = dataTex(1, 1, GLES30.GL_RGBA8, GLES30.GL_RGBA);
         gpu = profile ? new GpuTimer("living", "layers", "bloom", "finish") : null;
         initialised = true;
@@ -567,7 +593,7 @@ public final class VisRenderer {
         for (SongCopy s : songFeeds.values()) s.feed.release();
         songFeeds.clear();
         if (initialised) {
-            GLES30.glDeleteTextures(4, new int[]{texSpec, texWave, texHist, texBlack}, 0);
+            GLES30.glDeleteTextures(5, new int[]{texSpec, texWave, texHist, texLand, texBlack}, 0);
             GLES30.glDeleteBuffers(1, new int[]{ubo}, 0);
             GLES30.glDeleteVertexArrays(1, new int[]{vao}, 0);
         }
@@ -580,6 +606,7 @@ public final class VisRenderer {
         programs.clear();
         brokenPrograms.clear();
         living.clear();
+        maps.clear();
         imageTex.clear();
         shapes.contextLost();
         imageRef.clear();
@@ -602,6 +629,8 @@ public final class VisRenderer {
     private void freeLook() {
         for (LivingLayers.State s : living.values()) s.free();
         living.clear();
+        for (GlTarget[] m : maps.values()) freeMaps(m);
+        maps.clear();
         for (int[] t : imageTex.values()) GLES30.glDeleteTextures(1, new int[]{t[0]}, 0);
         imageTex.clear();
         shapes.free();
@@ -624,6 +653,8 @@ public final class VisRenderer {
      */
     public void render(@NonNull Features f, double timeSec, double dtSec, int fbo, int outWidth, int outHeight) {
         if (!initialised) return;
+        LandSource past = landSource;
+        if (past == null || !past.land(land, timeSec)) land.hear(f, dtSec);
         f = heard(f);   // under a host Reactivity (Studio); untouched in the room
         long t0 = SystemClock.elapsedRealtimeNanos();
         lastError = null;
@@ -646,6 +677,7 @@ public final class VisRenderer {
         frameF = f;
         signals.set(f, time);
         uploadTextures(f);
+        uploadLand();
         GLES30.glBindVertexArray(vao);
         GLES30.glDisable(GLES30.GL_DEPTH_TEST);
         GLES30.glDisable(GLES30.GL_CULL_FACE);
@@ -904,6 +936,13 @@ public final class VisRenderer {
                         it.remove();
                     }
                 }
+                java.util.Iterator<Map.Entry<Object, GlTarget[]>> mi = maps.entrySet().iterator();
+                while (mi.hasNext()) {
+                    Map.Entry<Object, GlTarget[]> en = mi.next();
+                    if (alive.contains(en.getKey())) continue;
+                    freeMaps(en.getValue());
+                    mi.remove();
+                }
                 // A removed picture layer gives its texture back now, not at the next look switch
                 // (audit 10-18 V7: twenty of them could hold ~100 MB of GPU memory).
                 java.util.Iterator<Map.Entry<Object, int[]>> ii = imageTex.entrySet().iterator();
@@ -1022,6 +1061,7 @@ public final class VisRenderer {
         // Moved / sized / turned needs nothing here: the layer is made in that space (useDrawn).
         // Only softness needs the layer on its own first, at half size (cheaper; the softening
         // hides it).
+        GlTarget[] own = t.maps.isEmpty() ? null : drawMaps(L, px);
         boolean soft = L.soft() > 0.001f;
         if (soft || (fullscreenLike && L.res < 0.99f)) {
             dst = half;
@@ -1034,7 +1074,8 @@ public final class VisRenderer {
         float drawOpacity = dst == target ? opacity : 1f;
         if (VisType.DRAW_FULLSCREEN.equals(draw)) {
             GlProgram p = program("fullscreen.vert", t.frag);
-            useDrawn(p, L, px, drawOpacity);
+            int unit = useDrawn(p, L, px, drawOpacity);
+            if (own != null) bindMaps(p, own, own.length, unit);
             drawFullscreen();
         } else if (VisType.DRAW_IMAGE.equals(draw)) {
             int[] img = imageTexture(L);
@@ -1129,6 +1170,51 @@ public final class VisRenderer {
         }
         if (soft) soften(dst, target, L.soft(), opacity);
         else if (dst != target) blit(dst.tex(), target, opacity);
+    }
+
+    /**
+     * Draws the small pictures layer {@code L} works from, each with the layer's own knobs and the ones before it in
+     * hand. They hold nothing from frame to frame, so a jump needs no run-up.
+     */
+    @NonNull
+    private GlTarget[] drawMaps(@NonNull CompiledScene.Layer L, float px) {
+        java.util.List<VisMap> want = L.type.maps;
+        GlTarget[] have = maps.get(L.source);
+        if (have == null || have.length != want.size()) {
+            if (hdrFormat == GlTarget.RGBA8) throw new IllegalStateException("this phone cannot draw " + L.type.label);
+            if (have != null) freeMaps(have);
+            maps.put(L.source, have = new GlTarget[want.size()]);
+        }
+        GLES30.glDisable(GLES30.GL_BLEND);
+        for (int i = 0; i < have.length; i++) {
+            VisMap m = want.get(i);
+            if (have[i] == null) {
+                have[i] = GlTarget.create(m.w, m.h, hdrFormat, 1, true);
+                if (m.mips) {
+                    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, have[i].tex());
+                    GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+                }
+            }
+            bindTarget(have[i]);
+            GlProgram p = program(VisMap.VERT, m.frag);
+            bindMaps(p, have, i, useDrawn(p, L, px, 1f));
+            drawFullscreen();
+            if (m.mips) {
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, have[i].tex());
+                GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+            }
+        }
+        return have;
+    }
+
+    /** The first {@code n} of a layer's small pictures as {@code uMap0}, {@code uMap1}... from {@code unit} up. */
+    private void bindMaps(@NonNull GlProgram p, @NonNull GlTarget[] own, int n, int unit) {
+        for (int i = 0; i < n; i++) tex(p, "uMap" + i, own[i].tex(), unit++);
+    }
+
+    private static void freeMaps(@NonNull GlTarget[] own) {
+        for (GlTarget m : own) GlTarget.free(m);
     }
 
     /** Lay a layer drawn on its own onto {@code target}, softened (0 sharp .. 1 very soft). */
@@ -1350,6 +1436,10 @@ public final class VisRenderer {
         tex(p, "uSpec", texSpec, 0);
         tex(p, "uWave", texWave, 1);
         tex(p, "uHist", texHist, 2);
+        tex(p, "uLand", texLand, LAND_UNIT);
+        int l = p.u("uLandNow");
+        // An earlier tick stamped into the echo stands that much further back in the song.
+        if (l >= 0) GLES30.glUniform2f(l, (float) (land.held() - (frameTime - time) * land.rate()), land.rate());
         return 3;
     }
 
@@ -1412,7 +1502,9 @@ public final class VisRenderer {
         u.put(w).put(h).put(w / m).put(h / m);
         for (int i = 0; i < 8; i++) u.put(f.shockAge(i));
         u.flip();
-        GLES30.glBindBuffer(GLES30.GL_UNIFORM_BUFFER, ubo);
+        // Claimed every time, not once: in Studio several looks take turns on one GL context, and the look made last would
+        // otherwise lend its clock and sound to all the others.
+        GLES30.glBindBufferBase(GLES30.GL_UNIFORM_BUFFER, 0, ubo);
         GLES30.glBufferSubData(GLES30.GL_UNIFORM_BUFFER, 0, 32 * 4, u);
     }
 
@@ -1435,6 +1527,20 @@ public final class VisRenderer {
         hb.flip();
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texHist);
         GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, NB, NH, GLES30.GL_RED, GLES30.GL_FLOAT, hb);
+    }
+
+    /** The land as the look hears it: softer or stronger under a host Reactivity. Sent only when it changed. */
+    private void uploadLand() {
+        float r = hostReact;
+        if (!land.takeFresh() && r == landReact) return;
+        landReact = r;
+        FloatBuffer b = landBuf;
+        b.clear();
+        if (r == 1f) b.put(land.rows);
+        else for (float v : land.rows) b.put(louder(v, r));
+        b.flip();
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texLand);
+        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, Land.ROWS, Land.LEVELS, GLES30.GL_RGBA, GLES30.GL_FLOAT, b);
     }
 
     private static int dataTex(int w, int h, int internal, int format) {

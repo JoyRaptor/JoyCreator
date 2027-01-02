@@ -1,7 +1,17 @@
 # App-level helpers for the phone scripts (sourced after lib.sh).
 
+# the_lobby: the walks here were written for the lobby before the page of panels, and both are in the app. A walk of the new one
+# says NEW_LOBBY=1 first. Before the app is opened; on a build that cannot be written to (release) nothing happens.
+the_lobby() {
+    [ -n "$NEW_LOBBY" ] && return 0
+    echo '<map><boolean name="on" value="false" /></map>' > /tmp/lobby_comic.xml
+    adb push /tmp/lobby_comic.xml /data/local/tmp/lobby_comic.xml >/dev/null 2>&1
+    adb shell "chmod 644 /data/local/tmp/lobby_comic.xml; run-as $PKG sh -c 'mkdir -p shared_prefs; cat /data/local/tmp/lobby_comic.xml > shared_prefs/lobby_comic.xml'" >/dev/null 2>&1 || true
+}
+
 # through_intro: from a fresh install to the lobby (the intro's "Start creating" and "Let me in").
 through_intro() {
+    the_lobby
     launch_app
     settle 8
     local i label

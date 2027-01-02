@@ -530,7 +530,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     /** The mode Joybot left it in (the voice recorder he started). */
     private void chosenElsewhere() {
         Mode kept = Mode.fromKey(prefs.sharedPreferences.getString(PREF_MODE, null));
-        if (kept == mode || !CaptureRule.canSwitchMode(anyLive())) return;
+        boolean toIt = kept == Mode.SCREEN && screen.live() || kept == Mode.CAMERA && camera.live();     // to the take that runs: always
+        if (kept == mode || !toIt && !CaptureRule.canSwitchMode(anyLive())) return;
         if (mode == Mode.AUDIO && voice != null) voice.onHidden();
         mode = kept;
     }
@@ -553,7 +554,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     /** Still waiting to be filmed while this page never went away (it lay under the Library): come in again. */
     public void filmAsked() {
-        if (filming == null || !isResumed() || isHidden() || prompter == null) return;
+        if (!isResumed() || isHidden() || prompter == null) return;
+        if (filming == null) {                                         // only its mode may be another: the pill opened the take that runs
+            Mode was = mode;
+            chosenElsewhere();
+            if (mode == was) return;
+            ranges();
+            applyMode(false);
+            return;
+        }
         String rel = filming;
         leave();                                                       // keeps the place in the script that was showing
         prompter.forget();
@@ -561,8 +570,46 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         enter();
     }
 
+    /** What was picked on the lobby's "what Capture can do" page, until this screen shows it. */
+    @Nullable private static String picked;
+
+    /** That page sends the person here: the voice recorder or the camera, and the first time with the picked thing open. */
+    public static void come(@NonNull Context c, @NonNull com.fadcam.ui.lobby.comic.CaptureFirst.Way way, boolean first) {
+        Mode m = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.VOICE ? Mode.AUDIO
+                : way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.SCREEN ? Mode.SCREEN : Mode.CAMERA;
+        com.fadcam.SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putString(PREF_MODE, m.key).apply();
+        picked = first ? way.key : null;
+    }
+
+    /** The picked way to film and only that: what another one left on (the words, the second camera, waiting) goes off. */
+    private void openPicked() {
+        com.fadcam.ui.lobby.comic.CaptureFirst.Way way = com.fadcam.ui.lobby.comic.CaptureFirst.Way.of(picked);
+        picked = null;
+        Context c = getContext();
+        if (way == null || c == null || mode != Mode.CAMERA || !isResumed() || isHidden() || anyLive()) return;
+        boolean waits = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.WAITS;
+        boolean both = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.BOTH && new DualCameraCapability(c).isSupported();
+        if (both && !dualChosen()) {
+            pickBoth();
+        } else if (!both) {
+            // somebody who reads aloud looks into the front camera; the words would stand on the wrong side of the other one
+            CameraType want = way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.WORDS && c.getPackageManager()
+                    .hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FRONT) ? CameraType.FRONT : CameraType.BACK;
+            if (prefs.getCameraSelection() != want) {
+                CaptureCamera.choose(c, want);
+                pictureAgain();
+                chosen();
+            }
+        }
+        when.choose(waits ? CaptureTrigger.MOTION : CaptureTrigger.ALWAYS);
+        if (waits) when.open(true);                        // what it waits for stands there to be seen, and changed
+        if (prompter != null) prompter.setOpen(way == com.fadcam.ui.lobby.comic.CaptureFirst.Way.WORDS);
+    }
+
     private void enter() {
         Context c = requireContext();
+        camera.catchUp(c);                                 // before the mode is chosen: a running take holds on to it
+        screen.catchUp(c);
         if (filming != null) {
             filming = null;
             if (mode != Mode.CAMERA && CaptureRule.canSwitchMode(anyLive())) {
@@ -581,6 +628,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         when.paint();
         applyMode(false);
         if (prompter != null) prompter.onEnter();
+        if (picked != null) main.postDelayed(this::openPicked, 450);   // once the picture is there
         if (hold == null) hold = new com.fadcam.opengl.PhoneHold(c);      // asked here too: the picture may be hidden
         else hold.enable();
         main.removeCallbacks(ticker);

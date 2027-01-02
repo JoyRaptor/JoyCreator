@@ -1168,7 +1168,7 @@ public final class ComicPage extends FrameLayout {
 
     // ---- while something is recorded, the panel is its display ------------------------------------------------
 
-    private static final int RUNS = 0xFFFF3B57, RESTS = 0xFFFFC24D;
+    private static final int RUNS = 0xFFFA3D5D, RESTS = 0xFFFBBF24;        // s_danger and s_careful, as Joybot and the floating button
     /** For tests: how bright it is, held there. */
     @androidx.annotation.VisibleForTesting
     float breath = -1;

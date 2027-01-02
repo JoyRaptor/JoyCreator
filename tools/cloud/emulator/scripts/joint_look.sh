@@ -44,9 +44,15 @@ done
 [ $IN = 1 ] || { bad "the lobby's door opens Joy Portal"; shot lobby_no_portal; words lobby_no_portal 60; adb root >/dev/null 2>&1; settle 4
     adb shell am start -n "$PKG/cc.joycreator.portal.PortalActivity" 2>&1 | tail -2; settle 8; }
 case "$(front)" in *PortalActivity*) ok "Joy Portal's room is in front";; *) bad "Joy Portal's room is in front";; esac
-settle 6; shot portal_room; words portal_room 60
+settle 30; shot portal_room; words portal_room 60    # a web page inside the app: slow to come on a cloud phone
 swipe 540 1650 540 850 400; settle 2; shot portal_lower
 key KEYCODE_BACK; settle 4; shot portal_back; echo "front: $(front)"
+
+# Capture, by the lobby's "Recording"
+if tap_text "New recording" >/dev/null 2>&1 || tap_text "=Recording" >/dev/null 2>&1; then
+    settle 9; shot capture; words capture 50
+    python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "capture_settings" | grep -qv '^0$' && ok "Capture opens, with its settings button" || bad "Capture opens, with its settings button"
+else bad "the lobby's Recording is there"; fi
 
 C=$(adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" | head -5)
 [ -z "$C" ] && ok "nothing fell over or froze" || { bad "nothing fell over or froze"; echo "$C"; adb logcat -d -s AndroidRuntime:E | tail -40; }

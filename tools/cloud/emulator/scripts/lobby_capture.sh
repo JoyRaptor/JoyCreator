@@ -79,11 +79,21 @@ shot lobby_stopped; P=$(middle "Voice recording"); [ -n "$P" ] && { adb shell in
 stops camera "Record with the camera"; stops screen "Record the screen"
 # the app is killed while the camera films: opened again, nothing says that it records unless it does
 back_home; corner; see 'content-desc="Record'; tap_text "Record with the camera" >/dev/null; settle 5; tap_text "Start recording" >/dev/null; settle 8
-adb shell "run-as $PKG kill -9 \$(pidof $PKG)" >/dev/null 2>&1; settle 6; launch_app; settle 10; home
+PID=$(adb shell pidof "$PKG" | tr -d '\r' | cut -d' ' -f1); GONE=""
+for how in "run-as $PKG kill -9 $PID" "su 0 kill -9 $PID" "am force-stop $PKG"; do
+    [ -n "$PID" ] || break
+    SAID=$(adb shell "$how" 2>&1 | tail -1); settle 3
+    [ "$(adb shell pidof "$PKG" | tr -d '\r' | cut -d' ' -f1)" = "$PID" ] || { GONE=1; echo "     killed by: $how"; break; }
+    echo "     not killed by $how: $SAID"
+done
+[ -n "$GONE" ] || echo "FAIL the app could not be killed, so nothing is known about it"
+settle 4; launch_app; settle 10; home
 RUN=$(adb shell dumpsys activity services "$PKG" | grep -cE "ServiceRecord.*RecordingService"); SAYS=$(grep -cE "Capture: (Recording|Paused|Waiting|Saving|Stop)" /tmp/ui.xml)
 echo "     after the kill: $RUN recorders, the lobby speaks of a recording: $SAYS"
 { [ "$RUN" = 0 ] && [ "$SAYS" != 0 ]; } && echo "FAIL the lobby speaks of a recording that is gone" || echo "ok   after the kill the lobby says what is so"
 shot after_kill
+# nothing may go on recording from here on: the first page comes only while nothing is recorded
+back_home; see "MusicScape: "; P=$(middle "Capture: Stop recording"); [ -n "$P" ] && { adb shell input tap $P; settle 8; echo "     what was left of it is stopped"; }
 held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
 for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Link" "Screen: Your"; do
     held; P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }

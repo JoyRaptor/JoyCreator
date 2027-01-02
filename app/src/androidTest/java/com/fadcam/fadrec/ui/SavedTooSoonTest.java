@@ -196,7 +196,28 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
     }
 
     /** CAP-oldfilmstopsnew: the older film still waits for the storage when the next take films, and then its write fails. */
-    @Test public void q_theOlderFilmFailsWhileTheNextFilms() throws Exception {
+    @Test public void q_theOlderFilmFails() throws Exception {
+        olderFails();
+        int second = stop(0);
+        written(40_000);
+        sleep(3000);
+        whole("the next take", mineToo(), second);
+    }
+
+    /** After that the take that runs has its own misfortune: its last pieces do not fit. The person hears that it is shorter, once. */
+    @Test public void r_itsOwnEndDoesNotFit() throws Exception {
+        olderFails();
+        somethingWritten();
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        stop(0);
+        sleep(1500);
+        fullNow();
+        written(40_000);
+        shortened();
+        mineToo();
+    }
+
+    private void olderFails() throws Exception {
         walkIn();
         mode(R.string.capture_ui_mode_camera_hint);
         until("the camera's picture", 30_000, CameraRoomCase::live);
@@ -211,10 +232,6 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         next();
         until("the next one films", 30_000, () -> clock() >= 8);
         failsNow("the camera", older, prefs::isRecordingInProgress);
-        int second = stop(0);
-        written(40_000);
-        sleep(3000);
-        whole("the next take", mineToo(), second);
     }
 
     /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */

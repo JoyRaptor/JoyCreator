@@ -118,7 +118,12 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
     }
 
     /** CAP-oldfilmstopsnew: with "Stay ready to record" the same recorder films the next take, and then the older film's write fails. */
-    @Test public void q_theOlderFilmFailsWhileTheNextFilms() throws Exception {
+    @Test public void q_theOlderFilmFails() throws Exception { olderFails(false); }
+
+    /** After that the take that runs has its own misfortune: its last pieces do not fit. The person hears that it is shorter, once. */
+    @Test public void r_itsOwnEndDoesNotFit() throws Exception { olderFails(true); }
+
+    private void olderFails(boolean nextToo) throws Exception {
         com.fadcam.fadrec.MediaProjectionHelper.setStayReady(rig.app, true);
         try {
             toScreen();
@@ -139,13 +144,24 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
             until("the next take films", 40_000, () -> prefs.isScreenRecordingInProgress() && !fresh().isEmpty() && clock() >= 8);
             Log.i(TAG, "OLDER FAILS | the same recorder films the next take: " + (work == work(ScreenRecordingService.class)));
             failsNow("the screen", older, prefs::isScreenRecordingInProgress);
+            if (nextToo) {
+                somethingWritten();
+                fullOnceStopped(line(field(work, work.getClass().getSimpleName().startsWith("Old") ? "recordingPipeline" : "film"), 6));
+            }
             int second = clock();
             stopped = SystemClock.elapsedRealtime();
             hit(R.id.capture_record);
+            if (nextToo) {
+                sleep(1500);
+                fullNow();
+            }
             until("the take is over", 40_000, () -> !prefs.isScreenRecordingInProgress());
             written(40_000);
             sleep(3000);
-            whole("the next take", mineToo(), second);
+            if (nextToo) {
+                shortened();
+                mineToo();
+            } else whole("the next take", mineToo(), second);
         } finally {
             com.fadcam.fadrec.MediaProjectionHelper.setStayReady(rig.app, false);
         }

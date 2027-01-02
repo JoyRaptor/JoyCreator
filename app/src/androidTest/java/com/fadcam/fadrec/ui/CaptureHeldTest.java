@@ -6,6 +6,7 @@ import static com.fadcam.fadrec.ui.HoverRig.screen;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -52,6 +53,15 @@ public class CaptureHeldTest extends CameraRoomCase {
             assertTrue(how + ": in sight and whole: " + rig.app.getResources().getResourceEntryName(id) + " " + r + " in " + all,
                     shown(byId(id)) && !r.isEmpty() && all.contains(r));
         }
+        android.view.ViewGroup top = (android.view.ViewGroup) byId(R.id.capture_top);
+        Rect bar = place(top);
+        for (int i = 0; i < top.getChildCount(); i++) {
+            android.view.View v = top.getChildAt(i);
+            if (!shown(v)) continue;
+            Rect whole = new Rect(0, 0, v.getWidth(), v.getHeight());
+            top.offsetDescendantRectToMyCoords(v, whole);
+            assertTrue(how + ": whole in the top bar: " + v + " " + whole + " in " + bar, whole.left >= 0 && whole.right <= top.getWidth());
+        }
         assertFalse(how + ": no bar of tabs under Capture", shown(byId(R.id.nav_container)));
     }
 
@@ -65,7 +75,7 @@ public class CaptureHeldTest extends CameraRoomCase {
         PhoneHold.holdForTest(90);                                   // the screen's own turning is locked
         until("on its side the film is wide", 8000, this::wide);
         until("and the picture comes back", 20_000, CameraRoomCase::live);
-        press(R.id.capture_turn);
+        tap(byId(R.id.capture_turn));
         until("the button turns it", 5000, () -> !wide());
         sleep(4000);
         assertFalse("and it stays so while the phone is not turned", wide());
@@ -93,22 +103,22 @@ public class CaptureHeldTest extends CameraRoomCase {
         int tall = screen().getHeight();
         assertTrue("the picture takes the height: " + p + " of " + tall, p.height() > tall * 0.85f);
         rig.shot("held_2_sideways");
-        press(R.id.capture_prompter_toggle);
+        tap(byId(R.id.capture_prompter_toggle));
         sleep(3000);
         rig.shot("held_3_sideways_words_asked");
         shell("input keyevent 4");
         sleep(2500);
         inSight("sideways with the teleprompter");
         rig.shot("held_4_sideways_words");
-        if (shown(byId(R.id.capture_prompter_controls))) press(R.id.capture_prompter_toggle);
-        press(R.id.capture_record);
+        if (shown(byId(R.id.capture_prompter_controls))) tap(byId(R.id.capture_prompter_toggle));
+        tap(byId(R.id.capture_record));
         until("a take", 20_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
         assertFalse("no turning in a take", shown(byId(R.id.capture_turn)));
         PhoneHold.holdForTest(0);
         sleep(4000);
         assertTrue("a film that runs is not turned", wide());
         rig.shot("held_5_sideways_filming");
-        press(R.id.capture_record);
+        tap(byId(R.id.capture_record));
         until("the take is over", 30_000, () -> !prefs.isRecordingInProgress());
         until("then it follows", 30_000, () -> !wide());
         turn("lock 0");

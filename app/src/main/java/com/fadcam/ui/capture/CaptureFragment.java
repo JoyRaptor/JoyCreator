@@ -393,6 +393,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
                 ((ViewGroup) top.getParent()).removeView(top);
                 home.addView(top, 0);
             }
+            boolean narrow = home == side;             // the column has its own edges
+            top.setPaddingRelative(narrow ? 0 : dp(8), 0, narrow ? 0 : dp(12), 0);
             content.setPadding(dp(12), dp(sideways ? 8 : 4), dp(12), dp(8));
         }
         content.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);

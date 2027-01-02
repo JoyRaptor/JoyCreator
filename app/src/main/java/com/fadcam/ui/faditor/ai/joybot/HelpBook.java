@@ -1890,7 +1890,7 @@ public final class HelpBook {
             new Topic("capture_when", "record on motion|record only on motion|record on sound|record only on sound|record only when"
                     + "|when to record|on motion or on sound|sound activated|voice activated|motion activated"
                     + "|record when something moves|record when there is sound",
-                    "In Capture's Camera mode, When to record picks Always, On motion or On sound. On sound waits "
+                    "In Capture's Camera mode tap the quality (Full HD), then When to record: Always, On motion or On sound. On sound waits "
                             + "paused, records when it hears something and pauses after it goes quiet. Its Sensitivity and "
                             + "Post-roll are in Settings › Labs › Motion Lab.",
                     "record", null),

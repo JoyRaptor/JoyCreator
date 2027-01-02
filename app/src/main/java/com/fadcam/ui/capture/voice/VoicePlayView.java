@@ -2,7 +2,6 @@ package com.fadcam.ui.capture.voice;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -68,7 +67,6 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         engine = VoiceEngine.get(c);
         player = new VoicePlayer(c, this);
         setOrientation(VERTICAL);
-        setBackgroundColor(Studio.GROUND);
         int gap = VoiceUi.dp(c, 12), small = VoiceUi.dp(c, 44);
 
         // top: LIST | BOOKMARK, then New and Undo
@@ -105,7 +103,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         clock = new TextView(c);
         clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 48);   // large as drawn, on one line
         clock.setSingleLine(true);
-        clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        clock.setTypeface(com.fadcam.ui.capture.CaptureSigns.wide(c, com.fadcam.ui.type.Type.EXTRA));
         clock.setFontFeatureSettings("tnum");
         clock.setGravity(Gravity.CENTER);
         clock.setTextColor(Studio.INK);
@@ -178,8 +176,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         play = VoiceUi.iconButton(c, R.drawable.ic_play, R.string.voice_play_play);
         int pp = VoiceUi.dp(c, 22);
         play.setPadding(pp, pp, pp, pp);
-        ((GradientDrawable) play.getBackground()).setColor(Studio.ARMED);
-        VoiceUi.tint(play, Studio.GROUND);
+        VoiceUi.light(c, (GradientDrawable) play.getBackground(), true);
         play.setOnClickListener(v -> togglePlay());
         LayoutParams playP = new LayoutParams(big, big);
         playP.setMargins(VoiceUi.dp(c, 14), 0, VoiceUi.dp(c, 14), 0);
@@ -375,10 +372,9 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
 
     // ------------------------------------------------------------------ building blocks
 
-    /** ON = solid cyan with dark words; off = the raised zinc pill. */
+    /** ON = pink glass; off = clear glass. */
     private static void on(TextView pill, boolean on) {
-        ((GradientDrawable) pill.getBackground()).setColor(on ? Studio.ARMED : Studio.RAISED);
-        pill.setTextColor(on ? Studio.GROUND : Studio.INK);
+        VoiceUi.light(pill.getContext(), (GradientDrawable) pill.getBackground(), on);
         pill.setSelected(on);
     }
 
@@ -394,10 +390,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         t.setTextColor(Studio.INK);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         t.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Studio.RAISED);
-        t.setBackground(bg);
+        t.setBackground(VoiceUi.glass(c, true, false));
         VoiceUi.label(t, c.getString(deltaMs < 0 ? R.string.voice_play_back : R.string.voice_play_forward, secs));
         t.setOnClickListener(v -> seek(VoiceRules.skip(player.position(), deltaMs, player.lengthMs())));
         return t;

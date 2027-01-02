@@ -19,6 +19,7 @@ import androidx.appcompat.widget.TooltipCompat;
 import com.fadcam.R;
 import com.fadcam.ui.capture.LensRule.Kind;
 import com.fadcam.ui.capture.LensRule.Lens;
+import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ public class LensRow extends LinearLayout {
     private final List<View> items = new ArrayList<>();
     @Nullable private String activeId;
     @Nullable private Listener listener;
-    private boolean onPicture;
+    private boolean onPicture, asWords;
 
     public LensRow(Context c) {
         this(c, null);
@@ -117,6 +118,9 @@ public class LensRow extends LinearLayout {
         paint();
     }
 
+    /** Capture shows them as words alone ("1×", "3×", "Both"), standing on its wall. Before {@link #setLenses}. */
+    public void setWords(boolean on) { asWords = on; }
+
     /** Over a picture the faint greys of a panel cannot be read: brighter ones there. */
     public void setOnPicture(boolean on) {
         if (onPicture == on) return;
@@ -152,6 +156,15 @@ public class LensRow extends LinearLayout {
         LayoutParams wp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         wp.topMargin = dp(2);
         item.addView(word, wp);
+        if (asWords) {
+            chip.setVisibility(GONE);
+            lp.setMarginStart(0);
+            item.setGravity(Gravity.CENTER);
+            CaptureSigns.word(word, 10);
+            wp.topMargin = 0;
+            wp.height = dp(48);
+            SheetKit.press(item);
+        }
         item.setContentDescription(hint);
         TooltipCompat.setTooltipText(item, hint);
         item.setFocusable(true);
@@ -193,6 +206,10 @@ public class LensRow extends LinearLayout {
             boolean dim = l == null ? !on : LensRule.dimmed(l, on);
             item.setSelected(lit);
             item.setEnabled(on);
+            if (asWords) {
+                CaptureSigns.lit(word, lit, !dim);
+                continue;
+            }
             int chipColor, iconColor, wordColor;
             if (l != null && !LensRule.canSwitch(l)) {                // cannot be opened at all: faintest grey, never lit
                 chipColor = 0;

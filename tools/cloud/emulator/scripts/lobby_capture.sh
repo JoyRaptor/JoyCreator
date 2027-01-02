@@ -102,7 +102,7 @@ for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film toget
     case "$way" in          # the very thing, not only some screen
         "On its own"*) want="On motion" ;;
         Teleprompter*) want="Choose a script" ;;
-        "Just film"*) want="Capture" ;;
+        "Just film"*) want="Script" ;;
         "Film together"*) want="This phone leads" ;;
         *) want="" ;;       # the floating recorder is a window of its own, which the list does not hold: see the picture
     esac

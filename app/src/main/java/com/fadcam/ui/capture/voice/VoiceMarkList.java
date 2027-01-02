@@ -124,7 +124,7 @@ final class VoiceMarkList extends FrameLayout {
         r.setBackground(bg);
         TextView time = new TextView(c);
         time.setText(VoiceRules.clock(b.atMs));
-        time.setTextColor(Studio.ARMED);
+        time.setTextColor(VoiceReelView.PINK);
         time.setFontFeatureSettings("tnum");
         time.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         r.addView(time, new LinearLayout.LayoutParams(VoiceUi.dp(c, 64), ViewGroup.LayoutParams.WRAP_CONTENT));

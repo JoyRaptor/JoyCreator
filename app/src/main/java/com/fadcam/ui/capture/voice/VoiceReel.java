@@ -13,7 +13,7 @@ public final class VoiceReel {
     /** A stalled frame (the phone busy) never makes the reels jump more than this. */
     public static final long MAX_STEP_MS = 100;
     /** One side of tape. */
-    public static final long TAPE_MS = 30L * 60_000L;
+    public static final long TAPE_MS = 10L * 60_000L;
 
     private VoiceReel() {}
 

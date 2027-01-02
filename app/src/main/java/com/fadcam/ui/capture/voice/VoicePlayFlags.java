@@ -30,8 +30,8 @@ final class VoicePlayFlags extends View {
     VoicePlayFlags(Context c) {
         super(c);
         flagH = VoiceUi.dp(c, 12);
-        flag.setColor(Studio.ARMED);
-        band.setColor(Studio.ARMED & 0x00FFFFFF | 0x2E000000);
+        flag.setColor(VoiceReelView.PINK);
+        band.setColor(VoiceReelView.PINK & 0x00FFFFFF | 0x2E000000);
         head.setColor(Studio.INK);
         head.setStrokeWidth(VoiceUi.dp(c, 2));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

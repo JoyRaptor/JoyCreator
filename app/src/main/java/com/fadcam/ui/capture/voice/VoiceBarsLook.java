@@ -6,27 +6,30 @@ import android.graphics.Paint;
 import android.os.SystemClock;
 import android.view.View;
 
-import com.fadcam.ui.faditor.Studio;
 
 /**
- * The default look: cyan bars of the voice's recent loudness, newest on the right, mirrored
- * about the middle. Cheap: one peak per sound block, plain rectangles, no allocation per frame.
+ * The default look: the sound lying on the tape ({@link VoiceReelView}). The newest bar stands at the head and they run
+ * off to the right as the tape does, little glass bars in the reels' colours. Paused, the tape stands still and so do
+ * they. Cheap: one peak per bar, no allocation per frame.
  */
 final class VoiceBarsLook extends View implements VoiceLookSurface {
-    private static final int BARS = 48;
-    /** No sound for this long (paused, stopped): the bars fall flat. */
-    private static final long QUIET_MS = 200;
+    private static final int BARS = 18;
+    /** One bar holds this much sound; it takes as long to move on by one place. */
+    private static final long BAR_MS = 90;
+    private static final float STEP = 8.8f;
 
     private final float[] peaks = new float[BARS];
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private VoiceDeck deck = VoiceDeck.of(0, 0);
     private int head;
-    private volatile long lastPcm;
-    private long lastFrame;
+    private volatile float coming;
+    private long lastBar;
+    private float moved;
     private boolean running;
 
     VoiceBarsLook(Context c) {
         super(c);
-        paint.setColor(Studio.ARMED);
+        edge.setStyle(Paint.Style.STROKE);
     }
 
     @Override public View view() { return this; }
@@ -39,43 +42,55 @@ final class VoiceBarsLook extends View implements VoiceLookSurface {
             if (v > peak) peak = v;
         }
         float level = (float) Math.sqrt(peak / 32768f);   // quiet voices still show
-        synchronized (peaks) {
-            head = (head + 1) % BARS;
-            peaks[head] = level;
-        }
-        lastPcm = SystemClock.uptimeMillis();
+        if (level > coming) coming = level;
     }
 
     @Override
     public void setRunning(boolean on) {
         running = on;
-        if (on) postInvalidateOnAnimation();
+        lastBar = SystemClock.uptimeMillis() - Math.round(moved * BAR_MS);   // it goes on from where it stood
+        postInvalidateOnAnimation();
     }
 
     @Override public void release() { running = false; }
 
     @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        deck = VoiceDeck.of(w, h);
+        body.setShader(VoiceReelView.colours(w, h));
+        edge.setShader(body.getShader());
+    }
+
+    @Override
     protected void onDraw(Canvas c) {
-        long now = SystemClock.uptimeMillis();
-        boolean quiet = now - lastPcm > QUIET_MS;
-        float w = getWidth(), h = getHeight();
-        float slot = w / BARS, bar = Math.max(2f, slot * 0.45f), mid = h * 0.5f;
-        synchronized (peaks) {
-            if (quiet && now - lastFrame > 30) {
-                for (int i = 0; i < BARS; i++) peaks[i] *= 0.85f;   // fall flat gently
-                lastFrame = now;                                     // one fall step per 30 ms, whatever the frame rate
+        VoiceDeck d = deck;
+        if (d.u <= 0) return;
+        if (running) {
+            long now = SystemClock.uptimeMillis(), gone = now - lastBar;
+            if (gone > 4 * BAR_MS) { lastBar = now - BAR_MS; gone = BAR_MS; }      // the phone was busy: no leap
+            while (gone >= BAR_MS) {
+                head = (head + 1) % BARS;
+                peaks[head] = coming;
+                coming = 0f;
+                lastBar += BAR_MS;
+                gone -= BAR_MS;
             }
-            for (int i = 0; i < BARS; i++) {
-                float p = peaks[(head + 1 + i) % BARS];
-                float half = Math.max(bar * 0.5f, p * h * 0.45f);
-                float x = i * slot + (slot - bar) * 0.5f;
-                paint.setAlpha(90 + Math.round(165f * i / (BARS - 1)));   // older bars fade
-                c.drawRoundRect(x, mid - half, x + bar, mid + half, bar * 0.5f, bar * 0.5f, paint);
-            }
+            moved = gone / (float) BAR_MS;
         }
-        if (!quiet) lastFrame = now;
-        boolean flat = true;
-        synchronized (peaks) { for (float p : peaks) if (p > 0.01f) { flat = false; break; } }
-        if (running || !flat) postInvalidateOnAnimation();   // after a take: keep falling until flat, then rest
+        float u = d.u, half = 2.7f * u, least = 2.7f * u, from = d.headX + 15f * u, end = d.rollR - 12f * u;
+        edge.setStrokeWidth(1.2f * u);
+        for (int i = 0; i < BARS; i++) {
+            float x = from + (i + moved) * STEP * u;
+            float out = Math.min(1f, (end - x) / (STEP * u));                       // the last one fades at the roller
+            if (out <= 0f) break;
+            float in = i == 0 ? moved : 1f;                                           // the first one comes out of the head
+            float age = (i + moved) / BARS;
+            float h = Math.max(least, peaks[(head - i + BARS) % BARS] * d.bar * (1f - 0.35f * age) * (0.3f + 0.7f * in));
+            body.setAlpha(Math.round(255 * out * in * Math.max(0.28f, 0.85f - 0.75f * age)));
+            edge.setAlpha(Math.round(255 * out * in * (running ? 1f : 0.7f)));
+            c.drawRoundRect(x - half, d.tapeY - h, x + half, d.tapeY + h, half, half, body);
+            c.drawRoundRect(x - half, d.tapeY - h, x + half, d.tapeY + h, half, half, edge);
+        }
+        if (running) postInvalidateOnAnimation();
     }
 }

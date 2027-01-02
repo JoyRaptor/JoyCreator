@@ -1,4 +1,4 @@
-// SNOW MOUNTAINS, map 1: the land itself. Across is the way we look, up the map is further off (each row 3 to 4 percent
+// SNOW MOUNTAINS, map 1: the land itself. Across is the way we look, up the map is further off (each row up to 2 percent
 // further), so a column of it is everything one column of the picture can see. Plains by the road, wooded hills behind
 // them, then the peaks. We drive along x; the land stands still and the song decided its shape as it came into view.
 //   r = height with its trees, g = height of the ground, b = how wooded, a = how loud the song was when it was made
@@ -45,7 +45,7 @@ void main() {
     float row = floor(gl_FragCoord.y);
     vec2 w = vec2(vPos.x * z + TIME * SPEEDK, z) + uSeed * vec2(31.7, 13.1);
     float grain = viewBox().z * 2.0 / 640.0 * z;        // how wide one column is out there
-    float deep = (zOf(vUv.y + 1.0 / 256.0) - z) * sqrt(1.0 + vPos.x * vPos.x);   // and how far on the next row is
+    float deep = (zOf(vUv.y + 1.0 / 384.0) - z) * sqrt(1.0 + vPos.x * vPos.x);   // and how far on the next row is
 
     // When did this place come into view, and how did the song sound then? Standing still, it keeps a made-up past.
     float speed = abs(SPEEDK);
@@ -76,17 +76,18 @@ void main() {
         float f = 0.024 * PEAKS / DIST;
         vec2 q = w * f, lean = vec2(0.0);
         q += 0.35 * vec2(snoise(q * 0.8 + 2.2), snoise(q * 0.8 + 8.8));   // ranges wander, they are not rows
+        float steep = sqrt(max(HEIGHT, 1.0) * max(PEAKS, 1.0));    // the taller and closer the peaks, the rounder a crest has to be
         float amp = 0.44, rough = 0.44 + 0.12 * CRAGS + 0.08 * made * (keen - 0.3);
         mat2 turn = mat2(1.0);
         for (int i = 0; i < 6; i++) {
             vec3 n = hills(q);
             // A crest is rounded, the big ones most, so the slope turns over it instead of tearing the land in two.
             // And never narrower than the map can hold, or a ridge running away from us turns into a row of teeth.
-            float blunt = 6.5 * f * deep;
-            blunt = min((i == 0 ? 0.030 : 0.012) + blunt * blunt, 0.45);
+            float blunt = 6.5 * f * deep * steep;
+            blunt = min((i == 0 ? 0.030 : 0.012) + blunt * blunt, 0.25);
             float off = sqrt(n.x * n.x + blunt), crest = 1.0 / (1.0 - sqrt(blunt)), r = max(1.0 - off, 0.0) * crest;
             vec2 d = -2.0 * r * crest * (n.x / off) * n.yz;
-            peak += amp * r * r * smoothstep(0.15, 0.05, f * deep) / (1.0 + 0.9 * dot(lean, lean));
+            peak += amp * r * r * smoothstep(0.15, 0.05, f * deep * sqrt(steep)) / (1.0 + 0.9 * dot(lean, lean));
             lean += turn * d * amp;
             amp *= rough;
             f *= 1.97;

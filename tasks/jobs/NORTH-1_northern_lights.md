@@ -35,5 +35,6 @@ Cost on the PC (Iris Xe, 1280x720): 6.2 ms a frame; Sound City 4.9, Aurora Parts
 
 ## Files and traps
 - `zOf()` stands in all four `range*.frag` and must stay the same in each; `borealis_map.frag`'s `/32.0` is `borealis.frag`'s `STEPS`.
-- Ridges go comb-toothed if the crest gets narrower than the map's row spacing (`blunt` in `range_map.frag`).
+- Ridges running away from us go comb-toothed if a crest gets narrower than the map's row spacing (`blunt` in `range_map.frag`).
+  None as made; with Mountain height and Peaks both near their top, fine teeth can still be seen up close.
 - `tools/vislab-web/render.mjs` draws any look on the PC to pictures or a film with sound.

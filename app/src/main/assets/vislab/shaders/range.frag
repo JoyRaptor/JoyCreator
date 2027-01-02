@@ -34,7 +34,7 @@ void main() {
     // The nearest row whose edge reaches this high.
     float y = min(p.y, sky - 1e-4);
     int lo = 0, hi = int(rows) - 1;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 9; i++) {
         int mid = (lo + hi) / 2;
         if (textureLod(uMap2, vec2(x, (float(mid) + 0.5) / rows), 0.0).r >= y) hi = mid; else lo = mid + 1;
         if (lo >= hi) break;

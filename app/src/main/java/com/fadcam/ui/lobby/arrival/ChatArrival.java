@@ -92,6 +92,8 @@ public final class ChatArrival {
     private final JoybotView actor;
     private final Random dice = new Random();
     private final CardFrame frame;
+    /** The chat in a short window (a phone held sideways): no big title, him in the typing line. */
+    private final ShortChat shortChat;
     /** Frost where Android's window blur is not offered (the owner's Samsungs): a blurred picture of the screen. */
     private final FrostView frost;
     private final List<TextView> letters = new ArrayList<>();
@@ -143,6 +145,7 @@ public final class ChatArrival {
         chips = chatRoot.findViewById(R.id.chat_chips);
         closeBtn = chatRoot.findViewById(R.id.chat_back);
         frame = new CardFrame(a, root, reveal);
+        shortChat = new ShortChat(chatRoot);
         frost = new FrostView(a);
         frame.setOnMoved(() -> { frost.invalidate(); frost.postOnAnimation(frost::invalidate); frost.postDelayed(frost::invalidate, 60L); });
     }
@@ -164,6 +167,7 @@ public final class ChatArrival {
         if (w != null) w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         choosePlace();
         buildTitle();
+        shortChat.fit();
         seat.setBackground(new SeatDrawable(d));
         style();
         reveal.setOutlineProvider(new ViewOutlineProvider() {
@@ -178,8 +182,9 @@ public final class ChatArrival {
         reveal.addView(frost, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         reveal.setVisibility(View.INVISIBLE);
         chips.setAlpha(0f);
-        actor.setChatStage(HOVER_DP);
+        actor.setChatStage(hoverDp(), !shortChat.on());
         row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeActor());
+        root.findViewById(R.id.chat_input_bar).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (shortChat.on()) placeActor(); });
         frame.attach(titleBlock, grip);
         frame.watchKeyboard(root);
         // A docked panel follows the window: turned, or shortened by the keyboard.
@@ -343,17 +348,23 @@ public final class ChatArrival {
         acts.open(sa, actor, b -> { spin = b; spritesDone = true; });
     }
 
+    private float actorDp() { return shortChat.on() ? ShortChat.ACTOR_DP : ACTOR_DP; }
+
+    private float hoverDp() { return shortChat.on() ? ShortChat.HOVER_DP : HOVER_DP; }
+
     /** His seat: body centre over the seat, his hover peg 4 dp above the row's floor. */
     private void placeActor() {
         if (seat.getWidth() == 0 || stage.getWidth() == 0) return;
         int[] s = seatInStage();
-        float peg = Show.pegUp(CELL, CELL, focus, ACTOR_DP) * d;
-        int aw = Math.round(ACTOR_DP * d);
-        int left = s[0] - aw / 2, top = Math.round(s[1] - HOVER_DP * d - peg - aw / 2f);
+        float peg = Show.pegUp(CELL, CELL, focus, actorDp()) * d;
+        int aw = Math.round(actorDp() * d);
+        int left = s[0] - aw / 2, top = Math.round(s[1] - hoverDp() * d - peg - aw / 2f);
         ViewGroup.LayoutParams p = actor.getLayoutParams();
         if (!(p instanceof FrameLayout.LayoutParams)) return;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) p;
-        if (lp.leftMargin == left && lp.topMargin == top) return;
+        if (lp.leftMargin == left && lp.topMargin == top && lp.width == aw) return;
+        if (lp.width != aw) actor.post(actor::requestLayout);            // asked for during a layout, a new size is not measured
+        lp.width = lp.height = aw;
         lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
         lp.leftMargin = left;
         lp.topMargin = top;
@@ -404,7 +415,7 @@ public final class ChatArrival {
         float by = sb != null ? (sb.exactCenterY() - ro[1]) / d : 30f;
         RectF pr = new RectF(reveal.getLeft() / d, reveal.getTop() / d, reveal.getRight() / d, reveal.getBottom() / d);
         int[] s = seatInStage();
-        float pegUp = Show.pegUp(CELL, CELL, focus, ACTOR_DP);
+        float pegUp = Show.pegUp(CELL, CELL, focus, actorDp());
         float ex = pr.left + s[0] / d, ey = pr.top + s[1] / d - 4f - pegUp;
 
         boolean full = JoybotArrival.fullShowNow(a);
@@ -414,7 +425,7 @@ public final class ChatArrival {
         boolean shorter = !full && later == JoybotArrival.Later.SHORT;
         float[] uv = hop ? null : paths.get(JoybotArrival.nextPath(a, paths.size(), dice));
         Flight.Approach ap = Flight.Approach.values()[JoybotArrival.nextApproach(a, 3, dice)];
-        Flight f = new Flight(bx, by, ex, ey, pegUp, uv, ap, Flight.Landing.DOUBLE, shorter).withRise(HOVER_DP - 4f);
+        Flight f = new Flight(bx, by, ex, ey, pegUp, uv, ap, Flight.Landing.DOUBLE, shorter).withRise(hoverDp() - 4f);
         Log.i(TAG, "arrival: " + (hop ? "hop" : shorter ? "shorter show" : "whole show") + ", " + ap
                 + ", " + JoybotArrival.reveal(a) + " / " + JoybotArrival.title(a) + (card ? ", card" : ", sheet")
                 + ", flight " + f.dur + " ms, frost " + frostOn());
@@ -443,7 +454,7 @@ public final class ChatArrival {
         try {
             Bitmap home = homeSharp != null ? homeSharp : idle;
             int hc = homeSharp != null ? 1 : idleCols, hr = homeSharp != null ? 1 : idleRows;
-            Show show = new Show(f, r, d, t0, home, hc, hr, spin, spinCols, spinRows, spinCount, focus, ACTOR_DP);
+            Show show = new Show(f, r, d, t0, home, hc, hr, spin, spinCols, spinRows, spinCount, focus, actorDp());
             show.ringsHot = com.fadcam.ui.lobby.RingHeat.hot(a);
             if (back != null) {
                 show.back = back;
@@ -630,7 +641,7 @@ public final class ChatArrival {
             ty = a.getResources().getDisplayMetrics().heightPixels - 72f * d;
             seat = 40f * d;
         }
-        float endScale = Flight.clamp(seat / (ACTOR_DP * d), .25f, 1f);
+        float endScale = Flight.clamp(seat / (actorDp() * d), .25f, 1f);
         // A card is its own small window: it goes back to a full one (the card staying where it is) so he can leave it.
         frame.leaveWindowInPlace();
         HomeFlight home;
@@ -638,7 +649,7 @@ public final class ChatArrival {
             // his sharp 480 px home pose when it is open: he swoops up to 2.5 times his size (B3)
             Bitmap pose = homeSharp != null ? homeSharp : idle;
             int pc = homeSharp != null ? 1 : idleCols, pr = homeSharp != null ? 1 : idleRows;
-            home = new HomeFlight(a, pose, pc, pr, spin, spinCols, spinRows, spinCount, focus, ACTOR_DP);
+            home = new HomeFlight(a, pose, pc, pr, spin, spinCols, spinRows, spinCount, focus, actorDp());
         } catch (RuntimeException e) {
             return null;
         }
@@ -716,6 +727,7 @@ public final class ChatArrival {
         rest();
         frame.leaveWindow();
         choosePlace();
+        if (shortChat.fit()) actor.setChatStage(hoverDp(), !shortChat.on());
         style();
         reveal.invalidateOutline();
         root.post(() -> {

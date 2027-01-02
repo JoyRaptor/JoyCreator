@@ -179,7 +179,8 @@ public class SoundStopsTest {
         assertEquals("two films: " + all, 2, all.size());
         boolean first = all.get(0).name.contains("webcam");
         TakeTrouble.Piece cam = all.get(first ? 0 : 1), screen = all.get(first ? 1 : 0);
-        assertTrue("LOST, the webcam's: " + cam, cam.pictures > 20 && cam.pictureTo > 8 && cam.soundTo > 2 && cam.soundTo < cam.pictureTo - 3);
+        // Silence stands in for what is missing, to its end (CAP-soundafterhole); what begins late Android's reader puts at 0, so it may end that much early
+        assertTrue("LOST, the webcam's: " + cam, cam.pictures > 20 && cam.pictureTo > 8 && cam.soundTo > cam.pictureTo - 2 && cam.soundHole < 1);
         assertTrue("LOST, the screen's: " + screen, screen.pictures > 3 && screen.soundTo > 8 && screen.soundHole < 1);
         assertEquals("told once", 1, times("webcam_sound_stopped"));
     }

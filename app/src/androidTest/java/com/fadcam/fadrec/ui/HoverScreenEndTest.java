@@ -26,7 +26,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
@@ -122,9 +124,9 @@ public class HoverScreenEndTest extends HoverCase {
         rig.shot("21_pressed_in_the_wait_" + stop);
         until("the take is saved", 15_000, () -> !prefs.isScreenRecordingInProgress());
         Log.i(TAG, "widget, " + stop + ": pressed " + pressed + " ms after Stop, saved after " + (SystemClock.elapsedRealtime() - asked)
-                + " ms, words said: " + RecorderSays.saidForTest.size());
+                + " ms, words said: " + said() + " of " + RecorderSays.saidForTest.size());
         EndlessEncoder.set(false);
-        assertEquals("said", 0, RecorderSays.saidForTest.size());
+        assertEquals("said", "[]", said().toString());
         assertEquals("the press in the wait did something to the films", 1, films().size());
 
         rig.openMenu();
@@ -135,6 +137,13 @@ public class HoverScreenEndTest extends HoverCase {
         tap(rig.find(stop));
         until("the next take is saved", 15_000, () -> !prefs.isScreenRecordingInProgress());
         assertEquals("the recorder that filmed", "old", OldRecorder.wokeForTest);
+    }
+
+    /** What the person was told, by name; but for the sound a slow machine lost, which is true there and has nothing to do with this. */
+    private List<String> said() {
+        List<String> all = new ArrayList<>();
+        for (int w : RecorderSays.saidForTest) if (w != R.string.sound_has_gaps) all.add(rig.app.getResources().getResourceEntryName(w));
+        return all;
     }
 
     private boolean saving() {

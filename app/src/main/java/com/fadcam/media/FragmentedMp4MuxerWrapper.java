@@ -73,6 +73,10 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
     @Nullable private TakeZero zero;
     private boolean goesOn, follows;
     @Nullable private TakeZero.Shared shared;
+    @Nullable private ByteBuffer soundSays;
+    @Nullable private java.util.function.BooleanSupplier waits;
+
+    @Override public void soundWaits(@Nullable java.util.function.BooleanSupplier w) { waits = w; }
 
     /** This file goes on where another one of the same take ended: nothing is left out at the join. Before {@link #start}. */
     public void goesOn() { goesOn = true; }
@@ -237,6 +241,7 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
                                " - tfhd.DEFAULT_BASE_IS_MOOF enabled for proper moof-relative offsets");
                 } else if (mimeType != null && mimeType.startsWith("audio/")) {
                     audioTrackIndex = trackId;
+                    soundSays = format.getByteBuffer("csd-0");
                     FLog.i(TAG, "✅ [MEDIA3-FIX] AUDIO track registered at index " + trackId + 
                                " - tfhd.DEFAULT_BASE_IS_MOOF enabled for VLC compatibility");
                 }
@@ -287,6 +292,8 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
 
             zero = new TakeZero(videoTrackIndex >= 0 && audioTrackIndex >= 0,
                     (track, data, atUs, flags) -> muxer.writeSampleData(track, data, new androidx.media3.muxer.BufferInfo(atUs, data.remaining(), flags)));
+            if (audioTrackIndex >= 0) zero.quiet(audioTrackIndex, soundSays, C.BUFFER_FLAG_KEY_FRAME);
+            zero.waits(waits);
             if (goesOn) zero.goesOn();
             if (follows) zero.follows(shared); else zero.leads(shared);
             started = true;

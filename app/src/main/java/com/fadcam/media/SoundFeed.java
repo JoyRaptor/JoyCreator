@@ -21,7 +21,7 @@ public final class SoundFeed {
     private static final String TAG = "SoundFeed";
     /** A hole is a sudden one: two clocks that drift apart are no hole. And no more silence than this is made up. */
     static final long HOLE_US = 15_000L, MOST_US = 5_000_000L;
-    private static final long BUSY_MS = 2000;
+    private static final long BUSY_MS = 2000, FULL_MS = 200;
     /** What is told at the end (CAP-soundhole): holes from BIG on when they are more than MUCH together; smaller ones when they are twice that and a five-hundredth of the film. */
     private static final long BIG_US = 100_000L, MUCH_US = 1_000_000L;
     /** No hole: what a microphone throws away at a pause, and what the sound ends before the last picture at Stop. */
@@ -46,6 +46,11 @@ public final class SoundFeed {
     private volatile long first = -1, to, samples, holes, rested;
     private long lastHole, heardLast;
     private volatile boolean off;       // the sound was switched off when the last piece came
+
+    private volatile boolean full;
+
+    /** Sound that was heard waits for an encoder that takes nothing. */
+    public static boolean waits(@Nullable SoundFeed f) { return f != null && f.full; }
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
         this(new Into() {
@@ -187,11 +192,16 @@ public final class SoundFeed {
         long since = 0;
         while (on.getAsBoolean()) {
             ByteBuffer b = into.room();
-            if (b != null) return b;
+            if (b != null) {
+                full = false;
+                return b;
+            }
             long now = SystemClock.elapsedRealtime();
             if (since == 0) since = now;
-            if (now - since >= busy) return null;
+            full = now - since > FULL_MS;
+            if (now - since >= busy) break;
         }
+        full = false;
         return null;
     }
 }

@@ -98,6 +98,9 @@ final class SoundQueue {
 
     synchronized int waiting() { return waiting; }
 
+    /** More waits than what is always under way. */
+    synchronized boolean late() { return waiting > second / 2; }
+
     private long ms(int bytes) { return bytes * 1000L / second; }
 
     @Nullable private synchronized Block next() {

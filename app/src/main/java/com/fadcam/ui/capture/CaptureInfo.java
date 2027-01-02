@@ -16,7 +16,7 @@ import androidx.core.content.res.ResourcesCompat;
 import com.fadcam.R;
 
 /**
- * C2, the three facts that matter, as three flat cards in a row: the camera ("Back · FHD 30"), the time left (free
+ * C2, the three facts that matter, in a row: the camera ("Back · FHD 30"), a raised button to its settings; flat cards for the time left (free
  * space folded in) and the elapsed time, which turns magenta and counts while recording (I3).
  */
 final class CaptureInfo {
@@ -25,14 +25,14 @@ final class CaptureInfo {
     private final TextView[] words = new TextView[3];
     private final int ink, dim, live, careful;
 
-    CaptureInfo(@NonNull LinearLayout row) {
+    CaptureInfo(@NonNull LinearLayout row, @NonNull Runnable settings) {
         Context c = row.getContext();
         ink = ContextCompat.getColor(c, R.color.s_ink);
         dim = ContextCompat.getColor(c, R.color.s_ink_dim);
         live = ContextCompat.getColor(c, R.color.s_live);
         careful = ContextCompat.getColor(c, R.color.s_careful);
-        int[] names = {R.string.capture_ui_fact_camera, R.string.capture_ui_fact_left, R.string.capture_ui_fact_elapsed};
-        String[] glyphs = {"photo_camera", "hourglass_top", "timer"};
+        int[] names = {R.string.capture_ui_settings, R.string.capture_ui_fact_left, R.string.capture_ui_fact_elapsed};
+        String[] glyphs = {"tune", "hourglass_top", "timer"};
         Typeface icon = ResourcesCompat.getFont(c, R.font.materialicons);
         Typeface body = ResourcesCompat.getFont(c, R.font.joy_body);
         row.removeAllViews();
@@ -42,17 +42,23 @@ final class CaptureInfo {
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setPadding(dp(c, 10), 0, dp(c, 4), 0);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(ContextCompat.getColor(c, R.color.s_panel));
+            bg.setColor(i == 0 ? com.fadcam.ui.faditor.Studio.RAISED : ContextCompat.getColor(c, R.color.s_panel));
             bg.setCornerRadius(dp(c, 14));
             card.setBackground(bg);
             card.setContentDescription(c.getString(names[i]));
             card.setFocusable(true);
+            if (i == 0) {
+                card.setId(R.id.capture_settings);
+                com.fadcam.ui.faditor.SheetKit.label(card, c.getString(names[i]));
+                com.fadcam.ui.faditor.SheetKit.press(card);
+                card.setOnClickListener(v -> settings.run());
+            }
 
             TextView ic = new TextView(c);
             ic.setTypeface(icon);
             ic.setText(glyphs[i]);
             ic.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);   // a picture: the room is the words
-            ic.setTextColor(dim);
+            ic.setTextColor(i == 0 ? ink : dim);
             ic.setImportantForAccessibility(TextView.IMPORTANT_FOR_ACCESSIBILITY_NO);
             card.addView(ic, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));

@@ -71,6 +71,9 @@ void main() {
     float lies = smoothstep(0.34, 0.60, n.y + 0.16 * crag + (SNOW - 0.6) * 0.6);
     float wood = clamp(g.b * smoothstep(-0.05, 0.03, h - g.g + 0.04), 0.0, 1.0);
     vec3 snow = vec3(0.80, 0.88, 1.0), rock = vec3(0.25, 0.27, 0.31);
+    // Too steep to hold it all, a face still catches snow on its ledges.
+    float ledge = smoothstep(-0.2, 1.0, snoise(vec2(rib.x * 0.8, h * 1.5 + 1.4 * crag + w.x * 0.15))) * mount * (1.0 - smoothstep(0.06, 0.20, uPx * z));
+    lies = max(lies, 0.34 * ledge * (0.6 + 0.8 * crag) * smoothstep(0.0, 0.5, SNOW));
     vec3 skin = mix(rock, snow, lies * step(0.01, SNOW));
     skin = mix(skin, vec3(0.018, 0.026, 0.028), wood * 0.94);
 
@@ -83,7 +86,8 @@ void main() {
     float moon = max(dot(n, moonAt), 0.0);
     vec3 light = green * AURORA * 0.060 * over * beat
                + vec3(0.55, 0.70, 1.0) * MOON * 0.15 * moon
-               + vec3(0.36, 0.45, 0.64) * 0.066 * (0.75 + 0.25 * n.y) * (1.0 + 0.35 * crag);
+               + vec3(0.36, 0.45, 0.64) * 0.066 * (0.75 + 0.25 * n.y) * (1.0 + 0.35 * crag)
+               + vec3(0.40, 0.50, 0.66) * 0.060 * (1.0 - n.y);   // and what the snow below throws back up a steep face
     vec3 col = skin * light * (1.0 - 0.45 * smoothstep(3.2, 1.2, z));   // by the road the trees shade the snow
 
     // Cold air: each range paler than the one before it, and mist lying in the low ground between them.

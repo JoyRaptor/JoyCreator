@@ -1,6 +1,7 @@
 # Capture's first page (owner, 2027-01-01): what the red corner shows until something there was picked, each way to film from
 # it, and that the corner then goes straight back to the one picked. Joybot's own round is in ComicPageTest.
 . "$HERE_LIB/lib_app.sh"
+trap 'adb shell settings put system accelerometer_rotation 1; adb shell settings put system user_rotation 0; adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset' EXIT
 where() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r' | grep -oE "[A-Za-z]+ t[0-9]+" | head -1; }
 # middle <label>: "x y" of the view with this label
 middle() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
@@ -24,4 +25,19 @@ for way in "On its own: Waits" "Both sides: Front" "Teleprompter: Read" "Film to
     adb shell input tap $P; settle 12; echo "ok   $way -> $(where)"; shot "capture_$(echo "$way" | cut -d: -f1 | tr -d ' ')"; back_home
 done
 shot after
+
+# the page at other sizes
+at() {
+    settle 8; back_home; P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 7
+    dump; grep -q "Voice: Flag" /tmp/ui.xml && echo "ok   the page, $1" || echo "FAIL no page, $1: $(where)"
+    shot "first_$1"; key 4; settle 3; home && echo "ok   Back closes it, $1" || echo "FAIL Back did not close it, $1"
+}
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1; at sideways
+adb shell settings put system user_rotation 0; adb shell settings put system font_scale 1.5; at big_text
+adb shell settings put system font_scale 1.0
+adb shell wm size 720x1280; adb shell wm density 320; at small_phone
+adb shell wm size 1768x2208; adb shell wm density 420; at fold_open
+adb shell wm size 904x2316; adb shell wm density 420; at fold_cover
+adb shell wm size reset; adb shell wm density reset; settle 5
 adb logcat -d -s AndroidRuntime:E | head -60

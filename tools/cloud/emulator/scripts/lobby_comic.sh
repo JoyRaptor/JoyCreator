@@ -12,6 +12,8 @@ middle() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
 home() { where | grep -q MainActivity || return 1; dump; grep -q "MusicScape: " /tmp/ui.xml && ! grep -q "overlay_fragment_container" /tmp/ui.xml; }
 back_home() { for _ in 1 2 3 4; do home && return 0; key 4; settle 3; done; home || { echo "FAIL not back on the page: $(where)"; shot not_back; launch_app; settle 5; return 1; }; }
 OUT="${OUT:-$PWD/emu-out}"
+# page_shot <name>: a picture, and a fault when it is not of the page (the app went down, another screen is in front)
+page_shot() { home || echo "FAIL $1 is not the page: $(where)"; shot "$1"; }
 
 through_intro
 settle 5
@@ -54,6 +56,7 @@ adb shell "run-as $PKG sh -c 'mkdir -p no_backup/lobby_portal; cat /data/local/t
 # Joybot and his five places
 tap_text "=Joybot"; settle 5; shot joybot
 for w in Setup Bits Remote Detect Packs; do
+    wait_for "=$w" 15 >/dev/null 2>&1                     # they come in while he types
     tap_text "=$w" >/dev/null 2>&1 || { echo "FAIL Joybot has no $w"; continue; }
     settle 4; echo "ok   Joybot $w -> $(where)"; shot "joybot_$w"; back_home; tap_text "=Joybot"; settle 4
 done
@@ -68,13 +71,14 @@ back_home; settle 2; shot with_a_painting
 
 # the swipe down is still the search; the sizes
 swipe 540 900 540 1700 200; settle 3; shot search; key 4; settle 1; key 4; settle 2; back_home
+adb shell am force-stop "$PKG"; launch_app; settle 12        # Detect, opened above, takes the app down when the phone turns
 adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1; settle 6; shot sideways
+adb shell settings put system user_rotation 1; settle 6; page_shot sideways
 adb shell settings put system user_rotation 0; settle 5
-adb shell settings put system font_scale 1.5; settle 6; shot big_text
+adb shell settings put system font_scale 1.5; settle 6; page_shot big_text
 adb shell settings put system font_scale 1.0; settle 4
-adb shell wm size 720x1280; adb shell wm density 320; settle 7; shot small_phone
-adb shell wm size 1768x2208; adb shell wm density 420; settle 7; shot fold_open
-adb shell wm size 904x2316; adb shell wm density 420; settle 7; shot fold_cover
+adb shell wm size 720x1280; adb shell wm density 320; settle 7; page_shot small_phone
+adb shell wm size 1768x2208; adb shell wm density 420; settle 7; page_shot fold_open
+adb shell wm size 904x2316; adb shell wm density 420; settle 7; page_shot fold_cover
 adb shell wm size reset; adb shell wm density reset; settle 5
 adb logcat -d -s AndroidRuntime:E | head -60

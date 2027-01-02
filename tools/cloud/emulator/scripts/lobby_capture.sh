@@ -29,6 +29,20 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 # see <words>: wait until the screen has them, for this phone can be busy drawing and then says nothing at all
 see() { for _ in 1 2 3 4 5 6 7 8; do dump; grep -q "$1" /tmp/ui.xml && return 0; sleep 2; done; return 1; }
 held() { back_home; P=$(middle "Capture: Record"); [ -n "$P" ] && swipe $P $P 1100; settle 6; see "Voice: Flag"; }
+# stops <name> <the recorder's button in Capture>: that one records, the lobby says so, its corner ends it and a film is there
+stops() {
+    back_home; corner; see 'content-desc="Record'; tap_text "$2" >/dev/null || echo "FAIL no button '$2'"; settle 5
+    tap_text "Start recording" >/dev/null || echo "FAIL $1: nothing to start"; settle 5; tap_text "=Start now" >/dev/null 2>&1; settle 8; shot "$1_runs"
+    back_home; see "Capture: Recording" && echo "ok   the lobby says that the $1 records" || echo "FAIL the lobby does not say that the $1 records"
+    shot "lobby_$1"; P=$(middle "Capture: Stop recording"); [ -n "$P" ] && adb shell input tap $P || { echo "FAIL no Stop for the $1"; return; }
+    settle 2; shot "lobby_$1_closes"; see 'Capture: Record"'; settle 6; dump
+    grep -q "Capture: Recording\|Capture: Saving\|Capture: Stop" /tmp/ui.xml && echo "FAIL the $1 was not stopped" || echo "ok   the $1 was stopped from the lobby"
+    home || echo "FAIL the Stop left the lobby: $(where)"
+    adb shell dumpsys activity services "$PKG" | grep -oE "ServiceRecord.*(Recording|Camera)[A-Za-z]*Service" | sed 's/^.*\//     still running: /'
+    adb shell "find /sdcard -name '*.mp4' -size +1k 2>/dev/null" | tr -d '\r' | sed 's/^/     film: /'
+    grep -oE 'content-desc="Capture: [^"]*"' /tmp/ui.xml | sed 's/^/     /'
+    shot "lobby_$1_stopped"
+}
 corner() { P=$(middle "Capture: Record"); [ -n "$P" ] && adb shell input tap $P; settle 9; }
 back_home; corner; see "Voice: Flag" || echo "FAIL Capture's first page did not come"
 # the short list holds only what a screen reader is given
@@ -48,6 +62,7 @@ grep -q "Capture: Recording\|Capture: Saving" /tmp/ui.xml && echo "FAIL the Stop
 home && echo "ok   and the lobby stayed" || echo "FAIL the Stop left the lobby: $(where)"
 see "Capture: carry on\|Voice recording"; grep -q "Voice recording" /tmp/ui.xml && echo "ok   the new take stands on the panel" || echo "FAIL the new take is not on the panel"
 shot lobby_stopped; P=$(middle "Voice recording"); [ -n "$P" ] && { adb shell input tap $P; settle 8; shot voice_take; key 4; settle 3; }
+stops camera "Record with the camera"; stops screen "Record the screen"
 held; grep -q "Both sides: " /tmp/ui.xml && echo "ok   two cameras at once are offered" || echo "ok   this phone has no two cameras at once: no panel for it"
 for way in "On its own: Waits" "Teleprompter: Read" "Just film: The" "Film together: Up" "Screen: Your"; do
     held; P=$(middle "$way"); [ -n "$P" ] || { echo "FAIL no $way"; back_home; continue; }

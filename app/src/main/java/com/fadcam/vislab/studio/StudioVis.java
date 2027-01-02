@@ -76,6 +76,8 @@ public final class StudioVis {
     /** Per key, the look VisLab could not draw at all (never drew; no ES 3). Guarded by itself. */
     private final Map<String, String> cannotDraw = new HashMap<>();
     private static final int COST_FRAMES = 120;
+    /** The half seconds of a look with no sound: none. */
+    private static final float[] NO_SOUND = new float[0];
 
     /** A GL thread and the items drawn on it (their renderers hold GL objects of its context). */
     private static final class Lane {
@@ -509,6 +511,11 @@ public final class StudioVis {
                 it.sound = r.uri != null ? new SoundClock(app, r.uri, () -> soundReady(key)) : null;
                 it.renderer.setHitCounter(it.sound);
                 it.renderer.setTickSound(it.sound);
+                // No sound: silence from the film's start, so a scrub and the export pass the same land.
+                it.renderer.setLandSource(it.sound != null ? it.sound : (land, at) -> {
+                    land.stand(NO_SOUND, at, 1f);
+                    return true;
+                });
             }
             if (it.sound != null) it.sound.setRate(r.ctl.rate);
             Features f = it.sound != null ? it.sound.at(r.sourceMs / 1000.0) : it.silence;

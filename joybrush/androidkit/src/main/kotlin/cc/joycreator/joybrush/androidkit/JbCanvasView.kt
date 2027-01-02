@@ -425,6 +425,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     var onHistoryChanged: ((canUndo: Boolean, canRedo: Boolean) -> Unit)? = null
 
     /**
+     * JB-TIMELAPSE: the undo steps behind [onHistoryChanged], oldest first, and those Redo would bring back; just after it.
+     * They say only which is which: whoever keeps one keeps its paint too, so hold them weakly.
+     */
+    @Volatile var onStepsChanged: ((undo: List<Any>, redo: List<Any>) -> Unit)? = null
+
+    /**
      * Every touch and hover event, before any of this view's own handling (JB-0.06). The hidden
      * pen diagnostics overlay listens here and nothing else uses it, so drawing is unaffected.
      */
@@ -1791,6 +1797,54 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onGl {
             val out = ids.filterTo(HashSet()) { engine.layerHasLines(it) }
             post { onReady(out) }
+        }
+    }
+
+    /**
+     * JB-TIMELAPSE: one small picture, [longSide] px at most, of the board [boardId] as it shows now (null or gone: the page).
+     * Never under a stroke and never while water runs: then [onReady] hears null; with the graphics lost it may hear nothing.
+     * The drawing thread draws it once and copies its bytes a little later, again only between strokes.
+     */
+    fun takePicture(boardId: String?, longSide: Int, onReady: (cc.joycreator.joybrush.androidkit.gl.CanvasPicture?) -> Unit) {
+        require(longSide in 64..1024) { "Picture size is out of range" }
+        onGl {
+            val started = System.nanoTime()
+            var made: ((ByteArray, Float) -> cc.joycreator.joybrush.androidkit.gl.CanvasPicture)? = null
+            try {
+                val busy = drawing || engine.strokeInProgress || mediaCanvas.inStroke || mediaCanvas.running ||
+                    engine.watercolourAnimating || engine.pictureOnItsWay
+                if (!busy && pageW > 0 && pageH > 0) {
+                    val board = engine.boardDocument?.boards?.firstOrNull { it.id == boardId }
+                    val rect = board?.rect ?: RectPx(pageX, pageY, pageW, pageH)
+                    val by = minOf(1.0, longSide / maxOf(rect.w, rect.h).toDouble())
+                    val w = Math.round(rect.w * by).toInt().coerceAtLeast(1)
+                    val h = Math.round(rect.h * by).toInt().coerceAtLeast(1)
+                    engine.sendPicture(rect, w, h, paperArgb)
+                    val ms = (System.nanoTime() - started) / 1e6f
+                    val step = engine.undo.peekUndo()
+                    made = { rgba, fetchMs -> cc.joycreator.joybrush.androidkit.gl.CanvasPicture(board?.id, rect, w, h, rgba, step, ms, fetchMs) }
+                }
+            } catch (e: RuntimeException) { android.util.Log.w("JoyBrushCanvas", "no picture of the page", e) }
+            val then = made
+            post { if (then == null) onReady(null) else postDelayed({ fetchPicture(then, onReady, 0) }, PICTURE_FETCH_MS) }
+        }
+    }
+
+    private fun fetchPicture(made: (ByteArray, Float) -> cc.joycreator.joybrush.androidkit.gl.CanvasPicture,
+                             onReady: (cc.joycreator.joybrush.androidkit.gl.CanvasPicture?) -> Unit, tries: Int) {
+        if (drawing) { postDelayed({ fetchPicture(made, onReady, tries) }, PICTURE_FETCH_MS); return }
+        onGl {
+            val started = System.nanoTime()
+            val rgba = try { engine.takePicture() } catch (e: RuntimeException) { android.util.Log.w("JoyBrushCanvas", "the picture was lost", e); null }
+            val ms = (System.nanoTime() - started) / 1e6f
+            val more = rgba == null && engine.pictureOnItsWay && tries < PICTURE_TRIES
+            post {
+                when {
+                    rgba != null -> onReady(made(rgba, ms))
+                    more -> postDelayed({ fetchPicture(made, onReady, tries + 1) }, PICTURE_FETCH_MS)
+                    else -> onReady(null)
+                }
+            }
         }
     }
 
@@ -6822,6 +6876,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val r = engine.canRedoNow
         val stack = engine.stack(activeLayer)
         val stackSeen = glStackSeq
+        val steps = if (onStepsChanged == null) null else engine.undo.snapshotCursor()
         val restoredPaper = engine.documentPaper
         val paperChanged = restorePaperRevision != null && paperRevision == restorePaperRevision && documentPaperState != restoredPaper
         if (paperChanged) {
@@ -6842,10 +6897,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 onLayersChanged?.invoke(taken)
             }
             onHistoryChanged?.invoke(u, r)
+            if (steps != null) onStepsChanged?.invoke(steps.undoSteps, steps.redoSteps)
         }
     }
 
     companion object {
+        /** JB-TIMELAPSE: how often, and how many times, a picture on its way out is asked for. */
+        private const val PICTURE_FETCH_MS = 40L
+        private const val PICTURE_TRIES = 50
         /** SET-b mirror: said when a symmetry stroke's copies cross, so it is kept as pixels (the fill pen's own words). */
         const val COPIES_CROSS_NOTICE = "These copies overlap, so they were kept as pixels, not editable lines."
         /** A merge or flatten asked for from a layer list that had changed by the time it ran. */

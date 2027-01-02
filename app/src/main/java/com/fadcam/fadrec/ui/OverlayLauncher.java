@@ -66,10 +66,15 @@ public final class OverlayLauncher {
     }
 
     /** Saves the overlay as on and starts its service. */
-    public static void start(@NonNull Context c) {
+    public static void start(@NonNull Context c) { start(c, null); }
+
+    /** The same with its menu open, or the menu of the one that is up already. */
+    public static void startWithMenu(@NonNull Context c) { start(c, AnnotationService.ACTION_OPEN_MENU); }
+
+    private static void start(@NonNull Context c, @Nullable String action) {
         SharedPreferencesManager.getInstance(c).setFloatingControlsEnabled(true);
         try {
-            Intent intent = new Intent(c, AnnotationService.class);
+            Intent intent = new Intent(c, AnnotationService.class).setAction(action);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 c.startForegroundService(intent);
             } else {

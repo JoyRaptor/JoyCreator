@@ -52,6 +52,13 @@ final class CaptureScreen {
         return state == ScreenRecordingState.IN_PROGRESS || state == ScreenRecordingState.PAUSED;
     }
 
+    /** Nobody told this page what happened while it was away: a take stopped meanwhile (the lobby, the notification) is over here too. */
+    void catchUp(@NonNull Context c) {
+        if (!live() || SharedPreferencesManager.getInstance(c).isScreenRecordingInProgress()) return;
+        state = ScreenRecordingState.NONE;
+        startedAt = pauseStartedAt = pausedTotal = 0L;
+    }
+
     boolean paused() {
         return state == ScreenRecordingState.PAUSED;
     }

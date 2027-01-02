@@ -820,6 +820,11 @@ public final class JoybotView extends FrameLayout {
         if (getWidth() > 0) { fit(neutral, getWidth(), getHeight()); fit(smile, getWidth(), getHeight()); }
     }
 
+    /** While something is being recorded he wears that alone (JoybotRecords): no idea's glow and no act under it. */
+    @Override protected void dispatchDraw(@NonNull android.graphics.Canvas c) {
+        if (!com.fadcam.ui.joybot.JoybotRecords.covers(this)) super.dispatchDraw(c);
+    }
+
     // ── "he's got a good idea" ──────────────────────────────────────────────
     //
     // Owner, 2026-10-14: when Joybot has a suggestion you haven't seen, his orb BREATHES — the
@@ -998,10 +1003,13 @@ public final class JoybotView extends FrameLayout {
      * celebrates, and he hovers {@code hoverDp} above his seat, where his rings land. Elsewhere (a 40 dp button) his
      * travels stay tiny.
      */
-    public void setChatStage(float hoverDp) {
-        roomy = true;
+    public void setChatStage(float hoverDp) { setChatStage(hoverDp, true); }
+
+    /** The same with {@code room} to travel or, beside the words being typed (the chat in a short window), without. */
+    public void setChatStage(float hoverDp, boolean room) {
+        roomy = room;
         seatDp = hoverDp;
-        if (film != null) { film.motion.roomy = true; film.seatDp = hoverDp; }
+        if (film != null) { film.motion.roomy = room; film.seatDp = hoverDp; }
     }
 
     /** True once {@link #markArrived} has been called: his director skips its own entrance flourish. */

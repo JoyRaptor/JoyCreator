@@ -31,8 +31,9 @@ import com.fadcam.ui.faditor.export.ExportService;
 /**
  * The one persistent strip (SHELL-20): a small pill at the top of the main shell's screens (Home,
  * Library, Records, Settings; the separate room activities do not carry it yet) that shows a running
- * recording or export (and any job a later feature reports to {@link #JOBS}), so leaving the
- * editor does not hide what is still going.
+ * export (and any job a later feature reports to {@link #JOBS}), so leaving the
+ * editor does not hide what is still going. A recording is kept in the list and not shown here: Joybot's button says it
+ * ({@link com.fadcam.ui.joybot.JoybotRecords}).
  *
  * <p>Attach once from {@code MainActivity.onCreate}; detach from {@code onDestroy}. The decisions
  * (which job leads, how long "done" stays, failures stay until tapped) live in {@link LiveJobs},
@@ -48,7 +49,10 @@ public final class LiveStrip {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final TextView pill;
     private final FrameLayout holder;
-    private final LiveJobs.Listener listener = () -> ui.post(this::render);
+    private final LiveJobs.Listener listener = () -> {
+        com.fadcam.ui.joybot.JoybotRecords.soon();
+        ui.post(this::render);
+    };
     private boolean receiving;
 
     /** STU-1n: an export whose process died sends nothing; the tick notices it is gone instead. */
@@ -127,9 +131,7 @@ public final class LiveStrip {
         }
     }
 
-    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull TextView pill,
-                      @NonNull java.util.function.BooleanSupplier clockInFront) {
-        this.clockInFront = clockInFront;
+    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull TextView pill) {
         this.context = context;
         this.holder = holder;
         this.pill = pill;
@@ -139,15 +141,15 @@ public final class LiveStrip {
     private static final int TALL = 28, SPACE = 6;
 
     /**
-     * Put the strip over {@code activity}'s content and start listening. {@code clockInFront}: whether what is in front
-     * shows the running take's time itself; this strip leaves that one job to it.
+     * Put the strip over {@code activity}'s content and start listening.
      */
     @NonNull
-    public static LiveStrip attach(@NonNull android.app.Activity activity, @NonNull java.util.function.BooleanSupplier clockInFront) {
+    public static LiveStrip attach(@NonNull android.app.Activity activity) {
         ViewGroup content = activity.findViewById(android.R.id.content);
         float d = activity.getResources().getDisplayMetrics().density;
 
         TextView pill = new TextView(activity);
+        pill.setId(com.fadcam.R.id.live_pill);
         pill.setTextColor(Studio.INK);
         pill.setTextSize(12f);
         pill.setGravity(Gravity.CENTER);
@@ -179,10 +181,9 @@ public final class LiveStrip {
             return insets;
         });
 
-        LiveStrip s = new LiveStrip(activity, holder, pill, clockInFront);
+        LiveStrip s = new LiveStrip(activity, holder, pill);
         pill.setOnClickListener(v -> s.onPillTapped());
         s.start();
-        holder.getViewTreeObserver().addOnGlobalLayoutListener(s.looked);
         return s;
     }
 
@@ -239,7 +240,6 @@ public final class LiveStrip {
             LocalBroadcastManager.getInstance(context).unregisterReceiver(receiver);
             receiving = false;
         }
-        if (holder.getViewTreeObserver().isAlive()) holder.getViewTreeObserver().removeOnGlobalLayoutListener(looked);
         if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder);
     }
 
@@ -311,19 +311,6 @@ public final class LiveStrip {
         }
     }
 
-    private final java.util.function.BooleanSupplier clockInFront;
-    private boolean takeShownBelow;
-    /** Another room, or a page over this one: then its clock may have come or gone. */
-    private final android.view.ViewTreeObserver.OnGlobalLayoutListener looked = this::look;
-
-    private void look() {
-        if (takeShownBelow != clockInFront.getAsBoolean()) render();
-    }
-
-    /** A take is this old before the pill comes: Capture's own clock needs a moment, and the room must not jump for that. */
-    private static final long FIRST_MS = 1500L;
-    private final Runnable later = this::render;
-
     private void show(boolean on) {
         if ((pill.getVisibility() == View.VISIBLE) == on) return;
         pill.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -332,31 +319,20 @@ public final class LiveStrip {
 
     private void render() {
         long now = SystemClock.elapsedRealtime();
-        LiveJobs.Job j = JOBS.lead(now);
-        takeShownBelow = clockInFront.getAsBoolean();
-        ui.removeCallbacks(later);
-        if (j != null && j.kind == LiveJobs.Kind.RECORDING && (j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED)) {
-            long young = FIRST_MS - (now - j.sinceMs);
-            if (takeShownBelow) j = null;
-            else if (young > 0 && pill.getVisibility() != View.VISIBLE) {
-                ui.postDelayed(later, young);
-                j = null;
-            }
-        }
+        LiveJobs.Job j = JOBS.lead(now, LiveJobs.Kind.RECORDING);
         if (j == null) {
             show(false);
             pill.setClickable(false);
             return;
         }
         String text = text(j, now);
-        int more = JOBS.runningCount() - ((j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED) ? 1 : 0);
+        int more = JOBS.runningCount() - (JOBS.isLive(LiveJobs.Kind.RECORDING) ? 1 : 0) - ((j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED) ? 1 : 0);
         if (more > 0) text += "  " + context.getString(R.string.livestrip_more, more);
         pill.setText(text);
 
         boolean finished = j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED;
         int accent = j.state == LiveJobs.State.FAILED ? Studio.DANGER
-                : j.state == LiveJobs.State.DONE ? Studio.GO
-                : j.kind == LiveJobs.Kind.RECORDING ? Studio.LIVE : Studio.ARMED;
+                : j.state == LiveJobs.State.DONE ? Studio.GO : Studio.ARMED;
         GradientDrawable bg = (GradientDrawable) pill.getBackground();
         bg.setStroke((int) Math.max(1, context.getResources().getDisplayMetrics().density), accent);
         // Only a finished pill takes touches; a running one lets the room underneath have them.
@@ -374,11 +350,6 @@ public final class LiveStrip {
     @NonNull
     private String text(@NonNull LiveJobs.Job j, long now) {
         switch (j.kind) {
-            case RECORDING:
-                if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_recording);
-                return context.getString(j.state == LiveJobs.State.PAUSED
-                        ? R.string.livestrip_recording_paused : R.string.livestrip_recording,
-                        LiveJobs.elapsed(now - j.sinceMs));
             case EXPORT:
                 if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_export);
                 if (j.state == LiveJobs.State.FAILED) return context.getString(diedExportProjectId != null

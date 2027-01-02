@@ -3,6 +3,7 @@ package com.fadcam.vislab.model;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -53,6 +54,8 @@ public final class VisType {
     /** Default render scale (0.5 = half resolution). */
     public final float res;
     @NonNull public final List<VisKnob> knobs;
+    /** Small pictures this type draws for itself before every frame, in order; usually none. */
+    @NonNull public final List<VisMap> maps;
     private final Map<String, Integer> index = new HashMap<>();
 
     public VisType(@NonNull String id, @NonNull String label, @NonNull String family,
@@ -62,6 +65,18 @@ public final class VisType {
                    @Nullable String depositFrag, @Nullable String diffuse,
                    int verts, @NonNull List<Object> instances, float res,
                    @NonNull List<VisKnob> knobs) {
+        this(id, label, family, about, draw, frag, vert, sim, step, depositVert, depositFrag, diffuse, verts, instances,
+                res, knobs, Collections.emptyList());
+    }
+
+    public VisType(@NonNull String id, @NonNull String label, @NonNull String family,
+                   @NonNull String about, @NonNull String draw,
+                   @Nullable String frag, @Nullable String vert, @Nullable String sim,
+                   @Nullable String step, @Nullable String depositVert,
+                   @Nullable String depositFrag, @Nullable String diffuse,
+                   int verts, @NonNull List<Object> instances, float res,
+                   @NonNull List<VisKnob> knobs, @NonNull List<VisMap> maps) {
+        this.maps = Collections.unmodifiableList(maps);
         this.id = id;
         this.label = label;
         this.family = family;
@@ -96,12 +111,10 @@ public final class VisType {
     /** Every shader file this type needs, for preloading and for pack validation. */
     @NonNull
     public String[] shaderFiles() {
-        String[] all = {frag, vert, sim, step, depositVert, depositFrag, diffuse};
-        int n = 0;
-        for (String s : all) if (s != null) n++;
-        String[] out = new String[n];
-        int k = 0;
-        for (String s : all) if (s != null) out[k++] = s;
-        return out;
+        List<String> out = new ArrayList<>();
+        for (String s : new String[]{frag, vert, sim, step, depositVert, depositFrag, diffuse}) if (s != null) out.add(s);
+        if (!maps.isEmpty()) out.add(VisMap.VERT);
+        for (VisMap m : maps) out.add(m.frag);
+        return out.toArray(new String[0]);
     }
 }

@@ -71,12 +71,14 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
     private Map<String, ?> was;
 
     @Before public void asFound() {
+        com.fadcam.ui.lobby.comic.OldLobby.open();
         was = new HashMap<>(prefs.sharedPreferences.getAll());
         calm(false);     // the phone's own times: with more, the "saved" notice lies on the Library's chips for 30 s
         now = this;
     }
 
     @After public void asItWas() {
+        com.fadcam.ui.lobby.comic.OldLobby.back();
         if (was == null) return;
         SharedPreferences.Editor e = prefs.sharedPreferences.edit();
         for (String k : new HashSet<>(prefs.sharedPreferences.getAll().keySet())) if (!was.containsKey(k)) e.remove(k);

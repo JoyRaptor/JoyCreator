@@ -597,6 +597,8 @@ class GlPaintEngine(
     private var thumbH = 0
     /** Reused across a strip batch: do not allocate sixteen supersampled direct buffers. */
     private var boardThumbReadback: ByteBuffer? = null
+    /** JB-TIMELAPSE: the picture of the page on its way out. */
+    private val pictureFetch = PictureFetch()
 
     private var localLayers = LinkedHashMap<String, Layer>()   // bottom → top
     private val layers: LinkedHashMap<String, Layer> get() = publishedPaint?.nativeLayers ?: localLayers
@@ -1046,6 +1048,7 @@ class GlPaintEngine(
         paperBackground.forget()
         boardUnderlays.forget()
         boardPreview.forget()
+        pictureFetch.forget()
         loadedPaper = null; lookTexture = null; surfaceTexture = null; fluidTexture = null
         mediaPaperFor = null; mediaPaperGl = null
         mergeProg = null
@@ -1082,6 +1085,7 @@ class GlPaintEngine(
         layers.values.forEach { all.addAll(it.ownedTextures()); it.mask?.let { m -> all.addAll(m.ownedTextures()) } }
         all.addAll(nativeLines.textures()); nativeLines.clear()
         all.addAll(freeLayerTex); all.addAll(freeStrokeTex); all.addAll(freeSmudgeTex); all.addAll(freeFloatTex); all.add(clearTex); all.add(whiteTex)
+        pictureFetch.release()
         if (thumbTex != 0) all.add(thumbTex)
         thumbTex = 0; thumbW = 0; thumbH = 0
         GLES30.glDeleteTextures(all.size, all.toIntArray(), 0)
@@ -2233,10 +2237,45 @@ class GlPaintEngine(
     }
 
     private fun renderCompositedThumbnail(rect: RectPx, outW: Int, outH: Int, paperArgb: Int,
-                                         requested: Map<String, String>): IntArray {
+                                         requested: Map<String, String>): IntArray =
+        withThumbnailDrawn(rect, outW * THUMB_SUPERSAMPLE, outH * THUMB_SUPERSAMPLE, paperArgb, requested) { w, h ->
+            val bytes = w * h * 4
+            val buf = boardThumbReadback?.takeIf { it.capacity() >= bytes }
+                ?: ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder()).also { boardThumbReadback = it }
+            buf.clear()
+            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buf)
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Board preview readback failed" }
+            val pixels = ByteArray(bytes)
+            buf.rewind(); buf.get(pixels)
+            Thumbnails.downsample(pixels, w, h, THUMB_SUPERSAMPLE)
+        }
+
+    /**
+     * JB-TIMELAPSE: a picture of [rect] as it shows now starts on its way ([takePicture] has it a few frames later). It is drawn
+     * at twice its size like every thumbnail, but the graphics chip shrinks it and nothing here waits. Document, cursor and
+     * history stay untouched.
+     */
+    fun sendPicture(rect: RectPx, outW: Int, outH: Int, paperArgb: Int) {
+        checkStrokeEnded("A picture of the page cannot be taken under a live stroke")
+        try {
+            withThumbnailDrawn(rect, outW * THUMB_SUPERSAMPLE, outH * THUMB_SUPERSAMPLE, paperArgb, framePreviews) { w, h ->
+                pictureFetch.send(fbo, w, h, outW, outH)
+            }
+        } finally {
+            // A dozen megabytes for a moment's work: not kept until the next one.
+            if (thumbTex != 0) GLES30.glDeleteTextures(1, intArrayOf(thumbTex), 0)
+            thumbTex = 0; thumbW = 0; thumbH = 0
+        }
+    }
+
+    /** The picture [sendPicture] asked for, or null while it is on its way. */
+    fun takePicture(): ByteArray? = pictureFetch.take()
+    val pictureOnItsWay: Boolean get() = pictureFetch.waiting
+
+    /** [rect] drawn into [thumbTex], which [read] finds on [fbo]; every binding is put back after it. */
+    private inline fun <R> withThumbnailDrawn(rect: RectPx, w: Int, h: Int, paperArgb: Int, requested: Map<String, String>,
+                                              read: (Int, Int) -> R): R {
         val restore = framePreviews
-        val w = outW * THUMB_SUPERSAMPLE
-        val h = outH * THUMB_SUPERSAMPLE
         val bindings = IntArray(2)
         val viewport = IntArray(4)
         GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, bindings, 0)
@@ -2253,15 +2292,7 @@ class GlPaintEngine(
                 -1f - 2f * rect.x / rect.w, -1f - 2f * rect.y / rect.h, 1f)
             draw(w, h, matrix, paperArgb, fbo)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
-            val bytes = w * h * 4
-            val buf = boardThumbReadback?.takeIf { it.capacity() >= bytes }
-                ?: ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder()).also { boardThumbReadback = it }
-            buf.clear()
-            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buf)
-            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Board preview readback failed" }
-            val pixels = ByteArray(bytes)
-            buf.rewind(); buf.get(pixels)
-            return Thumbnails.downsample(pixels, w, h, THUMB_SUPERSAMPLE)
+            return read(w, h)
         } finally {
             setFramePreviews(restore)
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, bindings[0])

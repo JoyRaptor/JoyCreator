@@ -73,13 +73,17 @@ public class SoundHoleTest extends SoundHoleTake {
         most.setAccessible(true);
         long had = most.getLong(film);
         most.setLong(film, 1);
-        // One new file, not one at each picture: the limit goes back as soon as it is there.
+        // One new file, not one at each picture: the limit goes back as soon as it is there. The old recorder's is empty until its first
+        // piece is closed, so its own number is asked: a third file would hold one picture, and no file says how long that one stood.
         boolean[] down = {false};
+        Object of = film;
+        Field number = !camera && old ? film.getClass().getDeclaredField("segmentNumber") : null;
+        if (number != null) number.setAccessible(true);
         assertTrue("no second file", t.until(20, () -> {
             if (!camera) t.rig.ins.getUiAutomation().performGlobalAction((down[0] = !down[0])
                     ? android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS : android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
             for (long end = SystemClock.elapsedRealtime() + 1500; SystemClock.elapsedRealtime() < end; SystemClock.sleep(10)) {
-                if (t.rig.fresh().size() > 1) return true;
+                if (number != null ? number.getInt(of) > 1 : t.rig.fresh().size() > 1) return true;
             }
             return false;
         }));

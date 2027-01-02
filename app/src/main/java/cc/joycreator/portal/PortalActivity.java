@@ -72,6 +72,10 @@ public final class PortalActivity extends AppCompatActivity {
     private long placeFor = -1;
     /** The device the files being picked are for. */
     @Nullable private String sendTo;
+    /** The lobby's "Send": what to send is asked at once, for the computer used last. */
+    public static final String EXTRA_SEND = "portal_send";
+    /** True while only that question stands: with nothing picked he is back where he came from. */
+    private boolean onlySend;
     private final Runnable jobsChanged = () -> event("app_jobs", hub.jobs.json());
     /** Input has its own single lane: it stays in order and never waits behind a slow command. */
     private final ExecutorService input = Executors.newSingleThreadExecutor();
@@ -145,6 +149,17 @@ public final class PortalActivity extends AppCompatActivity {
         hub = PortalHub.of(this);
         engine = hub.engine;
         sendTo = state == null ? null : state.getString("sendTo");
+        onlySend = state != null && state.getBoolean("onlySend");
+        if (state == null && getIntent().getBooleanExtra(EXTRA_SEND, false)) {
+            String last = RustPortalEngine.last(this);
+            if (!last.isEmpty()) {          // with no computer yet, the page shows how to add one
+                sendTo = last;
+                onlySend = true;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (!isFinishing() && !isDestroyed()) picker.launch(new String[]{"*/*"});
+                });
+            }
+        }
         picker = registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), this::picked);
         scanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             Intent data = result.getData();
@@ -682,6 +697,9 @@ public final class PortalActivity extends AppCompatActivity {
     }
 
     private void picked(List<Uri> uris) {
+        boolean only = onlySend;
+        onlySend = false;
+        if (only && (uris == null || uris.isEmpty())) { finish(); return; }
         if (uris == null || uris.isEmpty() || sendTo == null) return;
         if (!hub.startService(PortalService.send(this, sendTo, uris))) {
             com.fadcam.ui.dialogkit.JoyToast.error(getApplicationContext(), R.string.portal_share_failed,
@@ -828,6 +846,7 @@ public final class PortalActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("sendTo", sendTo);
+        out.putBoolean("onlySend", onlySend);
     }
 
     private void lockDown(@NonNull WebView view) {

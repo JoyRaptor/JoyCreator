@@ -79,6 +79,14 @@ public class PortalLobbyTest {
         assertEquals("Desk:AA", last());
     }
 
+    @Test public void sendKnowsWhereToBeforePortalRuns() {
+        assertEquals("", PortalLobby.last(file));
+        lobby.used("b", "Lap", null);
+        assertEquals("b", PortalLobby.last(file));
+        lobby.heard("{\"data\":[],\"name\":\"devices\"}");
+        assertEquals("a removed one is asked for no more", "", PortalLobby.last(file));
+    }
+
     @Test public void onlyTwoEventsMatter() {
         assertTrue(PortalLobby.matters(LIST));
         assertTrue(PortalLobby.matters(wall("a", "A")));

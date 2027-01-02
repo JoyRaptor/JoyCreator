@@ -122,6 +122,9 @@ final class PortalLobby {
         }
     }
 
+    /** The id of the computer used last; empty when there is none. Reads one small file. */
+    static String last(File file) { return read(file)[0]; }
+
     private static String[] read(File file) {
         byte[] b = new byte[1024];
         try (FileInputStream in = new FileInputStream(file)) {

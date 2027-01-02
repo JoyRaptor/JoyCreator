@@ -139,7 +139,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
-                    android:layout_marginBottom="28dp"
+                    android:layout_marginBottom="52dp"
                     android:fontFamily="@font/joy_body"
                     android:gravity="center"
                     android:text="@string/capture_ui_asleep"
@@ -310,9 +310,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginStart="24dp"
                 android:layout_marginTop="56dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone" />
 
             <!-- DOC-1d: opens and closes the teleprompter (Camera mode); ON is solid cyan with the icon cut out. -->

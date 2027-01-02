@@ -37,8 +37,12 @@ final class PrompterPrefs {
     float size() { return PrompterPlace.clampSize(p.getFloat("size", 1f)); }
     void size(float k) { p.edit().putFloat("size", k).apply(); }
 
-    float width() { return PrompterPlace.clampWidth(p.getFloat("width", PrompterPlace.DEFAULT_WIDTH)); }
-    void width(float share) { p.edit().putFloat("width", share).apply(); }
+    float width() { return PrompterPlace.clampWidth(p.getFloat("width_share", PrompterPlace.DEFAULT_WIDTH)); }
+    void width(float share) { p.edit().putFloat("width_share", share).apply(); }
+
+    /** How solid the page behind the words is. */
+    float backing() { return PrompterPlace.clampBacking(p.getFloat("backing", PrompterPlace.DEFAULT_BACKING)); }
+    void backing(float k) { p.edit().putFloat("backing", k).apply(); }
 
     boolean mirror() { return p.getBoolean("mirror", false); }
     void mirror(boolean on) { p.edit().putBoolean("mirror", on).apply(); }
@@ -47,8 +51,8 @@ final class PrompterPrefs {
     void speed(float lps) { p.edit().putFloat("speed", lps).apply(); }
 
     /** The strip's middle as shares of the Capture screen's frame (owner: anywhere on screen); negative: never moved. */
-    float[] strip() { return new float[]{p.getFloat("strip_sx", -1f), p.getFloat("strip_sy", -1f)}; }
-    void strip(float fx, float fy) { p.edit().putFloat("strip_sx", fx).putFloat("strip_sy", fy).apply(); }
+    float[] strip() { return new float[]{p.getFloat("strip_hx", -1f), p.getFloat("strip_hy", -1f)}; }
+    void strip(float fx, float fy) { p.edit().putFloat("strip_hx", fx).putFloat("strip_hy", fy).apply(); }
 
     /** DOC-1f: the column (the default, owner pick B3) or the top ticker. */
     boolean ticker() { return "ticker".equals(p.getString("shape", "column")); }

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 547 points**
+**Total open: 551 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 120 |
+| FadCam freedom | 124 |
 | Library/files/safety | 27 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **547** |
+| **Total** | **551** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -349,7 +349,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (120)
+## FadCam freedom (124)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -430,6 +430,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
 | CAP-lostpress | MENDED and landed 1-1 (5adf65ef7b): the old screen recorder sends its notification only when its state changes, Android counts the time; 20 of 20 presses held 400 ms counted with each recorder, hover contract 51 of 51. Left, Note 9 with the old recorder: hold Pause half a second ten times with Resume between, every press counts; the time runs, stands in a pause, goes on; the same started from the hover widget | 1 | Surface, 12-31 | Surface |
+| CAP-closestop | The owner could not find how to stop: closing Joy Creator (swiped away, or Close all) leaves a camera recording running without a word. Proposed: closing stops and saves it, a setting for today's way, screen recordings with the floating button go on; the lobby shows a running recording with Stop (the designer's new lobby). ASKED the owner 1-1; build nothing before the answer | 2 | orchestrator, 1-1 | open |
+| CAP-micshare | LANDED 1-1, the owner's report, seen in the Note 20's own log (19:14: both apps silenced): the camera's microphone counted as private, so the app in front heard nothing while a take ran behind it. Now that app gets it, the take goes on silent, says "Still recording" first and gets it back (Android 11 and later can be told; 10 and older cannot). Left: two real apps on a real phone | 1 | orchestrator, 1-1 | open |
+| STU-lyricpause | B: a lyric look after playing and pausing: the preview now and then has more sparkle round the words than the film (MotionOrderParity; red on 4d26b1d8da and ba4151eb54, green on 7ab16cb05a; the film's share was the same 0.69 %). Chance of a slow machine or a real stray in the preview: not decided | 1 | orchestrator, 1-1 | open |
 
 ## Library/files/safety (27)
 
@@ -1677,3 +1680,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-latefull landed and closed (a3e5a1f3b5: a film still waiting for the storage is no longer removed as empty; the telling comes when it is written; not shown: a real kill meanwhile) -1; found: CAP-oldfilmstopsnew, CAP-soundhole +2. Total 557
 - 2027-01-01 Landed: CAP-screentail -1 (the time on a phone is not measured), STU-titledraft -1 (not walked: Studio closed meanwhile, a deleted title), STU-wordedit -1, STU-botretime -1, FR1-appicons 2 to 1, FOLD-oldfolder 2 to 1, FOLD-renameafter -1; also the mark on test projects (StaysInApp), so that a test on a phone in use never writes in the Joy Creator folder. Total 550
 - 2027-01-01 Landed: CAP-folderclose closed -1 (the telling when a file is shut too early was not seen in a run), STU-healnear closed -1, STU-cleanwebcam 2 to 1, STU-w-paintframe 3 to 1; found: STU-filmlosesdoc, STU-partolddoc, CAP-twosays +3; CAP-soundhole stood twice, now one row -1. Total 547
+- 2027-01-01 The owner's reports of 1-1: the teleprompter shows the face (see-through, full width, soft ends, speed below; walk 53224658651), the microphone is shared (CAP-micshare +1 for a phone), Detect no longer closes the app on turning; found: CAP-closestop +2, STU-lyricpause +1. Total 551

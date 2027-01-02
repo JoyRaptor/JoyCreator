@@ -98,7 +98,7 @@ public class WebcamClosedTest {
         assertTrue("LOST: nobody was told of the webcam's last pieces: " + t.rig.heard(), said);
     }
 
-    private static void breaks(FragmentFileWriter file) throws Exception {
+    static void breaks(FragmentFileWriter file) throws Exception {
         Field target = FragmentFileWriter.class.getDeclaredField("target");
         target.setAccessible(true);
         target.set(file, new FragmentFileWriter.Target() {
@@ -108,7 +108,7 @@ public class WebcamClosedTest {
         });
     }
 
-    private static <T> T find(Class<T> what, Object in, int deep) throws Exception {
+    static <T> T find(Class<T> what, Object in, int deep) throws Exception {
         if (what.isInstance(in)) return what.cast(in);
         if (in == null || deep == 0) return null;
         for (Class<?> c = in.getClass(); c != null && c.getName().startsWith("com.fadcam"); c = c.getSuperclass()) {

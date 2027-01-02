@@ -290,6 +290,10 @@ public final class PortalScreenActivity extends AppCompatActivity
         surface = new SurfaceView(this);
         surface.getHolder().addCallback(this);
         stage.addView(surface, new FrameLayout.LayoutParams(1, 1));
+        held = new android.widget.ImageView(this);
+        held.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        held.setVisibility(View.GONE);
+        stage.addView(held, new FrameLayout.LayoutParams(1, 1));
         over = new Over(this);
         stage.addView(over);
         loupe = new PortalLoupe(this, surface, (c, x, y, u, v, wide, tall) -> {
@@ -390,7 +394,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (zoom == null || leaving || !zoom.fits() || !shown && zoom.getVisibility() != View.VISIBLE || !surface.getHolder().getSurface().isValid()) {
             boolean own = leaving, turned = zoom != null && !zoom.fits();       // its place on the page is no longer there
             super.finish();
-            if (own || turned) overridePendingTransition(0, turned ? R.anim.fade_out_quick : 0);
+            if (own || turned) overridePendingTransition(0, turned ? R.anim.fade_out_quick : R.anim.portal_stay);
             return;
         }
         leaving = true;
@@ -1988,6 +1992,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         shown = false;
         gap = false;
         main.removeCallbacks(gapOver);
+        holdOver();
         if (leaving) return;                        // nothing holds up the way out
         if (phoneKeys != null) phoneKeys.setVisibility(View.INVISIBLE);
         note.setText(words);
@@ -2097,6 +2102,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 main.removeCallbacks(patience);
                 gap = false;
                 main.removeCallbacks(gapOver);
+                holdOver();
                 if (zoom != null && !leaving) zoom.live();
                 slow(false);
             }, 80);                                 // long enough for that picture to be on the glass
@@ -2195,8 +2201,14 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (!"online".equals(d.optString("state"))) {
                 letGo();
                 if (omniOn) omni.keys.lost();
+                // Quiet, but the connection stands: the pictures go on by themselves as soon as it speaks again.
+                if (!d.isNull("quiet_ms") && d.optLong("quiet_ms") < 6000 && (watch != null || asking)) {
+                    if (shown && !slow) slow(true);
+                    continue;
+                }
                 // The road to it may only be changing: what was last seen stands for a moment, marked as slow.
                 boolean seen = shown && !gap && !leaving;
+                if (seen) hold();
                 stopWatch();
                 if (seen) {
                     gap = true;
@@ -2214,12 +2226,40 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
     }
 
+    /** What was last seen, over the place where a new picture begins with an empty one. */
+    private void hold() {
+        if (picW <= 0 || picH <= 0 || !surface.getHolder().getSurface().isValid()) return;
+        Bitmap last = Bitmap.createBitmap(picW, picH, Bitmap.Config.RGB_565);
+        try {
+            android.view.PixelCopy.request(surface, last, result -> {
+                if (result != android.view.PixelCopy.SUCCESS || !gap) return;
+                held.setImageBitmap(last);
+                held.setLayoutParams(new FrameLayout.LayoutParams(surface.getWidth(), surface.getHeight()));
+                held.setPivotX(0);
+                held.setPivotY(0);
+                held.setScaleX(surface.getScaleX());
+                held.setScaleY(surface.getScaleY());
+                held.setTranslationX(surface.getTranslationX());
+                held.setTranslationY(surface.getTranslationY());
+                held.setVisibility(View.VISIBLE);
+            }, main);
+        } catch (IllegalArgumentException e) {
+            held.setVisibility(View.GONE);
+        }
+    }
+
+    private void holdOver() {
+        held.setVisibility(View.GONE);
+        held.setImageDrawable(null);
+    }
+
     private String lostIt() {
         return "Lost " + computer + ". Nothing is being sent.";
     }
 
     /** It was gone for a moment, and no new picture is there yet. */
     private boolean gap;
+    private android.widget.ImageView held;
     private final Runnable gapOver = () -> {
         if (!gap) return;
         gap = false;

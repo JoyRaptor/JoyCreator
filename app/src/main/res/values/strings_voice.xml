@@ -4,13 +4,14 @@
     <string name="voice_record">Record</string>
     <string name="voice_pause">Pause</string>
     <string name="voice_resume">Carry on recording</string>
+    <string name="voice_paused">Paused</string>
     <string name="voice_stop">Stop and save</string>
     <string name="voice_bookmark">Bookmark (hold to name it)</string>
     <string name="voice_undo">Undo</string>
     <string name="voice_new">New</string>
     <string name="voice_new_tip">Start a new recording (this one is saved)</string>
     <string name="voice_new_done">Saved. The next press starts a new recording.</string>
-    <string name="voice_look_pill">Look: %1$s</string>
+    <string name="voice_look">Look</string>
     <string name="voice_look_tip">Choose the visualiser look</string>
     <string name="voice_look_title">Visualiser look</string>
     <string name="voice_look_bars">Bars</string>

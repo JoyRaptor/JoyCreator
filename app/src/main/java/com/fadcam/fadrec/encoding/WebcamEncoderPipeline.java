@@ -268,6 +268,7 @@ public class WebcamEncoderPipeline {
             muxer = FilmFile.next(files, () -> next.fd != null
                     ? new java.io.FileOutputStream(next.fd) : new java.io.FileOutputStream(next.path));
             muxer.goesOn();
+            muxer.soundWaits(() -> com.fadcam.media.SoundFeed.waits(feed));
             muxer.setWriteFailureListener(writeFailureListener);
             if (orientationHint != 0) {
                 muxer.setOrientationHint(orientationHint);
@@ -309,6 +310,7 @@ public class WebcamEncoderPipeline {
                 ? FilmFile.at(outputFd, files)
                 : FilmFile.at(outputFilePath, files);
         muxer.follows(clock.zero());
+        muxer.soundWaits(() -> com.fadcam.media.SoundFeed.waits(feed));
         muxer.setWriteFailureListener(writeFailureListener);
         if (orientationHint != 0) {
             muxer.setOrientationHint(orientationHint);

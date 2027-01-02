@@ -450,7 +450,6 @@ public class VisOverlayService extends Service implements OverlayControls.Action
         private final boolean isBox;
         private int x0, y0;
         private float tx, ty;
-        private long down;
 
         Drag(WindowManager.LayoutParams lp, View win, boolean isBox) {
             this.lp = lp;
@@ -462,7 +461,6 @@ public class VisOverlayService extends Service implements OverlayControls.Action
         public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    down = System.currentTimeMillis();
                     x0 = lp.x;
                     y0 = lp.y;
                     tx = e.getRawX();
@@ -475,7 +473,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
                     wm.updateViewLayout(win, lp);
                     return true;
                 case MotionEvent.ACTION_UP:
-                    boolean tap = System.currentTimeMillis() - down < 250
+                    boolean tap = e.getEventTime() - e.getDownTime() < 250    // the finger's own time: a busy app comes late
                             && Math.abs(e.getRawX() - tx) < 12 && Math.abs(e.getRawY() - ty) < 12;
                     if (tap && isBox) toggleBoxControls();
                     else if (tap) showControls();

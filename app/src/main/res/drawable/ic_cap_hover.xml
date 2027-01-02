@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capture's signs, drawn for this app: a light line with one pink part. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="30dp" android:height="30dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M7,2.8h10a1.9,1.9 0 0 1 1.9,1.9v14.6a1.9,1.9 0 0 1 -1.9,1.9H7a1.9,1.9 0 0 1 -1.9,-1.9V4.7A1.9,1.9 0 0 1 7,2.8z" android:strokeColor="#FFEDEBF7" android:strokeWidth="1.75" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M12.4,10a3.4,3.4 0 1 0 6.8,0a3.4,3.4 0 1 0 -6.8,0z" android:fillColor="#FFFF4F9A" />
+</vector>

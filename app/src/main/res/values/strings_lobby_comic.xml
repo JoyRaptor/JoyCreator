@@ -34,6 +34,8 @@
     <string name="lobby_comic_saving">Saving</string>
     <!-- "Studio: carry on with Moonwalk, 2h ago" -->
     <string name="lobby_comic_carry">%1$s: carry on with %2$s, %3$s</string>
+    <!-- The same where nobody knows when it was: "Portal: carry on with Blue laptop" -->
+    <string name="lobby_comic_carry_on">%1$s: carry on with %2$s</string>
     <string name="lobby_comic_enter">%1$s: %2$s</string>
     <string name="lobby_comic_fresh">%1$s: %2$s</string>
     <!-- The hidden bench for depth -->

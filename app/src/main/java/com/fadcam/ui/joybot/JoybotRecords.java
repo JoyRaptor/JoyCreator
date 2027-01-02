@@ -47,6 +47,7 @@ public final class JoybotRecords {
 
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<View, Sign> ORBS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> LEFT = new WeakHashMap<>();
     private static final Runnable LOOK = JoybotRecords::look;
     private static boolean looking, on, runs, rested;
     /** What a screen reader says of him; 0 while nothing is recorded. */
@@ -81,9 +82,12 @@ public final class JoybotRecords {
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) find(((ViewGroup) v).getChildAt(i));
     }
 
+    /** On a page whose own record button already says it, he stays himself. Before the page is shown. */
+    public static void leave(@NonNull View orb) { LEFT.put(orb, true); }
+
     /** {@code orb} is Joybot's button. Main thread; safe to call again. */
     public static void attach(@Nullable View orb) {
-        if (orb == null || ORBS.containsKey(orb)) return;
+        if (orb == null || ORBS.containsKey(orb) || LEFT.containsKey(orb)) return;
         Sign s = new Sign(orb);
         ORBS.put(orb, s);
         orb.getOverlay().add(s);

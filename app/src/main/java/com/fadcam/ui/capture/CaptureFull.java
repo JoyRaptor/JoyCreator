@@ -44,8 +44,6 @@ import java.util.Map;
 final class CaptureFull {
 
     static final int GLASS = 0x8C111114;
-    /** Behind the running time: red on the usual glass cannot be read over a bright sky. */
-    private static final int GLASS_DEEP = 0xD9111114;
     static final long QUIET_MS = 4000L;
     private static final long FADE_MS = 160L;
     private static final long HINT_MS = 5000L;
@@ -55,9 +53,11 @@ final class CaptureFull {
     private final CaptureCamera camera;
     private final SharedPreferencesManager prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final View top, row, eye, prompterToggle, asleep, time;
+    private final View top, row, eye, prompterToggle, asleep, time, status;
     private final LinearLayout content, side;
     private final LensRow lens;
+    private ViewGroup lensHome;
+    private final Guest[] guests;
     private final FrameLayout picture;
     private final View turn;
 
@@ -90,6 +90,7 @@ final class CaptureFull {
         turn = root.findViewById(R.id.capture_turn);
         asleep = root.findViewById(R.id.capture_sleep_words);
         time = root.findViewById(R.id.capture_time_pill);
+        status = root.findViewById(R.id.capture_status);
         prompterToggle = root.findViewById(R.id.capture_prompter_toggle);
 
         bar = new FrameLayout(c);
@@ -165,15 +166,47 @@ final class CaptureFull {
         hint.setVisibility(View.GONE);
         FrameLayout.LayoutParams hp = wrap();
         hp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        hp.topMargin = dp(60);
+        hp.topMargin = dp(108);                            // under the eye and the turn sign
         hp.setMarginStart(dp(24));
         hp.setMarginEnd(dp(24));
         picture.addView(hint, hp);
 
-        for (View v : new View[]{leave, eye, turn, prompterToggle, hint, time,
-                root.findViewById(R.id.capture_rec_line), root.findViewById(R.id.capture_prompter_slot)}) {
+        for (View v : new View[]{leave, hint, root.findViewById(R.id.capture_rec_line), root.findViewById(R.id.capture_prompter_slot)}) {
             FrameLayout.LayoutParams m = (FrameLayout.LayoutParams) v.getLayoutParams();
             edges.put(v, new int[]{m.getMarginStart(), m.topMargin, m.getMarginEnd()});
+        }
+        edges.put(turn, new int[]{0, dp(58), dp(10)});             // under the eye, which comes to its corner
+        guests = new Guest[]{new Guest(prompterToggle, dp(40), Gravity.TOP | Gravity.START, dp(10), dp(10), 0),
+                new Guest(eye, dp(40), Gravity.TOP | Gravity.END, 0, dp(10), dp(10)),
+                new Guest(time, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, dp(12), 0),
+                new Guest(status, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, dp(12), 0)};
+    }
+
+    /** A sign that stands on the wall in the room, and on the picture while that fills the screen. */
+    private final class Guest {
+        final View view;
+        final FrameLayout.LayoutParams here;
+        private ViewGroup home;
+        private ViewGroup.LayoutParams was;
+        private int at;
+
+        Guest(@NonNull View view, int size, int gravity, int start, int top, int end) {
+            this.view = view;
+            here = new FrameLayout.LayoutParams(size, size, gravity);
+            edges.put(view, new int[]{start, top, end});
+        }
+
+        void come() {
+            home = (ViewGroup) view.getParent();
+            at = home.indexOfChild(view);
+            was = view.getLayoutParams();
+            home.removeView(view);
+            picture.addView(view, here);
+        }
+
+        void go() {
+            picture.removeView(view);
+            home.addView(view, Math.min(at, home.getChildCount()), was);
         }
     }
 
@@ -195,9 +228,12 @@ final class CaptureFull {
         rowAt = side.indexOfChild(row);
         rowWas = row.getLayoutParams();
         side.removeView(row);
-        lensAt = side.indexOfChild(lens);
+        lensHome = (ViewGroup) lens.getParent();
+        lensAt = lensHome.indexOfChild(lens);
         lensWas = lens.getLayoutParams();
-        side.removeView(lens);
+        lensHome.removeView(lens);
+        CaptureWords.free(lens);
+        for (Guest g : guests) g.come();
         strip.addView(lens, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         lens.setOnPicture(true);
@@ -216,7 +252,9 @@ final class CaptureFull {
         window(true);
         bar.setVisibility(View.VISIBLE);
         leave.setVisibility(View.VISIBLE);
-        time.setBackground(round(GLASS_DEEP, dp(99)));
+        CaptureSigns.time((TextView) time, true);
+        CaptureSigns.pill((TextView) status, true);
+        eye.setBackground(CaptureSigns.glass(eye.getContext()));
         show();
         if (!again) maybeHint();
     }
@@ -237,8 +275,9 @@ final class CaptureFull {
         bar.removeView(row);
         strip.removeView(lens);
         lens.setOnPicture(false);
-        time.setBackground(round(GLASS, dp(99)));
-        side.addView(lens, lensAt, lensWas);       // taken out last, so put back first
+        CaptureSigns.time((TextView) time, false);
+        CaptureSigns.pill((TextView) status, false);
+        eye.setBackground(null);
         side.addView(row, rowAt, rowWas);
         top.setVisibility(View.VISIBLE);
         side.setVisibility(View.VISIBLE);
@@ -247,6 +286,9 @@ final class CaptureFull {
         picture.setBackground(pictureWas);
         picture.setKeepScreenOn(false);
         for (Map.Entry<View, int[]> e : edges.entrySet()) margins(e.getKey(), e.getValue(), 0, 0, 0);
+        margins(turn, new int[]{0, dp(10), dp(10)}, 0, 0, 0);
+        for (int i = guests.length - 1; i >= 0; i--) guests[i].go();        // the last that came goes first
+        lensHome.addView(lens, lensAt, lensWas);
         seatWords(Gravity.BOTTOM, dp(52));
         window(false);
     }
@@ -269,7 +311,7 @@ final class CaptureFull {
         sideways = w > h;
         WindowInsetsCompat in = ViewCompat.getRootWindowInsets(picture);
         Insets safe = in == null ? Insets.NONE : in.getInsets(WindowInsetsCompat.Type.displayCutout());
-        int rowSize = dp(80), edge = dp(16);
+        int rowSize = dp(96), edge = dp(16);
         FrameLayout.LayoutParams r = sideways
                 ? new FrameLayout.LayoutParams(rowSize, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT)
                 : new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowSize, Gravity.BOTTOM);
@@ -451,7 +493,7 @@ final class CaptureFull {
         }
     }
 
-    /** A small round button with its word under it, as the lens row draws them. ON is solid cyan, the icon cut out. */
+    /** A small round button with its word under it, as the lens row draws them. ON lies on pink glass, as every sign here. */
     private final class Tool {
         final LinearLayout view;
         private final TextView icon, word;
@@ -493,9 +535,8 @@ final class CaptureFull {
             if (painted != null && painted == lit) return;
             painted = lit;
             view.setSelected(lit);
-            icon.setBackground(lit ? round(Studio.ARMED, dp(99)) : null);
-            icon.setTextColor(lit ? Studio.ON_GO : Studio.INK);
-            word.setTextColor(lit ? Studio.ARMED : Studio.INK_DIM);
+            icon.setBackground(lit ? CaptureSigns.on(icon.getContext()) : null);
+            word.setTextColor(lit ? Studio.INK : Studio.INK_DIM);
             SheetKit.label(view, view.getContext().getString(lit ? onLabel : offLabel));
         }
     }

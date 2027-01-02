@@ -1276,6 +1276,7 @@ public class GLRecordingPipeline implements CameraFilm {
         }
         mediaMuxer.showOnRemote();
         mediaMuxer.leads(zero);
+        mediaMuxer.soundWaits(() -> com.fadcam.media.SoundFeed.waits(soundFeed));
         if (goesOn) mediaMuxer.goesOn();
         mediaMuxer.setWriteFailureListener(writeFailureListener);
 

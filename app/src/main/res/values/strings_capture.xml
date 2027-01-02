@@ -92,4 +92,22 @@
     <string name="capture_lens_hint_times">%1$s, %2$s</string>
     <!-- A lens the phone hides behind its main camera: "Ultra-wide lens: this phone does not let apps switch to it yet" -->
     <string name="capture_lens_physical_hint">%1$s: this phone does not let apps switch to it yet</string>
+
+    <!-- The line of words and the signs beside the red button -->
+    <string name="capture_word_fhd">Full HD</string>
+    <string name="capture_word_script">Script</string>
+    <string name="capture_sound_phone">Phone sound</string>
+    <string name="capture_sound_none">Silent</string>
+    <string name="capture_sound_mic_hint">Record your voice, and what the speaker plays</string>
+    <string name="capture_sound_phone_hint">Record what the phone plays, without your voice</string>
+    <string name="capture_sound_none_hint">Record without sound</string>
+    <string name="capture_face_on">Show my face in a corner of the screen</string>
+    <string name="capture_face_off">Take my face off the screen</string>
+    <string name="capture_hover_on">Show the floating record button over other apps</string>
+    <string name="capture_hover_off">Put the floating record button away</string>
+    <string name="capture_last">Open the last recording</string>
+    <string name="capture_waits_motion">Waits for movement</string>
+    <string name="capture_waits_sound">Waits for a sound</string>
+    <string name="capture_waits_change">Change when to record</string>
+    <string name="capture_trigger_not_both">Two cameras at once record right away.</string>
 </resources>

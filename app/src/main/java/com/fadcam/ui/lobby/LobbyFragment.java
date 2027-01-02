@@ -3174,7 +3174,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (uri.equals(p.source) && p.picture != null) return;
         p.source = uri;
         Bitmap ready = THUMBS.get(uri);
-        p.picture = ready != null ? ready : LobbyMemory.picture(uri);
+        p.picture = ready == null ? LobbyMemory.picture(uri) : com.fadcam.ui.lobby.comic.ComicCollage.nothingOn(ready) ? null : ready;
         if (ready != null) return;
         final android.content.Context app = requireContext().getApplicationContext();
         THUMB_IO.execute(() -> {
@@ -3182,6 +3182,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             if (b == null) {
                 b = com.fadcam.ui.lobby.comic.ComicCollage.atMost(decodeFrame(uri), 1280);
                 if (b == null) { UNREADABLE.add(uri); return; }
+                if (com.fadcam.ui.lobby.comic.ComicCollage.nothingOn(b)) {
+                    ui.post(() -> { if (comic != null && uri.equals(p.source)) { p.picture = null; comic.invalidate(); } });
+                    return;
+                }
                 UNREADABLE.remove(uri);
                 THUMBS.put(uri, b);
                 LobbyMemory.keepPicture(app, uri, b, false);
@@ -3241,7 +3245,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (key.equals(PANEL_LIBRARY)) { if (fresh) openImport(); else openLibrary(false); return; }
         if (key.equals(PANEL_PORTAL)) {
             Intent door = portalDoor();
-            if (door != null) startActivity(door);
+            if (door != null) startActivity(fresh ? door.putExtra("portal_send", true) : door);      // its corner sends: what, is asked at once
             else com.fadcam.ui.dialogkit.JoyToast.makeText(requireContext(), R.string.lobby_comic_no_portal,
                     com.fadcam.ui.dialogkit.JoyToast.LENGTH_SHORT).show();   // later: what it can do, and where to get it
             return;

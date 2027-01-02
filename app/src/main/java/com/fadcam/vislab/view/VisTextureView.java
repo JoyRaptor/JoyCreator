@@ -18,6 +18,7 @@ import android.view.TextureView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.fadcam.vislab.VisLab;
 import com.fadcam.vislab.audio.Features;
@@ -32,7 +33,8 @@ import java.util.function.Consumer;
  * A live VisLab picture: its own GL thread, an OpenGL ES 3 context, paced by the display
  * (Choreographer), drawing whatever {@link FeatureSource} hears. See-through by default, so it
  * can float over other apps or sit over video. Keeps itself smooth: when frames run long it
- * lowers the resolution, and raises it again when there is room.
+ * lowers the resolution, and raises it again when there is room. After a frame that took very long the
+ * rest of the phone gets a turn first ({@link Sharpness#rest}), so a touch gets through.
  *
  * <p>The resolution is lowered by asking for a smaller window buffer, not by drawing small and
  * stretching: Android scales the buffer up as it puts the view on screen, so EVERY pass,
@@ -76,18 +78,13 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     private int surfW, surfH;
     @Nullable private SurfaceTexture texture;
     /** Share of the view size the window buffer is asked to be (the auto-quality knob). */
-    private volatile float scale = 1f;
+    private final Sharpness sharp = new Sharpness();
     private int bufW, bufH;
-    /** After a scale proves too slow, stay below it for a while: no sharpen-blur pumping. */
-    private float ceiling = 1f;
-    private long ceilingUntilNs;
-    private int ceilingStrikes;
     private final int[] eglWH = new int[1];
     private boolean running;
     private long lastFrameNs;
+    private double busy;   // seconds the last frame and the wait after it took
     private double clock;
-    private int frames, slow, fast;
-    private long statsStartNs;
     private final Features silence = new Features();
     /**
      * Paused: the picture holds still and costs nothing (audit 10-18 V3: it kept rendering every
@@ -97,6 +94,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
      */
     private boolean framePosted, wasPaused;   // GL thread only
     private final Runnable wakeFrame = this::scheduleFrame;
+    @VisibleForTesting volatile long restMs = Sharpness.REST_MS;
     private final Runnable sceneEdited = () -> { if (paused) requestRedraw(); };
     private final Features held = new Features();
     private final HeatGuard heat;
@@ -128,11 +126,10 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     public void setScene(@Nullable VisScene s) {
         if (scene != null) scene.removeEditListener(sceneEdited);
         scene = s;
+        sharp.fresh();
         renderer.setScene(s);
         if (s != null && handler != null) s.addEditListener(sceneEdited);
         requestRedraw();
-        ceilingUntilNs = 0;   // a new look may be lighter: let it climb
-        ceilingStrikes = 0;
     }
 
     @Nullable
@@ -164,7 +161,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
 
     public void setAutoQuality(boolean on) {
         autoQuality = on;
-        if (!on) scale = 1f;
+        if (!on) sharp.scale = 1f;
     }
 
     public void setStatsListener(@Nullable StatsListener l) {
@@ -225,6 +222,13 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         if (!r.broken()) r.frame(display, config, context, surface, w, h, nowNs);
     }
 
+    /** Coming and going ends a turn of the others at once. A touch does not: that turn is the room it needs. */
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        if (!paused) requestRedraw();
+    }
+
     // ------------------------------------------------------------------ surface
 
     @Override
@@ -233,6 +237,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         surfH = height;
         texture = st;
         bufW = bufH = 0;
+        sharp.anew();
         renderer.setRenderScale(1f);   // the buffer size carries the scale here
         thread = new HandlerThread("vislab-gl");
         thread.start();
@@ -251,6 +256,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         surfW = width;
         surfH = height;
         bufW = bufH = 0;   // TextureView reset the buffer to the view size: ask again
+        sharp.anew();
         requestRedraw();
     }
 
@@ -303,6 +309,8 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     private void scheduleFrame() {
         if (running && !framePosted) {
             framePosted = true;
+            Handler h = handler;
+            if (h != null) h.removeCallbacks(wakeFrame);   // a frame is coming: no rest left over
             Choreographer.getInstance().postFrameCallback(frameCallback);
         }
     }
@@ -312,28 +320,37 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
         public void doFrame(long frameTimeNanos) {
             framePosted = false;
             if (!running) return;
-            drawFrame(frameTimeNanos);
-            if (!paused) scheduleFrame();
+            long rest = drawFrame(frameTimeNanos);
+            if (paused) return;
+            Handler h = handler;
+            if (rest > 0 && h != null) h.postDelayed(wakeFrame, rest);
+            else scheduleFrame();
         }
     };
 
-    private void drawFrame(long nowNs) {
+    /** @return how long the others get before the next one, ms */
+    private long drawFrame(long nowNs) {
         boolean hold = paused;
+        boolean kept = heroWanted;   // the lobby's clip is being taken from this: as sharp and as often as can be
+        sharp.begin(hold || wasPaused);
         if (wasPaused && !hold) lastFrameNs = 0;
         wasPaused = hold;
-        double dt = lastFrameNs == 0 ? 1.0 / 60 : (nowNs - lastFrameNs) / 1e9;
+        long began = System.nanoTime();
+        double gap = Sharpness.gap(lastFrameNs, nowNs, busy);
         lastFrameNs = nowNs;
-        dt = Math.max(0, Math.min(0.1, dt));
-        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return;
+        double dt = Math.min(0.1, gap);
+        if (kept) gap = dt;
+        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return 0;
         applyBufferSize();
         FeatureSource src = source;
         Features f;
         if (hold) {
             f = held;   // the sound as it was when paused: no analysis while paused
         } else {
-            f = src != null ? src.next(dt) : silence;
+            f = src != null ? src.next(gap) : silence;
             f.copyTo(held);
-            clock += dt;
+            clock += gap;
+            if (gap > dt) renderer.skipTo(clock - dt);
         }
         try {
             // The buffer we draw into may still be the old size for a frame after a change.
@@ -347,66 +364,43 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
             Log.w(TAG, "frame failed", e);
         }
         EGL14.eglSwapBuffers(display, surface);
-        if (!hold) keepSmooth(dt, nowNs);
+        if (hold) return 0;
+        double took = (System.nanoTime() - began) / 1e9;
+        keepSmooth(dt, kept ? 0 : took, nowNs);
+        long rest = sharp.rest(took, restMs);
+        busy = took + rest / 1000.0;
+        return rest;
     }
 
     /** Ask for a window buffer of view size x scale; Android stretches it to the view. */
     private void applyBufferSize() {
         SurfaceTexture st = texture;
         if (st == null || surfW <= 0 || surfH <= 0) return;
-        int w = Math.max(16, Math.round(surfW * scale));
-        int h = Math.max(16, Math.round(surfH * scale));
+        int w = Math.max(16, Math.round(surfW * sharp.scale));
+        int h = Math.max(16, Math.round(surfH * sharp.scale));
         if (w == bufW && h == bufH) return;
         st.setDefaultBufferSize(w, h);
         bufW = w;
         bufH = h;
     }
 
-    private final double[] frameTimes = new double[240];
-
-    private void keepSmooth(double dt, long nowNs) {
-        if (frames < frameTimes.length) frameTimes[frames] = dt;
-        frames++;
-        if (statsStartNs == 0) statsStartNs = nowNs;
-        if (nowNs - statsStartNs < 1_000_000_000L) return;
-        if (autoQuality && frames > 3) {
-            // Judge the slower quarter of frames (75th percentile): one stall (an app switch, a
-            // screenshot) changes nothing, but a look that drops every third frame (45 fps on a
-            // 60 Hz screen, a visible stutter) is caught, not just one slow on every frame.
-            // The pixel cost goes with scale squared, hence the square root.
-            int n = Math.min(frames, frameTimes.length);
-            double[] sorted = java.util.Arrays.copyOf(frameTimes, n);
-            java.util.Arrays.sort(sorted);
-            double median = sorted[(n * 3) / 4];
-            float s = scale;
-            if (median > 1.0 / 48 && s > 0.4f) {
-                float want = (float) (s * Math.sqrt((1.0 / 56) / median));
-                scale = Math.max(0.4f, Math.max(s - 0.25f, Math.min(s - 0.05f, want)));
-                // Remember what failed; each repeat failure holds off longer (10, 20, 40 s...).
-                ceiling = s - 0.05f;
-                ceilingStrikes = Math.min(ceilingStrikes + 1, 5);
-                ceilingUntilNs = nowNs + (10_000_000_000L << (ceilingStrikes - 1));
-            } else if (median < 1.0 / 58 && s < 1f) {
-                float cap = nowNs < ceilingUntilNs ? ceiling : 1f;
-                if (s + 0.05f <= cap + 1e-4f) scale = Math.min(1f, s + 0.05f);
-            }
-        }
+    private void keepSmooth(double dt, double took, long nowNs) {
+        if (!sharp.frame(dt, took, nowNs, autoQuality)) return;
         // The phone says it is hot: ease off whatever the frame times say (see HeatGuard).
         heroHot = heat.check();
-        if (heroHot && scale > HOT_SCALE) scale = HOT_SCALE;
-        Log.i(TAG, "fps " + frames + " scale " + Math.round(scale * 100) + "% heat " + heat.status() + " cpu "
+        if (heroHot && sharp.scale > HOT_SCALE) sharp.scale = HOT_SCALE;
+        Log.i(TAG, "fps " + sharp.frames + " scale " + Math.round(sharp.scale * 100) + "% heat " + heat.status() + " cpu "
                 + String.format(java.util.Locale.ROOT, "%.1f", renderer.lastFrameMs()) + "ms " + bufW + "x" + bufH
                 + " " + renderer.gpuReport()
                 + (renderer.lastError() != null ? " error: " + renderer.lastError() : ""));
         StatsListener l = stats;
         if (l != null) {
-            final int fps = frames;
-            final float sc = scale;
+            final int fps = sharp.frames;
+            final float sc = sharp.scale;
             final String err = renderer.lastError();
             post(() -> l.onStats(fps, sc, err));
         }
-        frames = slow = fast = 0;
-        statsStartNs = nowNs;
+        sharp.next(nowNs);
     }
 
     // ------------------------------------------------------------------ EGL

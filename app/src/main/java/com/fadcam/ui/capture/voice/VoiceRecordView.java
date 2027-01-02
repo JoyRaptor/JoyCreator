@@ -23,27 +23,35 @@ import com.fadcam.R;
 import com.fadcam.ui.capture.RecordButton;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.type.Type;
 
 /**
- * The voice recorder's recording view (REB-CAM step 4): the big elapsed time with the whole
- * take under it, the turning reels with the chosen visualizer in front, the bookmark strip, and
- * Bookmark, Record/Pause and Stop. Undo and the look pill sit on top. While a take runs a line
- * under the time says where it goes: "Adding to the end" (red, the default) or, after "Record from
- * here", "Recording over from 0:04" in the careful amber, with the time in amber too. It only shows and asks;
- * {@link VoiceEngine} records, so the recording carries on when this view goes away.
+ * The voice recorder's recording view: the big time, the tape recorder ({@link VoiceReelView}) with the chosen look's
+ * sound on it, the bookmark strip, a line of words, and the signs by the red button. The words and signs stand on the
+ * wall itself, no pill and no disc under them (the owner, 1-1: "Quiet"; 1-2 for this page). The red button begins and
+ * ends the recording and the sign beside it pauses, as with the camera; his Play back, New and Undo are words.
+ *
+ * <p>While a take is open a line under the time says where it goes when there was something before it: "Adding to the
+ * end", or after "Record from here" "Recording over from 0:04" in the careful amber, with the time in amber too. It only
+ * shows and asks; {@link VoiceEngine} records, so the recording carries on when this view goes away. Sideways the reels
+ * stand left and everything else right.
  */
 public final class VoiceRecordView extends LinearLayout implements VoiceEngine.Listener {
-    private static final int REQUEST_MIC = 7462;
+    private static final int REQUEST_MIC = 7462, RED = 0xFFFF3B5C;
     /** A permission yes that comes back later than this does not start a recording by surprise. */
     private static final long MIC_ASK_WINDOW_MS = 60_000;
 
     private final VoiceEngine engine;
-    private final TextView lookPill, newPill, playPill, clock, total, mode;
-    private final ImageButton undo, bookmark, stop;
+    private final TextView look, newTake, undo, clock, mode;
+    private final ImageButton bookmark, pause, play;
     private final RecordButton record;
     private final VoiceReelView reels;
     private final VoiceVisualizer visualizer;
     private final VoiceBookmarkStrip strip;
+    private final LinearLayout stageSide, wordSide, words;
+    private final FrameLayout row;
+    private final TextView dot;
+    private long roomAskedAt;
     private boolean shown;
     private long micAskedAt = -1;
     @Nullable private Runnable onPlayback;
@@ -61,112 +69,139 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     public VoiceRecordView(Context c) {
         super(c);
         engine = VoiceEngine.get(c);
-        setOrientation(VERTICAL);
-        setBackgroundColor(Studio.GROUND);
         int gap = VoiceUi.dp(c, 12);
 
-        // top: the look pill, then New and Undo
-        LinearLayout top = new LinearLayout(c);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(gap, gap, gap, 0);
-        lookPill = VoiceUi.pill(c, R.string.voice_look_tip);
-        top.addView(lookPill, wrap());
-        View spacer = new View(c);
-        top.addView(spacer, new LayoutParams(0, 1, 1f));
-        playPill = VoiceUi.pill(c, R.string.voice_play_show_tip);
-        playPill.setText(R.string.voice_play_show);
-        playPill.setOnClickListener(v -> { if (onPlayback != null) onPlayback.run(); });
-        LayoutParams pp = wrap();
-        pp.rightMargin = gap;
-        top.addView(playPill, pp);
-        newPill = VoiceUi.pill(c, R.string.voice_new_tip);
-        newPill.setText(R.string.voice_new);
-        newPill.setOnClickListener(v -> {
-            engine.newRecording();
-            JoyToast.done(c, R.string.voice_new_done, Toast.LENGTH_SHORT).show();
-        });
-        LayoutParams np = wrap();
-        np.rightMargin = gap;
-        top.addView(newPill, np);
-        undo = VoiceUi.iconButton(c, R.drawable.undo_24px, R.string.voice_undo);
-        undo.setOnClickListener(v -> engine.undo());
-        int small = VoiceUi.dp(c, 44);
-        top.addView(undo, new LayoutParams(small, small));
-        for (TextView p : new TextView[]{lookPill, playPill, newPill}) com.fadcam.ui.WordFit.bigWhileKeeping(p, undo, 11f);
-        addView(top, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // the big elapsed time and the whole take under it
+        // the big time: large as drawn, for twice as large it took two lines and Record went off a small phone
+        LinearLayout time = new LinearLayout(c);
+        time.setGravity(Gravity.CENTER);
+        dot = new TextView(c);
+        dot.setBackground(VoiceUi.disc(RED));
+        dot.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LayoutParams dp = new LayoutParams(VoiceUi.dp(c, 13), VoiceUi.dp(c, 13));
+        dp.rightMargin = VoiceUi.dp(c, 12);
+        time.addView(dot, dp);
         clock = new TextView(c);
-        // Large as drawn: twice as large it took two lines, and Record went off the bottom of a small phone.
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 56);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 62);
         clock.setSingleLine(true);
-        clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        clock.setIncludeFontPadding(false);
+        clock.setTypeface(com.fadcam.ui.capture.CaptureSigns.wide(c, Type.EXTRA));
         clock.setFontFeatureSettings("tnum");
-        clock.setGravity(Gravity.CENTER);
         clock.setTextColor(Studio.INK);
-        addView(clock, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        total = new TextView(c);
-        total.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        total.setFontFeatureSettings("tnum");
-        total.setGravity(Gravity.CENTER);
-        total.setTextColor(Studio.INK_DIM);
-        addView(total, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // appending or recording over: says which while a take is open
+        time.addView(clock, wrap());
+        // where it goes, or how long the whole is
         mode = new TextView(c);
-        mode.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        mode.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         mode.setFontFeatureSettings("tnum");
         mode.setGravity(Gravity.CENTER);
-        LayoutParams mp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mp.gravity = Gravity.CENTER_HORIZONTAL;
-        mp.topMargin = VoiceUi.dp(c, 4);
-        addView(mode, mp);
+        mode.setTypeface(Type.display(c, Type.SEMIBOLD));
 
-        // the stage: reels behind, the visualizer in front
+        // the stage: the tape recorder behind, the chosen look in front
         FrameLayout stage = new FrameLayout(c);
         reels = new VoiceReelView(c);
         reels.setLevel(engine::level);
         stage.addView(reels, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         visualizer = new VoiceVisualizer(c);
-        FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        stage.addView(visualizer, vp);
-        lookPill.setOnClickListener(v -> VoiceLookPicker.show(c, o -> {
+        stage.addView(visualizer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        strip = new VoiceBookmarkStrip(c);
+        strip.setOnFlag(b -> VoiceNameDialog.show(c, b, engine));
+
+        // the line of words
+        look = VoiceUi.word(c, R.string.voice_look_tip);
+        look.setOnClickListener(v -> VoiceLookPicker.show(c, o -> {
             visualizer.setLook(o.key);
             showLookName();
         }));
-        LayoutParams sp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        sp.topMargin = gap;
-        addView(stage, sp);
+        newTake = VoiceUi.word(c, R.string.voice_new_tip);
+        newTake.setText(R.string.voice_new);
+        newTake.setOnClickListener(v -> {
+            engine.newRecording();
+            JoyToast.done(c, R.string.voice_new_done, Toast.LENGTH_SHORT).show();
+        });
+        undo = VoiceUi.word(c, R.string.voice_undo);
+        undo.setText(R.string.voice_undo);
+        undo.setOnClickListener(v -> engine.undo());
+        words = new LinearLayout(c);
+        words.setGravity(Gravity.CENTER_VERTICAL);
+        words.setPadding(VoiceUi.dp(c, 6), 0, VoiceUi.dp(c, 6), 0);
+        words.addView(look, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        words.addView(newTake, wrap());
+        words.addView(undo, wrap());
 
-        strip = new VoiceBookmarkStrip(c);
-        strip.setOnFlag(b -> VoiceNameDialog.show(c, b, engine));
-        addView(strip, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, VoiceUi.dp(c, 44)));
-
-        // Bookmark | Record / Pause | Stop
-        LinearLayout row = new LinearLayout(c);
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(0, gap, 0, gap * 2);
-        int side = VoiceUi.dp(c, 52), big = VoiceUi.dp(c, 76), between = VoiceUi.dp(c, 36);
-        bookmark = VoiceUi.iconButton(c, R.drawable.ic_tl_tab_flag, R.string.voice_bookmark);
+        // Play back | Bookmark | Record, then Stop | Pause
+        row = new FrameLayout(c);
+        row.setClipChildren(false);
+        play = VoiceUi.sign(c, R.drawable.ic_cap_last_take, R.string.voice_play_show_tip);
+        play.setBackground(VoiceUi.lastTake(c));
+        play.setOnClickListener(v -> { if (onPlayback != null) onPlayback.run(); });
+        bookmark = VoiceUi.sign(c, R.drawable.ic_cap_flag, R.string.voice_bookmark);
         bookmark.setOnClickListener(v -> dropBookmark(false));
         bookmark.setOnLongClickListener(v -> { dropBookmark(true); return true; });
-        row.addView(bookmark, new LayoutParams(side, side));
         record = new RecordButton(c);
         record.setOnClickListener(v -> onRecordPressed());
-        LayoutParams rp = new LayoutParams(big, big);
-        rp.leftMargin = between;
-        rp.rightMargin = between;
-        row.addView(record, rp);
-        stop = VoiceUi.iconButton(c, R.drawable.ic_stop, R.string.voice_stop);
-        stop.setOnClickListener(v -> {
-            engine.stop();
-            JoyToast.done(c, R.string.voice_saved, Toast.LENGTH_SHORT).show();
-        });
-        row.addView(stop, new LayoutParams(side, side));
-        addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        pause = VoiceUi.sign(c, R.drawable.ic_cap_pause, R.string.voice_pause);
+        pause.setOnClickListener(v -> onPausePressed());
+        int side = VoiceUi.dp(c, 52), big = VoiceUi.dp(c, 88);
+        row.addView(play, centred(VoiceUi.dp(c, 58), VoiceUi.dp(c, 46)));
+        row.addView(bookmark, centred(side, side));
+        row.addView(record, centred(big, big));
+        row.addView(pause, centred(side, side));
+        row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) placeRow(r - l); });
+
+        stageSide = new LinearLayout(c);
+        stageSide.setOrientation(VERTICAL);
+        wordSide = new LinearLayout(c);
+        wordSide.setOrientation(VERTICAL);
+        wordSide.setGravity(Gravity.CENTER_VERTICAL);
+        stageSide.addView(stage, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        stageSide.addView(strip, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, VoiceUi.dp(c, 40)));
+        this.time = time;
+        arrange(false);
 
         showLookName();
         onVoiceChanged();
     }
+
+    private final View time;
+    private boolean wide;
+
+    /** Upright all under one another; sideways the reels left and the rest right. */
+    private void arrange(boolean sideways) {
+        wide = sideways;
+        for (ViewGroup g : new ViewGroup[]{this, wordSide}) g.removeAllViews();
+        int fill = ViewGroup.LayoutParams.MATCH_PARENT, gap = VoiceUi.dp(getContext(), 12);
+        setOrientation(sideways ? HORIZONTAL : VERTICAL);
+        LinearLayout into = sideways ? wordSide : this;
+        LayoutParams tp = new LayoutParams(fill, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tp.topMargin = sideways ? 0 : VoiceUi.dp(getContext(), 14);
+        if (sideways) addView(stageSide, new LayoutParams(0, fill, 1f));
+        into.addView(time, tp);
+        LayoutParams mp = new LayoutParams(fill, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mp.topMargin = VoiceUi.dp(getContext(), 4);
+        into.addView(mode, mp);
+        if (!sideways) addView(stageSide, new LayoutParams(fill, 0, 1f));
+        into.addView(words, new LayoutParams(fill, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LayoutParams rp = new LayoutParams(fill, VoiceUi.dp(getContext(), 104));
+        if (sideways) rp.topMargin = gap;
+        into.addView(row, rp);
+        if (sideways) addView(wordSide, new LayoutParams(VoiceUi.dp(getContext(), 340), fill));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        boolean sideways = w > h * 1.15f && w > VoiceUi.dp(getContext(), 520);
+        if (sideways != wide) post(() -> { if (sideways != wide) arrange(sideways); });
+    }
+
+    /** The places by the red button are the camera's own, so nothing moves from page to page. */
+    private void placeRow(int w) {
+        float near = Math.min(VoiceUi.dp(getContext(), 86), w * 0.215f);
+        play.setTranslationX(near);
+        bookmark.setTranslationX(-near);
+        pause.setTranslationX(near);
+    }
+
+    private static FrameLayout.LayoutParams centred(int w, int h) { return new FrameLayout.LayoutParams(w, h, Gravity.CENTER); }
 
     // ------------------------------------------------------------------ the pane's calls
 
@@ -178,8 +213,10 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
 
     /** The saved view's Record more: records (appending), asking for the microphone first if needed. */
     public void recordMore() {
-        if (!engine.isRecording()) onRecordPressed();
+        if (!engine.isRecording()) begin();
     }
+
+    public View recordButton() { return record; }
 
     public void onShown() {
         if (shown) return;
@@ -208,10 +245,21 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     // ------------------------------------------------------------------ actions
 
     private void onRecordPressed() {
-        if (engine.isRecording()) {
-            engine.pause();
+        if (engine.isActive()) {
+            engine.stop();
+            JoyToast.done(getContext(), R.string.voice_saved, Toast.LENGTH_SHORT).show();
             return;
         }
+        begin();
+    }
+
+    private void onPausePressed() {
+        if (engine.isRecording()) engine.pause();
+        else begin();
+    }
+
+    /** A new recording, or the paused one carried on. */
+    private void begin() {
         if (!VoiceEngine.hasMic(getContext())) {
             askForMic();
             return;
@@ -235,7 +283,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         if (!hasFocus || micAskedAt < 0) return;
         boolean fresh = SystemClock.uptimeMillis() - micAskedAt < MIC_ASK_WINDOW_MS;
         micAskedAt = -1;
-        if (fresh && shown && VoiceEngine.hasMic(getContext()) && !engine.isRecording()) onRecordPressed();
+        if (fresh && shown && VoiceEngine.hasMic(getContext()) && !engine.isRecording()) begin();
     }
 
     private void dropBookmark(boolean thenName) {
@@ -260,26 +308,27 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         boolean hasTake = r != null && (r.lengthMs() > 0 || recording);
         record.setRecording(active);
         record.setPaused(engine.isPaused());
-        // RecordButton reads "while recording" for paused too (its setRecording is true): say what a press does
-        record.setLabels(getContext().getString(R.string.voice_record),
-                getContext().getString(recording ? R.string.voice_pause : R.string.voice_resume));
-        stop.setVisibility(active ? VISIBLE : INVISIBLE);
-        bookmark.setEnabled(hasTake);
-        bookmark.setAlpha(hasTake ? 1f : 0.4f);
-        VoiceUi.tint(bookmark, recording ? Studio.ARMED : Studio.INK);
-        undo.setEnabled(engine.canUndo());
-        undo.setAlpha(engine.canUndo() ? 1f : 0.4f);
-        newPill.setVisibility(!active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
-        playPill.setVisibility(onPlayback != null && !active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
+        record.setLabels(getContext().getString(R.string.voice_record), getContext().getString(R.string.voice_stop));
+        pause.setVisibility(active ? VISIBLE : INVISIBLE);
+        pause.setImageResource(recording ? R.drawable.ic_cap_pause : R.drawable.ic_cap_go);
+        VoiceUi.label(pause, getContext().getString(recording ? R.string.voice_pause : R.string.voice_resume));
+        bookmark.setVisibility(hasTake ? VISIBLE : INVISIBLE);
+        undo.setVisibility(engine.canUndo() && !recording ? VISIBLE : GONE);
+        boolean stopped = !active && r != null && r.lengthMs() > 0;
+        newTake.setVisibility(stopped ? VISIBLE : GONE);
+        play.setVisibility(onPlayback != null && stopped ? VISIBLE : INVISIBLE);
+        strip.setVisibility(engine.bookmarks().all().isEmpty() ? INVISIBLE : VISIBLE);
         boolean over = engine.isOverwriting();
-        clock.setTextColor(!recording ? Studio.INK : over ? Studio.CAREFUL : Studio.LIVE);
-        mode.setVisibility(active ? VISIBLE : GONE);
-        CharSequence modeWords = over
-                ? getContext().getString(R.string.voice_over_label, VoiceRules.clock(engine.overwriteStartMs()))
-                : getContext().getString(R.string.voice_adding_label);
-        mode.setText(modeWords);
-        mode.setTextColor(over ? Studio.CAREFUL : Studio.LIVE);
-        VoiceUi.label(mode, modeWords);
+        clock.setTextColor(over || engine.isPaused() ? Studio.CAREFUL : Studio.INK);
+        dot.setVisibility(recording ? VISIBLE : GONE);
+        boolean before = active && engine.takeMs() > engine.sessionMs() + 200;
+        CharSequence says = over ? getContext().getString(R.string.voice_over_label, VoiceRules.clock(engine.overwriteStartMs()))
+                : engine.isPaused() ? getContext().getString(R.string.voice_paused)
+                : before ? getContext().getString(R.string.voice_adding_label)
+                : stopped ? getContext().getString(R.string.voice_take_total, VoiceRules.clock(engine.takeMs())) : "";
+        mode.setText(says);
+        mode.setTextColor(over || engine.isPaused() ? Studio.CAREFUL : Studio.INK_DIM);
+        mode.setContentDescription(says);
         reels.setTurning(recording && shown);
         visualizer.setRunning(recording && shown);   // drawn while a take runs; the bars then settle flat
         removeCallbacks(tick);
@@ -288,14 +337,24 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
 
     private void refreshTime() {
         long session = engine.sessionMs(), take = engine.takeMs();
-        clock.setText(VoiceElapsed.bigClock(session));
-        total.setText(getContext().getString(R.string.voice_take_total, VoiceRules.clock(take)));
+        String big = VoiceElapsed.bigClock(session);
+        clock.setText(big.substring(0, big.length() - (engine.isActive() || session > 0 ? 1 : 3)));      // tenths: the hundredths only flicker
+        askRoom();
         reels.setElapsed(session);
         strip.show(engine.bookmarks().all(), take, engine.isRecording());
     }
 
+    /** The left reel's ring: how long the phone still has room for, asked now and then. */
+    private void askRoom() {
+        long now = SystemClock.uptimeMillis();
+        if (roomAskedAt != 0 && now - roomAskedAt < 20_000) return;
+        roomAskedAt = now;
+        long bits = com.fadcam.ui.faditor.audio.VoiceoverRecorder.sampleRate() * 16L;
+        reels.setSecondsLeft(com.fadcam.ui.capture.CaptureRule.secondsLeft(getContext().getFilesDir().getUsableSpace(), bits));
+    }
+
     private void showLookName() {
-        lookPill.setText(getContext().getString(R.string.voice_look_pill, VoiceLooks.chosenName(getContext())));
+        look.setText(R.string.voice_look);
     }
 
     private static LayoutParams wrap() {

@@ -20,6 +20,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -86,12 +87,22 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private LinearLayout content, side, modes, page;
     @Nullable private com.fadcam.opengl.PhoneHold hold;
     private FrameLayout picture, voiceSlot;
+    private LinearLayout statusBox, sounds;
+    private View statusGap;
+    private TextView veil;
+    private CaptureWall wall;
+    /** The same wall where the phone's own bars stand. */
+    @Nullable private android.graphics.drawable.Drawable wallRound;
+    /** What colour the phone's bars had when this page took them over: they get it back. */
+    @Nullable private int[] barsWere;
+    private final CaptureLast lasts = new CaptureLast();
     /** A film closed sooner than this says nothing: the words would only flicker. */
     private static final long SAVING_AFTER_MS = 500;
     private View saving, cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, sideRoll, top, row, whenSlot;
     private TextureView texture;
-    private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo, turn;
-    private TextView[] modeButtons;
+    private TextView hint, fullHint, timePill, status;
+    private ImageView eye, torch, flip, pause, photo, turn, last, face, hover;
+    private TextView[] modeButtons, soundWords;
     private RecordButton record;
     private LensRow lensRow;
     private BothBox bothBox;
@@ -146,6 +157,27 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
                 syncPreview();
             });
 
+    /** The face over the screen needs the camera; the floating button and the face need to stand over other apps. */
+    private final ActivityResultLauncher<String> faceAsk = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> { if (granted) toggleFace(); });
+    private final ActivityResultLauncher<Intent> faceOver = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), r -> {
+                if (getContext() != null && com.fadcam.fadrec.ui.OverlayLauncher.canDraw(getContext())) toggleFace();
+            });
+    private final ActivityResultLauncher<Intent> hoverOver = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), r -> {
+                if (getContext() != null) com.fadcam.fadrec.ui.OverlayLauncher.onPermissionResult(getContext());
+                soon();
+            });
+    /** A voice says by itself that it is recorded; without an answer nothing is changed. */
+    @Nullable private String soundAsked;
+    private final ActivityResultLauncher<String> soundAsk = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted && soundAsked != null) prefs.setScreenRecordingAudioSource(soundAsked);
+                soundAsked = null;
+                tick();
+            });
+
     private final ActivityResultLauncher<Intent> consent = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), r -> {
                 Context c = getContext();
@@ -182,6 +214,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         mode = Mode.fromKey(prefs.sharedPreferences.getString(PREF_MODE, null));
 
         root = v;
+        // turned, or with other bars round it: the wall reaches as far as there is room now
+        v.addOnLayoutChangeListener((x, l, t, r, bo, ol, ot, or, ob) -> { if (root == x && shown()) x.post(() -> { if (root == x && shown()) edges(true); }); });
         content = v.findViewById(R.id.capture_content);
         side = v.findViewById(R.id.capture_side);
         sideGap = v.findViewById(R.id.capture_side_gap);
@@ -217,24 +251,28 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         photo = v.findViewById(R.id.capture_shot);
         record = v.findViewById(R.id.capture_record);
         lensRow = v.findViewById(R.id.capture_lens_row);
+        statusBox = v.findViewById(R.id.capture_status_box);
+        statusGap = v.findViewById(R.id.capture_status_gap);
+        status = v.findViewById(R.id.capture_status);
+        sounds = v.findViewById(R.id.capture_sounds);
+        last = v.findViewById(R.id.capture_last);
+        face = v.findViewById(R.id.capture_face);
+        hover = v.findViewById(R.id.capture_hover);
+        lensRow.setWords(true);
         lensRow.setLenses(LensList.read(c));
         lensRow.setOnPick(this::pickLens);
         if (new DualCameraCapability(c).isSupported()) lensRow.addBoth(this::pickBoth);
 
         dress(c);
         buildModes(c);
+        buildSounds(c);
         CaptureJoybot.add(this, v.findViewById(R.id.capture_top));   // BOT2-d: his orb after the toggle
-        View orb = v.findViewWithTag(com.fadcam.ui.lobby.arrival.JoybotOpen.BUTTON_TAG)   /* marked as his button, which is its tag */;
-        // The biggest text on a small phone cut "Audio" and pushed Joybot off the screen.
-        for (TextView b : modeButtons) com.fadcam.ui.WordFit.bigWhileKeeping(b, orb, 12f);
-        TextView room = v.findViewById(R.id.capture_title);
-        com.fadcam.ui.WordFit.hideWhenCut(room, null);   // no room for the name: left out, not one letter of it
         info = new CaptureInfo(v.findViewById(R.id.capture_info), this::openSettings);
         whenSlot = v.findViewById(R.id.capture_when);
-        when = new CaptureWhen(v.findViewById(R.id.capture_when));
+        when = new CaptureWhen(v.findViewById(R.id.capture_when), this::paintWhen);
         voiceSlot.setClickable(true);   // the voice recorder's empty space is not the camera picture's
 
-        TextView back = v.findViewById(R.id.capture_back);
+        View back = v.findViewById(R.id.capture_back);
         SheetKit.label(back, getString(R.string.library_back));
         back.setOnClickListener(b -> {
             if (getActivity() instanceof MainActivity) {
@@ -259,6 +297,13 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             ranges();
         });
         photo.setOnClickListener(b -> takePhoto());
+        last.setOnClickListener(b -> openLast());
+        face.setOnClickListener(b -> toggleFace());
+        hover.setOnClickListener(b -> {
+            com.fadcam.fadrec.ui.OverlayLauncher.toggle(requireContext(), hoverOver);
+            soon();
+        });
+        status.setOnClickListener(b -> when.open(!when.isOpen()));
         turn.setOnClickListener(b -> {
             full.poke();
             if (anyLive()) return;
@@ -281,6 +326,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         bothBox = new BothBox(c, small);
         picture.setMotionEventSplittingEnabled(false);      // a pinch begun on the small picture is all its own
         picture.addView(bothBox, picture.indexOfChild(touch) + 1);
+        picture.addView(veil, picture.indexOfChild(screenNote) + 1);
 
         texture.setSurfaceTextureListener(surfaces);
         prompter = new Prompter(this, v);
@@ -311,54 +357,58 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     // ── looks ────────────────────────────────────────────────────────────
 
     private void dress(@NonNull Context c) {
-        GradientDrawable card = new GradientDrawable();
-        card.setColor(ContextCompat.getColor(c, R.color.s_panel));
-        card.setCornerRadius(dp(14));
-        picture.setBackground(card);
-        picture.setClipToOutline(true);
+        // Everything stands on one wall; it glows while something records. What covers the picture shows the wall too.
+        wall = new CaptureWall(c);
+        wallRound = null;
+        View back = new View(c);
+        back.setBackground(wall);
+        back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        ((ViewGroup) root).addView(back, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        for (View v : new View[]{sleep, saving, cameraAsk_}) v.setBackground(wall.behind(v, root));
 
         recLine.setBackground(round(ContextCompat.getColor(c, R.color.s_live), dp(2)));
-        timePill.setBackground(round(0x8C111114, dp(99)));
-        eye.setBackground(oval(0x8C111114));
-        turn.setBackground(oval(0x8C111114));
-        turn.setClickable(true);
-        turn.setFocusable(true);
-        SheetKit.press(turn);
-        SheetKit.label(turn, getString(R.string.capture_ui_turn));
+        CaptureSigns.time(timePill, false);
+        status.setTypeface(com.fadcam.ui.type.Type.display(c, com.fadcam.ui.type.Type.SEMIBOLD));
+        status.setTextSize(14);
+        turn.setBackground(CaptureSigns.glass(c));
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
         ring.setStroke(dp(2), ContextCompat.getColor(c, R.color.s_ink));
         focusRing.setBackground(ring);
-        for (TextView b : new TextView[]{torch, flip, pause, photo}) {
-            b.setClickable(true);
-            b.setFocusable(true);
-            SheetKit.press(b);
-        }
+        CaptureSigns.press(turn, getString(R.string.capture_ui_turn));
+        CaptureSigns.press(torch, getString(R.string.capture_ui_torch));
+        CaptureSigns.press(flip, getString(R.string.capture_ui_flip));
+        CaptureSigns.press(pause, getString(R.string.capture_ui_pause));
+        CaptureSigns.press(photo, getString(R.string.capture_ui_photo));
+        CaptureSigns.press(last, getString(R.string.capture_last));
+        CaptureSigns.press(face, getString(R.string.capture_face_on));
+        CaptureSigns.press(hover, getString(R.string.capture_hover_on));
+        CaptureSigns.press(eye, getString(R.string.capture_ui_eye_hide));
         paintRow();
-        SheetKit.label(torch, getString(R.string.capture_ui_torch));
-        SheetKit.label(flip, getString(R.string.capture_ui_flip));
-        SheetKit.label(pause, getString(R.string.capture_ui_pause));
-        SheetKit.label(photo, getString(R.string.capture_ui_photo));
-        eye.setClickable(true);
-        eye.setFocusable(true);
+
+        // Paused: the picture goes dark under one word; waiting for movement or a sound: it says so on the clear picture,
+        // in every shape of this page. Touches go through it.
+        TextView still = new TextView(c);
+        still.setId(R.id.capture_stands);
+        still.setPadding(dp(24), 0, dp(24), 0);
+        still.setShadowLayer(dp(8), 0, 0, 0xE6000000);
+        still.setTypeface(CaptureSigns.wide(c, com.fadcam.ui.type.Type.EXTRA));
+        still.setTextColor(ContextCompat.getColor(c, R.color.s_careful));
+        still.setGravity(Gravity.CENTER);
+        still.setVisibility(View.GONE);
+        veil = still;
     }
 
     private void buildModes(@NonNull Context c) {
-        modes.setBackground(round(Studio.RAISED, dp(99)));
         int[] names = {R.string.capture_mode_camera, R.string.capture_mode_screen, R.string.capture_mode_audio};
         int[] hints = {R.string.capture_ui_mode_camera_hint, R.string.capture_ui_mode_screen_hint,
                 R.string.capture_ui_mode_audio_hint};
         modeButtons = new TextView[Mode.values().length];
         for (Mode m : Mode.values()) {
             TextView b = new TextView(c);
+            CaptureSigns.word(b, 14);
             b.setText(names[m.ordinal()]);
-            b.setTextSize(12);
-            b.setGravity(Gravity.CENTER);
-            b.setMinWidth(dp(54));
-            b.setPadding(dp(8), 0, dp(8), 0);
-            b.setClickable(true);
-            b.setFocusable(true);
-            SheetKit.label(b, getString(hints[m.ordinal()]));
+            CaptureSigns.press(b, getString(hints[m.ordinal()]));
             b.setOnClickListener(x -> chooseMode(m));
             modes.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
@@ -372,10 +422,109 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             TextView b = modeButtons[m.ordinal()];
             boolean on = m == mode;
             b.setSelected(on);
-            b.setBackground(on ? round(Studio.ARMED, dp(99)) : null);
-            b.setTextColor(on ? ContextCompat.getColor(c, R.color.s_on_go) : Studio.INK_DIM);
-            b.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            b.setBackground(on ? CaptureSigns.brush(c) : null);
+            b.setTextColor(on ? Studio.INK : CaptureSigns.REST);
+            b.setTypeface(on ? CaptureSigns.wide(c, com.fadcam.ui.type.Type.EXTRA) : com.fadcam.ui.type.Type.display(c, com.fadcam.ui.type.Type.SEMIBOLD));
         }
+    }
+
+    /** As big as they fit beside each other: the biggest text on a small phone must not push "Audio" off the page. */
+    private void fitModes(int width) {
+        float size = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 17, getResources().getDisplayMetrics());
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setTypeface(CaptureSigns.wide(requireContext(), com.fadcam.ui.type.Type.EXTRA));
+        p.setTextSize(size);
+        float letters = 0, air = 0;
+        for (TextView b : modeButtons) {
+            letters += p.measureText(b.getText().toString());
+            air += b.getPaddingLeft() + b.getPaddingRight();
+        }
+        if (letters + air > width) size *= Math.max(0.4f, (width - air) / letters);
+        for (TextView b : modeButtons) b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+    }
+
+    // ── what a film of the screen hears ─────────────────────────────────────────
+
+    private static final String[] SOUNDS = {com.fadcam.Constants.AUDIO_SOURCE_MIC, com.fadcam.Constants.AUDIO_SOURCE_INTERNAL,
+            com.fadcam.Constants.AUDIO_SOURCE_NONE};
+
+    private void buildSounds(@NonNull Context c) {
+        int[] names = {R.string.capture_mode_mic, R.string.capture_sound_phone, R.string.capture_sound_none};
+        int[] hints = {R.string.capture_sound_mic_hint, R.string.capture_sound_phone_hint, R.string.capture_sound_none_hint};
+        soundWords = new TextView[SOUNDS.length];
+        for (int i = 0; i < SOUNDS.length; i++) {
+            TextView w = new TextView(c);
+            CaptureSigns.word(w, 9);
+            w.setText(names[i]);
+            CaptureSigns.press(w, getString(hints[i]));
+            String from = SOUNDS[i];
+            w.setOnClickListener(v -> hear(from));
+            if (i == 1 && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) w.setVisibility(View.GONE);
+            sounds.addView(w, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            soundWords[i] = w;
+        }
+    }
+
+    private void hear(@NonNull String from) {
+        if (screen.live()) return;
+        if (!com.fadcam.Constants.AUDIO_SOURCE_NONE.equals(from) && ContextCompat.checkSelfPermission(requireContext(),
+                Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            soundAsked = from;
+            soundAsk.launch(Manifest.permission.RECORD_AUDIO);
+            return;
+        }
+        prefs.setScreenRecordingAudioSource(from);
+        tick();
+    }
+
+    private void paintSounds(boolean live) {
+        String now = prefs.getScreenRecordingAudioSource();
+        for (int i = 0; i < SOUNDS.length; i++) CaptureSigns.lit(soundWords[i], SOUNDS[i].equals(now), !live);
+    }
+
+    // ── the face, the floating button, the last recording ─────────────────────────
+
+    /** The person's own face in a corner of the screen, for the film of it. */
+    private void toggleFace() {
+        Context c = requireContext();
+        Intent it = new Intent(c, com.fadcam.fadrec.ui.FloatingWebcamService.class);
+        if (com.fadcam.fadrec.ui.FloatingWebcamService.isRunning) c.stopService(it);
+        else if (!com.fadcam.fadrec.ui.OverlayLauncher.canDraw(c)) {
+            com.fadcam.fadrec.ui.OverlayLauncher.explainThenAsk(c, faceOver);
+            return;
+        } else if (!cameraAllowed(c)) {
+            faceAsk.launch(Manifest.permission.CAMERA);
+            return;
+        } else ContextCompat.startForegroundService(c, it);
+        soon();
+    }
+
+    /** What was just switched answers a moment later. */
+    private void soon() {
+        main.postDelayed(this::tick, 350);
+    }
+
+    private void openLast() {
+        CaptureLast.Take t = lasts.of(mode);
+        if (t == null || getActivity() == null || !com.fadcam.ui.library.OpenOnce.ok()) return;
+        com.fadcam.ui.library.LibraryGlance.openMedia(getActivity(), t.link, t.image, t.category, t.name);
+    }
+
+    private final Runnable lookForLast = () -> {
+        Context c = getContext();
+        if (c != null) lasts.look(c, io, this::paintLast);
+    };
+
+    @Nullable private android.graphics.Bitmap lastPainted;
+
+    private void paintLast() {
+        if (root == null || getContext() == null) return;
+        CaptureLast.Take t = lasts.of(mode);
+        boolean show = t != null && t.art != null && !anyLive() && !isFull();
+        last.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show || t.art == lastPainted) return;
+        lastPainted = t.art;
+        last.setBackground(CaptureSigns.leaning(requireContext(), t.art));
     }
 
     /**
@@ -386,56 +535,66 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (root == null || content == null) return;
         int w = root.getWidth(), h = root.getHeight();
         if (w <= 0 || h <= 0) return;
-        boolean sideways = w > h;
+        boolean sideways = w > h, aud = mode == Mode.AUDIO, column = sideways && !aud;      // the voice recorder has no column
+        int fill = ViewGroup.LayoutParams.MATCH_PARENT, wrap = ViewGroup.LayoutParams.WRAP_CONTENT;
+        // what a wide picture over the whole height leaves, as long as the buttons fit in it
+        int sideW = Math.max(dp(264), Math.min(dp(360), w - Math.round(h * 16f / 9f)));
         if (!isFull()) {                               // full screen puts the column back as it found it, then asks again
-            ViewGroup home = sideways && mode != Mode.AUDIO ? side : page;      // the voice recorder has no column
-            if (top.getParent() != home) {
-                ((ViewGroup) top.getParent()).removeView(top);
-                home.addView(top, 0);
-            }
-            boolean narrow = home == side;             // the column has its own edges
-            top.setPaddingRelative(narrow ? 0 : dp(8), 0, narrow ? 0 : dp(12), 0);
-            content.setPadding(dp(12), dp(sideways ? 8 : 4), dp(12), dp(8));
+            seat(top, column ? side : page, 0, new LinearLayout.LayoutParams(fill, dp(column ? 48 : 56)));
+            top.setPaddingRelative(dp(column ? 0 : 6), 0, dp(column ? 4 : 10), 0);
+            boolean above = sideways && aud;           // the three words go into the top line, for the reels need the height
+            seat(modes, above ? (ViewGroup) top : column ? side : page, above ? 1 : -1, above ? new LinearLayout.LayoutParams(0, fill, 1f)
+                    : new LinearLayout.LayoutParams(fill, dp(column ? 44 : 52)));
+            statusBox.setVisibility(aud ? View.GONE : View.VISIBLE);
+            statusGap.setVisibility(aud && !above ? View.VISIBLE : View.GONE);
+            timePill.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, column ? 22 : 27);       // the column's top line is narrow
+            fitModes(column ? sideW - dp(8) : above ? w - dp(130) : w - dp(12));
+            row.setLayoutParams(new LinearLayout.LayoutParams(fill, dp(column ? 150 : 104)));
         }
         content.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        picture.setLayoutParams(sideways
-                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout.LayoutParams sl;
-        if (sideways) {
-            // what a wide picture over the whole height leaves, as long as the buttons fit in it
-            int sideW = Math.max(dp(284), Math.min(dp(400), w - dp(36) - Math.round((h - dp(16)) * 16f / 9f)));
-            sl = new LinearLayout.LayoutParams(sideW, ViewGroup.LayoutParams.MATCH_PARENT);
-            sl.setMarginStart(dp(12));
-        } else {
-            sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        picture.setLayoutParams(sideways ? new LinearLayout.LayoutParams(0, fill, 1f) : new LinearLayout.LayoutParams(fill, 0, 1f));
+        LinearLayout.LayoutParams sl = sideways ? new LinearLayout.LayoutParams(sideW, fill) : new LinearLayout.LayoutParams(fill, wrap);
+        side.setPaddingRelative(sideways ? dp(6) : 0, 0, 0, 0);
         side.setLayoutParams(sl);
-        sideGap.setLayoutParams(sideways
-                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
-        sideRoll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                sideways ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT, sideways ? 1f : 0f));
-        roomForWords();
+        sideGap.setLayoutParams(new LinearLayout.LayoutParams(fill, 0));
+        sideRoll.setLayoutParams(new LinearLayout.LayoutParams(fill, sideways ? 0 : wrap, sideways ? 1f : 0f));
+        paintWhen();
         if (full != null) full.arrange(w, h);
+        if (shown()) edges(true);
         row.post(this::placeRow);
     }
 
-    /** Sideways the teleprompter's controls need the room of the three facts and the start choice, which come back with it shut. */
-    private void roomForWords() {
-        boolean away = root.getWidth() > root.getHeight() && prompter != null && prompter.showing();
-        root.findViewById(R.id.capture_info).setVisibility(away ? View.GONE : View.VISIBLE);
-        if (away) whenSlot.setVisibility(View.GONE);
+    /** Puts {@code v} in its place for the way the phone is held; {@code at} -1: last. */
+    private static void seat(@NonNull View v, @NonNull ViewGroup home, int at, @NonNull ViewGroup.LayoutParams as) {
+        if (v.getParent() == home) {
+            v.setLayoutParams(as);
+            return;
+        }
+        ((ViewGroup) v.getParent()).removeView(v);
+        home.addView(v, at, as);
     }
 
-    /** The row's round buttons: raised grey in the room, dark glass on the picture. */
+    /** The three words of when to record stand there only while it is chosen; two cameras at once record straight away. */
+    private void paintWhen() {
+        if (root == null || when == null) return;
+        boolean away = root.getWidth() > root.getHeight() && prompter != null && prompter.showing();      // its controls need the room
+        whenSlot.setVisibility(when.isOpen() && mode == Mode.CAMERA && !dualChosen() && !away && !isFull() ? View.VISIBLE : View.GONE);
+    }
+
+    /** The signs stand on the wall as they are, on a full-screen picture on a little glass. */
     private void paintRow() {
-        for (TextView b : new TextView[]{flip, pause, photo}) b.setBackground(oval(chip()));
+        for (ImageView b : new ImageView[]{flip, pause, photo}) b.setBackground(isFull() ? CaptureSigns.glass(b.getContext()) : null);
         torchPainted = null;                       // the next tick paints the torch
     }
 
-    private int chip() {
-        return isFull() ? CaptureFull.GLASS : Studio.RAISED;
+    /** A sign that is switched on lies on pink glass. */
+    private void lit(@NonNull ImageView v, boolean on, int label) {
+        if (v.isSelected() != on || v.getTag(R.id.capture_row) == null) {
+            v.setSelected(on);
+            v.setTag(R.id.capture_row, true);
+            v.setBackground(on ? CaptureSigns.on(v.getContext()) : isFull() ? CaptureSigns.glass(v.getContext()) : null);
+        }
+        SheetKit.label(v, getString(label));
     }
 
     // ── full screen (G3) ───────────────────────────────────────────────────
@@ -460,23 +619,79 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     }
 
     private void afterFull() {
+        if (prompter != null) prompter.setOnPicture(isFull());
         paintRow();
         applyMode(false);
         arrange();
     }
 
-    /** F2 + G3 as drawn: torch and flip 96 dp either side of the record button, photo at 162 dp; tighter if narrow. */
+    /**
+     * Two places each side of the red button, the same on all three pages. Left: the last recording (in a take the flip)
+     * and the photo or the face; right: flip, in a take Pause, and the torch, the floating button or the sound. In the column
+     * of a phone on its side the outer ones come under the inner ones.
+     */
     private void placeRow() {
-        if (row == null || !isAdded()) return;       // asked for a moment ago, and the page was closed since
-        boolean down = full != null && full.rowRunsDown();
+        if (row == null || !isAdded() || root == null) return;       // asked for a moment ago, and the page was closed since
+        boolean down = full != null && full.rowRunsDown(), column = !isFull() && root.getWidth() > root.getHeight();
         float half = (down ? row.getHeight() : row.getWidth()) / 2f;
         if (half <= 0) return;
-        float scale = Math.min(1f, (half - dp(21)) / dp(162));
-        // On the full-screen picture the flip stays during a take, one place further out than Pause.
-        place(photo, -dp(162) * scale, down);
-        place(torch, -dp(96) * scale, down);
-        place(pause, dp(96) * scale, down);
-        place(flip, dp(isFull() && camera.live() ? 162 : 96) * scale, down);
+        float scale = Math.min(1f, (half - dp(28)) / dp(162)), near = column ? Math.min(dp(86), half - dp(26)) : dp(86) * scale, far = dp(162) * scale;
+        // Each has one place for good: a thumb that goes to turn the camera while it films must not find Pause there.
+        // Only what was made last gives its place up, to Pause, while something is filmed.
+        put(flip, -far, 1, down, column);
+        for (View v : new View[]{photo, face}) put(v, -near, 0, down, column);
+        for (View v : new View[]{last, pause}) put(v, near, 0, down, column);
+        for (View v : new View[]{torch, hover}) put(v, far, 1, down, column);
+        record.setTranslationY(column ? -dp(27) : 0);
+        for (View v : new View[]{photo, face, last, flip, pause, torch, hover}) if (column) {
+            v.setTranslationX(Math.signum(v.getTranslationX()) * near);
+        }
+        lightFrom();
+    }
+
+    private void put(@NonNull View v, float at, int ring, boolean down, boolean column) {
+        place(v, at, down);
+        if (column) v.setTranslationY(ring == 1 ? dp(48) : -dp(27));
+    }
+
+    /** The wall's light comes from the red button, the voice recorder's own one on its page. */
+    private void lightFrom() {
+        View b = mode == Mode.AUDIO && voice != null ? voice.recordButton() : record;
+        if (root == null || b.getWidth() == 0 || !b.isShown()) return;
+        int[] a = new int[2], o = new int[2];
+        b.getLocationInWindow(a);
+        root.getLocationInWindow(o);
+        wall.from(a[0] - o[0] + b.getWidth() / 2f, a[1] - o[1] + b.getHeight() / 2f);
+    }
+
+    /** The wall goes on under the phone's bars, so the dark bands the other tabs have there are off while this page shows. */
+    private void edges(boolean on) {
+        android.app.Activity a = getActivity();
+        if (a == null) return;
+        View sky = a.findViewById(R.id.status_bar_scrim), foot = a.findViewById(R.id.dock_focus_gradient_scrim);
+        if (sky != null) sky.setAlpha(on ? 0f : 1f);
+        if (foot != null) foot.setVisibility(on ? View.INVISIBLE : View.VISIBLE);      // its alpha is the lobby's
+        // The lobby paints them black each time it wakes, and a phone that is turned wakes it behind this page too.
+        android.view.Window w = a.getWindow();
+        if (on && (w.getStatusBarColor() != 0 || w.getNavigationBarColor() != 0)) {
+            barsWere = new int[]{w.getStatusBarColor(), w.getNavigationBarColor()};
+            w.setStatusBarColor(0);
+            w.setNavigationBarColor(0);
+        } else if (!on && barsWere != null) {
+            w.setStatusBarColor(barsWere[0]);
+            w.setNavigationBarColor(barsWere[1]);
+            barsWere = null;
+        }
+        if (root == null || !(root.getParent() instanceof View)) return;
+        View holds = (View) root.getParent();
+        if (on && wallRound == null) wallRound = wall.around(holds, root);
+        if (!on) {
+            if (wallRound != null && holds.getBackground() == wallRound) holds.setBackground(null);
+            return;
+        }
+        if (holds.getBackground() != wallRound) holds.setBackground(wallRound);
+        wall.reach(root.getLeft(), root.getTop(), Math.max(0, holds.getWidth() - root.getRight()), Math.max(0, holds.getHeight() - root.getBottom()));
+        holds.invalidate();                                // the wall tells the page that it changed, not what lies round it
     }
 
     private static void place(@NonNull View v, float at, boolean down) {
@@ -608,6 +823,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void enter() {
         Context c = requireContext();
+        edges(true);
+        root.post(() -> { if (root != null && shown()) edges(true); });    // once more when every other page has woken
         camera.catchUp(c);                                 // before the mode is chosen: a running take holds on to it
         screen.catchUp(c);
         if (filming != null) {
@@ -633,14 +850,19 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         else hold.enable();
         main.removeCallbacks(ticker);
         main.post(ticker);
+        main.removeCallbacks(lookForLast);
+        main.post(lookForLast);
     }
 
     private void leave() {
         Context c = getContext();
+        edges(false);
         if (hold != null) hold.disable();
         main.removeCallbacks(ticker);
         main.removeCallbacks(previewAgain);
         main.removeCallbacks(hideHints);
+        main.removeCallbacks(lookForLast);
+        if (when != null && when.isOpen()) when.open(false);
         if (voice != null && mode == Mode.AUDIO) voice.onHidden();
         if (prompter != null) prompter.onLeave();
         if (c == null) return;
@@ -711,7 +933,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         screenNote.setVisibility(scr ? View.VISIBLE : View.GONE);
         voiceSlot.setVisibility(aud ? View.VISIBLE : View.GONE);
         side.setVisibility(aud ? View.GONE : View.VISIBLE);
-        if (!isFull() && (top.getParent() == page) != (aud || root.getWidth() <= root.getHeight())) arrange();
+        texture.setAlpha(cam ? 1f : 0f);                   // nothing stands between the wall and the other two pages
+        sounds.setVisibility(scr ? View.VISIBLE : View.GONE);
+        face.setVisibility(scr ? View.VISIBLE : View.GONE);
+        if (!isFull()) arrange();
         eye.setVisibility(cam ? View.VISIBLE : View.GONE);
         torch.setVisibility(cam ? View.VISIBLE : View.GONE);
         photo.setVisibility(cam ? View.VISIBLE : View.GONE);
@@ -722,6 +947,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (aud) {
             if (voice == null) {
                 voice = new VoicePane(requireContext());
+                voice.setOnChange(this::tick);
                 voiceSlot.addView(voice, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT));
             }
@@ -825,7 +1051,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void paintEye(boolean animate) {
         boolean on = previewOn();
-        eye.setText(on ? "visibility" : "visibility_off");
+        eye.setImageResource(on ? R.drawable.ic_cap_eye : R.drawable.ic_cap_eye_off);
         SheetKit.label(eye, getString(on ? R.string.capture_ui_eye_hide : R.string.capture_ui_eye_show));
         boolean asleep = mode == Mode.CAMERA && !on;
         if (asleep) {
@@ -1149,6 +1375,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             previewAsked = false;
             main.removeCallbacks(previewAgain);
             main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);   // let the recorder let go of the camera first
+            main.postDelayed(lookForLast, 1800);                     // its film is put away first
         } else {
             syncPreview();
         }
@@ -1185,21 +1412,21 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
                 ? CaptureRule.elapsedMs(paused, now, screen.startedAt, screen.pauseStartedAt, screen.pausedTotal)
                 : CaptureRule.elapsedMs(paused, now, camera.startedAt, camera.pauseStartedAt, camera.pausedTotal);
 
-        // The three facts.
+        // What is filmed, and how long there is room for.
         long bps;
-        String what;
         if (scr) {
             bps = prefs.getScreenRecordingBitrate();
-            what = getString(R.string.capture_ui_screen_short);
+            Size s = prefs.getScreenRecordingResolution();
+            info.show(s == null ? 0 : s.getWidth(), s == null ? 0 : s.getHeight());
         } else {
             bps = (long) prefs.getCurrentBitrate() + prefs.getAudioBitrate();
-            what = cameraFact();
+            Size s = CameraSizes.film(c, prefs, CameraSizes.id(c, prefs, CaptureCamera.big(c)));
+            info.show(s == null ? 0 : s.getWidth(), s == null ? 0 : s.getHeight());
         }
         measureSpace(c);
         long avail = availableBytes;
-        String left = avail < 0 ? "—" : getString(R.string.capture_ui_left,
+        String left = avail < 0 ? "" : getString(R.string.capture_ui_left,
                 CaptureRule.leftLabel(CaptureRule.secondsLeft(CaptureRule.bytesLeft(avail, elapsed, bps, live), bps)));
-        info.show(what, left, CaptureRule.elapsedLabel(elapsed), live, live && paused);
         if (prompter != null) prompter.onTake(live);                 // DOC-1g: a take that begins rolls the words
 
         // The record row.
@@ -1207,12 +1434,18 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         record.setPaused(paused);
         boolean cam = mode == Mode.CAMERA;
         pause.setVisibility(live && mode != Mode.AUDIO ? View.VISIBLE : View.GONE);
-        pause.setText(paused ? "play_arrow" : "pause");
+        pause.setImageResource(paused ? R.drawable.ic_cap_go : R.drawable.ic_cap_pause);
         SheetKit.label(pause, getString(paused ? R.string.capture_ui_resume : R.string.capture_ui_pause));
-        flip.setVisibility(cam && (!live || isFull()) ? View.VISIBLE : View.GONE);
-        if (isFull()) {
-            placeRow();
-            full.paint();
+        flip.setVisibility(cam ? View.VISIBLE : View.GONE);
+        placeRow();
+        if (isFull()) full.paint();
+        paintLast();
+        hover.setVisibility(scr && !live ? View.VISIBLE : View.GONE);
+        if (scr) {
+            paintSounds(live);
+            boolean seen = com.fadcam.fadrec.ui.FloatingWebcamService.isRunning, floats = com.fadcam.fadrec.ui.OverlayLauncher.isRunning();
+            lit(face, seen, seen ? R.string.capture_face_off : R.string.capture_face_on);
+            lit(hover, floats, floats ? R.string.capture_hover_off : R.string.capture_hover_on);
         }
         // The lens row: camera mode with a choice of lenses; greyed during a take (no live lens change).
         java.util.List<LensRule.Lens> lenses = lensRow.lenses();
@@ -1228,41 +1461,59 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         String shows = scr ? lit ? "mic_off" : "mic" : lit ? "flashlight_on" : "flashlight_off";
         if (!shows.equals(torchPainted)) {        // ON: solid cyan, the icon cut out
             torchPainted = shows;
-            torch.setBackground(oval(lit ? Studio.ARMED : chip()));
-            torch.setTextColor(ContextCompat.getColor(c, lit ? R.color.s_on_go : R.color.s_ink));
-            torch.setText(shows);
+            torch.setBackground(lit ? CaptureSigns.on(c) : isFull() ? CaptureSigns.glass(c) : null);
+            torch.setImageResource(!scr ? lit ? R.drawable.ic_cap_torch_on : R.drawable.ic_cap_torch : lit ? R.drawable.ic_cap_mic_off : R.drawable.ic_cap_mic);
             SheetKit.label(torch, getString(!scr ? R.string.capture_ui_torch : lit ? R.string.capture_ui_unmute : R.string.capture_ui_mute));
         }
 
         paintBoth();
 
         // D2 and I3.
-        whenSlot.setVisibility(cam && !dualChosen() ? View.VISIBLE : View.GONE);   // two at once record straight away
-        roomForWords();
+        paintWhen();
         boolean turns = cam && !live && !anyLive() && previewOn();
         turn.setVisibility(turns ? View.VISIBLE : View.GONE);
         if (cam && !anyLive() && !camera.closingFor(c, 0) && FilmWay.sync(c, prefs)) pictureAgain();      // as the phone is held
-        when.setTake(camera.live(), CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()));
+        when.setTake(camera.live());
+        when.paint();
         saving.setVisibility(cam && previewOn() && camera.closingFor(c, SAVING_AFTER_MS) ? View.VISIBLE : View.GONE);
         boolean marks = live && mode != Mode.AUDIO;
-        recLine.setVisibility(marks ? View.VISIBLE : View.GONE);
+        recLine.setVisibility(marks && isFull() ? View.VISIBLE : View.GONE);
         timePill.setVisibility(marks ? View.VISIBLE : View.GONE);
-        if (marks) {                                              // paused says so by its sign too, not by colour alone
-            timePill.setText((paused ? "❚❚ " : "● ") + CaptureRule.clock(elapsed));
-            timePill.setTextColor(ContextCompat.getColor(c, paused ? R.color.s_careful : R.color.s_live));
+        if (marks) {                                              // paused says so by its sign and a word too, not by colour alone
+            android.text.SpannableString t = new android.text.SpannableString((paused ? "❚❚ " : "● ") + CaptureRule.clock(elapsed));
+            int sign = paused ? 2 : 1;
+            t.setSpan(new android.text.style.RelativeSizeSpan(0.62f), 0, sign, 0);
+            if (!paused) t.setSpan(new android.text.style.ForegroundColorSpan(ContextCompat.getColor(c, R.color.s_room_capture)), 0, sign, 0);
+            timePill.setText(t);
+            timePill.setTextColor(ContextCompat.getColor(c, paused ? R.color.s_careful : R.color.s_ink));
         }
-    }
+        CaptureTrigger starts = when.chosen();
+        boolean waits = cam && !dualChosen() && starts != CaptureTrigger.ALWAYS;
+        String wait = getString(starts == CaptureTrigger.SOUND ? R.string.capture_waits_sound : R.string.capture_waits_motion);
+        boolean held = cam && CaptureRule.waiting(triggeredTake, camera.live(), camera.paused());
+        String stands = held ? wait : getString(R.string.voice_paused);
+        if (!stands.contentEquals(veil.getText())) {
+            veil.setText(stands);
+            veil.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, held ? 24 : 38);
+            veil.setBackgroundColor(held ? 0 : 0x99040309);
+        }
+        veil.setVisibility(marks && paused ? View.VISIBLE : View.GONE);
+        boolean alone = mode != Mode.AUDIO && !anyLive();         // nothing to switch to while a camera or the screen is filmed
+        boolean tight = root.getWidth() > root.getHeight() && prompter != null && prompter.showing();      // its controls need the height
+        modes.setVisibility(isFull() || tight && mode != Mode.AUDIO ? View.GONE : alone || mode == Mode.AUDIO ? View.VISIBLE : View.INVISIBLE);
 
-    @NonNull
-    private String cameraFact() {
-        CameraType t = prefs.getCameraSelection();
-        String name = getString(t == null ? R.string.capture_ui_back_short
-                : t.isDual() ? R.string.capture_ui_dual_short
-                : t == CameraType.FRONT ? R.string.capture_ui_front_short : R.string.capture_ui_back_short);
-        Size res = CameraSizes.film(requireContext(), prefs, CameraSizes.id(requireContext(), prefs, CaptureCamera.big(requireContext())));
-        Integer fps = prefs.getSpecificVideoFrameRate(CaptureCamera.big(requireContext()));
-        String q = res != null ? CaptureRule.quality(res.getWidth(), res.getHeight()) : "";
-        return getString(R.string.capture_ui_camera_fact, name, q, fps != null ? fps : 30);
+        // Where the time will be: how long there is room for, or that a take will wait (that on the full picture too).
+        String says = live ? "" : waits ? wait : isFull() ? "" : left;
+        if (!says.contentEquals(status.getText())) status.setText(says);
+        status.setVisibility(says.isEmpty() ? View.GONE : View.VISIBLE);
+        status.setTextColor(waits ? ContextCompat.getColor(c, R.color.s_careful) : CaptureSigns.WORD);
+        status.setClickable(waits && !isFull());                  // what it waits for is chosen on the page
+        if (waits) SheetKit.label(status, says + ". " + getString(R.string.capture_waits_change));
+        else status.setContentDescription(null);
+
+        com.fadcam.ui.capture.voice.VoiceEngine v = com.fadcam.ui.capture.voice.VoiceEngine.get(c);
+        wall.show(mode == Mode.AUDIO ? v.isActive() : live, mode == Mode.AUDIO ? v.isPaused() : paused);
+        lightFrom();
     }
 
     /** Free space from the shared cache; worked out off the main thread when the cache has gone stale. */

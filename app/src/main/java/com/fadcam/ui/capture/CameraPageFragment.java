@@ -144,6 +144,8 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
                 new Choice("screen_rotation", getString(R.string.camera_page_way), () -> getString(FilmWay.follows(prefs) ? R.string.camera_page_follows
                         : film.upright() ? R.string.camera_page_upright : R.string.camera_page_sideways), this::way).id(R.id.camera_page_way));
         page.section(getString(R.string.camera_page_more));
+        page.row(new Choice("directions_run", getString(R.string.capture_trigger_title), () -> getString(CaptureWhen.NAMES[CaptureWhen.of(prefs).ordinal()]), this::starts)
+                .id(R.id.camera_page_when).cannot(() -> prefs.getCameraSelection().isDual() ? getString(R.string.capture_trigger_not_both) : null));
         Choice both = new Choice("picture_in_picture_alt", getString(R.string.camera_page_both), () -> getString(prefs.isDualTwoFiles()
                 ? R.string.dual_files_two : R.string.camera_page_one_film), this::both).id(R.id.camera_page_both)
                 .shown(() -> prefs.getCameraSelection().isDual());
@@ -186,6 +188,18 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
         b.say(getString(side >= 2160 ? R.string.camera_page_quality_4k : side >= 1440 ? R.string.camera_page_quality_2k
                 : side >= 1080 ? R.string.camera_page_quality_fhd : side >= 720 ? R.string.camera_page_quality_hd
                 : R.string.camera_page_quality_sd, seen[0], seen[1]));
+    }
+
+    /** Right away, or when something moves or is heard. */
+    private void starts(Body b) {
+        List<String> words = new ArrayList<>();
+        for (int w : CaptureWhen.NAMES) words.add(getString(w));
+        int now = CaptureWhen.of(prefs).ordinal();
+        b.chips(words, now, i -> {
+            CaptureWhen.save(prefs, com.fadcam.motion.domain.trigger.CaptureTrigger.values()[i]);
+            changed();
+        });
+        b.say(getString(CaptureWhen.HINTS[now]));
     }
 
     private void rate(Body b) {

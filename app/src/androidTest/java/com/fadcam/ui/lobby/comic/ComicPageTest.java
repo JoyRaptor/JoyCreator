@@ -233,6 +233,46 @@ public class ComicPageTest {
         assertNotEquals("our picture stayed", ours.getPixel(x, y), bare.getPixel(x, y));
     }
 
+    /** A computer's long name goes on in a second line instead of being cut, and who is read to hears no empty time after it. */
+    @Test
+    public void aLongNameIsSaidWhole() throws Exception {
+        List<ComicRoom> all = nine("a", "b", "c", "d", "e", "f", "g", "h", "i");
+        ComicRoom portal = all.get(7);
+        portal.own = true;
+        Bitmap[] got = new Bitmap[2];
+        for (int i = 0; i < 2; i++) {                       // only the last letter is another one: cut, both would look the same
+            portal.last = i == 0 ? "BLUE-NOTEBOOKS" : "BLUE-NOTEBOOKA";
+            ins.runOnMainSync(() -> page.setRooms(all));
+            got[i] = pose(-1, 0, 0, 0);
+        }
+        keep("long_name", got[0]);
+        assertTrue("the name is cut", !got[0].sameAs(got[1]));
+        String said = null;
+        for (int i = 0; i < page.getChildCount(); i++) {
+            CharSequence w = page.getChildAt(i).getContentDescription();
+            if (w != null && w.toString().contains("BLUE-NOTEBOOKA")) said = w.toString();
+        }
+        assertTrue("read out: " + said, said != null && said.endsWith("BLUE-NOTEBOOKA"));
+    }
+
+    /** An empty sheet, or one with hardly a speck on it, is no picture of anybody's work; a few lines on paper are. */
+    @Test
+    public void anEmptySheetIsNoPicture() {
+        Bitmap sheet = Bitmap.createBitmap(1024, 512, Bitmap.Config.ARGB_8888);
+        assertTrue("an empty sheet", ComicCollage.nothingOn(sheet));
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setColor(0xFFFF4080);
+        new Canvas(sheet).drawRect(500, 250, 512, 262, p);
+        assertTrue("a speck on it", ComicCollage.nothingOn(sheet));
+        new Canvas(sheet).drawRect(440, 130, 600, 400, p);
+        assertTrue("a figure on it", !ComicCollage.nothingOn(sheet));
+        Bitmap paper = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888);
+        new Canvas(paper).drawColor(0xFFFFFFFF);
+        p.setColor(0xFF000000);
+        new Canvas(paper).drawRect(100, 400, 500, 412, p);
+        assertTrue("a line on paper", !ComicCollage.nothingOn(paper));
+    }
+
     /** Somebody's second day: a few black lines on white paper, a nearly black film, and one thing in the Library. */
     @Test
     public void whitePaperAndADarkFilm() throws Exception {

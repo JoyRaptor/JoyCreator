@@ -293,6 +293,14 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
 
     // ── open, close, script ──────────────────────────────────────────────────
 
+    /** Where its door stands: on a picture that fills the screen, or in the line of words. */
+    public void setOnPicture(boolean on) {
+        onPicture = on;
+        paint();
+    }
+
+    private boolean onPicture;
+
     /** Opens it, on the choice of a script when none was chosen yet, or puts it away. */
     public void setOpen(boolean on) {
         prefs.open(on);
@@ -466,8 +474,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     private void paint() {
         Context c = toggle.getContext();
         boolean on = prefs.open();
-        toggle.setBackground(oval(on ? Studio.ARMED : 0x8C111114));                // ON: solid cyan, the icon cut out
-        toggle.setTextColor(on ? ContextCompat.getColor(c, R.color.s_on_go) : ContextCompat.getColor(c, R.color.s_ink));
+        com.fadcam.ui.capture.PrompterDoor.paint(toggle, on, onPicture);
         SheetKit.label(toggle, c.getString(on ? R.string.capture_prompter_hide : R.string.capture_prompter_show));
         toggle.setSelected(on);
         controls.setSpeed(words.motion().lps, words.motion().running);

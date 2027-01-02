@@ -46,9 +46,13 @@ public class CaptureHeldTest extends CameraRoomCase {
         return SharedPreferencesManager.ORIENTATION_LANDSCAPE.equals(prefs.getVideoOrientation());
     }
 
-    private void inSight(String how) {
+    private void inSight(String how) { inSight(how, false); }
+
+    /** @param script the teleprompter's own controls stand in the column; the three pages' words come back when it is closed */
+    private void inSight(String how, boolean script) {
         Rect all = new Rect(0, 0, screen().getWidth(), screen().getHeight());
         for (int id : ALWAYS) {
+            if (script && id == R.id.capture_modes) continue;
             Rect r = place(byId(id));
             assertTrue(how + ": in sight and whole: " + rig.app.getResources().getResourceEntryName(id) + " " + r + " in " + all,
                     shown(byId(id)) && !r.isEmpty() && all.contains(r));
@@ -110,9 +114,11 @@ public class CaptureHeldTest extends CameraRoomCase {
         rig.shot("held_3_sideways_words_asked");
         shell("input keyevent 4");
         sleep(2500);
-        inSight("sideways with the teleprompter");
+        inSight("sideways with the teleprompter", shown(byId(R.id.capture_prompter_controls)));
         rig.shot("held_4_sideways_words");
         if (shown(byId(R.id.capture_prompter_controls))) tap(byId(R.id.capture_prompter_toggle));
+        sleep(1500);
+        inSight("sideways without it again");
         tap(byId(R.id.capture_record));
         until("a take", 20_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
         assertFalse("no turning in a take", shown(byId(R.id.capture_turn)));

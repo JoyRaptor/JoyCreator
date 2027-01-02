@@ -206,6 +206,25 @@ public class HoverBubbleTest extends HoverCase {
         assertTrue("LOST: Joybot grows it", bubble().width() > small);
     }
 
+    /** HOV-tapclock: what a tap is goes by the finger's own time, not by when a busy app gets to it. */
+    @Test @Covers({"W1", "W3"}) public void bubbleTapWhileBusy() {
+        webcam();
+        until("no buttons yet", 12_000, () -> !shown(byId(R.id.webcamControls)));
+        Rect b = bubble();
+        float x = b.exactCenterX(), y = b.top + b.height() * 0.7f;
+        HoverRig.finger(x, y, x, y, 400, 0);
+        assertFalse("LOST: a slow press is no tap", shown(byId(R.id.webcamControls)));
+        HoverRig.finger(x, y, x, y + rig.h * 0.15f, 80, 400);
+        Rect m = bubble();
+        assertTrue("LOST: a quick drag moves it: " + b + " > " + m, m.top - b.top > rig.h * 0.1f);
+        assertEquals("LOST: a drag keeps its place", main(() -> ((android.view.WindowManager.LayoutParams)
+                byIdHere(R.id.webcamRoot).getRootView().getLayoutParams()).y).intValue(), saved().getInt("y", -1));
+        assertFalse("LOST: a drag is no tap", shown(byId(R.id.webcamControls)));
+        y += m.top - b.top;
+        HoverRig.finger(x, y, x, y, 60, 400);
+        assertTrue("LOST: a short tap counts while the app is busy", shown(byId(R.id.webcamControls)));
+    }
+
     private void send(String place) {
         rig.app.startService(new Intent(rig.app, FloatingWebcamService.class).setAction(FloatingWebcamService.ACTION_PLACE)
                 .putExtra(FloatingWebcamService.EXTRA_PLACE, place));
@@ -272,6 +291,44 @@ public class HoverBubbleTest extends HoverCase {
     }
 
     private String look() { return rig.app.getSharedPreferences("vislab_overlay", 0).getString("look", ""); }
+
+    private void visStarts() {
+        rig.app.startForegroundService(new Intent(rig.app, VisOverlayService.class));
+        until("the visualiser comes up", 10_000, () -> says(R.string.vl_ov_resize) != null);
+        sleep(3000);
+    }
+
+    @Test @Covers({"V1", "V3"}) public void boxTapWhileBusy() {
+        visStarts();
+        until("the controls leave by themselves", 20_000, () -> !shown(says(R.string.vl_ov_next)));
+        Rect b = box();
+        float x = b.left + 20 * rig.dp, y = b.exactCenterY();
+        HoverRig.finger(x, y, x, y, 400, 0);
+        assertFalse("LOST: a slow press is no tap", shown(says(R.string.vl_ov_next)));
+        HoverRig.finger(x, y, x, y + rig.h * 0.15f, 80, 400);
+        Rect m = box();
+        assertTrue("LOST: a quick drag moves it: " + b + " > " + m, m.top - b.top > rig.h * 0.1f);
+        assertEquals("LOST: a drag keeps its place", main(() -> ((android.view.WindowManager.LayoutParams)
+                says(R.string.vl_ov_resize).getRootView().getLayoutParams()).y).intValue(),
+                rig.app.getSharedPreferences("vislab_overlay", 0).getInt("y", -1));
+        assertFalse("LOST: a drag is no tap", shown(says(R.string.vl_ov_next)));
+        y += m.top - b.top;
+        HoverRig.finger(x, y, x, y, 60, 400);
+        assertTrue("LOST: a short tap counts while the app is busy", shown(says(R.string.vl_ov_next)));
+    }
+
+    @Test @Covers("V5") public void dotTapWhileBusy() {
+        visStarts();
+        visPress(R.string.vl_ov_full_tip);
+        until("full screen", 5000, () -> box().width() >= rig.w - 2);
+        until("a small dot is left", 10_000, () -> shown(says(R.string.vl_ov_dot)));
+        sleep(1500);        // its window has shrunk from the controls to the dot
+        Rect d = place(says(R.string.vl_ov_dot));
+        HoverRig.finger(d.exactCenterX(), d.exactCenterY(), d.exactCenterX(), d.exactCenterY(), 400, 0);
+        assertFalse("LOST: a slow press is no tap", shown(says(R.string.vl_ov_box_tip)));
+        HoverRig.finger(d.exactCenterX(), d.exactCenterY(), d.exactCenterX(), d.exactCenterY(), 60, 400);
+        assertTrue("LOST: a short tap counts while the app is busy", shown(says(R.string.vl_ov_box_tip)));
+    }
 
     @Test @Covers({"V1", "V2", "V3", "V4", "V5", "V6", "V8"}) public void visualiser() {
         rig.app.startForegroundService(new Intent(rig.app, VisOverlayService.class));

@@ -44,7 +44,9 @@ public class JoybotRecordsTest extends CameraRoomCase {
         calm(true);
         room();
         film();
-        sign("capture");
+        sleep(1500);
+        assertTrue("in Capture he stays himself: the big button there is the red one", shown(orb()) && !red(orb()));
+        rig.shot("joybot_room_capture");
         go(MainActivity.TAB_LOBBY);
         sign("lobby");
         View joy = orb();
@@ -208,6 +210,7 @@ public class JoybotRecordsTest extends CameraRoomCase {
         room();
         VoiceEngine v = main(() -> VoiceEngine.get(rig.app));
         assertTrue("the microphone opens", main(v::record));
+        go(MainActivity.TAB_LOBBY);                        // in Capture he stays himself
         sign("stroke");
         assertTrue("he moves", moves());
         cc.joycreator.joybrush.android.JoyBrushEvents.setTouching(true);

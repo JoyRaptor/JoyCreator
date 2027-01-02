@@ -1101,14 +1101,18 @@ public final class PortalScreenActivity extends AppCompatActivity
         omniPlace();
     }
 
+    /**
+     * News for the omnibar. Another phone's screen has none, and one piece comes for it all the same: "bar_let_go", each
+     * time the connection to that phone ends.
+     */
     private void omniSaid(String name, JSONObject d) {
-        String wrong = desk.said(name, d);
+        String wrong = PortalOmniDesk.heard(desk, name, d);
         if (wrong != null) say(wrong);
     }
 
     /** A password's box: no picture of it, nothing learned from it. */
     private void hidden(boolean on) {
-        omni.secret(on);
+        if (omni != null) omni.secret(on);
         secret(on);
     }
 

@@ -191,6 +191,11 @@ final class PortalOmniDesk {
         });
     }
 
+    /** The same for a screen that may have no omnibar, such as another phone's. */
+    @Nullable static String heard(@Nullable PortalOmniDesk desk, String name, JSONObject d) {
+        return desk == null ? null : desk.said(name, d);
+    }
+
     /** What the computer tells of its windows. Its complaint, when that is what it told; else null. */
     @Nullable String said(String name, JSONObject d) {
         if ("bar".equals(name)) {

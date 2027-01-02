@@ -414,3 +414,16 @@ fn a_locked_computer_shows_its_screen_once_somebody_signs_in() {
     phone.ok("watch_stop", json!({"watch": watch}));
     state(&phone, &watch, "ended");
 }
+
+/// The app on a phone that looks at another phone hears this with no key bar on its screen: it must expect it.
+#[test]
+fn a_phone_that_drops_out_says_what_was_held_there_is_let_go() {
+    let [(_a, a), (_seen, b)] = phones(["Pocket", "Tablet"]);
+    pair(&a, &b);
+    mine(&a, &b);
+    let to = a.other();
+    let watch = a.ok("watch", json!({"to": to, "width": 640}))["watch"].clone();
+    state(&a, &watch, "started");
+    drop(b);
+    a.event("bar_let_go", |v| v["to"] == to);
+}

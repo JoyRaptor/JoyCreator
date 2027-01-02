@@ -547,7 +547,7 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
                 secret(hiddenByField);
             }
         } else if (name.startsWith("bar") && to.equals(d.optString("to"))) {
-            String why = desk.said(name, d);
+            String why = PortalOmniDesk.heard(desk, name, d);
             if (why != null) wrong(why);
         }
     }

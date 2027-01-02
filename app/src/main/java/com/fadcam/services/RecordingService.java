@@ -85,6 +85,8 @@ public class RecordingService extends Service {
     @Nullable private static PowerManager.WakeLock awake;
     /** It is this service's own film that is being closed. */
     private boolean mine;
+    /** Android has ended this service; the film it began may still be closing. */
+    private boolean gone;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -120,6 +122,7 @@ public class RecordingService extends Service {
     }
 
     @Override public void onDestroy() {
+        gone = true;
         if (now == this) now = null;
         if (!older.containsKey(this)) forgetClosing();      // the two minutes for its film go on without it
         forgetNext();
@@ -201,13 +204,13 @@ public class RecordingService extends Service {
 
     /** The work has nothing more to do. Of a service that is gone it is its last step: what Android shows now belongs to another. */
     void end(int id) {
-        if (work == null) return;
+        if (gone) return;
         if (held()) ends = true;
         else stopSelf(id);
     }
 
     void endNotice(boolean remove) {
-        if (work == null) return;
+        if (gone) return;
         if (held()) sayClosing();
         else stopForeground(remove);
     }

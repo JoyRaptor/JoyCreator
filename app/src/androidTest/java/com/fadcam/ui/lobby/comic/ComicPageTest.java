@@ -375,6 +375,11 @@ public class ComicPageTest {
         c.slides = CaptureFirst.slides(screen);
         c.standIn = c.slides.get(0).photo;
         ins.runOnMainSync(() -> { page.setRooms(all); page.pose(-1, 0, 0, 0); });
+        Bitmap still = draw();
+        long until = SystemClock.uptimeMillis() + 15_000;
+        int moved = 0;
+        while (moved < 20_000 && SystemClock.uptimeMillis() < until) { SystemClock.sleep(500); moved = compare(still, draw()); }
+        assertTrue("nobody touches it and the next one comes: " + moved, moved >= 20_000);
         Bitmap last = null;
         for (int k = 0; k < c.slides.size(); k++) {
             final int n = k;

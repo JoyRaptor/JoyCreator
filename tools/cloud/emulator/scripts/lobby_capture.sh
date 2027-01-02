@@ -44,7 +44,10 @@ stops() {
     shot "lobby_$1_stopped"
 }
 corner() { P=$(middle "Capture: Record"); [ -n "$P" ] && adb shell input tap $P; settle 9; }
-back_home; for n in 1 2 3; do shot lobby_reel$n; sleep 3; done       # what Capture can do, one picture after the other
+# what Capture can do, one picture after the other; it rests while Android's animations are off, as they are on this phone
+back_home; adb shell settings put global animator_duration_scale 1
+for n in 1 2 3 4; do shot lobby_reel$n; sleep 3; done
+adb shell settings put global animator_duration_scale 0
 corner; see "Advanced voice" || echo "FAIL Capture's first page did not come"
 # the short list holds only what a screen reader is given
 for n in 1 2 3 4; do      # a page that still moves gives no list
